@@ -8,7 +8,7 @@ describe('PlaceNav', () => {
         await renderWithProviders(<PlaceNav />);
 
         const links = await screen.findAllByRole('link');
-        expect(links.map((link) => link.textContent)).toEqual(['Home', 'Sheets', 'My sets', 'Songbook', 'You']);
+        expect(links.map((link) => link.textContent)).toEqual(['Home', 'Jams', 'My sets', 'Songbook', 'You']);
     });
 
     it('marks the current place', async () => {

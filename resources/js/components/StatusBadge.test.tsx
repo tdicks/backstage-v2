@@ -9,7 +9,7 @@ describe('StatusBadge', () => {
         ['played', 'Played'],
         ['on-now', 'On now'],
         ['up-next', 'Up next'],
-        ['session-closed', 'Session closed'],
+        ['finished', 'Finished'],
     ])('says %s in words', (status, text) => {
         render(<StatusBadge status={status} />);
 

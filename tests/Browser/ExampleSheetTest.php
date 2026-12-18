@@ -5,7 +5,7 @@ use App\Models\User;
 it('lets someone sign up on the example sheet and undo taking their name off', function (): void {
     $this->actingAs(User::factory()->create());
 
-    visit('/sheets')
+    visit('/jams')
         ->assertSee('Example sheet')
         ->click('[aria-label="Sign up for guitar on Valerie, one of your parts"]')
         ->assertPresent('[aria-label="Take your name off guitar on Valerie"]')

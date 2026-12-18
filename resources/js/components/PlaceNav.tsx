@@ -1,9 +1,9 @@
-import { BookOpenIcon, ClipboardDocumentListIcon, HomeIcon, QueueListIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { BookOpenIcon, CalendarDaysIcon, HomeIcon, QueueListIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { Link } from '@tanstack/react-router';
 import type { ComponentType, SVGProps } from 'react';
 
 type Place = {
-    to: '/' | '/sheets' | '/my-sets' | '/songbook' | '/you';
+    to: '/' | '/jams' | '/my-sets' | '/songbook' | '/you';
     label: string;
     Icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
@@ -11,7 +11,7 @@ type Place = {
 /** The five places. Nothing else belongs at the top level (see product principles). */
 export const PLACES: readonly Place[] = [
     { to: '/', label: 'Home', Icon: HomeIcon },
-    { to: '/sheets', label: 'Sheets', Icon: ClipboardDocumentListIcon },
+    { to: '/jams', label: 'Jams', Icon: CalendarDaysIcon },
     { to: '/my-sets', label: 'My sets', Icon: QueueListIcon },
     { to: '/songbook', label: 'Songbook', Icon: BookOpenIcon },
     { to: '/you', label: 'You', Icon: UserCircleIcon },

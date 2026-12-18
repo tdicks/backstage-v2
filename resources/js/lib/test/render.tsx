@@ -15,7 +15,7 @@ export function createTestQueryClient(): QueryClient {
  */
 export async function renderWithProviders(ui: ReactNode, { path = '/' }: { path?: string } = {}): Promise<RenderResult> {
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
-    const paths = ['/', '/sheets', '/my-sets', '/songbook', '/you', '/login'];
+    const paths = ['/', '/jams', '/my-sets', '/songbook', '/you', '/login'];
     const routes = paths.map((routePath) =>
         createRoute({ getParentRoute: () => rootRoute, path: routePath, component: () => <>{ui}</> }),
     );

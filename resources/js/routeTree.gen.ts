@@ -12,8 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppJamsRouteImport } from './routes/_app/jams'
 import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
-import { Route as AppSheetsRouteImport } from './routes/_app/sheets'
 import { Route as AppSongbookRouteImport } from './routes/_app/songbook'
 import { Route as AppYouRouteImport } from './routes/_app/you'
 
@@ -31,14 +31,14 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppJamsRoute = AppJamsRouteImport.update({
+  id: '/jams',
+  path: '/jams',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMySetsRoute = AppMySetsRouteImport.update({
   id: '/my-sets',
   path: '/my-sets',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSheetsRoute = AppSheetsRouteImport.update({
-  id: '/sheets',
-  path: '/sheets',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSongbookRoute = AppSongbookRouteImport.update({
@@ -55,15 +55,15 @@ const AppYouRoute = AppYouRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/jams': typeof AppJamsRoute
   '/my-sets': typeof AppMySetsRoute
-  '/sheets': typeof AppSheetsRoute
   '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/jams': typeof AppJamsRoute
   '/my-sets': typeof AppMySetsRoute
-  '/sheets': typeof AppSheetsRoute
   '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
   '/': typeof AppIndexRoute
@@ -72,23 +72,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/jams': typeof AppJamsRoute
   '/_app/my-sets': typeof AppMySetsRoute
-  '/_app/sheets': typeof AppSheetsRoute
   '/_app/songbook': typeof AppSongbookRoute
   '/_app/you': typeof AppYouRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/my-sets' | '/sheets' | '/songbook' | '/you'
+  fullPaths: '/' | '/login' | '/jams' | '/my-sets' | '/songbook' | '/you'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/my-sets' | '/sheets' | '/songbook' | '/you' | '/'
+  to: '/login' | '/jams' | '/my-sets' | '/songbook' | '/you' | '/'
   id:
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/jams'
     | '/_app/my-sets'
-    | '/_app/sheets'
     | '/_app/songbook'
     | '/_app/you'
     | '/_app/'
@@ -122,18 +122,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/jams': {
+      id: '/_app/jams'
+      path: '/jams'
+      fullPath: '/jams'
+      preLoaderRoute: typeof AppJamsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/my-sets': {
       id: '/_app/my-sets'
       path: '/my-sets'
       fullPath: '/my-sets'
       preLoaderRoute: typeof AppMySetsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/sheets': {
-      id: '/_app/sheets'
-      path: '/sheets'
-      fullPath: '/sheets'
-      preLoaderRoute: typeof AppSheetsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/songbook': {
@@ -154,16 +154,16 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppJamsRoute: typeof AppJamsRoute
   AppMySetsRoute: typeof AppMySetsRoute
-  AppSheetsRoute: typeof AppSheetsRoute
   AppSongbookRoute: typeof AppSongbookRoute
   AppYouRoute: typeof AppYouRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppJamsRoute: AppJamsRoute,
   AppMySetsRoute: AppMySetsRoute,
-  AppSheetsRoute: AppSheetsRoute,
   AppSongbookRoute: AppSongbookRoute,
   AppYouRoute: AppYouRoute,
   AppIndexRoute: AppIndexRoute,

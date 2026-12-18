@@ -26,7 +26,7 @@ core things or links fails the feature-fit test.
 ## Guests
 - A guest is a Person with a name and no account, created by tapping a gap or written in by a host
   or set owner.
-- Guest access is tied to one jam and ends when the host closes that jam's session.
+- Guest access is tied to one jam and ends when the host ends that jam (closes its session).
 - A guest becomes an account by giving an email address and confirming it from the link sent.
   Their slots and attendance move to the account.
 - A guest name can later be claimed by an account. Whether a host must approve is an open question

@@ -14,7 +14,8 @@ technical; screens, notifications and error messages may not.
 | Free slot / a gap | Unassigned slot |
 | Anyone can take it | Claimable |
 | Taking names / not taking names | Sign-ups open / closed |
-| Sheet | Session page |
+| Jams (the place); a jam's sheet (its sign-ups) | Sheets; session page |
+| Finished | Session closed |
 | Jam | Session |
 | Songbook | Jam Standards catalog |
 | I can play this | Capability |

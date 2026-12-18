@@ -14,7 +14,7 @@
   name down in the same request.
 - Guests may: read their jam's sheet, put their own name down, take it off. Nothing else. Enforce
   this in policies, not just in the UI.
-- When the host closes the jam's session, every guest session for that jam stops working (checked
+- When the host ends the jam (closes its session), every guest session for that jam stops working (checked
   on each request, not by a timer). There is deliberately no time-based fallback for now.
 - A guest creates an account by giving an email address and confirming it; their slots and
   attendance move to the account in one transaction.

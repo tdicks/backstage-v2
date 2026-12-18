@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority';
 import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
-export type Status = 'taking-names' | 'not-taking-names' | 'played' | 'on-now' | 'up-next' | 'session-closed' | 'needs-you' | 'problem';
+export type Status = 'taking-names' | 'not-taking-names' | 'played' | 'on-now' | 'up-next' | 'finished' | 'needs-you' | 'problem';
 
 const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', {
     variants: {
@@ -13,7 +13,7 @@ const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-full bo
             played: 'border-transparent bg-others-soft text-others-ink',
             'on-now': 'border-transparent bg-live text-live-ink',
             'up-next': 'border-transparent bg-others-soft text-others-ink',
-            'session-closed': 'border-line bg-page text-muted',
+            finished: 'border-line bg-page text-muted',
             'needs-you': 'border-transparent bg-action text-white',
             problem: 'border-transparent bg-problem-soft text-problem-ink',
         },
@@ -26,7 +26,7 @@ const defaults: Record<Status, { label: string; Icon?: ComponentType<SVGProps<SV
     played: { label: 'Played', Icon: CheckIcon },
     'on-now': { label: 'On now' },
     'up-next': { label: 'Up next', Icon: MusicalNoteIcon },
-    'session-closed': { label: 'Session closed', Icon: LockClosedIcon },
+    finished: { label: 'Finished', Icon: CheckIcon },
     'needs-you': { label: 'Needs you' },
     problem: { label: 'Problem', Icon: ExclamationTriangleIcon },
 };
