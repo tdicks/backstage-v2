@@ -13,7 +13,7 @@ class SongNormaliser
 {
     /**
      * Version tags: a bracketed group or a part after a dash that is wholly one of these is
-     * dropped from a title. Matched against lowercased ASCII text.
+     * dropped from a title. Matched without regard to case.
      */
     private const string VERSION_TAG = '(?:'
         .'(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?remaster(?:ed)?(?:\s+version)?(?:\s+\d{4})?'
@@ -32,16 +32,19 @@ class SongNormaliser
     /** The clean, comparable form of a title, e.g. "Enter Sandman (Remastered)" → "enter sandman". */
     public function title(string $title): string
     {
-        $text = $this->stripFeaturing($this->prepare($title));
+        return $this->finish($this->stripVersionTags($this->stripFeaturing($this->prepare($title))));
+    }
 
-        do {
-            $before = $text;
-            $text = (string) preg_replace('/\s*[\(\[]\s*'.self::VERSION_TAG.'\s*[\)\]]\s*$/u', '', $text);
-            $text = (string) preg_replace('/\s+[-–—]\s+'.self::VERSION_TAG.'\s*$/u', '', $text);
-            $text = trim($text);
-        } while ($text !== $before);
+    /**
+     * The title as the songbook stores it: version tags and featured artists dropped, the rest
+     * as written, e.g. "Enter Sandman (Live at Download)" → "Enter Sandman".
+     */
+    public function displayTitle(string $title): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $title));
+        $clean = $this->stripVersionTags($this->stripFeaturing($text));
 
-        return $this->finish($text);
+        return $clean === '' ? $text : $clean;
     }
 
     /** The clean, comparable form of an artist, e.g. "The Rolling Stones" → "rolling stones". */
@@ -107,9 +110,21 @@ class SongNormaliser
     /** Drops "(feat. X)", "[ft. X]" and a trailing "feat. X" / "featuring X". */
     private function stripFeaturing(string $text): string
     {
-        $text = (string) preg_replace('/\s*[\(\[]\s*'.self::FEATURING.'\s[^\)\]]*[\)\]]/u', '', $text);
+        $text = (string) preg_replace('/\s*[\(\[]\s*'.self::FEATURING.'\s[^\)\]]*[\)\]]/iu', '', $text);
 
-        return trim((string) preg_replace('/\s+'.self::FEATURING.'\s.*$/u', '', $text));
+        return trim((string) preg_replace('/\s+'.self::FEATURING.'\s.*$/iu', '', $text));
+    }
+
+    /** Drops version tags at the end, in brackets or after a dash, as many as there are. */
+    private function stripVersionTags(string $text): string
+    {
+        do {
+            $before = $text;
+            $text = (string) preg_replace('/\s*[\(\[]\s*'.self::VERSION_TAG.'\s*[\)\]]\s*$/iu', '', $text);
+            $text = trim((string) preg_replace('/\s+[-–—]\s+'.self::VERSION_TAG.'\s*$/iu', '', $text));
+        } while ($text !== $before);
+
+        return $text;
     }
 
     /** "&" → "and", punctuation out, spacing collapsed, a leading "the" dropped. */

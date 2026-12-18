@@ -80,6 +80,18 @@ it('normalises artists', function (string $artist, string $expected): void {
     'live stays in an artist' => ['Live', 'live'],
 ]);
 
+it('keeps the title as written for the songbook, without tags or featured artists', function (string $title, string $expected): void {
+    expect($this->normaliser->displayTitle($title))->toBe($expected);
+})->with([
+    'live at' => ['Enter Sandman (Live at Download)', 'Enter Sandman'],
+    'remaster after a dash' => ['Bohemian Rhapsody - Remastered 2011', 'Bohemian Rhapsody'],
+    'feat and a tag' => ['Valerie (feat. Amy Winehouse) - Radio Edit', 'Valerie'],
+    'accents and punctuation stay' => ['Déjà Vu (Mono)', 'Déjà Vu'],
+    'nothing to strip' => ["(Don't Fear) The Reaper", "(Don't Fear) The Reaper"],
+    'spacing tidied' => ['  Back  in Black ', 'Back in Black'],
+    'never empty' => ['(Live)', '(Live)'],
+]);
+
 it('treats tagged versions of the same song as an exact match', function (): void {
     expect($this->normaliser->compare('Enter Sandman', 'Metallica', 'Enter Sandman (Remastered)', 'Metallica'))
         ->toBe(SongMatch::Exact)

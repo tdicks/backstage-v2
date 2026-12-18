@@ -29,6 +29,29 @@ v2 starts from a clean database and imports v1's data. Nobody re-registers or re
 | `jam_sessions`, `sets` | Jam, Set |
 | `notifications`, `notices`, `notice_dismissals`, `notification_push_subscriptions` | Not imported |
 
+## How it runs
+`php artisan app:import-v1 --dry-run` reports; `--force` imports without asking. Code lives in
+`app/Import/` (`LegacySource` reads, `LegacyMap` is `legacy_imports`, `ImportReport` counts,
+`LegacyImporter` maps). A dry run does the whole import in a transaction and rolls it back, so its
+counts are exact. Re-runs skip rows already mapped and pick up new ones.
+
+Decisions built into the importer:
+- An account whose email (any case) is already in v2 is reused, not duplicated.
+- Deleted v1 accounts become "Former member" people with no login.
+- `slot_coverage` "can" entries become the parts a person plays.
+- Jams: closed or archived → Finished (not taking names), live → In session, else Upcoming.
+  `jam_manager_id` becomes the host.
+- Slot names match a part's key or name ignoring case and spacing; unknown names are written in
+  as non-standard parts.
+- A hand-written performer becomes one guest per name per jam (per set for planned sets).
+- If v1 has the same person twice on one song, the second slot comes across free and is reported.
+- Per-set song copies resolve to one songbook song by exact normalised match; new songs keep the
+  clean display title. Near matches are kept separate and listed for review.
+- Social logins are counted and reported until v2 has social login.
+
+Still to build: saving review decisions (merge, keep separate, fix title) and reusing them on
+later runs.
+
 Still open in the brief: whether soft-deleted jams and sets are imported, and whether old swap and
 request history is kept. Until settled, the importer skips both and reports their counts.
 
