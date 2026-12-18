@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
-import { Slot, type SlotHighlight, type SlotState } from '@/components/Slot';
+import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
 
 type ExampleSlot = {
@@ -119,17 +119,6 @@ function slotState(slot: ExampleSlot, isTakingNames: boolean): SlotState {
     return 'free';
 }
 
-/** In the pretend sheet you play guitar and bass. On the real sheet the server says this. */
-const YOUR_PARTS = ['Guitar', 'Bass'];
-
-function highlightFor(slot: ExampleSlot, set: ExampleSet): SlotHighlight | undefined {
-    if (set.isYours) {
-        return 'your-set';
-    }
-
-    return YOUR_PARTS.includes(slot.part) ? 'your-part' : undefined;
-}
-
 /** How long a pretend save takes, so the connection marker has something to show. */
 const PRETEND_SAVE_MS = 1200;
 
@@ -154,7 +143,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     return (
         <div className="flex flex-col gap-4">
             <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
-                Example sheet. You play guitar and bass, so those gaps stand out, as do the gaps in your own set. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
+                Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (
                 <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
@@ -194,7 +183,6 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                             key={slot.id}
                                             part={slot.part}
                                             state={state}
-                                            highlight={highlightFor(slot, set)}
                                             isNew={slot.isNew}
                                             actionLabel={`Sign up for ${part} on ${song.title}`}
                                             onPress={() => setHolder(slot.id, 'you')}

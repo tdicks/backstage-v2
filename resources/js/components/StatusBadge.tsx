@@ -5,10 +5,10 @@ import { cn } from '@/lib/cn';
 
 export type Status = 'taking-names' | 'not-taking-names' | 'played' | 'on-now' | 'up-next' | 'finished' | 'needs-you' | 'problem';
 
-const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', {
+const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-[3px] border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', {
     variants: {
         status: {
-            'taking-names': 'border-transparent bg-action-soft text-action-ink',
+            'taking-names': 'border-action-quiet bg-transparent text-action-ink',
             'not-taking-names': 'border-line bg-page text-muted',
             played: 'border-transparent bg-others-soft text-others-ink',
             'on-now': 'border-transparent bg-live text-live-ink',

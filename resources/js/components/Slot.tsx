@@ -12,33 +12,18 @@ import { cn } from '@/lib/cn';
  */
 export type SlotState = 'free' | 'you' | 'someone' | 'asked' | 'asked-you' | 'not-taking-names' | 'cant-work';
 
-/**
- * Why a free slot stands out for this person. Highlighting is the exception: most gaps stay calm.
- * Decided by the server; the SPA never works it out.
- */
-export type SlotHighlight = 'your-part' | 'your-set';
-
-const highlightWords: Record<SlotHighlight, string> = {
-    'your-part': 'one of your parts',
-    'your-set': 'a gap in your set',
-};
-
 const slotStyles = cva(
-    'relative flex min-h-11 min-w-28 flex-col justify-center rounded-lg border px-3 py-1.5 text-left leading-tight',
+    'relative flex min-h-11 min-w-28 flex-col justify-center rounded-[3px] border-[1.5px] border-transparent px-3 py-1.5 text-left leading-tight',
     {
         variants: {
             state: {
                 free: 'border-dashed border-action-quiet bg-transparent font-medium text-action-ink',
-                you: 'border-you bg-you-soft text-you-ink',
-                someone: 'border-others bg-others-soft text-others-ink',
+                you: 'note bg-you-soft text-you-ink',
+                someone: 'note bg-others-soft text-others-ink',
                 asked: 'border-dashed border-others bg-transparent text-others-ink',
-                'asked-you': 'border-2 border-action bg-action-soft px-[11px] py-[5px] text-action-ink',
-                'not-taking-names': 'border-line bg-page text-muted',
-                'cant-work': 'border-problem bg-problem-soft text-problem-ink',
-            },
-            highlighted: {
-                true: 'border-2 border-solid border-action bg-action-soft px-[11px] py-[5px] font-bold shadow-[0_1px_0_var(--color-action-quiet)]',
-                false: '',
+                'asked-you': 'note bg-action-soft text-action-ink',
+                'not-taking-names': 'bg-page text-muted',
+                'cant-work': 'note bg-problem-soft text-problem-ink',
             },
             interactive: {
                 true: 'cursor-pointer transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
@@ -69,8 +54,6 @@ export type SlotProps = {
     name?: string;
     /** Why the slot can't work, e.g. "Not coming". */
     problem?: string;
-    /** Only for free slots: makes this gap stand out for the person looking. */
-    highlight?: SlotHighlight;
     /** Shows the small "new since you last looked" dot. */
     isNew?: boolean;
     /** What tapping does, in natural words, e.g. "Sign up for guitar". Without it the slot is read-only. */
@@ -104,12 +87,10 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, highlight, isNew = false, actionLabel, onPress, onAnswer, className }: SlotProps) {
+export function Slot({ part, state, name, problem, isNew = false, actionLabel, onPress, onAnswer, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
-    const highlighted = state === 'free' && highlight !== undefined;
-    const reason = highlighted ? highlightWords[highlight] : undefined;
-    const description = [part, text, problem, reason].filter(Boolean).join(', ');
+    const description = [part, text, problem].filter(Boolean).join(', ');
 
     const body = (
         <>
@@ -127,13 +108,13 @@ export function Slot({ part, state, name, problem, highlight, isNew = false, act
 
     if (state === 'asked-you' && onAnswer) {
         return (
-            <div role="group" aria-label={description} className={cn(slotStyles({ state, highlighted: false, interactive: false }), className)}>
+            <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), className)}>
                 {body}
                 <span className="mt-1.5 flex gap-1.5">
                     <button
                         type="button"
                         onClick={() => onAnswer('in')}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-action px-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-[3px] bg-action px-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         <CheckIcon className="size-4" aria-hidden="true" />
                         I'm in
@@ -141,7 +122,7 @@ export function Slot({ part, state, name, problem, highlight, isNew = false, act
                     <button
                         type="button"
                         onClick={() => onAnswer('not-this-time')}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center rounded-[3px] border border-line bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         Not this time
                     </button>
@@ -155,9 +136,9 @@ export function Slot({ part, state, name, problem, highlight, isNew = false, act
             <button
                 type="button"
                 onClick={onPress}
-                aria-label={actionLabel ? [actionLabel, reason].filter(Boolean).join(', ') : description}
+                aria-label={actionLabel ?? description}
                 title={isNew ? 'New since you last looked' : undefined}
-                className={cn(slotStyles({ state, highlighted, interactive: true }), className)}
+                className={cn(slotStyles({ state, interactive: true }), className)}
             >
                 {body}
             </button>
@@ -165,7 +146,7 @@ export function Slot({ part, state, name, problem, highlight, isNew = false, act
     }
 
     return (
-        <div role="group" aria-label={isNew ? `${description} (new)` : description} className={cn(slotStyles({ state, highlighted, interactive: false }), className)}>
+        <div role="group" aria-label={isNew ? `${description} (new)` : description} className={cn(slotStyles({ state, interactive: false }), className)}>
             {body}
         </div>
     );

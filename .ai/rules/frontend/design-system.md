@@ -25,13 +25,9 @@ Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emer
 time"), not taking names (muted, lock, labelled), can't work (red, with the reason). Only people with
 an account are asked; a guest's name is written straight in.
 
-Free slots come at two volumes, both amber and both labelled "Free":
-- **Normal** (the default): thin dashed amber outline, no fill. Calm, still clearly tappable.
-- **Highlighted** (the exception): solid amber border, amber tint, bold. Only when the gap is for
-  the person looking: one of their parts, or a gap in a set they run. The server decides this and
-  sends it with the slot; the accessible name says why ("one of your parts", "a gap in your set").
-- Nothing is highlighted when the person hasn't said what they play (except their own sets), or in
-  host and door views. If everything stands out, nothing does.
+Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
+clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried
+and dropped as confusing; it may come back later as a separate, agreed design.
 
 Person chip: you are always a person icon and "You", never your initials. Others show initials and
 name (emerald); guests have a dashed outline and a "guest" tag; people who left show as "Former
@@ -44,6 +40,17 @@ Confirmation: only for actions that can't be undone (deleting a jam, deleting an
 what will be lost and what stays, "Keep it" has focus, and the red button repeats the action. Where a
 lot of data could be lost, the person types the name (or "delete") first. Everything else is done
 straight away with Undo.
+
+## Paper look
+The sheet looks like white paper with notes stuck on it, without going further than that (no
+handwriting, no torn edges).
+- Set cards use the `paper` utility: near-white stock, fine grain, faint mottling, a soft lift.
+- A firm ink rule under the set name; a faint ruled line (`border-rule`) between songs.
+- Taken and asked-you slots are filled notes (`note` shadow) with no outline; their fill carries the
+  colour. Free and asked slots are dashed blanks on the paper.
+- Your own set is marked by the "You" chip, not an outline.
+- Status badges are small outlined labels, not filled pills.
+- The stage theme uses the same texture, lightened, on dark card stock.
 
 ## Layout
 - Phone first. The sheet is a list of sets with songs and their slots.

@@ -34,21 +34,6 @@ describe('Slot', () => {
         expect(onPress).toHaveBeenCalledOnce();
     });
 
-    it('says why a free slot stands out', () => {
-        render(<Slot part="Bass" state="free" highlight="your-part" />);
-        expect(screen.getByRole('group', { name: 'Bass, Free, one of your parts' })).toBeInTheDocument();
-    });
-
-    it('adds the reason to the action of a highlighted slot', () => {
-        render(<Slot part="Vocals" state="free" highlight="your-set" actionLabel="Sign up for vocals on Paranoid" onPress={vi.fn()} />);
-        expect(screen.getByRole('button', { name: 'Sign up for vocals on Paranoid, a gap in your set' })).toBeInTheDocument();
-    });
-
-    it('only highlights free slots', () => {
-        render(<Slot part="Bass" state="someone" name="Dan" highlight="your-part" />);
-        expect(screen.getByRole('group', { name: 'Bass, Dan' })).toBeInTheDocument();
-    });
-
     it('lets you answer when you have been asked', async () => {
         const onAnswer = vi.fn();
         render(<Slot part="Bass" state="asked-you" name="Priya" onAnswer={onAnswer} />);

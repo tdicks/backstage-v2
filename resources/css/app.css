@@ -13,24 +13,25 @@
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-    --color-page: #f3f5f8;
-    --color-surface: #ffffff;
-    --color-line: #e2e8f0;
-    --color-ink: #0f172a;
-    --color-muted: #526072;
+    --color-page: #eceef1;
+    --color-surface: #fefefd;
+    --color-line: #e3e6ea;
+    --color-rule: #e6e9ee;
+    --color-ink: #111827;
+    --color-muted: #5b6574;
 
     --color-action: #d97706;
-    --color-action-soft: #fffbeb;
-    --color-action-ink: #92400e;
-    --color-action-quiet: #e9b872;
+    --color-action-soft: #fde98a;
+    --color-action-ink: #6b4a00;
+    --color-action-quiet: #d9c79a;
 
     --color-you: #0284c7;
-    --color-you-soft: #e0f2fe;
-    --color-you-ink: #075985;
+    --color-you-soft: #d6ecfb;
+    --color-you-ink: #0b4f7a;
 
     --color-others: #059669;
-    --color-others-soft: #ecfdf5;
-    --color-others-ink: #065f46;
+    --color-others-soft: #d5f2e3;
+    --color-others-ink: #0c5a3f;
 
     --color-live: #064e3b;
     --color-live-soft: #d1fae5;
@@ -41,28 +42,58 @@
     --color-hint-ink: #5b21b6;
 
     --color-problem: #dc2626;
-    --color-problem-soft: #fef2f2;
-    --color-problem-ink: #991b1b;
+    --color-problem-soft: #fbd5d5;
+    --color-problem-ink: #8f1d1d;
+}
+
+/*
+ * Paper: near-white stock with a fine grain and faint large mottling. Slots sit on it like notes.
+ * The stage theme lightens the same texture (screen blend) instead of darkening it.
+ */
+:root {
+    --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .32 0 0 0 .19 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --paper-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .32 0 0 0 0 .34 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+    --paper-blend: normal;
+    --note-shadow: 0 1px 0 rgb(17 24 39 / 0.06), 0 3px 6px -3px rgb(17 24 39 / 0.22);
+    --sheet-shadow: 0 1px 1px rgb(17 24 39 / 0.06), 0 10px 24px -14px rgb(17 24 39 / 0.35);
+}
+
+/* A sheet of paper, e.g. a set card. */
+@utility paper {
+    background-color: var(--color-surface);
+    background-image: var(--paper-grain), var(--paper-mottle);
+    background-blend-mode: var(--paper-blend), var(--paper-blend);
+    box-shadow: var(--sheet-shadow);
+}
+
+/* Something stuck on the paper, e.g. a taken slot. */
+@utility note {
+    box-shadow: var(--note-shadow);
 }
 
 /* Live and door views opt in to the dark stage theme with data-theme="stage". */
 [data-theme='stage'] {
-    --color-page: #0b1220;
-    --color-surface: #111a2b;
-    --color-line: #22304a;
-    --color-ink: #f1f5f9;
-    --color-muted: #a3b1c6;
-    --color-action-soft: #3a2a0a;
-    --color-action-ink: #fcd34d;
-    --color-action-quiet: #7a5a24;
-    --color-you-soft: #0c3047;
-    --color-you-ink: #7dd3fc;
-    --color-others-soft: #0b3b2c;
-    --color-others-ink: #6ee7b7;
+    --color-page: #0c1018;
+    --color-surface: #1a1d23;
+    --color-line: #2a2f38;
+    --color-rule: #2a2f38;
+    --color-ink: #f3f4f6;
+    --color-muted: #a7b0bd;
+    --color-action-soft: #5c4a0f;
+    --color-action-ink: #ffe27a;
+    --color-action-quiet: #6b5a2e;
+    --color-you-soft: #123a57;
+    --color-you-ink: #9dd6fb;
+    --color-others-soft: #13402f;
+    --color-others-ink: #8fe3bb;
     --color-hint-soft: #2e1f57;
     --color-hint-ink: #c4b5fd;
-    --color-problem-soft: #4a1717;
-    --color-problem-ink: #fca5a5;
+    --color-problem-soft: #5a1d1d;
+    --color-problem-ink: #fcb4b4;
+
+    --paper-blend: screen;
+    --note-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.6);
+    --sheet-shadow: 0 12px 30px -16px #000;
 }
 
 html,
