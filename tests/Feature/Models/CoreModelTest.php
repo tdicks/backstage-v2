@@ -59,8 +59,8 @@ it('bumps the version on every change people make together', function (string $m
     $record = $model::factory()->create();
     expect($record->version)->toBe(1);
 
-    $record->update($model === Jam::class ? ['name' => 'Renamed'] : ['position' => 7]);
-    $record->update($model === Jam::class ? ['name' => 'Renamed again'] : ['position' => 8]);
+    $record->update($model === Jam::class ? ['name' => 'Renamed'] : ['position' => $record->position + 1]);
+    $record->update($model === Jam::class ? ['name' => 'Renamed again'] : ['position' => $record->position + 1]);
 
     expect($record->fresh()->version)->toBe(3);
 })->with([
