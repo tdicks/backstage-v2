@@ -27,8 +27,9 @@ an account are asked; a guest's name is written straight in.
 
 One person, several parts: when someone holds more than one part on a song, those slots show as
 **one note** ("Bass & Backing vocals", name once), where their first part sits. Tapping your own
-combined note opens a line under the song ("Take your name off: Bass · Backing vocals · Both"),
-never a pop-up, with Undo after. One part only: tapping takes your name off straight away, with
+combined note opens a line under the song ("Take your name off:" then a tick button per part),
+never a pop-up. Tick any number of parts, then one button confirms ("Take off bass and backing
+vocals"; "Take off all your parts" when all are ticked), with Cancel beside it and Undo after. One part only: tapping takes your name off straight away, with
 Undo. Signing up for another part on a song you're on joins your note. On the tablet grid each part
 keeps its own cell (columns can't merge); later cells say which other part ("also vocals").
 
