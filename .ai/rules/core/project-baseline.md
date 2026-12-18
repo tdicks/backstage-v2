@@ -49,6 +49,7 @@ Approved 2026-11-15. Install when needed without asking again. Anything else nee
 | `@tanstack/router-plugin` | npm (dev) | Route tree generation for file-based routes (approved 2026-12-18) |
 | `@testing-library/jest-dom` | npm (dev) | DOM matchers for Testing Library (approved 2026-12-18) |
 | `playwright` | npm (dev) | Browser engine for Pest browser tests (approved 2026-12-18) |
+| `@fontsource-variable/inter`, `@fontsource-variable/space-grotesk` | npm | Self-hosted body and display fonts, bundled by Vite (approved 2026-12-18) |
 
 TypeScript is pinned to 5.x: TypeScript 7 has no JavaScript API, which `openapi-typescript` needs.
 
