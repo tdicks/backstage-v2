@@ -1,0 +1,43 @@
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { PlaceNav } from '@/components/PlaceNav';
+import { meQueryOptions } from '@/features/auth/queries';
+import { ApiError } from '@/lib/api/client';
+
+/**
+ * Layout for the five places. Needs a logged-in person; otherwise goes to the login page.
+ */
+export const Route = createFileRoute('/_app')({
+    beforeLoad: async ({ context, location }) => {
+        try {
+            await context.queryClient.ensureQueryData(meQueryOptions());
+        } catch (error) {
+            if (error instanceof ApiError && error.status === 401) {
+                throw redirect({ to: '/login', search: { redirect: location.href } });
+            }
+
+            throw error;
+        }
+    },
+    component: AppLayout,
+});
+
+function AppLayout() {
+    return (
+        <div className="min-h-dvh pb-20 md:pb-0">
+            <header className="border-b border-line bg-surface">
+                <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
+                    <span className="font-display text-xl font-bold">Backstage</span>
+                    <div className="hidden flex-1 md:block">
+                        <PlaceNav />
+                    </div>
+                </div>
+            </header>
+            <main className="mx-auto max-w-5xl px-4 py-6">
+                <Outlet />
+            </main>
+            <div className="md:hidden">
+                <PlaceNav />
+            </div>
+        </div>
+    );
+}

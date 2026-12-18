@@ -45,6 +45,12 @@ Approved 2026-11-15. Install when needed without asking again. Anything else nee
 | `openapi-typescript`, `openapi-fetch` | npm (dev / runtime) | Types and client from the OpenAPI spec |
 | `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom` | npm (dev) | Component tests |
 | `laravel-echo`, `pusher-js` | npm | Websocket client |
+| `pestphp/pest`, `pestphp/pest-plugin-laravel` | Composer (dev) | Test framework (approved 2026-12-18) |
+| `@tanstack/router-plugin` | npm (dev) | Route tree generation for file-based routes (approved 2026-12-18) |
+| `@testing-library/jest-dom` | npm (dev) | DOM matchers for Testing Library (approved 2026-12-18) |
+| `playwright` | npm (dev) | Browser engine for Pest browser tests (approved 2026-12-18) |
+
+TypeScript is pinned to 5.x: TypeScript 7 has no JavaScript API, which `openapi-typescript` needs.
 
 Not yet approved (ask first): a TanStack Query persistence package for the offline queue, any
 fuzzy-matching library for the songbook, any state-management library.

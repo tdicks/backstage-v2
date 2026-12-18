@@ -17,11 +17,14 @@ Use factories and their states for test data. Test behaviour people see, not imp
 ## Commands
 - PHP tests: `php artisan test --compact <file or --filter>`
 - PHP style (when PHP changed): `vendor/bin/pint --dirty --format agent`
-- Types (when TS changed): `npx tsc --noEmit`
-- Component tests: `npx vitest run <path>`
-- Browser tests: `php artisan test --compact tests/Browser/<file>`
-- API types (when the API changed): regenerate the OpenAPI spec and TypeScript types
+- Types (when TS changed): `npm run typecheck`
+- Component tests: `npm test` (or `npx vitest run <path>`)
+- Browser tests: `php artisan test --compact tests/Browser/<file>` (needs `npm run build` first)
+- API types (when the API changed): `npm run api:types`, and commit the regenerated files
 - Build (when frontend changed): `npm run build`
+
+Feature and browser tests send a `Referer` of the app's own URL so Sanctum treats them as SPA
+(cookie) requests; this is set up in `tests/Pest.php`.
 
 ## Definition of done
 - Tests for the change pass, plus the checks above for the file types touched.
