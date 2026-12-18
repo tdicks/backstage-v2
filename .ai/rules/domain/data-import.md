@@ -49,8 +49,15 @@ Decisions built into the importer:
   clean display title. Near matches are kept separate and listed for review.
 - Social logins are counted and reported until v2 has social login.
 
-Still to build: saving review decisions (merge, keep separate, fix title) and reusing them on
-later runs.
+Songbook review: `app:import-v1 --review` does a dry run, then asks about each near match: same
+song (merge), different song (keep separate), fix the title or artist, or decide later. Answers go
+in `legacy_song_decisions`, keyed by the v1 song's normalised title and artist (so one answer covers
+every per-set copy), and apply on every later run. Merges store the songbook song's title and
+artist, not its id, so they still work on a fresh database. A merge whose song is missing goes back
+on the review list.
+
+v1 had no social logins in use at the last dry run (0 rows), so none are imported yet. Quick sets,
+swaps and asks, and attachments are imported when v2 has those features (Phases 3 and 4).
 
 Still open in the brief: whether soft-deleted jams and sets are imported, and whether old swap and
 request history is kept. Until settled, the importer skips both and reports their counts.

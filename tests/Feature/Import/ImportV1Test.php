@@ -2,8 +2,10 @@
 
 use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
+use App\Enums\SongReviewDecision;
 use App\Import\ImportReport;
 use App\Import\LegacyImporter;
+use App\Import\SongDecisions;
 use App\Models\Attendance;
 use App\Models\Capability;
 use App\Models\Jam;
@@ -239,6 +241,90 @@ describe('songs', function (): void {
         expect(Song::query()->count())->toBe(2)
             ->and($report->review())->toHaveCount(1)
             ->and($report->review()[0])->toMatchArray(['legacy_table' => 'songs', 'legacy_id' => $typo, 'title' => 'Superstiton', 'near_title' => 'Superstition']);
+    });
+
+    it('merges a near match into the songbook song when that was decided', function (): void {
+        $owner = LegacyDatabase::user();
+        $set = LegacyDatabase::set($owner, LegacyDatabase::jam());
+        LegacyDatabase::song($set, 'Superstition', 'Stevie Wonder');
+        $typo = LegacyDatabase::song($set, 'Superstiton', 'Stevie Wonder');
+        app(SongDecisions::class)->decide('Superstiton', 'Stevie Wonder', SongReviewDecision::Merge, 'Superstition', 'Stevie Wonder');
+
+        $report = importV1();
+
+        expect(Song::query()->sole()->title)->toBe('Superstition')
+            ->and(SetSong::query()->findOrFail(importedId('songs', $typo))->song->title)->toBe('Superstition')
+            ->and($report->review())->toBeEmpty();
+    });
+
+    it('stops listing a near match once it was decided to keep it separate', function (): void {
+        $owner = LegacyDatabase::user();
+        $set = LegacyDatabase::set($owner, LegacyDatabase::jam());
+        LegacyDatabase::song($set, 'Superstition', 'Stevie Wonder');
+        LegacyDatabase::song($set, 'Superstiton', 'Stevie Wonder');
+        app(SongDecisions::class)->decide('Superstiton', 'Stevie Wonder', SongReviewDecision::KeepSeparate);
+
+        $report = importV1();
+
+        expect(Song::query()->count())->toBe(2)
+            ->and($report->review())->toBeEmpty();
+    });
+
+    it('imports a song with its fixed title, which can then match exactly', function (): void {
+        $owner = LegacyDatabase::user();
+        $set = LegacyDatabase::set($owner, LegacyDatabase::jam());
+        $typo = LegacyDatabase::song($set, 'Mr Brightsde', 'The Killers');
+        $alone = LegacyDatabase::song($set, 'Valerei', 'Amy Winehouse');
+        app(SongDecisions::class)->decide('Mr Brightsde', 'The Killers', SongReviewDecision::FixTitle, 'Mr. Brightside', 'The Killers');
+        app(SongDecisions::class)->decide('Valerei', 'Amy Winehouse', SongReviewDecision::FixTitle, 'Valerie', 'Amy Winehouse');
+        LegacyDatabase::song($set, 'Mr. Brightside', 'Killers');
+
+        importV1();
+
+        expect(SetSong::query()->findOrFail(importedId('songs', $typo))->song->title)->toBe('Mr. Brightside')
+            ->and(SetSong::query()->findOrFail(importedId('songs', $alone))->song->title)->toBe('Valerie')
+            ->and(Song::query()->count())->toBe(2);
+    });
+
+    it('lists a decided merge again when the songbook song is missing', function (): void {
+        $owner = LegacyDatabase::user();
+        $set = LegacyDatabase::set($owner, LegacyDatabase::jam());
+        LegacyDatabase::song($set, 'Superstition', 'Stevie Wonder');
+        LegacyDatabase::song($set, 'Superstiton', 'Stevie Wonder');
+        app(SongDecisions::class)->decide('Superstiton', 'Stevie Wonder', SongReviewDecision::Merge, 'Superstitious', 'Stevie Wonder');
+
+        expect(importV1()->review())->toHaveCount(1);
+    });
+
+    it('asks about each near match with --review and saves the answers without importing', function (): void {
+        $owner = LegacyDatabase::user();
+        $set = LegacyDatabase::set($owner, LegacyDatabase::jam());
+        LegacyDatabase::song($set, 'Superstition', 'Stevie Wonder');
+        LegacyDatabase::song($set, 'Superstiton', 'Stevie Wonder');
+        LegacyDatabase::song($set, 'Superstiton', 'Stevie Wonder');
+        LegacyDatabase::song($set, 'Valerie', 'Amy Winehouse');
+        LegacyDatabase::song($set, 'Valeri', 'Amy Winehouse');
+
+        $this->artisan('app:import-v1', ['--review' => true])
+            ->expectsChoice('Is this the same song?', 'merge', [
+                'merge' => 'Same song: use Superstition – Stevie Wonder',
+                'separate' => 'Different song: keep it separate',
+                'fix-title' => 'Fix the title or artist',
+                'later' => 'Decide later',
+            ])
+            ->expectsChoice('Is this the same song?', 'later', [
+                'merge' => 'Same song: use Valerie – Amy Winehouse',
+                'separate' => 'Different song: keep it separate',
+                'fix-title' => 'Fix the title or artist',
+                'later' => 'Decide later',
+            ])
+            ->expectsOutputToContain('Saved 1 decisions')
+            ->assertSuccessful();
+
+        expect(Song::query()->count())->toBe(0)
+            ->and(app(SongDecisions::class)->for('Superstiton', 'Stevie Wonder'))
+            ->toBe(['decision' => SongReviewDecision::Merge, 'title' => 'Superstition', 'artist' => 'Stevie Wonder'])
+            ->and(app(SongDecisions::class)->for('Valeri', 'Amy Winehouse'))->toBeNull();
     });
 });
 

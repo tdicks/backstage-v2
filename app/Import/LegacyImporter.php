@@ -5,6 +5,7 @@ namespace App\Import;
 use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
 use App\Enums\SongMatch;
+use App\Enums\SongReviewDecision;
 use App\Models\Attendance;
 use App\Models\Capability;
 use App\Models\Jam;
@@ -47,6 +48,7 @@ class LegacyImporter
         private readonly LegacySource $legacy,
         private readonly LegacyMap $map,
         private readonly SongNormaliser $normaliser,
+        private readonly SongDecisions $decisions,
     ) {}
 
     public function run(bool $isDryRun = false): ImportReport
@@ -599,17 +601,32 @@ class LegacyImporter
     /**
      * The songbook song for a v1 song row: an exact normalised match if there is one, otherwise a
      * new song with the clean title. A new song that nearly matches one already there goes on the
-     * review list rather than being merged.
+     * review list rather than being merged, unless a saved review decision says what to do.
      */
     private function songFor(string $legacyTable, stdClass $row, ?int $addedByPersonId): Song
     {
-        $title = $this->normaliser->title($row->title);
-        $artist = $this->normaliser->artist($row->artist);
-        $existing = Song::query()->where('normalised_title', $title)->where('normalised_artist', $artist)->orderBy('id')->first();
+        $decision = $this->decisions->for($row->title, $row->artist);
+
+        if ($decision !== null && $decision['decision'] !== SongReviewDecision::KeepSeparate) {
+            $merged = $decision['decision'] === SongReviewDecision::Merge ? $this->exactSong((string) $decision['title'], (string) $decision['artist']) : null;
+
+            if ($merged !== null) {
+                return $merged;
+            }
+
+            if ($decision['decision'] === SongReviewDecision::FixTitle) {
+                $row = (object) [...(array) $row, 'title' => (string) $decision['title'], 'artist' => (string) $decision['artist']];
+            }
+        }
+
+        $existing = $this->exactSong($row->title, $row->artist);
 
         if ($existing !== null) {
             return $existing;
         }
+
+        $title = $this->normaliser->title($row->title);
+        $artist = $this->normaliser->artist($row->artist);
 
         $song = new Song;
         $song->forceFill([
@@ -629,11 +646,22 @@ class LegacyImporter
             ->get()
             ->first(fn (Song $candidate): bool => $this->normaliser->compare($song->title, $song->artist, $candidate->title, $candidate->artist) === SongMatch::Near);
 
-        if ($near !== null) {
+        // A merge whose songbook song is missing goes back on the review list.
+        if ($near !== null && ($decision === null || $decision['decision'] === SongReviewDecision::Merge)) {
             $this->report->nearMatch($legacyTable, $row->id, $row->title, $row->artist, $song->id, $near->id, $near->title, $near->artist);
         }
 
         return $song;
+    }
+
+    /** The oldest songbook song that is an exact normalised match, if any. */
+    private function exactSong(string $title, string $artist): ?Song
+    {
+        return Song::query()
+            ->where('normalised_title', $this->normaliser->title($title))
+            ->where('normalised_artist', $this->normaliser->artist($artist))
+            ->orderBy('id')
+            ->first();
     }
 
     /**
