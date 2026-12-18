@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Something someone plays on a song: vocals, bass, drums. Standard parts are the common set used
@@ -43,5 +44,24 @@ class Part extends Model
     public function conflicts(): BelongsToMany
     {
         return $this->belongsToMany(Part::class, 'part_conflicts', 'part_id', 'conflicting_part_id')->withTimestamps();
+    }
+
+    /**
+     * Which parts can't be combined on one song, both ways round: part id => ids it clashes with.
+     *
+     * @return array<int, list<int>>
+     */
+    public static function conflictMap(): array
+    {
+        return once(function (): array {
+            $map = [];
+
+            foreach (DB::table('part_conflicts')->get(['part_id', 'conflicting_part_id']) as $row) {
+                $map[(int) $row->part_id][] = (int) $row->conflicting_part_id;
+                $map[(int) $row->conflicting_part_id][] = (int) $row->part_id;
+            }
+
+            return $map;
+        });
     }
 }

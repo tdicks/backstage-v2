@@ -6,12 +6,14 @@ export const UNDO_TIMEOUT_MS = 6000;
 type UndoOffer = {
     /** What happened, in the person's terms, e.g. "Took your name off Valerie". */
     message: string;
-    /** Puts things back as they were. */
-    onUndo: () => void;
+    /** Puts things back as they were. Without it the toast just tells the person what happened. */
+    onUndo?: () => void;
 };
 
 type UndoContextValue = {
-    offerUndo: (offer: UndoOffer) => void;
+    offerUndo: (offer: UndoOffer & { onUndo: () => void }) => void;
+    /** Says what happened, e.g. "Sam got there first", with no Undo. */
+    tell: (message: string) => void;
 };
 
 const UndoContext = createContext<UndoContextValue | null>(null);
@@ -39,7 +41,8 @@ export function UndoProvider({ children }: { children: ReactNode }) {
         return () => window.clearTimeout(timer);
     }, [offer]);
 
-    const value = useMemo(() => ({ offerUndo }), [offerUndo]);
+    const tell = useCallback((message: string) => offerUndo({ message }), [offerUndo]);
+    const value = useMemo(() => ({ offerUndo, tell }), [offerUndo, tell]);
 
     return (
         <UndoContext.Provider value={value}>
@@ -47,17 +50,19 @@ export function UndoProvider({ children }: { children: ReactNode }) {
             <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex justify-center px-4 md:bottom-6">
                 {offer ? (
                     <div className="pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-xl bg-ink py-1 pr-1 pl-4 text-surface shadow-lg">
-                        <span className="flex-1 text-sm">{offer.message}</span>
-                        <button
-                            type="button"
-                            className="min-h-11 rounded-lg px-4 font-semibold text-action focus-visible:outline-2 focus-visible:outline-surface"
-                            onClick={() => {
-                                offer.onUndo();
-                                setOffer(null);
-                            }}
-                        >
-                            Undo
-                        </button>
+                        <span className="flex min-h-11 flex-1 items-center text-sm">{offer.message}</span>
+                        {offer.onUndo ? (
+                            <button
+                                type="button"
+                                className="min-h-11 rounded-lg px-4 font-semibold text-action focus-visible:outline-2 focus-visible:outline-surface"
+                                onClick={() => {
+                                    offer.onUndo?.();
+                                    setOffer(null);
+                                }}
+                            >
+                                Undo
+                            </button>
+                        ) : null}
                     </div>
                 ) : null}
             </div>

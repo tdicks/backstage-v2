@@ -1,0 +1,109 @@
+<?php
+
+use App\Enums\AttendanceStatus;
+use App\Models\Attendance;
+use App\Models\Jam;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+
+describe('the jams list', function (): void {
+    it('lists the jam in session first, then upcoming soonest first, then finished latest first', function (): void {
+        $later = Jam::factory()->create(['name' => 'Later', 'starts_on' => now()->addWeeks(3)]);
+        $soon = Jam::factory()->create(['name' => 'Soon', 'starts_on' => now()->addWeek()]);
+        $live = Jam::factory()->inSession()->create(['name' => 'Live']);
+        $old = Jam::factory()->finished()->create(['name' => 'Old', 'starts_on' => now()->subMonths(2)]);
+        $recent = Jam::factory()->finished()->create(['name' => 'Recent', 'starts_on' => now()->subWeek()]);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.index'))
+            ->assertOk()
+            ->assertJsonPath('data.*.name', ['Live', 'Soon', 'Later', 'Recent', 'Old']);
+    });
+
+    it("says how many songs you're on, how many sets there are, and whether you're coming", function (): void {
+        $user = User::factory()->create();
+        $jam = Jam::factory()->create();
+        $set = Set::factory()->for($jam)->create();
+        Set::factory()->for($jam)->create();
+        $valerie = SetSong::factory()->for($set)->create();
+        Slot::factory()->for($valerie)->forPart('bass')->takenBy($user->person)->create();
+        Slot::factory()->for($valerie)->forPart('vocals')->takenBy($user->person)->create();
+        Slot::factory()->for(SetSong::factory()->for($set))->forPart('keys')->takenBy($user->person)->create();
+        Slot::factory()->for(SetSong::factory()->for($set))->forPart('keys')->free()->create();
+        Attendance::factory()->for($jam)->for($user->person)->create(['status' => AttendanceStatus::Coming]);
+
+        $this->actingAs($user)->getJson(route('api.v1.jams.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0', [
+                'id' => $jam->id,
+                'name' => $jam->name,
+                'starts_on' => $jam->starts_on->toDateString(),
+                'status' => 'upcoming',
+                'is_taking_names' => true,
+                'sets_count' => 2,
+                'your_song_count' => 2,
+                'your_attendance' => 'coming',
+            ]);
+    });
+
+    it('needs a login', function (): void {
+        $this->getJson(route('api.v1.jams.index'))->assertUnauthorized();
+    });
+});
+
+describe("a jam's sheet", function (): void {
+    it('shows the sets in order with their songs, slots and who is down', function (): void {
+        $user = User::factory()->create();
+        $host = Person::factory()->account()->create(['name' => 'Lee']);
+        $jam = Jam::factory()->create(['host_person_id' => $host->id]);
+        $second = Set::factory()->for($jam)->create(['name' => 'Closing set', 'position' => 2]);
+        $first = Set::factory()->for($jam)->create(['name' => 'Early doors', 'position' => 1, 'owner_person_id' => $user->person->id]);
+        $song = SetSong::factory()->for($first)->for(Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']))->create();
+        $priya = Person::factory()->account()->create(['name' => 'Priya']);
+        $guest = Person::factory()->guest()->create(['name' => 'Big Steve']);
+        Slot::factory()->for($song)->forPart('vocals')->takenBy($priya)->create(['position' => 1]);
+        Slot::factory()->for($song)->forPart('bass')->takenBy($user->person)->create(['position' => 2]);
+        Slot::factory()->for($song)->forPart('drums')->takenBy($guest)->create(['position' => 3]);
+        Slot::factory()->for($song)->forPart('keys')->free()->create(['position' => 4]);
+        Attendance::factory()->for($jam)->for($priya)->notComing()->create();
+
+        $response = $this->actingAs($user)->getJson(route('api.v1.jams.show', $jam))->assertOk();
+
+        $response
+            ->assertJsonPath('data.host.name', 'Lee')
+            ->assertJsonPath('data.your_attendance', null)
+            ->assertJsonPath('data.abilities.set_attendance', true)
+            ->assertJsonPath('data.sets.*.name', ['Early doors', 'Closing set'])
+            ->assertJsonPath('data.sets.0.owner.kind', 'you')
+            ->assertJsonPath('data.sets.0.songs.0.title', 'Valerie')
+            ->assertJsonPath('data.sets.0.songs.0.slots.*.part.name', ['Vocals', 'Bass', 'Drums', 'Keys'])
+            ->assertJsonPath('data.sets.0.songs.0.slots.*.person.kind', ['someone', 'you', 'guest', null])
+            ->assertJsonPath('data.sets.0.songs.0.slots.0.person.attendance', 'not_coming')
+            ->assertJsonPath('data.sets.0.songs.0.slots.3.abilities', ['sign_up' => true, 'take_name_off' => false])
+            ->assertJsonPath('data.sets.0.songs.0.slots.1.abilities', ['sign_up' => false, 'take_name_off' => true]);
+        expect($second->id)->toBe($response->json('data.sets.1.id'));
+    });
+
+    it('shows a former member without their name', function (): void {
+        $set = Set::factory()->create();
+        Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->takenBy(Person::factory()->anonymised()->create())->create();
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $set->jam))
+            ->assertJsonPath('data.sets.0.songs.0.slots.0.person.name', 'Former member')
+            ->assertJsonPath('data.sets.0.songs.0.slots.0.person.kind', 'former');
+    });
+
+    it('says a set is not taking names when its jam is not', function (): void {
+        $set = Set::factory()->for(Jam::factory()->notTakingNames())->create();
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $set->jam))
+            ->assertJsonPath('data.sets.0.is_taking_names', false);
+    });
+
+    it('is 404 for a jam that does not exist', function (): void {
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', 999))->assertNotFound();
+    });
+});

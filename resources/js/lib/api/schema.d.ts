@@ -38,6 +38,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every jam: in session first, then upcoming (soonest first), then finished (latest first).
+         *     Each says how many songs the person looking is down for
+         */
+        get: operations["v1.jams.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A jam's sheet: its sets in running order, their songs and slots */
+        get: operations["v1.jams.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Answers "Are you coming?" for this jam */
+        put: operations["v1.jams.attendance.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -55,10 +109,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/slots/{slot}/sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Puts your name in a free slot. 409 if someone got there first */
+        post: operations["v1.slots.sign-up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/slots/{slot}/take-name-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes your name off a slot. 409 if the slot changed since you looked */
+        post: operations["v1.slots.take-name-off"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** JamResource */
+        JamResource: {
+            id: number;
+            name: string;
+            starts_on: string;
+            /** @enum {string} */
+            status: "upcoming" | "in_session" | "finished";
+            is_taking_names: boolean;
+            sets_count: number;
+            your_song_count: number;
+            /** @enum {string|null} */
+            your_attendance: "coming" | "maybe" | "not_coming" | null;
+        };
+        /** JamSheetResource */
+        JamSheetResource: {
+            id: number;
+            version: number;
+            name: string;
+            starts_on: string;
+            description: string | null;
+            /** @enum {string} */
+            status: "upcoming" | "in_session" | "finished";
+            is_taking_names: boolean;
+            host: components["schemas"]["PersonResource"] | null;
+            /** @enum {string|null} */
+            your_attendance: "coming" | "maybe" | "not_coming" | null;
+            abilities: {
+                set_attendance: boolean;
+            };
+            sets: components["schemas"]["SheetSetResource"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -73,6 +192,63 @@ export interface components {
             email: string;
             is_admin: boolean;
             is_guest: boolean;
+        };
+        /** PersonResource */
+        PersonResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            kind: "former" | "you" | "guest" | "someone";
+            /** @enum {string|null} */
+            attendance: "coming" | "maybe" | "not_coming" | null;
+        };
+        /**
+         * SetAttendanceRequest
+         * @description An answer to "Are you coming?".
+         */
+        SetAttendanceRequest: {
+            /**
+             * @description Whether someone is coming to a jam. Checking in at the door is recorded separately (`checked_in_at`), so "coming" and "checked in" can both be true.
+             * @enum {string}
+             */
+            status: "coming" | "not_coming";
+        };
+        /** SetSongResource */
+        SetSongResource: {
+            id: number;
+            title: string;
+            artist: string;
+            slots: components["schemas"]["SlotResource"][];
+        };
+        /** SheetSetResource */
+        SheetSetResource: {
+            id: number;
+            version: number;
+            name: string;
+            is_taking_names: boolean;
+            owner: components["schemas"]["PersonResource"];
+            songs: components["schemas"]["SetSongResource"][];
+        };
+        /** SlotResource */
+        SlotResource: {
+            id: number;
+            version: number;
+            part: {
+                id: number;
+                name: string;
+            };
+            person: components["schemas"]["PersonResource"] | null;
+            abilities: {
+                sign_up: boolean;
+                take_name_off: boolean;
+            };
+        };
+        /**
+         * SlotWriteRequest
+         * @description A change to one slot, sent with the slot's version the person last saw.
+         */
+        SlotWriteRequest: {
+            version: number;
         };
     };
     responses: {
@@ -94,6 +270,30 @@ export interface components {
         };
         /** @description Unauthenticated */
         AuthenticationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Authorization error */
+        AuthorizationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Not found */
+        ModelNotFoundException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -182,6 +382,127 @@ export interface operations {
             };
         };
     };
+    "v1.jams.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `JamResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.attendance.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAttendanceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            status: "coming" | "not_coming";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.me": {
         parameters: {
             query?: never;
@@ -203,6 +524,94 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slots.sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotWriteRequest"];
+            };
+        };
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slots.take-name-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotWriteRequest"];
+            };
+        };
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

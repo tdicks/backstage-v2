@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use App\Models\Jam;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A jam in the Jams list, with what's in it for the person looking.
+ *
+ * @mixin Jam
+ */
+class JamResource extends JsonResource
+{
+    /**
+     * @return array{id: int, name: string, starts_on: string, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, your_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null}
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'starts_on' => $this->starts_on->toDateString(),
+            'status' => $this->status->value,
+            'is_taking_names' => $this->is_taking_names,
+            'sets_count' => (int) $this->sets_count,
+            'your_song_count' => (int) $this->your_song_count,
+            'your_attendance' => $this->attendances->first()?->status->value,
+        ];
+    }
+}

@@ -1,0 +1,28 @@
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { createFileRoute } from '@tanstack/react-router';
+import { ExampleSheet } from '@/features/sheet/ExampleSheet';
+import { JamList } from '@/features/sheet/JamList';
+import { jamsQueryOptions } from '@/features/sheet/queries';
+
+export const Route = createFileRoute('/_app/jams/')({
+    loader: ({ context }) => context.queryClient.ensureQueryData(jamsQueryOptions()),
+    component: JamsPage,
+});
+
+function JamsPage() {
+    const { data: jams } = useSuspenseQuery(jamsQueryOptions());
+
+    return (
+        <div className="flex flex-col gap-6">
+            <h1 className="font-display text-2xl font-bold">Jams</h1>
+            {jams.length > 0 ? (
+                <JamList jams={jams} />
+            ) : (
+                <>
+                    <p className="text-muted">No jams yet. Here's how a sheet works in the meantime.</p>
+                    <ExampleSheet />
+                </>
+            )}
+        </div>
+    );
+}

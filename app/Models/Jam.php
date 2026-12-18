@@ -40,7 +40,7 @@ class Jam extends Model
     /** @return HasMany<Set, $this> */
     public function sets(): HasMany
     {
-        return $this->hasMany(Set::class)->orderBy('position');
+        return $this->hasMany(Set::class)->orderBy('position')->chaperone('jam');
     }
 
     /** @return HasMany<Attendance, $this> */

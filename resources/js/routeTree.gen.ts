@@ -12,10 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppJamsRouteImport } from './routes/_app/jams'
 import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
 import { Route as AppSongbookRouteImport } from './routes/_app/songbook'
 import { Route as AppYouRouteImport } from './routes/_app/you'
+import { Route as AppJamsIndexRouteImport } from './routes/_app/jams/index'
+import { Route as AppJamsJamIdRouteImport } from './routes/_app/jams/$jamId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -29,11 +30,6 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppJamsRoute = AppJamsRouteImport.update({
-  id: '/jams',
-  path: '/jams',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMySetsRoute = AppMySetsRouteImport.update({
@@ -51,47 +47,75 @@ const AppYouRoute = AppYouRouteImport.update({
   path: '/you',
   getParentRoute: () => AppRoute,
 } as any)
+const AppJamsIndexRoute = AppJamsIndexRouteImport.update({
+  id: '/jams/',
+  path: '/jams/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppJamsJamIdRoute = AppJamsJamIdRouteImport.update({
+  id: '/jams/$jamId',
+  path: '/jams/$jamId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
-  '/jams': typeof AppJamsRoute
   '/my-sets': typeof AppMySetsRoute
   '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
+  '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/jams/': typeof AppJamsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/jams': typeof AppJamsRoute
   '/my-sets': typeof AppMySetsRoute
   '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
   '/': typeof AppIndexRoute
+  '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/jams': typeof AppJamsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/jams': typeof AppJamsRoute
   '/_app/my-sets': typeof AppMySetsRoute
   '/_app/songbook': typeof AppSongbookRoute
   '/_app/you': typeof AppYouRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/jams/$jamId': typeof AppJamsJamIdRoute
+  '/_app/jams/': typeof AppJamsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/jams' | '/my-sets' | '/songbook' | '/you'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/my-sets'
+    | '/songbook'
+    | '/you'
+    | '/jams/$jamId'
+    | '/jams/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/jams' | '/my-sets' | '/songbook' | '/you' | '/'
+  to:
+    | '/login'
+    | '/my-sets'
+    | '/songbook'
+    | '/you'
+    | '/'
+    | '/jams/$jamId'
+    | '/jams'
   id:
     | '__root__'
     | '/_app'
     | '/login'
-    | '/_app/jams'
     | '/_app/my-sets'
     | '/_app/songbook'
     | '/_app/you'
     | '/_app/'
+    | '/_app/jams/$jamId'
+    | '/_app/jams/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -122,13 +146,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/jams': {
-      id: '/_app/jams'
-      path: '/jams'
-      fullPath: '/jams'
-      preLoaderRoute: typeof AppJamsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/my-sets': {
       id: '/_app/my-sets'
       path: '/my-sets'
@@ -150,23 +167,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppYouRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/jams/': {
+      id: '/_app/jams/'
+      path: '/jams'
+      fullPath: '/jams/'
+      preLoaderRoute: typeof AppJamsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/jams/$jamId': {
+      id: '/_app/jams/$jamId'
+      path: '/jams/$jamId'
+      fullPath: '/jams/$jamId'
+      preLoaderRoute: typeof AppJamsJamIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
-  AppJamsRoute: typeof AppJamsRoute
   AppMySetsRoute: typeof AppMySetsRoute
   AppSongbookRoute: typeof AppSongbookRoute
   AppYouRoute: typeof AppYouRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppJamsJamIdRoute: typeof AppJamsJamIdRoute
+  AppJamsIndexRoute: typeof AppJamsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppJamsRoute: AppJamsRoute,
   AppMySetsRoute: AppMySetsRoute,
   AppSongbookRoute: AppSongbookRoute,
   AppYouRoute: AppYouRoute,
   AppIndexRoute: AppIndexRoute,
+  AppJamsJamIdRoute: AppJamsJamIdRoute,
+  AppJamsIndexRoute: AppJamsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

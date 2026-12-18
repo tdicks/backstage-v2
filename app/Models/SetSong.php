@@ -49,6 +49,6 @@ class SetSong extends Model
     /** @return HasMany<Slot, $this> */
     public function slots(): HasMany
     {
-        return $this->hasMany(Slot::class)->orderBy('position');
+        return $this->hasMany(Slot::class)->orderBy('position')->chaperone('setSong');
     }
 }

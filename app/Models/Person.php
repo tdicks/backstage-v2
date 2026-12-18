@@ -78,6 +78,12 @@ class Person extends Model
         return $this->belongsToMany(Part::class, 'person_parts')->withTimestamps();
     }
 
+    /** The name the sheet shows: "Former member" once someone has left. */
+    public function displayName(): string
+    {
+        return $this->isAnonymised() ? self::FORMER_MEMBER_NAME : $this->name;
+    }
+
     public function isGuest(): bool
     {
         return $this->user_id === null && ! $this->isAnonymised();

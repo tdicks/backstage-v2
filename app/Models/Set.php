@@ -57,7 +57,7 @@ class Set extends Model
     /** @return HasMany<SetSong, $this> */
     public function setSongs(): HasMany
     {
-        return $this->hasMany(SetSong::class)->orderBy('position');
+        return $this->hasMany(SetSong::class)->orderBy('position')->chaperone('set');
     }
 
     public function isPlanned(): bool

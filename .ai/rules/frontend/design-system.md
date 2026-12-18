@@ -33,6 +33,24 @@ vocals"; "Take off all your parts" when all are ticked), with Cancel beside it a
 Undo. Signing up for another part on a song you're on joins your note. On the tablet grid each part
 keeps its own cell (columns can't merge); later cells say which other part ("also vocals").
 
+Asking to swap: tapping someone else's note opens a line under the song, "Ask Jo for a part",
+with one button per part they hold. You ask for one part at a time, with no message: the ask says
+enough. Only you see a small clock on their note until they answer ("Let Sam have it" / "Keep it").
+
+"Who's playing?" on your own set: tapping a free slot opens a line with "Me" first, then quick
+picks, then a box to type a name (members are asked; anything else is written in as a guest).
+Quick picks are an experiment, in this order: people who have played that song before (most
+recent first), people you've recently put on that part in your sets, then people who play the part.
+
+Someone got there first: the slot shows the other person straight away and the toast says so in
+words ("Sam got there first").
+
+Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first),
+Finished (latest first, five shown, then "Show all"). Each card says what's in it for you in sky
+("You're on 4 songs · Coming"). A jam's sheet opens with its date and host, "Are you coming?", a
+row of set names to jump to, then the sets in running order. v1 has no venue or start time, so
+jams show neither until they're added.
+
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried
 and dropped as confusing; it may come back later as a separate, agreed design.

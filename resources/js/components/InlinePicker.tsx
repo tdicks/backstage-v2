@@ -1,6 +1,6 @@
-import { CheckIcon } from "@heroicons/react/20/solid";
-import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/cn";
+import { CheckIcon } from '@heroicons/react/20/solid';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 
 export type InlinePickerOption = {
     id: string;
@@ -25,14 +25,7 @@ export type InlinePickerProps = {
  * pencil-and-eraser way to act on several things at once, instead of a pop-up. Escape or Cancel
  * closes it without changing anything.
  */
-export function InlinePicker({
-    prompt,
-    options,
-    confirmLabel,
-    emptyLabel,
-    onConfirm,
-    onClose,
-}: InlinePickerProps) {
+export function InlinePicker({ prompt, options, confirmLabel, emptyLabel, onConfirm, onClose }: InlinePickerProps) {
     const [pickedIds, setPickedIds] = useState<string[]>([]);
     const firstOptionRef = useRef<HTMLButtonElement>(null);
     const picked = options.filter((option) => pickedIds.includes(option.id));
@@ -42,11 +35,7 @@ export function InlinePicker({
     }, []);
 
     const toggle = (id: string) => {
-        setPickedIds((current) =>
-            current.includes(id)
-                ? current.filter((pickedId) => pickedId !== id)
-                : [...current, id],
-        );
+        setPickedIds((current) => (current.includes(id) ? current.filter((pickedId) => pickedId !== id) : [...current, id]));
     };
 
     return (
@@ -55,7 +44,7 @@ export function InlinePicker({
             aria-label={prompt}
             className="flex flex-wrap items-center gap-1.5 text-sm"
             onKeyDown={(event) => {
-                if (event.key === "Escape") {
+                if (event.key === 'Escape') {
                     onClose();
                 }
             }}
@@ -72,19 +61,11 @@ export function InlinePicker({
                         aria-pressed={isPicked}
                         onClick={() => toggle(option.id)}
                         className={cn(
-                            "inline-flex min-h-11 items-center gap-1 rounded-[3px] border px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                            isPicked
-                                ? "border-you-ink bg-you-soft text-you-ink"
-                                : "border-line bg-surface text-ink",
+                            'inline-flex min-h-11 items-center gap-1 rounded-[3px] border px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                            isPicked ? 'border-you-ink bg-you-soft text-you-ink' : 'border-line bg-surface text-ink',
                         )}
                     >
-                        <CheckIcon
-                            className={cn(
-                                "size-4",
-                                isPicked ? null : "opacity-0",
-                            )}
-                            aria-hidden="true"
-                        />
+                        <CheckIcon className={cn('size-4', isPicked ? null : 'opacity-0')} aria-hidden="true" />
                         {option.label}
                     </button>
                 );

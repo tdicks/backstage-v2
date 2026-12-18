@@ -107,6 +107,218 @@
                 }
             }
         },
+        "/jams": {
+            "get": {
+                "operationId": "v1.jams.index",
+                "summary": "Every jam: in session first, then upcoming (soonest first), then finished (latest first).\nEach says how many songs the person looking is down for",
+                "tags": [
+                    "Jam"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `JamResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JamResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}": {
+            "get": {
+                "operationId": "v1.jams.show",
+                "summary": "A jam's sheet: its sets in running order, their songs and slots",
+                "tags": [
+                    "Jam"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}/attendance": {
+            "put": {
+                "operationId": "v1.jams.attendance.update",
+                "summary": "Answers \"Are you coming?\" for this jam",
+                "tags": [
+                    "JamAttendance"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetAttendanceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "coming",
+                                                        "not_coming"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "status"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "v1.me",
@@ -157,10 +369,307 @@
                     }
                 }
             }
+        },
+        "/slots/{slot}/sign-up": {
+            "post": {
+                "operationId": "v1.slots.sign-up",
+                "summary": "Puts your name in a free slot. 409 if someone got there first",
+                "tags": [
+                    "SignUp"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotWriteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/slots/{slot}/take-name-off": {
+            "post": {
+                "operationId": "v1.slots.take-name-off",
+                "summary": "Takes your name off a slot. 409 if the slot changed since you looked",
+                "tags": [
+                    "TakeNameOff"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotWriteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
         }
     },
     "components": {
         "schemas": {
+            "JamResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "starts_on": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "upcoming",
+                            "in_session",
+                            "finished"
+                        ]
+                    },
+                    "is_taking_names": {
+                        "type": "boolean"
+                    },
+                    "sets_count": {
+                        "type": "integer"
+                    },
+                    "your_song_count": {
+                        "type": "integer"
+                    },
+                    "your_attendance": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "coming",
+                            "maybe",
+                            "not_coming",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "starts_on",
+                    "status",
+                    "is_taking_names",
+                    "sets_count",
+                    "your_song_count",
+                    "your_attendance"
+                ],
+                "title": "JamResource"
+            },
+            "JamSheetResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "starts_on": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "upcoming",
+                            "in_session",
+                            "finished"
+                        ]
+                    },
+                    "is_taking_names": {
+                        "type": "boolean"
+                    },
+                    "host": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "your_attendance": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "coming",
+                            "maybe",
+                            "not_coming",
+                            null
+                        ]
+                    },
+                    "abilities": {
+                        "type": "object",
+                        "properties": {
+                            "set_attendance": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "set_attendance"
+                        ]
+                    },
+                    "sets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SheetSetResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "name",
+                    "starts_on",
+                    "description",
+                    "status",
+                    "is_taking_names",
+                    "host",
+                    "your_attendance",
+                    "abilities",
+                    "sets"
+                ],
+                "title": "JamSheetResource"
+            },
             "LoginRequest": {
                 "type": "object",
                 "properties": {
@@ -208,6 +717,198 @@
                     "is_guest"
                 ],
                 "title": "MeResource"
+            },
+            "PersonResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "former",
+                            "you",
+                            "guest",
+                            "someone"
+                        ]
+                    },
+                    "attendance": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "coming",
+                            "maybe",
+                            "not_coming",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "attendance"
+                ],
+                "title": "PersonResource"
+            },
+            "SetAttendanceRequest": {
+                "type": "object",
+                "description": "An answer to \"Are you coming?\".",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "description": "Whether someone is coming to a jam. Checking in at the door is recorded separately (`checked_in_at`), so \"coming\" and \"checked in\" can both be true.\n",
+                        "enum": [
+                            "coming",
+                            "not_coming"
+                        ]
+                    }
+                },
+                "required": [
+                    "status"
+                ],
+                "title": "SetAttendanceRequest"
+            },
+            "SetSongResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "artist": {
+                        "type": "string"
+                    },
+                    "slots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SlotResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "artist",
+                    "slots"
+                ],
+                "title": "SetSongResource"
+            },
+            "SheetSetResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "is_taking_names": {
+                        "type": "boolean"
+                    },
+                    "owner": {
+                        "$ref": "#/components/schemas/PersonResource"
+                    },
+                    "songs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SetSongResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "name",
+                    "is_taking_names",
+                    "owner",
+                    "songs"
+                ],
+                "title": "SheetSetResource"
+            },
+            "SlotResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "part": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "person": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PersonResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "abilities": {
+                        "type": "object",
+                        "properties": {
+                            "sign_up": {
+                                "type": "boolean"
+                            },
+                            "take_name_off": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "sign_up",
+                            "take_name_off"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "part",
+                    "person",
+                    "abilities"
+                ],
+                "title": "SlotResource"
+            },
+            "SlotWriteRequest": {
+                "type": "object",
+                "description": "A change to one slot, sent with the slot's version the person last saw.",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "SlotWriteRequest"
             }
         },
         "responses": {
@@ -243,6 +944,44 @@
             },
             "AuthenticationException": {
                 "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "AuthorizationException": {
+                "description": "Authorization error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
                 "content": {
                     "application/json": {
                         "schema": {

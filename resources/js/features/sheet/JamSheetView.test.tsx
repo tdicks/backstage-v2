@@ -1,0 +1,171 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UndoProvider } from '@/components/UndoToast';
+import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
+import { JamSheetView } from './JamSheetView';
+import { sheetKeys, type JamSheet, type SheetSlot } from './queries';
+
+const you = { id: 7, name: 'You', kind: 'you', attendance: null } as const;
+
+function slot(id: number, part: string, person: SheetSlot['person'] = null, version = 1): SheetSlot {
+    const isYours = person?.kind === 'you';
+
+    return { id, version, part: { id, name: part }, person, abilities: { sign_up: person === null, take_name_off: isYours } };
+}
+
+const sheet: JamSheet = {
+    id: 3,
+    version: 1,
+    name: 'Friday jam',
+    starts_on: '2027-01-09',
+    description: null,
+    status: 'upcoming',
+    is_taking_names: true,
+    host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
+    your_attendance: null,
+    abilities: { set_attendance: true },
+    sets: [
+        {
+            id: 1,
+            version: 1,
+            name: 'Early doors',
+            is_taking_names: true,
+            owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null },
+            songs: [
+                {
+                    id: 11,
+                    title: 'Valerie',
+                    artist: 'Amy Winehouse',
+                    slots: [
+                        slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming' }),
+                        slot(2, 'Backing vocals', you, 4),
+                        slot(3, 'Bass', you, 2),
+                        slot(4, 'Keys'),
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+type Call = { url: string; method: string; body: unknown };
+
+let calls: Call[];
+let respond: (call: Call) => Response;
+/** The sheet as the fake server has it; writes change it so refetches agree. */
+let server: JamSheet;
+
+function store(changed: SheetSlot): SheetSlot {
+    for (const song of server.sets.flatMap((set) => set.songs)) {
+        song.slots = song.slots.map((existing) => (existing.id === changed.id ? { ...changed, part: existing.part } : existing));
+    }
+
+    return changed;
+}
+
+function json(status: number, body: unknown): Response {
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+beforeEach(() => {
+    calls = [];
+    server = structuredClone(sheet);
+    document.cookie = 'XSRF-TOKEN=test';
+    respond = (call) => {
+        const id = Number(/slots\/(\d+)/.exec(call.url)?.[1]);
+        const signingUp = call.url.endsWith('sign-up');
+
+        return json(200, { data: store(slot(id, 'Part', signingUp ? you : null, 9)) });
+    };
+    vi.stubGlobal('fetch', async (request: Request) => {
+        const call = { url: request.url, method: request.method, body: request.method === 'GET' ? null : await request.json() };
+        calls.push(call);
+
+        return call.method === 'GET' ? json(200, { data: server }) : respond(call);
+    });
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+async function renderSheet() {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(sheetKeys.jam(sheet.id), sheet);
+
+    await renderWithProviders(
+        <UndoProvider>
+            <JamSheetView jamId={sheet.id} />
+        </UndoProvider>,
+        { queryClient },
+    );
+
+    return queryClient;
+}
+
+const writes = () => calls.filter((call) => call.method !== 'GET');
+
+describe('JamSheetView', () => {
+    it('shows the jam, its sets and who is down, with problems in words', async () => {
+        await renderSheet();
+
+        expect(screen.getByRole('heading', { name: 'Friday jam' })).toBeInTheDocument();
+        expect(screen.getByText(/hosted by Lee/)).toBeInTheDocument();
+        const set = screen.getByRole('article', { name: 'Early doors' });
+        expect(within(set).getByRole('group', { name: 'Vocals, Priya, Not coming' })).toBeInTheDocument();
+        expect(within(set).getByRole('button', { name: 'Your parts on Valerie: backing vocals and bass' })).toBeInTheDocument();
+    });
+
+    it('signs you up with the version you saw', async () => {
+        await renderSheet();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
+
+        expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/slots/4/sign-up'), method: 'POST', body: { version: 1 } }]);
+        expect(await screen.findByRole('button', { name: 'Your parts on Valerie: backing vocals, bass and keys' })).toBeInTheDocument();
+    });
+
+    it('says who got there first and shows their name', async () => {
+        respond = () =>
+            json(409, { message: 'Sam got there first.', data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', attendance: null }, 2)) });
+        await renderSheet();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
+
+        expect(await screen.findByText('Sam got there first.')).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Keys, Sam' })).toBeInTheDocument();
+    });
+
+    it('takes your name off the parts you pick, and puts it back on Undo', async () => {
+        await renderSheet();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Your parts on Valerie: backing vocals and bass' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Backing vocals' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Bass' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take off all your parts' }));
+
+        expect(await screen.findByText('Took your name off Valerie')).toBeInTheDocument();
+        expect(writes().map((call) => [call.url.replace(/.*\/slots\//, ''), call.body])).toEqual([
+            ['2/take-name-off', { version: 4 }],
+            ['3/take-name-off', { version: 2 }],
+        ]);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        expect(
+            writes()
+                .slice(2)
+                .map((call) => call.url.replace(/.*\/slots\//, '')),
+        ).toEqual(['2/sign-up', '3/sign-up']);
+    });
+
+    it('answers "Are you coming?"', async () => {
+        await renderSheet();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Coming' }));
+
+        expect(screen.getByRole('button', { name: 'Coming' })).toHaveAttribute('aria-pressed', 'true');
+        expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3/attendance'), method: 'PUT', body: { status: 'coming' } }]);
+    });
+});

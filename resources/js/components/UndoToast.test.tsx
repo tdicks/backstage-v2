@@ -13,6 +13,16 @@ function RubOut({ onUndo }: { onUndo: () => void }) {
     );
 }
 
+function GotThereFirst() {
+    const { tell } = useUndo();
+
+    return (
+        <button type="button" onClick={() => tell('Sam got there first.')}>
+            Sign up
+        </button>
+    );
+}
+
 describe('UndoToast', () => {
     afterEach(() => {
         vi.useRealTimers();
@@ -32,6 +42,19 @@ describe('UndoToast', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(onUndo).toHaveBeenCalledOnce();
+        expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    });
+
+    it('can just say what happened, with no Undo', async () => {
+        render(
+            <UndoProvider>
+                <GotThereFirst />
+            </UndoProvider>,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+
+        expect(screen.getByRole('status')).toHaveTextContent('Sam got there first.');
         expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
     });
 
