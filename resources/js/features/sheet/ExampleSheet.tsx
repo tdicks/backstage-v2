@@ -2,8 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
+import { InlineChoices } from '@/components/InlineChoices';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
+import { listInWords } from '@/lib/words';
+import { groupByHolder } from './groupByHolder';
 
 type ExampleSlot = {
     id: string;
@@ -35,6 +38,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 artist: 'Amy Winehouse',
                 slots: [
                     { id: 'valerie-vox', part: 'Vocals', holder: 'Priya' },
+                    { id: 'valerie-bvox', part: 'Backing vocals', holder: 'you' },
                     { id: 'valerie-gtr', part: 'Guitar', holder: null },
                     { id: 'valerie-keys', part: 'Keys', holder: null },
                     { id: 'valerie-bass', part: 'Bass', holder: 'you' },
@@ -46,7 +50,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 title: 'Superstition',
                 artist: 'Stevie Wonder',
                 slots: [
-                    { id: 'sup-vox', part: 'Vocals', holder: null },
+                    { id: 'sup-vox', part: 'Vocals', holder: 'Jo' },
                     { id: 'sup-keys', part: 'Keys', holder: 'Jo' },
                     { id: 'sup-bass', part: 'Bass', holder: null, askedYouBy: 'Priya' },
                     { id: 'sup-drums', part: 'Drums', holder: 'Lee', problem: 'Not coming' },
@@ -129,99 +133,158 @@ const PRETEND_SAVE_MS = 1200;
 export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: number }) {
     const [holders, setHolders] = useState<Record<string, string | null>>({});
     const [answered, setAnswered] = useState<Record<string, true>>({});
+    const [openSongId, setOpenSongId] = useState<string | null>(null);
     const { offerUndo } = useUndo();
     const pretendSave = useMutation({
         mutationKey: ['example-sheet'],
         mutationFn: () => new Promise<void>((resolve) => window.setTimeout(resolve, saveDelayMs)),
     });
 
-    const setHolder = (slotId: string, holder: string | null) => {
-        setHolders((current) => ({ ...current, [slotId]: holder }));
+    const setHolder = (slotIds: string[], holder: string | null) => {
+        setHolders((current) => ({ ...current, ...Object.fromEntries(slotIds.map((slotId) => [slotId, holder])) }));
         pretendSave.mutate();
+    };
+
+    const takeYourNameOff = (song: ExampleSong, slots: ExampleSlot[], isAll: boolean) => {
+        const ids = slots.map((slot) => slot.id);
+        setHolder(ids, null);
+        setOpenSongId(null);
+        offerUndo({
+            message: isAll ? `Took your name off ${song.title}` : `Took your name off ${listInWords(slots.map((slot) => slot.part.toLowerCase()))} on ${song.title}`,
+            onUndo: () => setHolder(ids, 'you'),
+        });
     };
 
     return (
         <div className="flex flex-col gap-4">
             <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
-                Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
+                Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. When someone plays more than one part on a song, their parts share one note. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (
                 <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
-                    {set.songs.map((song) => (
-                        <SetSongRow key={song.id} title={song.title} artist={song.artist}>
-                            {song.slots.map((original) => {
-                                const slot = {
-                                    ...original,
-                                    holder: original.id in holders ? (holders[original.id] ?? null) : original.holder,
-                                    askedYouBy: answered[original.id] ? undefined : original.askedYouBy,
-                                };
-                                const state = slotState(slot, set.isTakingNames);
-                                const part = slot.part.toLowerCase();
+                    {set.songs.map((song) => {
+                        const slots = song.slots.map((original) => ({
+                            ...original,
+                            holder: original.id in holders ? (holders[original.id] ?? null) : original.holder,
+                            askedYouBy: answered[original.id] ? undefined : original.askedYouBy,
+                        }));
+                        const groups = groupByHolder(slots, (slot) => {
+                            const state = slotState(slot, set.isTakingNames);
 
-                                if (state === 'asked-you') {
+                            return state === 'you' || state === 'someone' || state === 'cant-work' ? slot.holder : null;
+                        });
+                        const yourSlots = slots.filter((slot) => slotState(slot, set.isTakingNames) === 'you');
+                        const isOpen = openSongId === song.id && yourSlots.length > 1;
+
+                        return (
+                            <SetSongRow
+                                key={song.id}
+                                title={song.title}
+                                artist={song.artist}
+                                below={
+                                    isOpen ? (
+                                        <InlineChoices
+                                            prompt="Take your name off"
+                                            onClose={() => setOpenSongId(null)}
+                                            choices={[
+                                                ...yourSlots.map((slot) => ({
+                                                    label: slot.part,
+                                                    accessibleLabel: `Take your name off ${slot.part.toLowerCase()} on ${song.title}`,
+                                                    onPick: () => takeYourNameOff(song, [slot], false),
+                                                })),
+                                                {
+                                                    label: yourSlots.length === 2 ? 'Both' : 'All',
+                                                    accessibleLabel: `Take your name off all your parts on ${song.title}`,
+                                                    onPick: () => takeYourNameOff(song, yourSlots, true),
+                                                },
+                                            ]}
+                                        />
+                                    ) : null
+                                }
+                            >
+                                {groups.map((group) => {
+                                    const [slot] = group;
+
+                                    if (slot === undefined) {
+                                        return null;
+                                    }
+
+                                    const state = slotState(slot, set.isTakingNames);
+                                    const partNames = group.map((member) => member.part);
+                                    const part = slot.part.toLowerCase();
+
+                                    if (state === 'asked-you') {
+                                        return (
+                                            <Slot
+                                                key={slot.id}
+                                                part={slot.part}
+                                                state={state}
+                                                name={slot.askedYouBy}
+                                                onAnswer={(answer) => {
+                                                    setAnswered((current) => ({ ...current, [slot.id]: true }));
+                                                    setHolder([slot.id], answer === 'in' ? 'you' : null);
+                                                }}
+                                            />
+                                        );
+                                    }
+
+                                    if (state === 'asked') {
+                                        return <Slot key={slot.id} part={slot.part} state={state} name={slot.asked} />;
+                                    }
+
+                                    if (state === 'free') {
+                                        return (
+                                            <Slot
+                                                key={slot.id}
+                                                part={slot.part}
+                                                state={state}
+                                                isNew={slot.isNew}
+                                                actionLabel={`Sign up for ${part} on ${song.title}`}
+                                                onPress={() => setHolder([slot.id], 'you')}
+                                            />
+                                        );
+                                    }
+
+                                    if (state === 'you' && group.length > 1) {
+                                        return (
+                                            <Slot
+                                                key={slot.id}
+                                                part={partNames}
+                                                state={state}
+                                                isOpen={isOpen}
+                                                actionLabel={`Your parts on ${song.title}: ${listInWords(partNames.map((name) => name.toLowerCase()))}`}
+                                                onPress={() => setOpenSongId(isOpen ? null : song.id)}
+                                            />
+                                        );
+                                    }
+
+                                    if (state === 'you') {
+                                        return (
+                                            <Slot
+                                                key={slot.id}
+                                                part={slot.part}
+                                                state={state}
+                                                isNew={slot.isNew}
+                                                actionLabel={`Take your name off ${part} on ${song.title}`}
+                                                onPress={() => takeYourNameOff(song, [slot], false)}
+                                            />
+                                        );
+                                    }
+
                                     return (
                                         <Slot
                                             key={slot.id}
-                                            part={slot.part}
+                                            part={partNames}
                                             state={state}
-                                            name={slot.askedYouBy}
-                                            onAnswer={(answer) => {
-                                                setAnswered((current) => ({ ...current, [slot.id]: true }));
-                                                setHolder(slot.id, answer === 'in' ? 'you' : null);
-                                            }}
+                                            name={slot.holder ?? undefined}
+                                            problem={slot.problem}
+                                            isNew={group.some((member) => member.isNew)}
                                         />
                                     );
-                                }
-
-                                if (state === 'asked') {
-                                    return <Slot key={slot.id} part={slot.part} state={state} name={slot.asked} />;
-                                }
-
-                                if (state === 'free') {
-                                    return (
-                                        <Slot
-                                            key={slot.id}
-                                            part={slot.part}
-                                            state={state}
-                                            isNew={slot.isNew}
-                                            actionLabel={`Sign up for ${part} on ${song.title}`}
-                                            onPress={() => setHolder(slot.id, 'you')}
-                                        />
-                                    );
-                                }
-
-                                if (state === 'you') {
-                                    return (
-                                        <Slot
-                                            key={slot.id}
-                                            part={slot.part}
-                                            state={state}
-                                            isNew={slot.isNew}
-                                            actionLabel={`Take your name off ${part} on ${song.title}`}
-                                            onPress={() => {
-                                                setHolder(slot.id, null);
-                                                offerUndo({
-                                                    message: `Took your name off ${song.title}`,
-                                                    onUndo: () => setHolder(slot.id, 'you'),
-                                                });
-                                            }}
-                                        />
-                                    );
-                                }
-
-                                return (
-                                    <Slot
-                                        key={slot.id}
-                                        part={slot.part}
-                                        state={state}
-                                        name={slot.holder ?? undefined}
-                                        problem={slot.problem}
-                                        isNew={slot.isNew}
-                                    />
-                                );
-                            })}
-                        </SetSongRow>
-                    ))}
+                                })}
+                            </SetSongRow>
+                        );
+                    })}
                 </SetCard>
             ))}
         </div>

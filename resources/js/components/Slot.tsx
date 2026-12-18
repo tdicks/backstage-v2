@@ -2,6 +2,7 @@ import { CheckIcon, ClockIcon, ExclamationTriangleIcon, LockClosedIcon, PlusIcon
 import { cva } from 'class-variance-authority';
 import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
+import { listInWords } from '@/lib/words';
 
 /**
  * - free: nobody's name is down
@@ -44,8 +45,11 @@ const icons: Partial<Record<SlotState, ComponentType<SVGProps<SVGSVGElement>>>> 
 export type SlotAnswer = 'in' | 'not-this-time';
 
 export type SlotProps = {
-    /** The part this slot is for, e.g. "Guitar". */
-    part: string;
+    /**
+     * The part this slot is for, e.g. "Guitar". When one person holds several parts on a song,
+     * pass them all: they show as one note ("Bass & Backing vocals") with the name once.
+     */
+    part: string | readonly string[];
     state: SlotState;
     /**
      * Whose name it is: the person down for "someone" and "cant-work", the person asked for
@@ -54,6 +58,8 @@ export type SlotProps = {
     name?: string;
     /** Why the slot can't work, e.g. "Not coming". */
     problem?: string;
+    /** The inline line this note opened (e.g. "Take your name off") is showing. */
+    isOpen?: boolean;
     /** Shows the small "new since you last looked" dot. */
     isNew?: boolean;
     /** What tapping does, in natural words, e.g. "Sign up for guitar". Without it the slot is read-only. */
@@ -87,14 +93,22 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, isNew = false, actionLabel, onPress, onAnswer, className }: SlotProps) {
+export function Slot({ part, state, name, problem, isOpen, isNew = false, actionLabel, onPress, onAnswer, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
-    const description = [part, text, problem].filter(Boolean).join(', ');
+    const parts = typeof part === 'string' ? [part] : part;
+    const description = [listInWords(parts), text, problem].filter(Boolean).join(', ');
 
     const body = (
         <>
-            <span className="text-[0.7rem] font-semibold tracking-wide uppercase opacity-80">{part}</span>
+            <span className="text-[0.7rem] font-semibold tracking-wide uppercase opacity-80">
+                {parts.map((partName, index) => (
+                    <span key={partName}>
+                        {index > 0 ? <span className="mx-1 opacity-60">&amp;</span> : null}
+                        {partName}
+                    </span>
+                ))}
+            </span>
             <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
                 {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
                 <span className="truncate">{text}</span>
@@ -137,8 +151,9 @@ export function Slot({ part, state, name, problem, isNew = false, actionLabel, o
                 type="button"
                 onClick={onPress}
                 aria-label={actionLabel ?? description}
+                aria-expanded={isOpen}
                 title={isNew ? 'New since you last looked' : undefined}
-                className={cn(slotStyles({ state, interactive: true }), className)}
+                className={cn(slotStyles({ state, interactive: true }), isOpen ? 'outline-2 outline-offset-2 outline-you-ink' : null, className)}
             >
                 {body}
             </button>

@@ -34,6 +34,20 @@ describe('Slot', () => {
         expect(onPress).toHaveBeenCalledOnce();
     });
 
+    it('shows several parts held by one person as one note', () => {
+        render(<Slot part={['Bass', 'Backing vocals']} state="someone" name="Jo" />);
+
+        const note = screen.getByRole('group', { name: 'Bass and Backing vocals, Jo' });
+        expect(note).toHaveTextContent('Bass&Backing vocals');
+        expect(screen.getAllByText('Jo')).toHaveLength(1);
+    });
+
+    it('says when the line it opened is showing', () => {
+        render(<Slot part={['Bass', 'Keys']} state="you" isOpen actionLabel="Your parts on Valerie: bass and keys" onPress={vi.fn()} />);
+
+        expect(screen.getByRole('button', { name: 'Your parts on Valerie: bass and keys' })).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('lets you answer when you have been asked', async () => {
         const onAnswer = vi.fn();
         render(<Slot part="Bass" state="asked-you" name="Priya" onAnswer={onAnswer} />);
