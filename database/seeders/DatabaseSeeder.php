@@ -3,16 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed a local or test database with known accounts. Never runs in production:
+     * Seed a local or test database with known accounts and an example jam. Model events stay on:
+     * songs normalise themselves and shared records count versions as they save. Never runs in production:
      * create real admins there with `php artisan app:create-admin`.
      */
     public function run(): void
@@ -30,5 +28,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        $this->call(ExampleJamSeeder::class);
     }
 }

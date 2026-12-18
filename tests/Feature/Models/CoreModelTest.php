@@ -3,6 +3,7 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
 use App\Models\Attendance;
+use App\Models\Capability;
 use App\Models\Jam;
 use App\Models\Part;
 use App\Models\Person;
@@ -168,4 +169,16 @@ it('casts jam and attendance states to enums', function (): void {
     expect($jam->status)->toBe(JamStatus::InSession)
         ->and($jam->isInSession())->toBeTrue()
         ->and(Jam::factory()->finished()->create()->status)->toBe(JamStatus::Finished);
+});
+
+it('records what a person can play on a song, once per part', function (): void {
+    $person = Person::factory()->create();
+    $song = Song::factory()->create();
+    Capability::factory()->for($person)->for($song)->forPart('bass')->create();
+    Capability::factory()->for($person)->for($song)->forPart('vocals')->create();
+
+    expect($person->capabilities()->with('part')->get()->pluck('part.key')->sort()->values()->all())->toBe(['bass', 'vocals'])
+        ->and($song->capabilities)->toHaveCount(2)
+        ->and(fn () => Capability::factory()->for($person)->for($song)->forPart('bass')->create())
+        ->toThrow(QueryException::class);
 });

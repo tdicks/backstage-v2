@@ -58,6 +58,16 @@ class Song extends Model
         return $this->belongsToMany(Part::class, 'song_parts')->withPivot('position')->orderByPivot('position')->withTimestamps();
     }
 
+    /**
+     * "I can play this": who can play which part on this song.
+     *
+     * @return HasMany<Capability, $this>
+     */
+    public function capabilities(): HasMany
+    {
+        return $this->hasMany(Capability::class);
+    }
+
     /** @return HasMany<SetSong, $this> */
     public function setSongs(): HasMany
     {

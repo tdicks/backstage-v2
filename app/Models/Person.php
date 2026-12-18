@@ -40,6 +40,16 @@ class Person extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * "I can play this": parts this person can play on songbook songs.
+     *
+     * @return HasMany<Capability, $this>
+     */
+    public function capabilities(): HasMany
+    {
+        return $this->hasMany(Capability::class);
+    }
+
     /** @return HasMany<Slot, $this> */
     public function slots(): HasMany
     {
