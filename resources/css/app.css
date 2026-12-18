@@ -20,6 +20,7 @@
     --color-action: #d97706;
     --color-action-soft: #fffbeb;
     --color-action-ink: #92400e;
+    --color-action-quiet: #e9b872;
 
     --color-you: #0284c7;
     --color-you-soft: #e0f2fe;
@@ -51,6 +52,7 @@
     --color-muted: #a3b1c6;
     --color-action-soft: #3a2a0a;
     --color-action-ink: #fcd34d;
+    --color-action-quiet: #7a5a24;
     --color-you-soft: #0c3047;
     --color-you-ink: #7dd3fc;
     --color-others-soft: #0b3b2c;

@@ -3,19 +3,33 @@ import { cva } from 'class-variance-authority';
 import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
-export type SlotState = 'free' | 'gap-for-you' | 'you' | 'someone' | 'not-taking-names' | 'cant-work';
+export type SlotState = 'free' | 'you' | 'someone' | 'not-taking-names' | 'cant-work';
+
+/**
+ * Why a free slot stands out for this person. Highlighting is the exception: most gaps stay calm.
+ * Decided by the server; the SPA never works it out.
+ */
+export type SlotHighlight = 'your-part' | 'your-set';
+
+const highlightWords: Record<SlotHighlight, string> = {
+    'your-part': 'one of your parts',
+    'your-set': 'a gap in your set',
+};
 
 const slotStyles = cva(
     'relative flex min-h-11 min-w-28 flex-col justify-center rounded-lg border px-3 py-1.5 text-left leading-tight',
     {
         variants: {
             state: {
-                free: 'border-dashed border-action bg-action-soft text-action-ink',
-                'gap-for-you': 'border-dashed border-hint bg-hint-soft text-hint-ink',
+                free: 'border-dashed border-action-quiet bg-transparent font-medium text-action-ink',
                 you: 'border-you bg-you-soft text-you-ink',
                 someone: 'border-others bg-others-soft text-others-ink',
                 'not-taking-names': 'border-line bg-page text-muted',
                 'cant-work': 'border-problem bg-problem-soft text-problem-ink',
+            },
+            highlighted: {
+                true: 'border-2 border-solid border-action bg-action-soft px-[11px] py-[5px] font-bold shadow-[0_1px_0_var(--color-action-quiet)]',
+                false: '',
             },
             interactive: {
                 true: 'cursor-pointer transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
@@ -27,7 +41,6 @@ const slotStyles = cva(
 
 const icons: Partial<Record<SlotState, ComponentType<SVGProps<SVGSVGElement>>>> = {
     free: PlusIcon,
-    'gap-for-you': PlusIcon,
     you: CheckIcon,
     'not-taking-names': LockClosedIcon,
     'cant-work': ExclamationTriangleIcon,
@@ -41,6 +54,8 @@ export type SlotProps = {
     name?: string;
     /** Why the slot can't work, e.g. "Not coming". */
     problem?: string;
+    /** Only for free slots: makes this gap stand out for the person looking. */
+    highlight?: SlotHighlight;
     /** Shows the small "new since you last looked" dot. */
     isNew?: boolean;
     /** What tapping does, in natural words, e.g. "Sign up for guitar". Without it the slot is read-only. */
@@ -54,8 +69,6 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
     switch (state) {
         case 'free':
             return 'Free';
-        case 'gap-for-you':
-            return 'Sign up';
         case 'you':
             return 'You';
         case 'not-taking-names':
@@ -70,16 +83,17 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, isNew = false, actionLabel, onPress, className }: SlotProps) {
+export function Slot({ part, state, name, problem, highlight, isNew = false, actionLabel, onPress, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
     const interactive = onPress !== undefined;
-    const description = [part, text, problem].filter(Boolean).join(', ');
+    const highlighted = state === 'free' && highlight !== undefined;
+    const description = [part, text, problem, highlighted ? highlightWords[highlight] : undefined].filter(Boolean).join(', ');
 
     const body = (
         <>
             <span className="text-[0.7rem] font-semibold tracking-wide uppercase opacity-80">{part}</span>
-            <span className="flex items-center gap-1 text-sm font-semibold">
+            <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
                 {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
                 <span className="truncate">{text}</span>
             </span>
@@ -95,9 +109,9 @@ export function Slot({ part, state, name, problem, isNew = false, actionLabel, o
             <button
                 type="button"
                 onClick={onPress}
-                aria-label={actionLabel ?? description}
+                aria-label={actionLabel ? [actionLabel, highlighted ? highlightWords[highlight] : undefined].filter(Boolean).join(', ') : description}
                 title={isNew ? 'New since you last looked' : undefined}
-                className={cn(slotStyles({ state, interactive: true }), className)}
+                className={cn(slotStyles({ state, highlighted, interactive: true }), className)}
             >
                 {body}
             </button>
@@ -105,7 +119,7 @@ export function Slot({ part, state, name, problem, isNew = false, actionLabel, o
     }
 
     return (
-        <div role="group" aria-label={isNew ? `${description} (new)` : description} className={cn(slotStyles({ state, interactive: false }), className)}>
+        <div role="group" aria-label={isNew ? `${description} (new)` : description} className={cn(slotStyles({ state, highlighted, interactive: false }), className)}>
             {body}
         </div>
     );

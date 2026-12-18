@@ -20,7 +20,7 @@ describe('ExampleSheet', () => {
     it('signs you up when you tap a free slot', async () => {
         renderSheet();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie, one of your parts' }));
 
         expect(screen.getByRole('button', { name: 'Take your name off guitar on Valerie' })).toBeInTheDocument();
     });
@@ -29,10 +29,18 @@ describe('ExampleSheet', () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
-        expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie, one of your parts' })).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
         expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
+    });
+
+    it('highlights only your parts and the gaps in your own set', () => {
+        renderSheet();
+
+        expect(screen.getByRole('button', { name: 'Sign up for drums on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for keys on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for vocals on Enter Sandman, a gap in your set' })).toBeInTheDocument();
     });
 
     it('does not let you sign up to a set that is not taking names', () => {

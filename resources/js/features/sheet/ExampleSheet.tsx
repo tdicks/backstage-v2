@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
-import { Slot, type SlotState } from '@/components/Slot';
+import { Slot, type SlotHighlight, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
 
 type ExampleSlot = {
@@ -11,8 +11,6 @@ type ExampleSlot = {
     /** 'you', someone's name, or null when free. */
     holder: string | null;
     problem?: string;
-    /** A free slot matching your parts. */
-    suitsYou?: boolean;
     isNew?: boolean;
 };
 
@@ -34,8 +32,9 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 slots: [
                     { id: 'valerie-vox', part: 'Vocals', holder: 'Priya' },
                     { id: 'valerie-gtr', part: 'Guitar', holder: null },
+                    { id: 'valerie-keys', part: 'Keys', holder: null },
                     { id: 'valerie-bass', part: 'Bass', holder: 'you' },
-                    { id: 'valerie-drums', part: 'Drums', holder: 'Marco', isNew: true },
+                    { id: 'valerie-drums', part: 'Drums', holder: null, isNew: true },
                 ],
             },
             {
@@ -43,9 +42,9 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 title: 'Superstition',
                 artist: 'Stevie Wonder',
                 slots: [
-                    { id: 'sup-vox', part: 'Vocals', holder: null, suitsYou: true },
+                    { id: 'sup-vox', part: 'Vocals', holder: null },
                     { id: 'sup-keys', part: 'Keys', holder: 'Jo' },
-                    { id: 'sup-bass', part: 'Bass', holder: 'Dan' },
+                    { id: 'sup-bass', part: 'Bass', holder: null },
                     { id: 'sup-drums', part: 'Drums', holder: 'Lee', problem: 'Not coming' },
                 ],
             },
@@ -65,7 +64,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 slots: [
                     { id: 'sand-vox', part: 'Vocals', holder: null },
                     { id: 'sand-gtr', part: 'Guitar', holder: 'you' },
-                    { id: 'sand-bass', part: 'Bass', holder: null, suitsYou: true },
+                    { id: 'sand-bass', part: 'Bass', holder: null },
                     { id: 'sand-drums', part: 'Drums', holder: 'Marco' },
                 ],
             },
@@ -105,7 +104,18 @@ function slotState(slot: ExampleSlot, isTakingNames: boolean): SlotState {
         return 'not-taking-names';
     }
 
-    return slot.suitsYou ? 'gap-for-you' : 'free';
+    return 'free';
+}
+
+/** In the pretend sheet you play guitar and bass. On the real sheet the server says this. */
+const YOUR_PARTS = ['Guitar', 'Bass'];
+
+function highlightFor(slot: ExampleSlot, set: ExampleSet): SlotHighlight | undefined {
+    if (set.isYours) {
+        return 'your-set';
+    }
+
+    return YOUR_PARTS.includes(slot.part) ? 'your-part' : undefined;
 }
 
 /** How long a pretend save takes, so the connection marker has something to show. */
@@ -131,7 +141,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     return (
         <div className="flex flex-col gap-4">
             <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
-                Example sheet. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
+                Example sheet. You play guitar and bass, so those gaps stand out, as do the gaps in your own set. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (
                 <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
@@ -142,12 +152,13 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                 const state = slotState(slot, set.isTakingNames);
                                 const part = slot.part.toLowerCase();
 
-                                if (state === 'free' || state === 'gap-for-you') {
+                                if (state === 'free') {
                                     return (
                                         <Slot
                                             key={slot.id}
                                             part={slot.part}
                                             state={state}
+                                            highlight={highlightFor(slot, set)}
                                             isNew={slot.isNew}
                                             actionLabel={`Sign up for ${part} on ${song.title}`}
                                             onPress={() => setHolder(slot.id, 'you')}

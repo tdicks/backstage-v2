@@ -9,7 +9,7 @@ Use the tokens, never raw colours, so meaning stays consistent.
 | sky | Specific to you | Your name on the sheet |
 | emerald | Someone else's, or done | Another person's name; saved |
 | dark emerald | Live jam | Live view header, "now playing" |
-| purple | Worth knowing; a gap you could fill | A free slot matching your parts |
+| purple | Worth knowing | A hint or tip; the example-sheet note |
 | red | Error or a problem to resolve | A slot that can't work (person not coming) |
 
 New since you last looked: a small sky dot on the item.
@@ -20,8 +20,16 @@ song row**, **Person chip**, **Status badge**, **Undo toast**, **Connection mark
 **Confirmation** (irreversible actions only). A feed item, a sheet row and the live view all use
 the same Slot. Extend a building block with a variant before creating a lookalike.
 
-Slot states: free (amber, dashed), a gap for you (purple, dashed), you (sky), someone else
-(emerald), not taking names (muted, labelled), can't work (red).
+Slot states: free (amber), you (sky), someone else (emerald), not taking names (muted, lock,
+labelled), can't work (red, with the reason).
+
+Free slots come at two volumes, both amber and both labelled "Free":
+- **Normal** (the default): thin dashed amber outline, no fill. Calm, still clearly tappable.
+- **Highlighted** (the exception): solid amber border, amber tint, bold. Only when the gap is for
+  the person looking: one of their parts, or a gap in a set they run. The server decides this and
+  sends it with the slot; the accessible name says why ("one of your parts", "a gap in your set").
+- Nothing is highlighted when the person hasn't said what they play (except their own sets), or in
+  host and door views. If everything stands out, nothing does.
 
 ## Layout
 - Phone first. The sheet is a list of sets with songs and their slots.

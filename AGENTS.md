@@ -28,6 +28,9 @@ what users need, not for how to build it.
 During early development, commit and push straight to `main`. Pull requests start once there is a
 stable foundation and separate test environments; this section will change when that happens.
 
+Every push to `main` deploys to Laravel Cloud, so try out new UI and interaction ideas as a mock-up
+(an artifact) and agree them before writing the code.
+
 ## Product source of truth
 The "Backstage Design Brief" (Claude Doc) holds the product design. The rules in `.ai/rules` are
 the parts of it that code must follow. When a rule and the brief disagree, ask.
