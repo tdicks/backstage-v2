@@ -19,6 +19,12 @@ class ImportReport
 
     public function __construct(public readonly bool $isDryRun) {}
 
+    /** Lists a table in the report even if it turns out to have no rows. */
+    public function expect(string $table): void
+    {
+        $this->table($table);
+    }
+
     public function read(string $table): void
     {
         $this->table($table);

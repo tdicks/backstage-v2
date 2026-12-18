@@ -309,6 +309,13 @@ describe('running the import', function (): void {
             ->and(DB::table('legacy_imports')->count())->toBe(0);
     });
 
+    it('lists every v1 table in the report, even empty ones', function (): void {
+        $report = importV1(isDryRun: true);
+
+        expect(array_keys($report->tables()))->toContain('users', 'jam_standard_songs', 'slots', 'jam_session_sign_ins')
+            ->and($report->for('jam_standard_songs'))->toBe(['read' => 0, 'imported' => 0, 'already' => 0, 'skipped' => 0]);
+    });
+
     it('can be run again without duplicating anything, picking up new rows', function (): void {
         $owner = LegacyDatabase::user();
         $set = LegacyDatabase::set($owner, LegacyDatabase::jam());
