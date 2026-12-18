@@ -45,15 +45,10 @@ Approved 2026-11-15. Install when needed without asking again. Anything else nee
 | `openapi-typescript`, `openapi-fetch` | npm (dev / runtime) | Types and client from the OpenAPI spec |
 | `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom` | npm (dev) | Component tests |
 | `laravel-echo`, `pusher-js` | npm | Websocket client |
-
-Added in Phase 1 as tooling for approved packages, **pending approval**:
-
-| Package | Ecosystem | Why |
-| --- | --- | --- |
-| `pestphp/pest`, `pestphp/pest-plugin-laravel` | Composer (dev) | Pest itself (the test framework the rules require) |
-| `@tanstack/router-plugin` | npm (dev) | Generates the route tree for file-based TanStack Router routes |
-| `@testing-library/jest-dom` | npm (dev) | DOM matchers for Testing Library (`toBeInTheDocument`) |
-| `playwright` | npm (dev) | Browser engine the Pest browser plugin drives |
+| `pestphp/pest`, `pestphp/pest-plugin-laravel` | Composer (dev) | Test framework (approved 2026-12-18) |
+| `@tanstack/router-plugin` | npm (dev) | Route tree generation for file-based routes (approved 2026-12-18) |
+| `@testing-library/jest-dom` | npm (dev) | DOM matchers for Testing Library (approved 2026-12-18) |
+| `playwright` | npm (dev) | Browser engine for Pest browser tests (approved 2026-12-18) |
 
 TypeScript is pinned to 5.x: TypeScript 7 has no JavaScript API, which `openapi-typescript` needs.
 
