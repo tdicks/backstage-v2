@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { ConnectionMarker } from '@/components/ConnectionMarker';
 import { PlaceNav } from '@/components/PlaceNav';
+import { UndoProvider } from '@/components/UndoToast';
 import { meQueryOptions } from '@/features/auth/queries';
 import { ApiError } from '@/lib/api/client';
 
@@ -23,21 +25,26 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
     return (
-        <div className="min-h-dvh pb-20 md:pb-0">
-            <header className="border-b border-line bg-surface">
-                <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
-                    <span className="font-display text-xl font-bold">Backstage</span>
-                    <div className="hidden flex-1 md:block">
-                        <PlaceNav />
+        <UndoProvider>
+            <div className="min-h-dvh pb-20 md:pb-0">
+                <header className="border-b border-line bg-surface">
+                    <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
+                        <span className="font-display text-xl font-bold">Backstage</span>
+                        <div className="hidden flex-1 md:block">
+                            <PlaceNav />
+                        </div>
+                        <div className="ml-auto md:ml-0">
+                            <ConnectionMarker />
+                        </div>
                     </div>
+                </header>
+                <main className="mx-auto max-w-5xl px-4 py-6">
+                    <Outlet />
+                </main>
+                <div className="md:hidden">
+                    <PlaceNav />
                 </div>
-            </header>
-            <main className="mx-auto max-w-5xl px-4 py-6">
-                <Outlet />
-            </main>
-            <div className="md:hidden">
-                <PlaceNav />
             </div>
-        </div>
+        </UndoProvider>
     );
 }

@@ -1,0 +1,194 @@
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { SetCard } from '@/components/SetCard';
+import { SetSongRow } from '@/components/SetSongRow';
+import { Slot, type SlotState } from '@/components/Slot';
+import { useUndo } from '@/components/UndoToast';
+
+type ExampleSlot = {
+    id: string;
+    part: string;
+    /** 'you', someone's name, or null when free. */
+    holder: string | null;
+    problem?: string;
+    /** A free slot matching your parts. */
+    suitsYou?: boolean;
+    isNew?: boolean;
+};
+
+type ExampleSong = { id: string; title: string; artist: string; slots: ExampleSlot[] };
+
+type ExampleSet = { id: string; title: string; organiser: string; isYours?: boolean; isTakingNames: boolean; songs: ExampleSong[] };
+
+const EXAMPLE_SETS: ExampleSet[] = [
+    {
+        id: 'early',
+        title: 'Early doors',
+        organiser: 'Priya',
+        isTakingNames: true,
+        songs: [
+            {
+                id: 'valerie',
+                title: 'Valerie',
+                artist: 'Amy Winehouse',
+                slots: [
+                    { id: 'valerie-vox', part: 'Vocals', holder: 'Priya' },
+                    { id: 'valerie-gtr', part: 'Guitar', holder: null },
+                    { id: 'valerie-bass', part: 'Bass', holder: 'you' },
+                    { id: 'valerie-drums', part: 'Drums', holder: 'Marco', isNew: true },
+                ],
+            },
+            {
+                id: 'superstition',
+                title: 'Superstition',
+                artist: 'Stevie Wonder',
+                slots: [
+                    { id: 'sup-vox', part: 'Vocals', holder: null, suitsYou: true },
+                    { id: 'sup-keys', part: 'Keys', holder: 'Jo' },
+                    { id: 'sup-bass', part: 'Bass', holder: 'Dan' },
+                    { id: 'sup-drums', part: 'Drums', holder: 'Lee', problem: 'Not coming' },
+                ],
+            },
+        ],
+    },
+    {
+        id: 'heavy',
+        title: 'Heavy hour',
+        organiser: 'You',
+        isYours: true,
+        isTakingNames: true,
+        songs: [
+            {
+                id: 'sandman',
+                title: 'Enter Sandman',
+                artist: 'Metallica',
+                slots: [
+                    { id: 'sand-vox', part: 'Vocals', holder: null },
+                    { id: 'sand-gtr', part: 'Guitar', holder: 'you' },
+                    { id: 'sand-bass', part: 'Bass', holder: null, suitsYou: true },
+                    { id: 'sand-drums', part: 'Drums', holder: 'Marco' },
+                ],
+            },
+        ],
+    },
+    {
+        id: 'closing',
+        title: 'Closing set',
+        organiser: 'Sam',
+        isTakingNames: false,
+        songs: [
+            {
+                id: 'brightside',
+                title: 'Mr Brightside',
+                artist: 'The Killers',
+                slots: [
+                    { id: 'bright-vox', part: 'Vocals', holder: 'Sam' },
+                    { id: 'bright-gtr', part: 'Guitar', holder: null },
+                    { id: 'bright-bass', part: 'Bass', holder: 'Dan' },
+                    { id: 'bright-drums', part: 'Drums', holder: null },
+                ],
+            },
+        ],
+    },
+];
+
+function slotState(slot: ExampleSlot, isTakingNames: boolean): SlotState {
+    if (slot.holder === 'you') {
+        return 'you';
+    }
+
+    if (slot.holder !== null) {
+        return slot.problem ? 'cant-work' : 'someone';
+    }
+
+    if (!isTakingNames) {
+        return 'not-taking-names';
+    }
+
+    return slot.suitsYou ? 'gap-for-you' : 'free';
+}
+
+/** How long a pretend save takes, so the connection marker has something to show. */
+const PRETEND_SAVE_MS = 1200;
+
+/**
+ * A pretend sheet for trying the building blocks before the real sheet arrives.
+ * Changes live only in this page; nothing reaches the server.
+ */
+export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: number }) {
+    const [holders, setHolders] = useState<Record<string, string | null>>({});
+    const { offerUndo } = useUndo();
+    const pretendSave = useMutation({
+        mutationKey: ['example-sheet'],
+        mutationFn: () => new Promise<void>((resolve) => window.setTimeout(resolve, saveDelayMs)),
+    });
+
+    const setHolder = (slotId: string, holder: string | null) => {
+        setHolders((current) => ({ ...current, [slotId]: holder }));
+        pretendSave.mutate();
+    };
+
+    return (
+        <div className="flex flex-col gap-4">
+            <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
+                Example sheet. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
+            </p>
+            {EXAMPLE_SETS.map((set) => (
+                <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
+                    {set.songs.map((song) => (
+                        <SetSongRow key={song.id} title={song.title} artist={song.artist}>
+                            {song.slots.map((original) => {
+                                const slot = { ...original, holder: original.id in holders ? (holders[original.id] ?? null) : original.holder };
+                                const state = slotState(slot, set.isTakingNames);
+                                const part = slot.part.toLowerCase();
+
+                                if (state === 'free' || state === 'gap-for-you') {
+                                    return (
+                                        <Slot
+                                            key={slot.id}
+                                            part={slot.part}
+                                            state={state}
+                                            isNew={slot.isNew}
+                                            actionLabel={`Sign up for ${part} on ${song.title}`}
+                                            onPress={() => setHolder(slot.id, 'you')}
+                                        />
+                                    );
+                                }
+
+                                if (state === 'you') {
+                                    return (
+                                        <Slot
+                                            key={slot.id}
+                                            part={slot.part}
+                                            state={state}
+                                            isNew={slot.isNew}
+                                            actionLabel={`Take your name off ${part} on ${song.title}`}
+                                            onPress={() => {
+                                                setHolder(slot.id, null);
+                                                offerUndo({
+                                                    message: `Took your name off ${song.title}`,
+                                                    onUndo: () => setHolder(slot.id, 'you'),
+                                                });
+                                            }}
+                                        />
+                                    );
+                                }
+
+                                return (
+                                    <Slot
+                                        key={slot.id}
+                                        part={slot.part}
+                                        state={state}
+                                        name={slot.holder ?? undefined}
+                                        problem={slot.problem}
+                                        isNew={slot.isNew}
+                                    />
+                                );
+                            })}
+                        </SetSongRow>
+                    ))}
+                </SetCard>
+            ))}
+        </div>
+    );
+}

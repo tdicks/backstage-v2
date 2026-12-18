@@ -1,0 +1,35 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { SetCard } from './SetCard';
+import { SetSongRow } from './SetSongRow';
+import { Slot } from './Slot';
+
+describe('SetCard', () => {
+    it('shows the set, who runs it, and its songs with their slots', () => {
+        render(
+            <SetCard title="Early doors" organiser="Priya" isTakingNames>
+                <SetSongRow title="Valerie" artist="Amy Winehouse">
+                    <Slot part="Vocals" state="someone" name="Priya" />
+                </SetSongRow>
+            </SetCard>,
+        );
+
+        const set = screen.getByRole('article', { name: 'Early doors' });
+        expect(within(set).getByText("Priya's set")).toBeInTheDocument();
+        expect(within(set).getByText('Taking names')).toBeInTheDocument();
+        expect(within(set).getByRole('heading', { name: 'Valerie' })).toBeInTheDocument();
+        expect(within(set).getByText('Amy Winehouse')).toBeInTheDocument();
+        expect(within(set).getByRole('group', { name: 'Vocals, Priya' })).toBeInTheDocument();
+    });
+
+    it('says when a set is yours and not taking names', () => {
+        render(
+            <SetCard title="Heavy hour" organiser="You" isYours isTakingNames={false}>
+                {null}
+            </SetCard>,
+        );
+
+        expect(screen.getByText('Your set')).toBeInTheDocument();
+        expect(screen.getByText('Not taking names')).toBeInTheDocument();
+    });
+});
