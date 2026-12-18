@@ -8,16 +8,34 @@ export type SheetSet = components['schemas']['SheetSetResource'];
 export type SheetSong = components['schemas']['SetSongResource'];
 export type SheetSlot = components['schemas']['SlotResource'];
 export type Attendance = 'coming' | 'not_coming';
+export type Venue = components['schemas']['VenueResource'];
+export type JamsList = { jams: JamSummary[]; canAddJam: boolean };
+export type NewJam = components['schemas']['AddJamRequest'];
+export type JamChanges = Omit<components['schemas']['UpdateJamRequest'], 'version'>;
 
 export const sheetKeys = {
     jams: () => ['jams'] as const,
     jam: (jamId: number) => ['jam', jamId] as const,
+    venues: () => ['venues'] as const,
 };
 
 export function jamsQueryOptions() {
     return queryOptions({
         queryKey: sheetKeys.jams(),
-        queryFn: async (): Promise<JamSummary[]> => unwrap(await api.GET('/jams')).data,
+        queryFn: async (): Promise<JamsList> => {
+            const body = unwrap(await api.GET('/jams'));
+
+            return { jams: body.data, canAddJam: body.abilities.add_jam };
+        },
+    });
+}
+
+/** Saved venues, most recently used first. Only admins can read them. */
+export function venuesQueryOptions() {
+    return queryOptions({
+        queryKey: sheetKeys.venues(),
+        queryFn: async (): Promise<Venue[]> => unwrap(await api.GET('/venues')).data,
+        staleTime: 60_000,
     });
 }
 
@@ -37,7 +55,7 @@ function isSlotConflict(error: unknown): error is ApiError & { body: SlotConflic
     return error instanceof ApiError && error.status === 409 && typeof error.body === 'object' && error.body !== null && 'data' in error.body;
 }
 
-function messageOf(error: unknown, fallback: string): string {
+export function messageOf(error: unknown, fallback: string): string {
     if (
         error instanceof ApiError &&
         typeof error.body === 'object' &&
@@ -168,5 +186,86 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
         },
+    });
+}
+
+/** The 409 body for a jam: what happened, and the jam as it is now. */
+function isJamConflict(error: unknown): error is ApiError & { body: { message: string; data: JamSheet } } {
+    return error instanceof ApiError && error.status === 409 && typeof error.body === 'object' && error.body !== null && 'data' in error.body;
+}
+
+/** Adds a jam (admins). The new sheet goes straight into the cache so it can be written on. */
+export function useAddJam() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: ['jam', 'add'],
+        mutationFn: async (jam: NewJam): Promise<JamSheet> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.POST('/jams', { body: jam })).data;
+        },
+        onSuccess: (sheet) => queryClient.setQueryData(sheetKeys.jam(sheet.id), sheet),
+        onSettled: () => void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() }),
+    });
+}
+
+/**
+ * Changes one or more of a jam's lines (admins). Sends the version the cache holds; on a 409 the
+ * jam shows as it is now and `onProblem` says so.
+ */
+export function useUpdateJam(jamId: number, onProblem: (message: string) => void) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: ['jam', jamId, 'update'],
+        mutationFn: async (changes: JamChanges): Promise<JamSheet> => {
+            await ensureCsrfCookie();
+            const version = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId))?.version ?? 1;
+
+            return unwrap(await api.PATCH('/jams/{jam}', { params: { path: { jam: jamId } }, body: { ...changes, version } })).data;
+        },
+        onSuccess: (sheet) => queryClient.setQueryData(sheetKeys.jam(jamId), sheet),
+        onError: (error) => {
+            if (isJamConflict(error)) {
+                queryClient.setQueryData(sheetKeys.jam(jamId), error.body.data);
+            }
+            onProblem(messageOf(error, "Couldn't save that."));
+        },
+        onSettled: () => void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() }),
+    });
+}
+
+/** Deletes a jam (admins), confirmed by its name. */
+export function useDeleteJam() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: ['jam', 'delete'],
+        mutationFn: async ({ jamId, name }: { jamId: number; name: string }): Promise<void> => {
+            await ensureCsrfCookie();
+            const result = await api.DELETE('/jams/{jam}', { params: { path: { jam: jamId }, query: { name } } });
+
+            if (!result.response.ok) {
+                throw new ApiError(result.response.status, result.error);
+            }
+        },
+        onSettled: () => void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() }),
+    });
+}
+
+/** Saves a venue (or finds the saved one with that name) and adds it to the list. */
+export function useAddVenue() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: ['venue', 'add'],
+        mutationFn: async (venue: { name: string; address: string | null }): Promise<Venue> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.POST('/venues', { body: venue })).data;
+        },
+        onSuccess: (venue) =>
+            queryClient.setQueryData<Venue[]>(sheetKeys.venues(), (venues) => [venue, ...(venues ?? []).filter((saved) => saved.id !== venue.id)]),
     });
 }

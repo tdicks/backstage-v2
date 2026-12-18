@@ -4,12 +4,11 @@ import { InlinePicker } from '@/components/InlinePicker';
 import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
-import { StatusBadge, type Status } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import { jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
 import { groupByHolder } from './groupByHolder';
+import { DeleteJam, JamHeader } from './JamHeader';
 import {
     jamQueryOptions,
     useSetAttendance,
@@ -32,18 +31,6 @@ function slotState(slot: SheetSlot, set: SheetSet): SlotState {
     }
 
     return slot.person.attendance === 'not_coming' ? 'cant-work' : 'someone';
-}
-
-function jamStatus(sheet: JamSheet): { status: Status; label?: string } {
-    if (sheet.status === 'in_session') {
-        return { status: 'on-now', label: 'In session' };
-    }
-
-    if (sheet.status === 'finished') {
-        return { status: 'finished' };
-    }
-
-    return { status: sheet.is_taking_names ? 'taking-names' : 'not-taking-names' };
 }
 
 function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendance']; onChange: (status: Attendance) => void }) {
@@ -187,7 +174,6 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
     const setAttendance = useSetAttendance(sheet.id, tell);
-    const badge = jamStatus(sheet);
 
     const takeOff = (song: SheetSong, slots: SheetSlot[], isAll: boolean) => {
         slots.forEach((slot) => takeNameOff.mutate({ slotId: slot.id }));
@@ -202,16 +188,8 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
     return (
         <div className="flex flex-col gap-4">
-            <header className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h1 className="font-display text-2xl font-bold">{sheet.name}</h1>
-                    <StatusBadge status={badge.status} label={badge.label} />
-                </div>
-                <p className="text-sm text-muted">
-                    {jamDate(sheet.starts_on)}
-                    {sheet.host ? ` · hosted by ${sheet.host.kind === 'you' ? 'you' : sheet.host.name}` : ''}
-                </p>
-                {sheet.description ? <p className="max-w-prose text-sm">{sheet.description}</p> : null}
+            <header className="flex flex-col gap-3">
+                <JamHeader sheet={sheet} />
                 {sheet.abilities.set_attendance ? <AttendanceChoice value={sheet.your_attendance} onChange={(status) => setAttendance.mutate(status)} /> : null}
             </header>
 
@@ -244,6 +222,8 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                     </SetCard>
                 </div>
             ))}
+
+            {sheet.abilities.delete ? <DeleteJam sheet={sheet} /> : null}
         </div>
     );
 }

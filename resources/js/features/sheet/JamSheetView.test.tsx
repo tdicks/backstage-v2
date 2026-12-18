@@ -19,12 +19,14 @@ const sheet: JamSheet = {
     version: 1,
     name: 'Friday jam',
     starts_on: '2027-01-09',
+    start_time: null,
+    venue: null,
     description: null,
     status: 'upcoming',
     is_taking_names: true,
     host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
     your_attendance: null,
-    abilities: { set_attendance: true },
+    abilities: { set_attendance: true, update: false, delete: false },
     sets: [
         {
             id: 1,

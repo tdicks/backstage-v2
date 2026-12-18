@@ -47,11 +47,13 @@ export interface paths {
         };
         /**
          * Every jam: in session first, then upcoming (soonest first), then finished (latest first).
-         *     Each says how many songs the person looking is down for
+         *     Each says how many songs the person looking is down for. `abilities.add_jam` says whether
+         *     they may add one
          */
         get: operations["v1.jams.index"];
         put?: never;
-        post?: never;
+        /** Adds a jam once it has a date. Admins only */
+        post: operations["v1.jams.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -69,10 +71,15 @@ export interface paths {
         get: operations["v1.jams.show"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Deletes a jam and its sets. The jam's name must be typed to confirm */
+        delete: operations["v1.jams.destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Changes a jam's name, date, time, venue, host, description or whether it's taking names.
+         *     409 with the jam as it is now if someone else changed it first
+         */
+        patch: operations["v1.jams.update"];
         trace?: never;
     };
     "/jams/{jam}/attendance": {
@@ -143,15 +150,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved venues, most recently used first. Admins only */
+        get: operations["v1.venues.index"];
+        put?: never;
+        /** Saves a venue (201), or returns the saved one with that name (200) */
+        post: operations["v1.venues.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/venues/{venue}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Fixes a venue's name or address, everywhere it's used */
+        patch: operations["v1.venues.update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AddJamRequest
+         * @description A new jam: a date is enough; the rest can be written in afterwards.
+         */
+        AddJamRequest: {
+            /** Format: date */
+            starts_on: string;
+            start_time?: string | null;
+            name?: string | null;
+            venue_id?: number | null;
+            description?: string | null;
+        };
+        /**
+         * AddVenueRequest
+         * @description A venue to save: its name, and the address the map uses.
+         */
+        AddVenueRequest: {
+            name: string;
+            address?: string | null;
+        };
         /** JamResource */
         JamResource: {
             id: number;
             name: string;
             starts_on: string;
+            start_time: string | null;
+            venue_name: string | null;
             /** @enum {string} */
             status: "upcoming" | "in_session" | "finished";
             is_taking_names: boolean;
@@ -166,6 +230,8 @@ export interface components {
             version: number;
             name: string;
             starts_on: string;
+            start_time: string | null;
+            venue: components["schemas"]["VenueResource"] | null;
             description: string | null;
             /** @enum {string} */
             status: "upcoming" | "in_session" | "finished";
@@ -175,6 +241,8 @@ export interface components {
             your_attendance: "coming" | "maybe" | "not_coming" | null;
             abilities: {
                 set_attendance: boolean;
+                update: boolean;
+                delete: boolean;
             };
             sets: components["schemas"]["SheetSetResource"][];
         };
@@ -249,6 +317,36 @@ export interface components {
          */
         SlotWriteRequest: {
             version: number;
+        };
+        /**
+         * UpdateJamRequest
+         * @description One or more of a jam's lines, sent with the jam's version the admin last saw.
+         */
+        UpdateJamRequest: {
+            version: number;
+            name?: string;
+            /** Format: date */
+            starts_on?: string;
+            start_time?: string | null;
+            venue_id?: number | null;
+            host_person_id?: number | null;
+            description?: string | null;
+            is_taking_names?: boolean;
+        };
+        /**
+         * UpdateVenueRequest
+         * @description A fix to a venue's name or address.
+         */
+        UpdateVenueRequest: {
+            name?: string;
+            address?: string | null;
+        };
+        /** VenueResource */
+        VenueResource: {
+            id: number;
+            name: string;
+            address: string | null;
+            map_url: string;
         };
     };
     responses: {
@@ -399,10 +497,53 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["JamResource"][];
+                        abilities: {
+                            add_jam: boolean;
+                        };
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddJamRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -443,6 +584,88 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.destroy": {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateJamRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -606,6 +829,126 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.venues.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `VenueResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VenueResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.venues.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddVenueRequest"];
+            };
+        };
+        responses: {
+            /** @description `VenueResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VenueResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.venues.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The venue ID */
+                venue: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateVenueRequest"];
+            };
+        };
+        responses: {
+            /** @description `VenueResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VenueResource"];
                     };
                 };
             };

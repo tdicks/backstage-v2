@@ -8,7 +8,8 @@ The server decides who can do what. The SPA only reads the answer.
   ownership.
 - **Host:** runs a jam on the night: live view, running order, door view, closing the session.
   (Who can host is an open question in the brief.)
-- **Admin:** global authority, but acts as a set manager only when owner or collaborator.
+- **Admin:** global authority, but acts as a set manager only when owner or collaborator. Only
+  admins add, change or delete jams and look after venues (a jam's host can't edit its details).
 - **Person with an account:** puts their own name in free slots, takes it off, asks to swap, asks
   for a song, adds to the songbook, runs their own sets.
 - **Guest:** reads the sheet and puts their own name in or takes it off, for their jam only.

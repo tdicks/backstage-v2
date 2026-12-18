@@ -15,6 +15,23 @@ class JamPolicy
         return true;
     }
 
+    /** Admins curate the jams: only they add one. */
+    public function create(User $user): Response
+    {
+        return $user->is_admin ? Response::allow() : Response::deny('Only admins add jams.');
+    }
+
+    /** A jam's name, date, time, venue, host and whether it's taking names. */
+    public function update(User $user, Jam $jam): Response
+    {
+        return $user->is_admin ? Response::allow() : Response::deny('Only admins change jams.');
+    }
+
+    public function delete(User $user, Jam $jam): Response
+    {
+        return $user->is_admin ? Response::allow() : Response::deny('Only admins delete jams.');
+    }
+
     /** "Are you coming?" can be answered until the jam has finished. */
     public function setAttendance(User $user, Jam $jam): Response
     {

@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/cn';
-import { jamDate } from '@/lib/dates';
+import { jamDate, startTime } from '@/lib/dates';
+import { JamDetailsForm } from './JamDetailsForm';
 import type { JamSummary } from './queries';
 
 /** How many finished jams show before "Show all". */
@@ -51,18 +52,27 @@ function JamCard({ jam }: { jam: JamSummary }) {
                 />
             </div>
             <p className={cn('text-sm', isLive ? 'opacity-80' : 'text-muted')}>
-                {isLive ? 'Tonight' : jamDate(jam.starts_on)} · {jam.sets_count === 1 ? '1 set' : `${jam.sets_count} sets`}
+                {[
+                    isLive ? 'Tonight' : jamDate(jam.starts_on),
+                    jam.start_time ? startTime(jam.start_time) : null,
+                    jam.venue_name,
+                    jam.sets_count === 1 ? '1 set' : `${jam.sets_count} sets`,
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
             </p>
             {line ? <p className={cn('mt-1 text-sm font-semibold', isLive ? '' : 'text-you-ink')}>{line}</p> : null}
         </Link>
     );
 }
 
-/** The Jams place: on now, coming up, and finished. */
-export function JamList({ jams }: { jams: readonly JamSummary[] }) {
+/** The Jams place: on now, coming up, and finished. Admins add jams in place under Coming up. */
+export function JamList({ jams, canAddJam = false }: { jams: readonly JamSummary[]; canAddJam?: boolean }) {
     const [showAllFinished, setShowAllFinished] = useState(false);
+    /** The jam an admin is writing: 'new' until it has a date, then its id. */
+    const [writing, setWriting] = useState<'new' | number | null>(null);
     const live = jams.filter((jam) => jam.status === 'in_session');
-    const upcoming = jams.filter((jam) => jam.status === 'upcoming');
+    const upcoming = jams.filter((jam) => jam.status === 'upcoming' && jam.id !== writing);
     const finished = jams.filter((jam) => jam.status === 'finished');
     const finishedShown = showAllFinished ? finished : finished.slice(0, FINISHED_SHOWN);
 
@@ -82,7 +92,28 @@ export function JamList({ jams }: { jams: readonly JamSummary[] }) {
                 <h2 id="jams-upcoming" className="text-sm font-semibold text-muted">
                     Coming up
                 </h2>
-                {upcoming.length > 0 ? upcoming.map((jam) => <JamCard key={jam.id} jam={jam} />) : <p className="text-sm text-muted">No jams coming up yet.</p>}
+                {upcoming.length > 0 ? (
+                    upcoming.map((jam) => <JamCard key={jam.id} jam={jam} />)
+                ) : writing === null ? (
+                    <p className="text-sm text-muted">No jams coming up yet.</p>
+                ) : null}
+                {writing !== null ? (
+                    <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
+                        <JamDetailsForm
+                            jamId={writing === 'new' ? null : writing}
+                            onCreated={(sheet) => setWriting(sheet.id)}
+                            onDone={() => setWriting(null)}
+                        />
+                    </div>
+                ) : canAddJam ? (
+                    <button
+                        type="button"
+                        onClick={() => setWriting('new')}
+                        className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-action-quiet font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        + New jam
+                    </button>
+                ) : null}
             </section>
             {finished.length > 0 ? (
                 <section aria-labelledby="jams-finished">

@@ -2,13 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Jams\AddJam;
+use App\Actions\Jams\DeleteJam;
+use App\Actions\Jams\UpdateJam;
 use App\Enums\JamStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\AddJamRequest;
+use App\Http\Requests\Api\V1\DeleteJamRequest;
+use App\Http\Requests\Api\V1\UpdateJamRequest;
 use App\Http\Resources\V1\JamResource;
 use App\Http\Resources\V1\JamSheetResource;
 use App\Models\Jam;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -16,7 +23,8 @@ class JamController extends Controller
 {
     /**
      * Every jam: in session first, then upcoming (soonest first), then finished (latest first).
-     * Each says how many songs the person looking is down for.
+     * Each says how many songs the person looking is down for. `abilities.add_jam` says whether
+     * they may add one.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -32,7 +40,7 @@ class JamController extends Controller
                 ->whereNull(['slots.deleted_at', 'set_songs.deleted_at', 'sets.deleted_at'])
                 ->selectRaw('count(distinct slots.set_song_id)'),
             ])
-            ->with(['attendances' => fn ($query) => $query->where('person_id', $personId)])
+            ->with(['venue', 'attendances' => fn ($query) => $query->where('person_id', $personId)])
             ->get()
             ->sortBy(fn (Jam $jam): array => match ($jam->status) {
                 JamStatus::InSession => [0, $jam->starts_on->timestamp],
@@ -41,7 +49,38 @@ class JamController extends Controller
             })
             ->values();
 
-        return JamResource::collection($jams);
+        return JamResource::collection($jams)->additional([
+            'abilities' => ['add_jam' => Gate::allows('create', Jam::class)],
+        ]);
+    }
+
+    /**
+     * Adds a jam once it has a date. Admins only.
+     */
+    public function store(AddJamRequest $request, AddJam $addJam): JamSheetResource
+    {
+        $jam = $addJam->handle($request->user(), $request->details());
+
+        return new JamSheetResource(Jam::loadForSheet($jam, $request->user()->person));
+    }
+
+    /**
+     * Changes a jam's name, date, time, venue, host, description or whether it's taking names.
+     * 409 with the jam as it is now if someone else changed it first.
+     */
+    public function update(UpdateJamRequest $request, Jam $jam, UpdateJam $updateJam): JamSheetResource
+    {
+        return new JamSheetResource($updateJam->handle($request->user(), $jam, $request->version(), $request->changes()));
+    }
+
+    /**
+     * Deletes a jam and its sets. The jam's name must be typed to confirm.
+     */
+    public function destroy(DeleteJamRequest $request, Jam $jam, DeleteJam $deleteJam): Response
+    {
+        $deleteJam->handle($request->user(), $jam);
+
+        return response()->noContent();
     }
 
     /**
@@ -51,15 +90,6 @@ class JamController extends Controller
     {
         Gate::authorize('view', $jam);
 
-        $jam->load([
-            'host',
-            'attendances' => fn ($query) => $query->where('person_id', $request->user()->person->id),
-            'sets.owner',
-            'sets.setSongs.song',
-            'sets.setSongs.slots.part',
-            'sets.setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $jam->id),
-        ]);
-
-        return new JamSheetResource($jam);
+        return new JamSheetResource(Jam::loadForSheet($jam, $request->user()->person));
     }
 }

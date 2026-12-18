@@ -9,14 +9,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A jam's sheet: when it is, who's hosting, your answer to "Are you coming?", and its sets.
+ * A jam's sheet: when and where it is, who's hosting, your answer to "Are you coming?", and its sets.
  *
  * @mixin Jam
  */
 class JamSheetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, abilities: array{set_attendance: bool}, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, abilities: array{set_attendance: bool, update: bool, delete: bool}, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
@@ -27,6 +27,8 @@ class JamSheetResource extends JsonResource
             'version' => $this->version,
             'name' => $this->name,
             'starts_on' => $this->starts_on->toDateString(),
+            'start_time' => $this->startTimeForPeople(),
+            'venue' => $this->venue ? new VenueResource($this->venue) : null,
             'description' => $this->description,
             'status' => $this->status->value,
             'is_taking_names' => $this->is_taking_names,
@@ -34,6 +36,8 @@ class JamSheetResource extends JsonResource
             'your_attendance' => $this->attendances->firstWhere('person_id', $personId)?->status->value,
             'abilities' => [
                 'set_attendance' => Gate::forUser($request->user())->allows('setAttendance', $this->resource),
+                'update' => Gate::forUser($request->user())->allows('update', $this->resource),
+                'delete' => Gate::forUser($request->user())->allows('delete', $this->resource),
             ],
             'sets' => SheetSetResource::collection($this->sets),
         ];

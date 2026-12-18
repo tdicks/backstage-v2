@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\JamStatus;
 use App\Models\Jam;
+use App\Models\Venue;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,6 +23,15 @@ class JamFactory extends Factory
             'status' => JamStatus::Upcoming,
             'is_taking_names' => true,
         ];
+    }
+
+    /** A jam with a start time and a saved venue, as admins add them now (v1 jams have neither). */
+    public function atVenue(?Venue $venue = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'start_time' => '20:00',
+            'venue_id' => $venue ?? Venue::factory(),
+        ]);
     }
 
     public function notTakingNames(): static

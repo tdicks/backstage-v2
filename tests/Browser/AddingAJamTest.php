@@ -1,0 +1,46 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\User;
+use App\Models\Venue;
+
+it('lets an admin add a jam in place, pick a venue and open it in maps from the sheet', function (): void {
+    $admin = User::factory()->admin()->create();
+    Venue::factory()->create(['name' => 'The Crown', 'address' => '12 High St, Kingston']);
+    $this->actingAs($admin);
+
+    $page = visit('/jams')
+        ->click('internal:text="+ New jam"s')
+        ->assertSee('Saved once it has a date')
+        ->type('[aria-label="New jam"] input[type="time"]', '20:00')
+        ->type('[aria-label="New jam"] input[type="date"]', '2027-01-15')
+        ->assertSee('Added Friday jam')
+        ->click('The Crown')
+        ->assertSee('Saved')
+        ->screenshot(filename: 'adding-a-jam')
+        ->click('Done')
+        ->assertSee('8pm · The Crown')
+        ->click('Friday jam')
+        ->assertSee('12 High St, Kingston')
+        ->assertAttributeContains('a[href*="google.com/maps"]', 'href', 'query=The%20Crown')
+        ->screenshot(filename: 'jam-venue')
+        ->assertNoJavaScriptErrors();
+
+    expect(Jam::query()->sole())
+        ->name->toBe('Friday jam')
+        ->starts_on->toDateString()->toBe('2027-01-15')
+        ->startTimeForPeople()->toBe('20:00');
+});
+
+it("doesn't offer members a way to add or change jams", function (): void {
+    Jam::factory()->create(['name' => 'Friday jam']);
+    $this->actingAs(User::factory()->create());
+
+    visit('/jams')
+        ->assertSee('Friday jam')
+        ->assertDontSee('+ New jam')
+        ->click('Friday jam')
+        ->assertDontSee('Stop taking names')
+        ->assertDontSee('Delete this jam')
+        ->assertNoJavaScriptErrors();
+});

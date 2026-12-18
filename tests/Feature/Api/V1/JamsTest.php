@@ -41,6 +41,8 @@ describe('the jams list', function (): void {
                 'id' => $jam->id,
                 'name' => $jam->name,
                 'starts_on' => $jam->starts_on->toDateString(),
+                'start_time' => null,
+                'venue_name' => null,
                 'status' => 'upcoming',
                 'is_taking_names' => true,
                 'sets_count' => 2,

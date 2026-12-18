@@ -1,15 +1,20 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { fireEvent } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UndoProvider } from '@/components/UndoToast';
 import { renderWithProviders } from '@/lib/test/render';
 import { JamList } from './JamList';
-import type { JamSummary } from './queries';
+import type { JamSheet, JamSummary } from './queries';
+import { fakeApi, json } from './testServer';
 
 function jam(overrides: Partial<JamSummary>): JamSummary {
     return {
         id: 1,
         name: 'Friday jam',
         starts_on: '2027-01-09',
+        start_time: null,
+        venue_name: null,
         status: 'upcoming',
         is_taking_names: true,
         sets_count: 3,
@@ -57,5 +62,70 @@ describe('JamList', () => {
         await renderWithProviders(<JamList jams={[]} />);
 
         expect(screen.getByText('No jams coming up yet.')).toBeInTheDocument();
+    });
+});
+
+describe('JamList for admins', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const created: JamSheet = {
+        id: 8,
+        version: 1,
+        name: 'Friday jam',
+        starts_on: '2027-01-15',
+        start_time: '20:00',
+        venue: null,
+        description: null,
+        status: 'upcoming',
+        is_taking_names: true,
+        host: { id: 7, name: 'You', kind: 'you', attendance: null },
+        your_attendance: null,
+        abilities: { set_attendance: true, update: true, delete: true },
+        sets: [],
+    };
+
+    it('shows "+ New jam" only to people who can add one', async () => {
+        await renderWithProviders(<JamList jams={[jam({})]} />);
+
+        expect(screen.queryByRole('button', { name: '+ New jam' })).not.toBeInTheDocument();
+    });
+
+    it('adds a jam in place once it has a date, with Undo', async () => {
+        const calls = fakeApi((call) =>
+            call.url.endsWith('/venues') ? json(200, { data: [] }) : call.method === 'POST' ? json(201, { data: created }) : json(200, { data: created }),
+        );
+
+        await renderWithProviders(
+            <UndoProvider>
+                <JamList jams={[]} canAddJam />
+            </UndoProvider>,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: '+ New jam' }));
+        const card = screen.getByRole('group', { name: 'New jam' });
+        expect(within(card).getByText('Saved once it has a date')).toBeInTheDocument();
+
+        fireEvent.change(within(card).getByLabelText('Starts'), { target: { value: '20:00' } });
+        expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+
+        fireEvent.change(within(card).getByLabelText('Date'), { target: { value: '2027-01-15' } });
+
+        expect(await screen.findByText('Added Friday jam')).toBeInTheDocument();
+        expect(calls.filter((call) => call.method === 'POST')).toEqual([
+            {
+                url: expect.stringContaining('/api/v1/jams'),
+                method: 'POST',
+                body: { starts_on: '2027-01-15', name: null, start_time: '20:00', venue_id: null, description: null },
+            },
+        ]);
+        expect(within(card).getByLabelText('Name')).toHaveAttribute('placeholder', 'Friday jam');
+    });
+
+    it('shows the start time and venue on a jam card', async () => {
+        await renderWithProviders(<JamList jams={[jam({ start_time: '19:30', venue_name: 'The Crown', sets_count: 2 })]} />);
+
+        expect(screen.getByText(/· 7:30pm · The Crown · 2 sets$/)).toBeInTheDocument();
     });
 });

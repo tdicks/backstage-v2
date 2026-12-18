@@ -8,7 +8,7 @@ built around these and must name which one it belongs to.
 | --- | --- | --- |
 | Person | Someone who plays, hosts or organises | Either an account or a **guest**. |
 | Song | An entry in the one shared songbook | Has usual parts. "Standard" is a flag, not a separate model. |
-| Jam | One night at a venue | Sign-ups open or closed; in session or closed; a running order on the night. |
+| Jam | One night at a venue | Date, optional start time and venue (venues are a saved list with addresses). Sign-ups open or closed; in session or closed; a running order on the night. |
 | Set | A group of songs run by one person | Belongs to a jam, or to no jam yet (planned in advance). Has an owner and collaborators. |
 
 ## Links

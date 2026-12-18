@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** One night at a venue. A jam has one sheet: its sets, their songs and slots. */
-#[Fillable(['name', 'starts_on', 'description', 'status', 'is_taking_names'])]
+#[Fillable(['name', 'starts_on', 'start_time', 'description', 'status', 'is_taking_names'])]
 class Jam extends Model
 {
     /** @use HasFactory<JamFactory> */
@@ -37,6 +37,18 @@ class Jam extends Model
         return $this->belongsTo(Person::class, 'host_person_id');
     }
 
+    /** @return BelongsTo<Venue, $this> */
+    public function venue(): BelongsTo
+    {
+        return $this->belongsTo(Venue::class);
+    }
+
+    /** The start time as people write it on a poster, e.g. "20:00". Null when not set. */
+    public function startTimeForPeople(): ?string
+    {
+        return $this->start_time === null ? null : substr((string) $this->start_time, 0, 5);
+    }
+
     /** @return HasMany<Set, $this> */
     public function sets(): HasMany
     {
@@ -47,6 +59,23 @@ class Jam extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    /**
+     * Loads everything a jam's sheet shows, as seen by one person: their own answer to "Are you
+     * coming?" and everyone's answer on the slots.
+     */
+    public static function loadForSheet(Jam $jam, Person $viewer): Jam
+    {
+        return $jam->load([
+            'host',
+            'venue',
+            'attendances' => fn ($query) => $query->where('person_id', $viewer->id),
+            'sets.owner',
+            'sets.setSongs.song',
+            'sets.setSongs.slots.part',
+            'sets.setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $jam->id),
+        ]);
     }
 
     public function isInSession(): bool

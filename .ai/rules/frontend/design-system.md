@@ -48,8 +48,17 @@ words ("Sam got there first").
 Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first),
 Finished (latest first, five shown, then "Show all"). Each card says what's in it for you in sky
 ("You're on 4 songs · Coming"). A jam's sheet opens with its date and host, "Are you coming?", a
-row of set names to jump to, then the sets in running order. v1 has no venue or start time, so
-jams show neither until they're added.
+row of set names to jump to, then the sets in running order. Jams imported from v1 have no venue
+or start time and show the date only until an admin adds them.
+
+Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens a card in place
+(name, date, starts, venue, about). It's saved once it has a date, with Undo; the name defaults to
+the weekday ("Friday jam") and the admin hosts. Every other line saves as you leave it. Venues are a
+saved list (name and address) picked as one-tap chips; "+ New venue" asks for "Address, for the map".
+The sheet shows the venue with "Open in Maps", a plain Google Maps search link (no key, nothing
+loaded until tapped). Admins tap any faintly underlined part of the header to change it in place,
+"Stop taking names" offers Undo, and "Delete this jam" sits at the bottom behind a type-the-name
+Confirmation.
 
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried
