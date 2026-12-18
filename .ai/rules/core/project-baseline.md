@@ -46,6 +46,17 @@ Approved 2026-11-15. Install when needed without asking again. Anything else nee
 | `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom` | npm (dev) | Component tests |
 | `laravel-echo`, `pusher-js` | npm | Websocket client |
 
+Added in Phase 1 as tooling for approved packages, **pending approval**:
+
+| Package | Ecosystem | Why |
+| --- | --- | --- |
+| `pestphp/pest`, `pestphp/pest-plugin-laravel` | Composer (dev) | Pest itself (the test framework the rules require) |
+| `@tanstack/router-plugin` | npm (dev) | Generates the route tree for file-based TanStack Router routes |
+| `@testing-library/jest-dom` | npm (dev) | DOM matchers for Testing Library (`toBeInTheDocument`) |
+| `playwright` | npm (dev) | Browser engine the Pest browser plugin drives |
+
+TypeScript is pinned to 5.x: TypeScript 7 has no JavaScript API, which `openapi-typescript` needs.
+
 Not yet approved (ask first): a TanStack Query persistence package for the offline queue, any
 fuzzy-matching library for the songbook, any state-management library.
 

@@ -1,0 +1,29 @@
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { LoginForm } from '@/features/auth/LoginForm';
+import { authKeys } from '@/features/auth/queries';
+
+type LoginSearch = { redirect?: string };
+
+export const Route = createFileRoute('/login')({
+    validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+        redirect: typeof search.redirect === 'string' && search.redirect.startsWith('/') ? search.redirect : undefined,
+    }),
+    beforeLoad: ({ context }) => {
+        if (context.queryClient.getQueryData(authKeys.me())) {
+            throw redirect({ to: '/' });
+        }
+    },
+    component: LoginPage,
+});
+
+function LoginPage() {
+    const navigate = useNavigate();
+    const { redirect: redirectTo } = Route.useSearch();
+
+    return (
+        <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 py-10">
+            <h1 className="font-display text-3xl font-bold">Backstage</h1>
+            <LoginForm onLoggedIn={() => navigate({ to: redirectTo ?? '/' })} />
+        </main>
+    );
+}

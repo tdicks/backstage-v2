@@ -4,7 +4,10 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "api:types": "php artisan scramble:export && openapi-typescript resources/js/lib/api/openapi.json -o resources/js/lib/api/schema.d.ts"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
@@ -19,8 +22,9 @@
         "jsdom": "^31.3.0",
         "laravel-vite-plugin": "^3.1",
         "openapi-typescript": "^7.13.0",
+        "playwright": "^1.63.0",
         "tailwindcss": "^4.0.0",
-        "typescript": "^7.1.2",
+        "typescript": "^5.9.3",
         "vite": "^8.0.0",
         "vitest": "^5.1.2"
     },
