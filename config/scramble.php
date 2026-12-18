@@ -1,7 +1,6 @@
 <?php
 
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
-use Dedoc\Scramble\OpenApiVersion;
 
 return [
     /*
@@ -43,9 +42,9 @@ return [
     ],
 
     /*
-     * OpenAPI version of the resulting document.
+     * OpenAPI version: left to Scramble's default (3.1). Not set here because Scramble is a dev
+     * dependency, and referencing its classes in config breaks production (--no-dev) installs.
      */
-    'openapi_version' => OpenApiVersion::V3_1,
 
     'info' => [
         /*

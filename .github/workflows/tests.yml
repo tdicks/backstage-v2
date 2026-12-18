@@ -58,3 +58,9 @@ jobs:
 
       - name: PHP tests
         run: php artisan test --compact
+
+      - name: Production install boots
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --no-progress
+          php artisan config:cache
+          php artisan route:cache
