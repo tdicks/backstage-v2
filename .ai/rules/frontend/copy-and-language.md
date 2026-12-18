@@ -1,0 +1,29 @@
+# Copy and Language
+
+Anything a person reads uses the words people use about a paper sign-up sheet. "Slot" is fine as
+the name for a place on a song; actions use natural verbs. Code, data and API names may stay
+technical; screens, notifications and error messages may not.
+
+| Say | Not |
+| --- | --- |
+| Sign up / put your name down | Take slot |
+| Ask to join | Request slot |
+| Your name's down | Slot assigned |
+| Take your name off | Release slot |
+| Ask to swap | Propose transfer |
+| Free slot / a gap | Unassigned slot |
+| Anyone can take it | Claimable |
+| Taking names / not taking names | Sign-ups open / closed |
+| Sheet | Session page |
+| Jam | Session |
+| Songbook | Jam Standards catalog |
+| I can play this | Capability |
+| Rub out (when it can be undone) | Delete |
+| Coming / checked in | Attendance / sign-in |
+
+## Style
+- Short, direct, friendly. No promotional or technical wording.
+- Labels over helper text; add helper text only when it removes real confusion.
+- Tell people what happened in their terms: "Sam got there first", "Saved", "Couldn't save your
+  name on Valerie".
+- Abilities keys in the API use the same verbs in snake_case (`sign_up`, `take_name_off`).

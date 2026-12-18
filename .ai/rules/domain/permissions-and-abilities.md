@@ -1,0 +1,36 @@
+# Permissions and Abilities
+
+The server decides who can do what. The SPA only reads the answer.
+
+## Roles
+- **Set owner:** full authority over their set: name, settings, songs, parts, slots, asks.
+- **Collaborator:** deputy on a set: songs, parts, slots and asks. Not the set's name, settings or
+  ownership.
+- **Host:** runs a jam on the night: live view, running order, door view, closing the session.
+  (Who can host is an open question in the brief.)
+- **Admin:** global authority, but acts as a set manager only when owner or collaborator.
+- **Person with an account:** puts their own name in free slots, takes it off, asks to swap, asks
+  for a song, adds to the songbook, runs their own sets.
+- **Guest:** reads the sheet and puts their own name in or takes it off, for their jam only.
+
+Avoid approval steps for someone who already has authority (an owner never asks themselves).
+
+## State that affects permissions
+- Jam: sign-ups open or closed; in session; closed.
+- Set: taking names or not; anyone can take it (claimable); taking asks for songs; performed.
+- Slot: free, taken by you, taken by someone else.
+
+## Where each rule lives
+1. **Policy** (`app/Policies`): the yes/no for a person, a thing and its state.
+2. **Action** (`app/Actions`): calls the policy and refuses if not allowed. Actions are the only
+   enforcement point, so no path skips the check.
+3. **Abilities in the resource:** every resource the UI can act on includes an `abilities` object,
+   built from the same policies. Keys are verbs from the product's language in snake_case:
+   `{"sign_up": true, "take_name_off": false, "ask_to_swap": true, "rub_out": false}`.
+4. **SPA:** renders controls only from `abilities`. Never re-derive a permission from state on the
+   client. A control that isn't allowed isn't shown (principle 5), except "Not taking names", which
+   is shown as the slot's state.
+
+## Changing a permission
+Update the policy, check the action calls it, update the abilities keys, and add API tests that
+assert both the refusal and the `abilities` payload for each role and state combination touched.

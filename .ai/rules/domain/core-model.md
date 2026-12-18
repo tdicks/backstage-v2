@@ -1,0 +1,46 @@
+# Core Model
+
+Four core things. Three links between them, which is where the rules live. Everything else is
+built around these and must name which one it belongs to.
+
+## Core things
+| Model | Is | Notes |
+| --- | --- | --- |
+| Person | Someone who plays, hosts or organises | Either an account or a **guest**. |
+| Song | An entry in the one shared songbook | Has usual parts. "Standard" is a flag, not a separate model. |
+| Jam | One night at a venue | Sign-ups open or closed; in session or closed; a running order on the night. |
+| Set | A group of songs run by one person | Belongs to a jam, or to no jam yet (planned in advance). Has an owner and collaborators. |
+
+## Links
+| Link | Joins | Rules that live here |
+| --- | --- | --- |
+| Set song | Set ↔ Song | Position in the set, notes, who asked for it. |
+| Slot | Set song ↔ part ↔ Person | Free, taken, or not taking names. A person holds at most one slot per set song. Part conflict rules (e.g. can't drum and sing lead) apply. |
+| Attendance | Jam ↔ Person | Coming, then checked in at the door. One record per person per jam. |
+
+## Built around them
+Swaps and asks, "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,
+attachments, activity and notifications, settings, quick sets. A new model that fits none of the
+core things or links fails the feature-fit test.
+
+## Guests
+- A guest is a Person with a name and no account, created by tapping a gap or written in by a host
+  or set owner.
+- Guest access is tied to one jam and ends when the host closes that jam's session.
+- A guest becomes an account by giving an email address and confirming it from the link sent.
+  Their slots and attendance move to the account.
+- A guest name can later be claimed by an account. Whether a host must approve is an open question
+  in the brief; do not build approval until it is settled.
+- Guests can't own sets, propose swaps or add to the songbook.
+
+## Leaving
+Deleting an account anonymises the Person: name becomes "Former member", contact details and
+logins are removed, slots and attendance stay so history adds up. Songs they added stay in the
+songbook without their name. Never cascade-delete a Person's slots.
+
+## Data rules
+- Mutable models people edit together (Set, Set song, Slot, Jam) carry a `version` column for
+  optimistic concurrency. See `api/concurrency-realtime-offline.md`.
+- Deleting something that can be put back is a soft delete so Undo works.
+- Every model gets a factory with states for its meaningful conditions (e.g. `guest()`,
+  `notTakingNames()`, `inSession()`).
