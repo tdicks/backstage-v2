@@ -13,9 +13,18 @@ use App\Models\Song;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 
-it('starts with the usual parts in order', function (): void {
-    expect(Part::query()->orderBy('position')->pluck('name')->all())
+it('starts with the standard parts in order', function (): void {
+    expect(Part::query()->where('is_standard', true)->orderBy('position')->pluck('name')->all())
         ->toBe(['Vocals', 'Lead guitar', 'Rhythm guitar', 'Bass', 'Drums', 'Keys']);
+});
+
+it('keeps written-in parts apart from the standard ones, with who added them', function (): void {
+    $owner = Person::factory()->account()->create(['name' => 'Priya']);
+    $sax = Part::factory()->writtenInBy($owner)->create(['name' => 'Sax']);
+
+    expect($sax->is_standard)->toBeFalse()
+        ->and($sax->addedBy->name)->toBe('Priya')
+        ->and(Part::query()->where('is_standard', true)->count())->toBe(6);
 });
 
 it('builds a whole sheet from the core things and links', function (): void {

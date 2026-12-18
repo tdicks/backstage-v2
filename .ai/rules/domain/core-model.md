@@ -29,8 +29,11 @@ core things or links fails the feature-fit test.
 - Slots, attendance, set ownership and everything else point at a **person**, never a user.
 - Create accounts with `App\Actions\People\CreateAccount`, which makes the person too, or keeps a
   guest's person when they sign up. Factories do the same (`Person::factory()->account()`).
-- Parts (vocals, bass, …) are a table, seeded with v1's defaults by migration; the importer matches
-  them by `key`. `person_parts` holds what someone plays; `part_conflicts` pairs that one person
+- Parts (vocals, bass, …) are a table. **Standard** parts (seeded by migration; the importer adds
+  v1's list, matched by `key`) are the common set: shown first, used by song templates and "parts
+  you play" highlighting. Set owners can **write in** a part ("Sax"); it joins the shared list at
+  once, with who added it. Writing in a name that already exists (ignoring case and spacing)
+  reuses that part. Admins merge near-duplicates and can promote a written-in part to standard. `person_parts` holds what someone plays; `part_conflicts` pairs that one person
   can't cover on the same song.
 
 ## Guests

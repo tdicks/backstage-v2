@@ -6,13 +6,16 @@ use Database\Factories\PartFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * Something someone plays on a song: vocals, bass, drums. Some parts can't be played together by
- * one person on the same song (e.g. drums and lead vocals); those pairs are the conflicts.
+ * Something someone plays on a song: vocals, bass, drums. Standard parts are the common set used
+ * by song templates and highlighting; set owners can write in others ("Sax"), which join the
+ * shared list. Some parts can't be played by one person on the same song; those pairs are the
+ * conflicts.
  */
-#[Fillable(['key', 'name', 'position', 'is_active'])]
+#[Fillable(['key', 'name', 'position', 'is_standard', 'is_active'])]
 class Part extends Model
 {
     /** @use HasFactory<PartFactory> */
@@ -25,8 +28,15 @@ class Part extends Model
     {
         return [
             'position' => 'integer',
+            'is_standard' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** @return BelongsTo<Person, $this> */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'added_by_person_id');
     }
 
     /** @return BelongsToMany<Part, $this> */
