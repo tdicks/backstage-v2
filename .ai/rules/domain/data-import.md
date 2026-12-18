@@ -24,7 +24,7 @@ v2 starts from a clean database and imports v1's data. Nobody re-registers or re
 | `jam_session_attendances`, `jam_session_sign_ins` | Attendance (one per person per jam) |
 | `jam_standard_user_slots` | "I can play this" |
 | `band_templates`, `band_template_slots` | Quick sets |
-| `slot_assignments`, `song_requests`, `jam_standard_song_requests` | Swaps, asks, standard suggestions: pending ones for upcoming jams |
+| `slot_assignments`, `song_requests`, `jam_standard_song_requests` | Swaps, asks, standard suggestions: pending ones for upcoming jams only; answered ones dropped |
 | `attachments` | Attachments, with the stored files copied |
 | `jam_sessions`, `sets` | Jam, Set (deleted ones dropped) |
 | `notifications`, `notices`, `notice_dismissals`, `notification_push_subscriptions` | Not imported |
@@ -62,8 +62,8 @@ swaps and asks, and attachments are imported when v2 has those features (Phases 
 Deleted jams and sets (v1's recycle bin) are dropped, with their songs and slots (decided
 2026-12-18). v2 has no recycle bin, so they would show up as live sets. The report counts them.
 
-Still open in the brief: whether old swap and request history is kept. Until settled, the importer
-skips it.
+Swap and ask history is dropped (decided 2026-12-18): v1 never shows an answered one again. Only
+pending swaps and asks for upcoming jams come across, once v2 has swaps and asks.
 
 ## Tests
 Importer tests build v1-shaped rows in a test `legacy` schema with plain inserts (not v2
