@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Songbook\SongNormaliser;
 use Database\Factories\SongFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,13 +13,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An entry in the one shared songbook. Every set song points at one of these; there are no
- * per-set copies. The normalised columns are set by the songbook normaliser and used for matching.
+ * per-set copies. The normalised columns are kept up to date by the songbook normaliser whenever the
+ * song is saved, and are what matching compares.
  */
 #[Fillable(['title', 'artist', 'is_standard', 'duration_seconds', 'source', 'source_id'])]
 class Song extends Model
 {
     /** @use HasFactory<SongFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Song $song): void {
+            $normaliser = app(SongNormaliser::class);
+            $song->normalised_title = $normaliser->title($song->title);
+            $song->normalised_artist = $normaliser->artist($song->artist);
+        });
+    }
 
     /**
      * @return array<string, string>

@@ -22,8 +22,6 @@ class SongFactory extends Factory
         return [
             'title' => $title,
             'artist' => $artist,
-            'normalised_title' => Str::lower($title),
-            'normalised_artist' => Str::lower($artist),
             'is_standard' => false,
         ];
     }
