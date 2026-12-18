@@ -23,6 +23,16 @@ Swaps and asks, "I can play this" (person ↔ part ↔ song), standard suggestio
 attachments, activity and notifications, settings, quick sets. A new model that fits none of the
 core things or links fails the feature-fit test.
 
+## People and accounts
+- `people` holds everyone who can appear on a sheet; `users` holds login accounts only. Every
+  account has exactly one person (`people.user_id`, unique); a guest is a person with no user.
+- Slots, attendance, set ownership and everything else point at a **person**, never a user.
+- Create accounts with `App\Actions\People\CreateAccount`, which makes the person too, or keeps a
+  guest's person when they sign up. Factories do the same (`Person::factory()->account()`).
+- Parts (vocals, bass, …) are a table, seeded with v1's defaults by migration; the importer matches
+  them by `key`. `person_parts` holds what someone plays; `part_conflicts` pairs that one person
+  can't cover on the same song.
+
 ## Guests
 - A guest is a Person with a name and no account, created by tapping a gap or written in by a host
   or set owner.

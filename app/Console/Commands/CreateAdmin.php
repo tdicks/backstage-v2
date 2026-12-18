@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\People\CreateAccount;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -19,7 +20,7 @@ class CreateAdmin extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(CreateAccount $createAccount): int
     {
         $email = $this->option('email') ?: text(label: 'Email address', required: true);
 
@@ -38,10 +39,7 @@ class CreateAdmin extends Command
         $name = $this->option('name') ?: text(label: 'Name', required: true);
         [$password, $wasGenerated] = $this->choosePassword();
 
-        $user = new User(['name' => $name, 'email' => $email, 'password' => $password]);
-        $user->is_admin = true;
-        $user->email_verified_at = now();
-        $user->save();
+        $createAccount->handle(name: $name, email: $email, password: $password, isAdmin: true, emailVerified: true);
 
         $this->components->info("Created admin account for {$email}.");
 

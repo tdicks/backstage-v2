@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\PersonFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Anyone who can appear on a sheet. With a user it's an account; without one it's a guest
+ * (joined by link or written in by a host or set owner). Never deleted: leaving anonymises.
+ */
+#[Fillable(['name'])]
+class Person extends Model
+{
+    /** @use HasFactory<PersonFactory> */
+    use HasFactory;
+
+    public const string FORMER_MEMBER_NAME = 'Former member';
+
+    protected $table = 'people';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'anonymised_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<Slot, $this> */
+    public function slots(): HasMany
+    {
+        return $this->hasMany(Slot::class);
+    }
+
+    /** @return HasMany<Attendance, $this> */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    /** @return HasMany<Set, $this> */
+    public function ownedSets(): HasMany
+    {
+        return $this->hasMany(Set::class, 'owner_person_id');
+    }
+
+    /**
+     * The parts this person plays, used to highlight gaps for them.
+     *
+     * @return BelongsToMany<Part, $this>
+     */
+    public function parts(): BelongsToMany
+    {
+        return $this->belongsToMany(Part::class, 'person_parts')->withTimestamps();
+    }
+
+    public function isGuest(): bool
+    {
+        return $this->user_id === null && ! $this->isAnonymised();
+    }
+
+    public function isAnonymised(): bool
+    {
+        return $this->anonymised_at !== null;
+    }
+}

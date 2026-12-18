@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Person;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -32,6 +33,20 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             'is_admin' => false,
         ];
+    }
+
+    /**
+     * Every account has a person with the same name, as CreateAccount makes it.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            if (! $user->person()->exists()) {
+                $person = new Person(['name' => $user->name]);
+                $person->user()->associate($user);
+                $person->save();
+            }
+        });
     }
 
     /**
