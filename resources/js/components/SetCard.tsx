@@ -1,5 +1,7 @@
 import { cn } from '@/lib/cn';
 import type { ReactNode } from 'react';
+import { PersonChip } from './PersonChip';
+import { StatusBadge } from './StatusBadge';
 
 export type SetCardProps = {
     title: string;
@@ -17,15 +19,13 @@ export function SetCard({ title, organiser, isYours = false, isTakingNames, chil
         <article className={cn('rounded-xl border bg-surface px-4 py-3', isYours ? 'border-you' : 'border-line')} aria-label={title}>
             <header className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
                 <h2 className="font-display text-lg font-bold">{title}</h2>
-                {isYours || organiser ? <span className="text-sm text-muted">{isYours ? 'Your set' : `${organiser}'s set`}</span> : null}
-                <span
-                    className={cn(
-                        'ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                        isTakingNames ? 'bg-action-soft text-action-ink' : 'bg-page text-muted',
-                    )}
-                >
-                    {isTakingNames ? 'Taking names' : 'Not taking names'}
-                </span>
+                {isYours || organiser ? (
+                    <span className="inline-flex items-center">
+                        <span className="sr-only">Run by</span>
+                        {isYours ? <PersonChip kind="you" /> : <PersonChip kind="someone" name={organiser} />}
+                    </span>
+                ) : null}
+                <StatusBadge status={isTakingNames ? 'taking-names' : 'not-taking-names'} className="ml-auto" />
             </header>
             <ol>{children}</ol>
         </article>

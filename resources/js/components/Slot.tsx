@@ -1,9 +1,16 @@
-import { CheckIcon, ExclamationTriangleIcon, LockClosedIcon, PlusIcon } from '@heroicons/react/20/solid';
+import { CheckIcon, ClockIcon, ExclamationTriangleIcon, LockClosedIcon, PlusIcon } from '@heroicons/react/20/solid';
 import { cva } from 'class-variance-authority';
 import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
-export type SlotState = 'free' | 'you' | 'someone' | 'not-taking-names' | 'cant-work';
+/**
+ * - free: nobody's name is down
+ * - you / someone: whose name is down
+ * - asked: the set's owner asked someone, who hasn't answered yet; the slot is held
+ * - asked-you: you've been asked (name = who asked) and can answer
+ * - not-taking-names / cant-work: as labelled
+ */
+export type SlotState = 'free' | 'you' | 'someone' | 'asked' | 'asked-you' | 'not-taking-names' | 'cant-work';
 
 /**
  * Why a free slot stands out for this person. Highlighting is the exception: most gaps stay calm.
@@ -24,6 +31,8 @@ const slotStyles = cva(
                 free: 'border-dashed border-action-quiet bg-transparent font-medium text-action-ink',
                 you: 'border-you bg-you-soft text-you-ink',
                 someone: 'border-others bg-others-soft text-others-ink',
+                asked: 'border-dashed border-others bg-transparent text-others-ink',
+                'asked-you': 'border-2 border-action bg-action-soft px-[11px] py-[5px] text-action-ink',
                 'not-taking-names': 'border-line bg-page text-muted',
                 'cant-work': 'border-problem bg-problem-soft text-problem-ink',
             },
@@ -42,15 +51,21 @@ const slotStyles = cva(
 const icons: Partial<Record<SlotState, ComponentType<SVGProps<SVGSVGElement>>>> = {
     free: PlusIcon,
     you: CheckIcon,
+    asked: ClockIcon,
     'not-taking-names': LockClosedIcon,
     'cant-work': ExclamationTriangleIcon,
 };
+
+export type SlotAnswer = 'in' | 'not-this-time';
 
 export type SlotProps = {
     /** The part this slot is for, e.g. "Guitar". */
     part: string;
     state: SlotState;
-    /** Whose name is down. Needed for "someone" and "cant-work". */
+    /**
+     * Whose name it is: the person down for "someone" and "cant-work", the person asked for
+     * "asked", and the person who asked for "asked-you".
+     */
     name?: string;
     /** Why the slot can't work, e.g. "Not coming". */
     problem?: string;
@@ -61,6 +76,8 @@ export type SlotProps = {
     /** What tapping does, in natural words, e.g. "Sign up for guitar". Without it the slot is read-only. */
     actionLabel?: string;
     onPress?: () => void;
+    /** Only for "asked-you": shows "I'm in" and "Not this time". */
+    onAnswer?: (answer: SlotAnswer) => void;
     className?: string;
 };
 
@@ -71,6 +88,10 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
             return 'Free';
         case 'you':
             return 'You';
+        case 'asked':
+            return `Asked ${name ?? 'someone'}`;
+        case 'asked-you':
+            return `${name ?? 'Someone'} asked you`;
         case 'not-taking-names':
             return 'Not taking names';
         case 'someone':
@@ -83,12 +104,12 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, highlight, isNew = false, actionLabel, onPress, className }: SlotProps) {
+export function Slot({ part, state, name, problem, highlight, isNew = false, actionLabel, onPress, onAnswer, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
-    const interactive = onPress !== undefined;
     const highlighted = state === 'free' && highlight !== undefined;
-    const description = [part, text, problem, highlighted ? highlightWords[highlight] : undefined].filter(Boolean).join(', ');
+    const reason = highlighted ? highlightWords[highlight] : undefined;
+    const description = [part, text, problem, reason].filter(Boolean).join(', ');
 
     const body = (
         <>
@@ -104,12 +125,37 @@ export function Slot({ part, state, name, problem, highlight, isNew = false, act
         </>
     );
 
-    if (interactive) {
+    if (state === 'asked-you' && onAnswer) {
+        return (
+            <div role="group" aria-label={description} className={cn(slotStyles({ state, highlighted: false, interactive: false }), className)}>
+                {body}
+                <span className="mt-1.5 flex gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => onAnswer('in')}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-action px-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        <CheckIcon className="size-4" aria-hidden="true" />
+                        I'm in
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onAnswer('not-this-time')}
+                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        Not this time
+                    </button>
+                </span>
+            </div>
+        );
+    }
+
+    if (onPress !== undefined) {
         return (
             <button
                 type="button"
                 onClick={onPress}
-                aria-label={actionLabel ? [actionLabel, highlighted ? highlightWords[highlight] : undefined].filter(Boolean).join(', ') : description}
+                aria-label={actionLabel ? [actionLabel, reason].filter(Boolean).join(', ') : description}
                 title={isNew ? 'New since you last looked' : undefined}
                 className={cn(slotStyles({ state, highlighted, interactive: true }), className)}
             >

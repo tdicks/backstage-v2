@@ -15,7 +15,8 @@ describe('SetCard', () => {
         );
 
         const set = screen.getByRole('article', { name: 'Early doors' });
-        expect(within(set).getByText("Priya's set")).toBeInTheDocument();
+        expect(within(set).getByText('Run by')).toBeInTheDocument();
+        expect(within(set).getByText('P')).toBeInTheDocument();
         expect(within(set).getByText('Taking names')).toBeInTheDocument();
         expect(within(set).getByRole('heading', { name: 'Valerie' })).toBeInTheDocument();
         expect(within(set).getByText('Amy Winehouse')).toBeInTheDocument();
@@ -29,7 +30,7 @@ describe('SetCard', () => {
             </SetCard>,
         );
 
-        expect(screen.getByText('Your set')).toBeInTheDocument();
+        expect(screen.getByText('You')).toBeInTheDocument();
         expect(screen.getByText('Not taking names')).toBeInTheDocument();
     });
 });

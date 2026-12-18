@@ -10,6 +10,8 @@ describe('Slot', () => {
         ['someone', 'Priya', 'Priya'],
         ['not-taking-names', undefined, 'Not taking names'],
         ['cant-work', 'Lee', 'Lee'],
+        ['asked', 'Jo', 'Asked Jo'],
+        ['asked-you', 'Priya', 'Priya asked you'],
     ])('says what a %s slot means in words', (state, name, text) => {
         expect(slotText({ state, name })).toBe(text);
         render(<Slot part="Guitar" state={state} name={name} />);
@@ -45,6 +47,17 @@ describe('Slot', () => {
     it('only highlights free slots', () => {
         render(<Slot part="Bass" state="someone" name="Dan" highlight="your-part" />);
         expect(screen.getByRole('group', { name: 'Bass, Dan' })).toBeInTheDocument();
+    });
+
+    it('lets you answer when you have been asked', async () => {
+        const onAnswer = vi.fn();
+        render(<Slot part="Bass" state="asked-you" name="Priya" onAnswer={onAnswer} />);
+
+        expect(screen.getByRole('group', { name: 'Bass, Priya asked you' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: "I'm in" }));
+        await userEvent.click(screen.getByRole('button', { name: 'Not this time' }));
+
+        expect(onAnswer.mock.calls).toEqual([['in'], ['not-this-time']]);
     });
 
     it('shows why a slot cannot work', () => {

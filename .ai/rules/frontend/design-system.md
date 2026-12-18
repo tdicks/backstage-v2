@@ -20,8 +20,10 @@ song row**, **Person chip**, **Status badge**, **Undo toast**, **Connection mark
 **Confirmation** (irreversible actions only). A feed item, a sheet row and the live view all use
 the same Slot. Extend a building block with a variant before creating a lookalike.
 
-Slot states: free (amber), you (sky), someone else (emerald), not taking names (muted, lock,
-labelled), can't work (red, with the reason).
+Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emerald, clock,
+"Asked Jo": held while they decide), asked you (amber, "Priya asked you" with "I'm in" / "Not this
+time"), not taking names (muted, lock, labelled), can't work (red, with the reason). Only people with
+an account are asked; a guest's name is written straight in.
 
 Free slots come at two volumes, both amber and both labelled "Free":
 - **Normal** (the default): thin dashed amber outline, no fill. Calm, still clearly tappable.
@@ -30,6 +32,18 @@ Free slots come at two volumes, both amber and both labelled "Free":
   sends it with the slot; the accessible name says why ("one of your parts", "a gap in your set").
 - Nothing is highlighted when the person hasn't said what they play (except their own sets), or in
   host and door views. If everything stands out, nothing does.
+
+Person chip: you are always a person icon and "You", never your initials. Others show initials and
+name (emerald); guests have a dashed outline and a "guest" tag; people who left show as "Former
+member". Attendance is a word beside the chip ("Coming", "Checked in", "Not coming").
+
+Status badge: one per header, plus a second only for a problem. "Needs you" (solid amber, e.g.
+"2 gaps for you") belongs on headers and Home, never inside the sheet.
+
+Confirmation: only for actions that can't be undone (deleting a jam, deleting an account). It lists
+what will be lost and what stays, "Keep it" has focus, and the red button repeats the action. Where a
+lot of data could be lost, the person types the name (or "delete") first. Everything else is done
+straight away with Undo.
 
 ## Layout
 - Phone first. The sheet is a list of sets with songs and their slots.

@@ -12,6 +12,10 @@ type ExampleSlot = {
     holder: string | null;
     problem?: string;
     isNew?: boolean;
+    /** The owner asked this person, who hasn't answered yet. */
+    asked?: string;
+    /** You've been asked, by this person. */
+    askedYouBy?: string;
 };
 
 type ExampleSong = { id: string; title: string; artist: string; slots: ExampleSlot[] };
@@ -44,7 +48,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 slots: [
                     { id: 'sup-vox', part: 'Vocals', holder: null },
                     { id: 'sup-keys', part: 'Keys', holder: 'Jo' },
-                    { id: 'sup-bass', part: 'Bass', holder: null },
+                    { id: 'sup-bass', part: 'Bass', holder: null, askedYouBy: 'Priya' },
                     { id: 'sup-drums', part: 'Drums', holder: 'Lee', problem: 'Not coming' },
                 ],
             },
@@ -62,7 +66,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 title: 'Enter Sandman',
                 artist: 'Metallica',
                 slots: [
-                    { id: 'sand-vox', part: 'Vocals', holder: null },
+                    { id: 'sand-vox', part: 'Vocals', holder: null, asked: 'Jo' },
                     { id: 'sand-gtr', part: 'Guitar', holder: 'you' },
                     { id: 'sand-bass', part: 'Bass', holder: null },
                     { id: 'sand-drums', part: 'Drums', holder: 'Marco' },
@@ -92,6 +96,14 @@ const EXAMPLE_SETS: ExampleSet[] = [
 ];
 
 function slotState(slot: ExampleSlot, isTakingNames: boolean): SlotState {
+    if (slot.askedYouBy && slot.holder === null) {
+        return 'asked-you';
+    }
+
+    if (slot.asked && slot.holder === null) {
+        return 'asked';
+    }
+
     if (slot.holder === 'you') {
         return 'you';
     }
@@ -127,6 +139,7 @@ const PRETEND_SAVE_MS = 1200;
  */
 export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: number }) {
     const [holders, setHolders] = useState<Record<string, string | null>>({});
+    const [answered, setAnswered] = useState<Record<string, true>>({});
     const { offerUndo } = useUndo();
     const pretendSave = useMutation({
         mutationKey: ['example-sheet'],
@@ -141,16 +154,39 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     return (
         <div className="flex flex-col gap-4">
             <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
-                Example sheet. You play guitar and bass, so those gaps stand out, as do the gaps in your own set. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
+                Example sheet. You play guitar and bass, so those gaps stand out, as do the gaps in your own set. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (
                 <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
                     {set.songs.map((song) => (
                         <SetSongRow key={song.id} title={song.title} artist={song.artist}>
                             {song.slots.map((original) => {
-                                const slot = { ...original, holder: original.id in holders ? (holders[original.id] ?? null) : original.holder };
+                                const slot = {
+                                    ...original,
+                                    holder: original.id in holders ? (holders[original.id] ?? null) : original.holder,
+                                    askedYouBy: answered[original.id] ? undefined : original.askedYouBy,
+                                };
                                 const state = slotState(slot, set.isTakingNames);
                                 const part = slot.part.toLowerCase();
+
+                                if (state === 'asked-you') {
+                                    return (
+                                        <Slot
+                                            key={slot.id}
+                                            part={slot.part}
+                                            state={state}
+                                            name={slot.askedYouBy}
+                                            onAnswer={(answer) => {
+                                                setAnswered((current) => ({ ...current, [slot.id]: true }));
+                                                setHolder(slot.id, answer === 'in' ? 'you' : null);
+                                            }}
+                                        />
+                                    );
+                                }
+
+                                if (state === 'asked') {
+                                    return <Slot key={slot.id} part={slot.part} state={state} name={slot.asked} />;
+                                }
 
                                 if (state === 'free') {
                                     return (

@@ -40,7 +40,16 @@ describe('ExampleSheet', () => {
 
         expect(screen.getByRole('button', { name: 'Sign up for drums on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for keys on Valerie' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Sign up for vocals on Enter Sandman, a gap in your set' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for bass on Enter Sandman, a gap in your set' })).toBeInTheDocument();
+    });
+
+    it('lets you answer when the owner has asked you', async () => {
+        renderSheet();
+
+        expect(screen.getByRole('group', { name: 'Vocals, Asked Jo' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: "I'm in" }));
+
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Superstition' })).toBeInTheDocument();
     });
 
     it('does not let you sign up to a set that is not taking names', () => {
