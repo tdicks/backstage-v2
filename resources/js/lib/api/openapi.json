@@ -193,6 +193,9 @@
                     "email": {
                         "type": "string"
                     },
+                    "is_admin": {
+                        "type": "boolean"
+                    },
                     "is_guest": {
                         "type": "boolean"
                     }
@@ -201,6 +204,7 @@
                     "id",
                     "name",
                     "email",
+                    "is_admin",
                     "is_guest"
                 ],
                 "title": "MeResource"

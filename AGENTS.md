@@ -24,6 +24,10 @@ what users need, not for how to build it.
   The importer never writes to the v1 database.
 - Every change is tested. See `.ai/rules/workflows/testing-and-validation.md`.
 
+## Branching
+During early development, commit and push straight to `main`. Pull requests start once there is a
+stable foundation and separate test environments; this section will change when that happens.
+
 ## Product source of truth
 The "Backstage Design Brief" (Claude Doc) holds the product design. The rules in `.ai/rules` are
 the parts of it that code must follow. When a rule and the brief disagree, ask.

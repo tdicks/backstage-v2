@@ -14,6 +14,7 @@ it('logs in with a valid email and password', function (): void {
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'is_admin' => false,
             'is_guest' => false,
         ]]);
 
@@ -57,7 +58,15 @@ it('returns the person using the app', function (): void {
         ->getJson(route('api.v1.me'))
         ->assertOk()
         ->assertJsonPath('data.id', $user->id)
+        ->assertJsonPath('data.is_admin', false)
         ->assertJsonPath('data.is_guest', false);
+});
+
+it('tells the app when the person is an admin', function (): void {
+    $this->actingAs(User::factory()->admin()->create())
+        ->getJson(route('api.v1.me'))
+        ->assertOk()
+        ->assertJsonPath('data.is_admin', true);
 });
 
 it('refuses me when not logged in', function (): void {

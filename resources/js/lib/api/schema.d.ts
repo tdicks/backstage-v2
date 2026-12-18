@@ -71,6 +71,7 @@ export interface components {
             id: number;
             name: string;
             email: string;
+            is_admin: boolean;
             is_guest: boolean;
         };
     };
