@@ -34,6 +34,7 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           touch database/database.sqlite
+          php artisan migrate --force
 
       - name: Check PHP style
         run: vendor/bin/pint --test
