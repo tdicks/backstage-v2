@@ -71,12 +71,14 @@ it('bumps the version on every change people make together', function (string $m
     'jam' => Jam::class,
 ]);
 
-it('only lets a person hold one slot on a set song', function (): void {
+it('lets a person play several parts on a song but not the same part twice', function (): void {
     $setSong = SetSong::factory()->create();
     $person = Person::factory()->create();
-    Slot::factory()->for($setSong)->forPart('bass')->takenBy($person)->create();
+    Slot::factory()->for($setSong)->forPart('vocals')->takenBy($person)->create();
+    Slot::factory()->for($setSong)->forPart('rhythm_guitar')->takenBy($person)->create();
 
-    expect(fn () => Slot::factory()->for($setSong)->forPart('drums')->takenBy($person)->create())
+    expect($person->slots()->count())->toBe(2)
+        ->and(fn () => Slot::factory()->for($setSong)->forPart('vocals')->takenBy($person)->create())
         ->toThrow(QueryException::class);
 });
 

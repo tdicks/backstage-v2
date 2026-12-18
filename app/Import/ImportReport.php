@@ -17,7 +17,20 @@ class ImportReport
     /** @var list<array{legacy_table: string, legacy_id: int|string, title: string, artist: string, song_id: int, near_song_id: int, near_title: string, near_artist: string}> */
     private array $review = [];
 
+    /** Hand-written names that matched exactly one member and went to them. */
+    private int $linkedToMember = 0;
+
     public function __construct(public readonly bool $isDryRun) {}
+
+    public function linkedToMember(): void
+    {
+        $this->linkedToMember++;
+    }
+
+    public function linkedToMemberCount(): int
+    {
+        return $this->linkedToMember;
+    }
 
     /** Lists a table in the report even if it turns out to have no rows. */
     public function expect(string $table): void

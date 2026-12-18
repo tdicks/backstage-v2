@@ -40,6 +40,9 @@ class LegacyImporter
     /** @var array<string, int> lowercased part key or name => part id */
     private array $partIds = [];
 
+    /** @var array<string, int>|null lowercased name => person id, for names only one member has */
+    private ?array $memberIds = null;
+
     public function __construct(
         private readonly LegacySource $legacy,
         private readonly LegacyMap $map,
@@ -55,6 +58,7 @@ class LegacyImporter
         }
         $this->map->flush();
         $this->partIds = [];
+        $this->memberIds = null;
 
         DB::beginTransaction();
 
@@ -473,8 +477,9 @@ class LegacyImporter
     }
 
     /**
-     * v1 `slots` → slots. A name written in by hand becomes a guest, one per name per jam. A person
-     * can hold one slot per song in v2; a second one in v1 is imported as a free slot and reported.
+     * v1 `slots` → slots. A name written in by hand goes to the member with exactly that name, or
+     * else becomes a guest, one per name per jam. Someone down twice for the same part on a song
+     * keeps one; the other is imported as a free slot and reported.
      */
     private function importSlots(): void
     {
@@ -497,17 +502,19 @@ class LegacyImporter
 
             $personId = $row->user_id !== null
                 ? $this->map->find('users', $row->user_id)
-                : $this->guestIdFor($setSongId, $row->manual_performer_name);
+                : $this->writtenInPersonIdFor($setSongId, $row->manual_performer_name);
 
-            if ($personId !== null && Slot::query()->where('set_song_id', $setSongId)->where('person_id', $personId)->exists()) {
-                $this->report->skip('slots', $row->id, 'The same person already has a slot on this song; imported as a free slot.');
+            $partId = $this->partIdFor($row->name);
+
+            if ($personId !== null && Slot::query()->where('set_song_id', $setSongId)->where('person_id', $personId)->where('part_id', $partId)->exists()) {
+                $this->report->skip('slots', $row->id, 'The same person is already down for this part on this song; imported as a free slot.');
                 $personId = null;
             }
 
             $slot = new Slot;
             $slot->forceFill([
                 'set_song_id' => $setSongId,
-                'part_id' => $this->partIdFor($row->name),
+                'part_id' => $partId,
                 'person_id' => $personId,
                 'position' => $row->position,
                 'created_at' => $row->created_at,
@@ -629,13 +636,24 @@ class LegacyImporter
         return $song;
     }
 
-    /** A guest person for a hand-written name, one per name per jam (or per planned set). */
-    private function guestIdFor(int $setSongId, ?string $name): ?int
+    /**
+     * The person for a hand-written name: the member with exactly that name (ignoring case), if
+     * there is just one; otherwise a guest, one per name per jam (or per planned set).
+     */
+    private function writtenInPersonIdFor(int $setSongId, ?string $name): ?int
     {
         $name = trim((string) $name);
 
         if ($name === '') {
             return null;
+        }
+
+        $memberId = $this->memberIdsByName()[Str::lower($name)] ?? null;
+
+        if ($memberId !== null) {
+            $this->report->linkedToMember();
+
+            return $memberId;
         }
 
         $set = SetSong::query()->findOrFail($setSongId)->set()->firstOrFail();
@@ -652,6 +670,19 @@ class LegacyImporter
         $this->map->remember($legacyTable, $legacyId, $guest);
 
         return $guest->id;
+    }
+
+    /** @return array<string, int> */
+    private function memberIdsByName(): array
+    {
+        return $this->memberIds ??= Person::query()
+            ->whereNotNull('user_id')
+            ->whereNull('anonymised_at')
+            ->get(['id', 'name'])
+            ->groupBy(fn (Person $person): string => Str::lower(trim($person->name)))
+            ->filter(fn ($people): bool => $people->count() === 1)
+            ->map(fn ($people): int => $people->first()->id)
+            ->all();
     }
 
     /**

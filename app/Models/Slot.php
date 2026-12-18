@@ -11,8 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * One part on one set song, with whoever's name is down (or nobody). A person holds at most one
- * slot per set song; a unique index enforces it. Taking a free slot is a conditional update, so
+ * One part on one set song, with whoever's name is down (or nobody). A person can hold several
+ * parts on a song (sing and play guitar), but never the same part twice; a unique index enforces
+ * that, and part conflicts rule out combinations like drums and lead vocals. Taking a free slot is a conditional update, so
  * two people tapping at once can't both win.
  */
 #[Fillable(['position'])]

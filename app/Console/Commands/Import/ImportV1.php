@@ -40,6 +40,11 @@ class ImportV1 extends Command
             collect($report->tables())->map(fn (array $counts, string $table): array => [$table, ...array_values($counts)])->values()->all(),
         );
 
+        if ($report->linkedToMemberCount() > 0) {
+            $this->newLine();
+            $this->components->twoColumnDetail('Hand-written names given to the member with that name', (string) $report->linkedToMemberCount().' slots');
+        }
+
         $reasons = collect($report->skipped())
             ->countBy(fn (array $skip): string => $skip['table'].': '.$skip['reason'])
             ->sortDesc();

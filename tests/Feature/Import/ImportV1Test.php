@@ -254,7 +254,8 @@ describe('slots and attendance', function (): void {
         $guest = LegacyDatabase::slot($valerie, 'Vocals', ['manual_performer_name' => 'Big Steve']);
         $sameGuest = LegacyDatabase::slot($creep, 'Vocals', ['manual_performer_name' => ' big steve ']);
         $free = LegacyDatabase::slot($valerie, 'Drums');
-        $twice = LegacyDatabase::slot($valerie, 'Keys', ['user_id' => $player]);
+        $singsToo = LegacyDatabase::slot($valerie, 'Vocals', ['user_id' => $player]);
+        $twice = LegacyDatabase::slot($valerie, 'Bass', ['user_id' => $player]);
 
         $report = importV1();
 
@@ -266,8 +267,27 @@ describe('slots and attendance', function (): void {
             ->and($guestSlot->person->isGuest())->toBeTrue()
             ->and(Slot::query()->findOrFail(importedId('slots', $sameGuest))->person_id)->toBe($guestSlot->person_id)
             ->and(Slot::query()->findOrFail(importedId('slots', $free))->isFree())->toBeTrue()
+            ->and(Slot::query()->findOrFail(importedId('slots', $singsToo))->person_id)->toBe(importedId('users', $player))
             ->and(Slot::query()->findOrFail(importedId('slots', $twice))->isFree())->toBeTrue()
-            ->and($report->skipped())->toContain(['table' => 'slots', 'id' => $twice, 'reason' => 'The same person already has a slot on this song; imported as a free slot.']);
+            ->and($report->skipped())->toContain(['table' => 'slots', 'id' => $twice, 'reason' => 'The same person is already down for this part on this song; imported as a free slot.']);
+    });
+
+    it('gives a hand-written name to the one member with that name', function (): void {
+        $owner = LegacyDatabase::user();
+        $priya = LegacyDatabase::user(['name' => 'Priya Shah']);
+        LegacyDatabase::user(['name' => 'Sam Jones']);
+        LegacyDatabase::user(['name' => 'Sam Jones', 'email' => 'other-sam@example.com']);
+        $valerie = LegacyDatabase::song(LegacyDatabase::set($owner, LegacyDatabase::jam()), 'Valerie', 'Amy Winehouse');
+        $member = LegacyDatabase::slot($valerie, 'Vocals', ['manual_performer_name' => ' priya shah ']);
+        $firstNameOnly = LegacyDatabase::slot($valerie, 'Bass', ['manual_performer_name' => 'Priya']);
+        $twoMembers = LegacyDatabase::slot($valerie, 'Drums', ['manual_performer_name' => 'Sam Jones']);
+
+        $report = importV1();
+
+        expect(Slot::query()->findOrFail(importedId('slots', $member))->person_id)->toBe(importedId('users', $priya))
+            ->and(Slot::query()->findOrFail(importedId('slots', $firstNameOnly))->person->isGuest())->toBeTrue()
+            ->and(Slot::query()->findOrFail(importedId('slots', $twoMembers))->person->isGuest())->toBeTrue()
+            ->and($report->linkedToMemberCount())->toBe(1);
     });
 
     it('brings attendance and check-ins across as one record per person per jam', function (): void {
