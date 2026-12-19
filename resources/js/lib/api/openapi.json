@@ -3952,7 +3952,7 @@
         "/songs/{song}/my-parts": {
             "put": {
                 "operationId": "v1.songs.my-parts",
-                "summary": "\"I can play this\": the parts you can play on this song",
+                "summary": "\"I can play this\": the parts you can play on this song, from the parts listed on it. 422 for a\npart that isn't listed (one you'd already said you play can still be taken off)",
                 "tags": [
                     "Songbook"
                 ],
@@ -6408,6 +6408,9 @@
                             },
                             "tick_off": {
                                 "type": "boolean"
+                            },
+                            "ask_to_play": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -6415,7 +6418,8 @@
                             "rename",
                             "manage_helpers",
                             "leave",
-                            "tick_off"
+                            "tick_off",
+                            "ask_to_play"
                         ]
                     },
                     "songs": {

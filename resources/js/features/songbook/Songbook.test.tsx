@@ -104,6 +104,7 @@ describe("A song's page", () => {
         });
         await renderSong(page());
 
+        expect(screen.queryByRole('button', { name: /another part/i })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Bass' }));
 
         expect(await screen.findByText('You can play Superstition on bass')).toBeInTheDocument();

@@ -32,7 +32,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         is_taking_names_on_set: true,
         owner: you,
         helpers: [],
-        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false },
+        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true },
         songs: [
             {
                 id: 11,
@@ -148,7 +148,10 @@ describe('Starting and running a set', () => {
     });
 
     it('shows only lyrics and tab on a set someone else runs', async () => {
-        const theirs = yourSet({ owner: jo, abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false } });
+        const theirs = yourSet({
+            owner: jo,
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false },
+        });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
 
@@ -198,7 +201,7 @@ describe('Starting and running a set', () => {
         const helped = yourSet({
             owner: jo,
             helpers: [you],
-            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false },
+            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSheet(sheetWith([helped]));

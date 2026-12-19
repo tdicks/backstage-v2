@@ -32,9 +32,12 @@ Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set
 2026-12-19): the people running the set and admins (on any set), from the day of the jam. There's
 no practical "set host"; that's only ever a delegated role.
 
-Once a jam has finished it is locked: nothing changes except by admins (user decision
-2026-12-19). Ticking songs off follows this already; the other edits still lock for admins too and
-are to be opened up for admins when needed.
+Once a jam has finished it is locked: nothing changes except by admins, who can amend things as
+needed to put the record straight (user decision 2026-12-19). On any set at a finished jam an admin
+can start a set, rename it, change its songs and parts, put names on or take them off, and tick
+songs off (`SetPolicy::isAdminCorrecting`). Nobody can be asked to play, ask to swap or answer an
+ask then (`SetPolicy::askToPlay`, ability `ask_to_play` on the set, hides "Ask Jo" on the sheet),
+helpers stay as they were, and nothing about a finished jam sends a notice.
 
 Avoid approval steps for someone who already has authority (an owner never asks themselves).
 

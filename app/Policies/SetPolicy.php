@@ -11,15 +11,17 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * Who can start and run sets. A set's helpers act for its owner in everything except renaming
- * the set and choosing its helpers. Needs the set's jam and helpers loaded.
+ * the set and choosing its helpers. Once a jam has finished it's locked, except that admins can
+ * put the record straight on any set: start one, rename it, change its songs, parts and names,
+ * and tick songs off. Needs the set's jam and helpers loaded.
  */
 class SetPolicy
 {
-    /** Anyone with an account starts a set while the jam's sign-ups are open; admins any time before it finishes. */
+    /** Anyone with an account starts a set while the jam's sign-ups are open; admins any time, even after it finishes. */
     public function start(User $user, Jam $jam): Response
     {
         if ($jam->status === JamStatus::Finished) {
-            return Response::deny('This jam has finished.');
+            return $user->is_admin ? Response::allow() : Response::deny('This jam has finished.');
         }
 
         if (! $user->is_admin && ! $jam->is_taking_names) {
@@ -32,6 +34,10 @@ class SetPolicy
     /** Songs, parts, names on the set, opening and closing sign-ups, and rubbing the set out. */
     public function manage(User $user, Set $set): Response
     {
+        if ($this->isAdminCorrecting($user, $set)) {
+            return Response::allow();
+        }
+
         if (! $this->runs($user->person, $set)) {
             return Response::deny('Only the people running this set can change it.');
         }
@@ -39,8 +45,24 @@ class SetPolicy
         return $this->finished($set) ?? Response::allow();
     }
 
+    /** Asking members to play a part (they answer): the people running the set, until the jam finishes. */
+    public function askToPlay(User $user, Set $set): Response
+    {
+        if ($set->jam?->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished, so put them straight on instead.');
+        }
+
+        return $this->runs($user->person, $set)
+            ? Response::allow()
+            : Response::deny('Only the people running this set can ask people to play.');
+    }
+
     public function rename(User $user, Set $set): Response
     {
+        if ($this->isAdminCorrecting($user, $set)) {
+            return Response::allow();
+        }
+
         if ($set->owner_person_id !== $user->person?->id) {
             return Response::deny('Only the person who started this set can rename it.');
         }
@@ -97,6 +119,12 @@ class SetPolicy
     {
         return $person !== null
             && ($set->owner_person_id === $person->id || $set->collaborators->contains('id', $person->id));
+    }
+
+    /** An admin changing a set at a finished jam, to put the record straight. */
+    public function isAdminCorrecting(User $user, Set $set): bool
+    {
+        return $user->is_admin && $set->jam?->status === JamStatus::Finished;
     }
 
     private function finished(Set $set): ?Response

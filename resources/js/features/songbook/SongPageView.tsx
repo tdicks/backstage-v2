@@ -201,10 +201,8 @@ function SuggestedNote({ suggestion }: { suggestion: NonNullable<SongPage['sugge
     );
 }
 
-/** "I can play this": your parts as chips, one tap each, and any other part from the list. */
+/** "I can play this": the parts listed on the song as chips, one tap each. */
 function YourParts({ song, change }: { song: SongPage; change: Change }) {
-    const [isPicking, setIsPicking] = useState(false);
-    const { data: allParts = [] } = useQuery({ ...partsOptions(), enabled: isPicking });
     const toggle = (part: Part) => {
         const has = song.your_parts.includes(part.id);
         const next = has ? song.your_parts.filter((id) => id !== part.id) : [...song.your_parts, part.id];
@@ -215,7 +213,6 @@ function YourParts({ song, change }: { song: SongPage; change: Change }) {
             { kind: 'my-parts', partIds: song.your_parts },
         );
     };
-    const offered = song.offered_parts.map((part) => part.id);
 
     return (
         <Section title="I can play this">
@@ -236,33 +233,7 @@ function YourParts({ song, change }: { song: SongPage; change: Change }) {
                         </button>
                     );
                 })}
-                <button
-                    type="button"
-                    aria-expanded={isPicking}
-                    onClick={() => setIsPicking(!isPicking)}
-                    className={cn(chip, 'border-dashed border-action-quiet text-action-ink')}
-                >
-                    + Another part
-                </button>
             </div>
-            {isPicking ? (
-                <Line label="Another part you can play on it">
-                    {allParts
-                        .filter((part) => !offered.includes(part.id))
-                        .map((part) => (
-                            <LineButton
-                                key={part.id}
-                                onClick={() => {
-                                    toggle(part);
-                                    setIsPicking(false);
-                                }}
-                            >
-                                {part.name}
-                            </LineButton>
-                        ))}
-                    <LineButton onClick={() => setIsPicking(false)}>Close</LineButton>
-                </Line>
-            ) : null}
         </Section>
     );
 }

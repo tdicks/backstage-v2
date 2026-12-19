@@ -92,7 +92,8 @@ class SongbookController extends Controller
     }
 
     /**
-     * "I can play this": the parts you can play on this song.
+     * "I can play this": the parts you can play on this song, from the parts listed on it. 422 for a
+     * part that isn't listed (one you'd already said you play can still be taken off).
      */
     public function myParts(SongPartsRequest $request, Song $song, SayICanPlay $sayICanPlay): SongPageResource
     {

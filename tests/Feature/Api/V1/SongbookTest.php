@@ -83,7 +83,7 @@ describe("a song's page", function (): void {
         $this->actingAs($user)->getJson(route('api.v1.songs.show', $song))
             ->assertOk()
             ->assertJsonPath('data.usual_parts.1.name', 'Bass')
-            ->assertJsonPath('data.offered_parts', [['id' => partKeyed('bass')->id, 'name' => 'Bass']])
+            ->assertJsonPath('data.offered_parts', [['id' => partKeyed('vocals')->id, 'name' => 'Vocals'], ['id' => partKeyed('bass')->id, 'name' => 'Bass']])
             ->assertJsonPath('data.players.0.part.name', 'Bass')
             ->assertJsonPath('data.players.0.people.0.name', 'Kerry')
             ->assertJsonPath('data.played.count', 1)
@@ -98,6 +98,7 @@ describe("a song's page", function (): void {
     it('lets you say what you can play on it, and change your mind', function (): void {
         $user = User::factory()->create();
         $song = Song::factory()->create();
+        $song->usualParts()->attach([partKeyed('vocals')->id => ['position' => 1], partKeyed('bass')->id => ['position' => 2]]);
 
         $this->actingAs($user)->putJson(route('api.v1.songs.my-parts', $song), ['part_ids' => [partKeyed('bass')->id, partKeyed('vocals')->id]])
             ->assertOk()
@@ -106,6 +107,25 @@ describe("a song's page", function (): void {
             ->assertJsonPath('data.your_parts', [partKeyed('vocals')->id]);
 
         expect(Capability::query()->where('person_id', $user->person->id)->pluck('part_id')->all())->toBe([partKeyed('vocals')->id]);
+    });
+
+    it("only offers the parts listed on it, and won't take another", function (): void {
+        $user = User::factory()->create();
+        $user->person->parts()->attach(partKeyed('drums'));
+        $song = Song::factory()->create();
+        $song->usualParts()->attach([partKeyed('vocals')->id => ['position' => 1]]);
+        Capability::factory()->create(['person_id' => $user->person->id, 'song_id' => $song->id, 'part_id' => partKeyed('bass')->id]);
+
+        $this->actingAs($user)->getJson(route('api.v1.songs.show', $song))
+            ->assertJsonPath('data.offered_parts', [['id' => partKeyed('vocals')->id, 'name' => 'Vocals'], ['id' => partKeyed('bass')->id, 'name' => 'Bass']]);
+
+        $this->actingAs($user)->putJson(route('api.v1.songs.my-parts', $song), ['part_ids' => [partKeyed('bass')->id, partKeyed('drums')->id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['part_ids' => 'You can only say you play the parts listed on this song.']);
+
+        $this->actingAs($user)->putJson(route('api.v1.songs.my-parts', $song), ['part_ids' => [partKeyed('vocals')->id]])
+            ->assertOk()
+            ->assertJsonPath('data.your_parts', [partKeyed('vocals')->id]);
     });
 
     it('lets whoever added it, and admins, fix it and choose its usual parts', function (): void {

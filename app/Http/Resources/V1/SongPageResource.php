@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Actions\Sets\AddSong;
 use App\Enums\JamStatus;
 use App\Models\Capability;
 use App\Models\Jam;
@@ -51,7 +52,7 @@ class SongPageResource extends JsonResource
             'tab_url' => $this->tabUrl(),
             'usual_parts' => $usualParts->map(fn (Part $part): array => self::part($part))->all(),
             'your_parts' => $yours->pluck('part_id')->map(fn (mixed $id): int => (int) $id)->values()->all(),
-            'offered_parts' => $this->offeredParts($viewer, $yours)->map(fn (Part $part): array => self::part($part))->values()->all(),
+            'offered_parts' => $this->offeredParts($yours),
             'players' => $this->players($capabilities, $usualParts, $viewer?->id),
             'played' => $this->played(),
             'suggestion' => $request->user()->is_admin ? SongbookSongResource::suggestion($open) : null,
@@ -73,17 +74,21 @@ class SongPageResource extends JsonResource
     }
 
     /**
-     * The parts offered as "I can play this" chips: what you play, and anything you've already said
-     * you can play on this song.
+     * The parts offered as "I can play this" chips: the parts listed on the song, in order (the
+     * default parts when it has none of its own), then any other part you'd already said you play on
+     * it, so you can take it off.
      *
      * @param  Collection<int, Capability>  $yours
-     * @return Collection<int, Part>
+     * @return list<array{id: int, name: string}>
      */
-    private function offeredParts(?Person $viewer, Collection $yours): Collection
+    private function offeredParts(Collection $yours): array
     {
-        $parts = $viewer?->parts()->where('is_active', true)->get() ?? collect();
-
-        return $parts->concat($yours->pluck('part'))->unique('id')->sortBy(['position', 'name'])->values();
+        return AddSong::partsFor($this->resource)
+            ->concat($yours->pluck('part')->sortBy(['position', 'name']))
+            ->unique('id')
+            ->map(fn (Part $part): array => ['id' => (int) $part->id, 'name' => $part->name])
+            ->values()
+            ->all();
     }
 
     /**

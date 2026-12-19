@@ -100,6 +100,7 @@ class ChooseWhoPlays
     {
         Slot::loadForSheet($slot);
         Gate::forUser($user)->authorize('manage', $slot);
+        Gate::forUser($user)->authorize('askToPlay', $slot->setSong->set);
 
         if ($person->isGuest() || $person->isAnonymised()) {
             throw ValidationException::withMessages(['person_id' => 'Only people with an account can be asked. Write them in as a guest instead.']);

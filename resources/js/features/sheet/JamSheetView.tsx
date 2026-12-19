@@ -230,6 +230,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                         : undefined
                 }
                 onRubOut={slot.person === null && slot.asks.length === 0 ? () => rubOutPart(slot) : undefined}
+                canAsk={set.abilities.ask_to_play}
             />
         ) : (
             <SlotChoicesLine
@@ -238,6 +239,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                 onPick={() => onOpen({ songId: song.id, line: 'slot', slotIds: [slot.id], isPicking: true })}
                 onRubOut={() => rubOutPart(slot)}
                 onClose={close}
+                canAsk={set.abilities.ask_to_play}
             />
         );
     } else if (openSlots.length > 1) {

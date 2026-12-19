@@ -16,7 +16,9 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
 - Send only through `App\Support\Notices`, from the **action** that caused it, never a
   controller or the SPA. It never tells the actor, guests or former members. Every notice has a
   `key` naming what it's about; an Undo calls `retract(key)` to take back an unseen notice, and a
-  name put on and straight off again (`retractRecent`, 10 minutes) is a slip, not news.
+  name put on and straight off again (`retractRecent`, 10 minutes) is a slip, not news. Nothing
+  about a finished jam (`jam_id` in the data) is sent: changes then are admins putting the record
+  straight.
 - Sign-ups on your set within 30 minutes join one unseen notice ("Jo, Ana and 2 others signed up
   on Priya's set"). Runners = owner and helpers.
 - New jams go only to **active members**: joined, said Going to, or played at a jam in the last

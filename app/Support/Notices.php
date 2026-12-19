@@ -23,6 +23,7 @@ use Illuminate\Support\Collection;
  * The one way notices are sent, always from the action that caused them. Nobody is told about
  * something they did themselves, guests and former members are never told, an Undo takes the
  * notice back if it hasn't been seen, accounts still waiting on their email aren't told, and quick runs of sign-ups on a set become one notice.
+ * Nothing is sent about a finished jam.
  * Anyone who turned phone notifications on for a notice's group also gets it on their phone.
  */
 class Notices
@@ -38,7 +39,7 @@ class Notices
      */
     public function tell(?Person $to, NoticeType $type, string $key, array $data, ?Person $actor = null): void
     {
-        if (! $this->canTell($to, $actor)) {
+        if (! $this->canTell($to, $actor) || $this->isFinishedJam($data['jam_id'] ?? null)) {
             return;
         }
 
@@ -391,6 +392,12 @@ class Notices
     }
 
     /** @phpstan-assert-if-true Person $to */
+    /** Nothing about a finished jam is news: changes then are admins putting the record straight. */
+    private function isFinishedJam(mixed $jamId): bool
+    {
+        return $jamId !== null && Jam::query()->whereKey($jamId)->where('status', JamStatus::Finished)->exists();
+    }
+
     private function canTell(?Person $to, ?Person $actor): bool
     {
         return $to !== null

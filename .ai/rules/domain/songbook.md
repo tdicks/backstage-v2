@@ -83,7 +83,9 @@ office.
   songbook".
 - A song's page (`GET songs/{song}`): Lyrics, Tab, "+ Add to one of your sets" (sets you run at
   upcoming jams or planned; ones it's on are greyed; "+ Start a new set" at the next jam taking
-  names), the standard control, "I can play this" (your parts as chips plus any other part), usual
+  names), the standard control, "I can play this" (chips for the parts listed on the song only, or
+  the default parts if it has none; user decision 2026-12-19. A part you'd already said you play
+  that isn't listed stays as a chip so you can take it off; the API refuses any other), usual
   parts, "Who can play it" (shown to everyone, user decision), and Played (count, since, last 5).
 - Whoever added the song and admins (`SongPolicy::edit`) fix the title and artist in place and add
   or rub out usual parts. A fix that matches another song is refused: that's a back-office merge.

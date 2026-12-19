@@ -33,7 +33,8 @@ function PickRow({
     choice: Choice;
     isSelected: boolean;
     onSelect: () => void;
-    onAsk: () => void;
+    /** Left out once the jam has finished: there's nobody to answer then. */
+    onAsk?: () => void;
     onPutOn: () => void;
 }) {
     const { person, reason } = choice;
@@ -53,7 +54,7 @@ function PickRow({
             </button>
             {isSelected ? (
                 <span className="flex flex-wrap gap-2 px-2.5 pb-2.5">
-                    <LineButton onClick={onAsk}>Ask {person.name}</LineButton>
+                    {onAsk ? <LineButton onClick={onAsk}>Ask {person.name}</LineButton> : null}
                     <LineButton onClick={onPutOn}>Put {person.name} on</LineButton>
                 </span>
             ) : null}
@@ -78,6 +79,8 @@ type WhoPlaysLineProps = {
     onMe?: () => void;
     /** Shown as "Rub out {part}" when picking for a free part. */
     onRubOut?: () => void;
+    /** Whether members can be asked (they answer), or only put straight on: the set's `ask_to_play`. */
+    canAsk?: boolean;
 };
 
 /**
@@ -85,7 +88,7 @@ type WhoPlaysLineProps = {
  * that finds members or writes a guest in. Tapping a member offers "Ask Jo" (they answer) or
  * "Put Jo on" (already agreed in person).
  */
-export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onRubOut }: WhoPlaysLineProps) {
+export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onRubOut, canAsk = true }: WhoPlaysLineProps) {
     const { write, offerUndo, putBack } = useChoose(jamId);
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -142,7 +145,7 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onRubOut }
                         choice={choice}
                         isSelected={selectedId === choice.person.id}
                         onSelect={() => setSelectedId(selectedId === choice.person.id ? null : choice.person.id)}
-                        onAsk={() => ask(choice)}
+                        onAsk={canAsk ? () => ask(choice) : undefined}
                         onPutOn={() => putOn(choice)}
                     />
                 ))}
@@ -186,13 +189,15 @@ type HeldLineProps = {
     onPick: () => void;
     onRubOut: () => void;
     onClose: () => void;
+    /** Whether members can be asked, or only put straight on: the set's `ask_to_play`. */
+    canAsk?: boolean;
 };
 
 /**
  * Tapping a part on your set that's held or taken: who's asked (stop asking any of them, with
  * Undo), who's on it (take them off, or swap for someone else), and rubbing the part out.
  */
-export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose }: HeldLineProps) {
+export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk = true }: HeldLineProps) {
     const { write, offerUndo } = useChoose(jamId);
     const part = slot.part.name.toLowerCase();
     const holder = slot.person;
@@ -224,7 +229,7 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose }: Held
                     <LineButton onClick={onPick}>Swap for someone else</LineButton>
                 </>
             ) : (
-                <LineButton onClick={onPick}>+ Ask someone else too</LineButton>
+                <LineButton onClick={onPick}>{canAsk ? '+ Ask someone else too' : '+ Put someone on'}</LineButton>
             )}
             {slot.asks.map((ask) => (
                 <LineButton

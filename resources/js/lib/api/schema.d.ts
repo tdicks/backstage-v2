@@ -854,7 +854,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** "I can play this": the parts you can play on this song */
+        /**
+         * "I can play this": the parts you can play on this song, from the parts listed on it. 422 for a
+         *     part that isn't listed (one you'd already said you play can still be taken off)
+         */
         put: operations["v1.songs.my-parts"];
         post?: never;
         delete?: never;
@@ -1461,6 +1464,7 @@ export interface components {
                 manage_helpers: boolean;
                 leave: boolean;
                 tick_off: boolean;
+                ask_to_play: boolean;
             };
             songs: components["schemas"]["SetSongResource"][];
         };

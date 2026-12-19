@@ -36,7 +36,7 @@ function set(slots: SheetSlot[], runsSet = true): SheetSet {
         is_taking_names_on_set: true,
         owner: runsSet ? sam : samToOthers,
         helpers: [],
-        abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, leave: false, tick_off: false },
+        abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, leave: false, tick_off: false, ask_to_play: runsSet },
         songs: [{ id: 11, title: 'Valerie', artist: 'Amy Winehouse', lyrics_url: '#', tab_url: '#', played_at: null, slots }],
     };
 }
@@ -137,6 +137,19 @@ describe("Who's playing?", () => {
 
         expect(writes(calls)).toEqual(['POST /api/v1/slots/2/put-on']);
         expect(lastWrite(calls)?.body).toEqual({ version: 1, person_id: 9 });
+    });
+
+    it('only offers putting someone on once nobody can be asked (an admin after the jam)', async () => {
+        const finished = set([slot(2, 'Bass')]);
+        finished.abilities = { ...finished.abilities, ask_to_play: false };
+        serve(sheetWith([finished]), () => slot(2, 'Bass', priya));
+        await renderSheet(sheetWith([finished]));
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Priya, On bass in your last set' }));
+
+        expect(screen.getByRole('button', { name: 'Put Priya on' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Ask Priya' })).not.toBeInTheDocument();
     });
 
     it('finds members by name, saying if they are going, or writes a guest in', async () => {

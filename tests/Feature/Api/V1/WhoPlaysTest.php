@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\JamStatus;
 use App\Models\Attendance;
 use App\Models\Jam;
+use App\Models\Notice;
 use App\Models\Part;
 use App\Models\Person;
 use App\Models\Set;
@@ -245,5 +247,30 @@ describe('quick picks', function (): void {
 
         $this->actingAs(member('Sam'))->getJson(route('api.v1.people.index', ['search' => 'dan', 'jam' => $jam->id]))
             ->assertJsonPath('data.0.attendance', 'coming');
+    });
+});
+
+describe('after the jam has finished', function (): void {
+    it('lets admins change who played, without telling anyone, but nobody can be asked', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $slot->setSong->set->jam->forceFill(['status' => JamStatus::Finished])->save();
+        $admin = User::factory()->admin()->create();
+        $jo = member('Jo');
+
+        $this->actingAs($sam)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'person_id' => $jo->person->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This jam has finished.');
+        $this->actingAs($admin)->postJson(route('api.v1.slots.asks.store', $slot), ['person_id' => $jo->person->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This jam has finished, so put them straight on instead.');
+
+        $this->actingAs($admin)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'person_id' => $jo->person->id])
+            ->assertOk()
+            ->assertJsonPath('data.person.name', 'Jo');
+        $this->actingAs($admin)->postJson(route('api.v1.slots.take-name-off', $slot), ['version' => 2])
+            ->assertOk()
+            ->assertJsonPath('data.person', null);
+
+        expect(Notice::query()->count())->toBe(0);
     });
 });
