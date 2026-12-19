@@ -4,8 +4,10 @@ use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MyPartsController;
 use App\Http\Controllers\Api\V1\PartController;
 use App\Http\Controllers\Api\V1\PeopleController;
+use App\Http\Controllers\Api\V1\RegisteredUserController;
 use App\Http\Controllers\Api\V1\SetController;
 use App\Http\Controllers\Api\V1\SetHelperController;
 use App\Http\Controllers\Api\V1\SetSongController;
@@ -23,10 +25,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::post('login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login')
         ->name('login');
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:register')
+        ->name('register');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
         Route::get('me', MeController::class)->name('me');
+        Route::put('me/parts', MyPartsController::class)->name('me.parts.update');
 
         Route::get('jams', [JamController::class, 'index'])->name('jams.index');
         Route::post('jams', [JamController::class, 'store'])->name('jams.store');

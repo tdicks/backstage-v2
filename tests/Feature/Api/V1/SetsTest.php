@@ -167,7 +167,7 @@ describe('helpers', function (): void {
         Person::factory()->account()->create(['name' => 'Priya Shah']);
         Person::factory()->guest()->create(['name' => 'Priya the guest']);
 
-        $this->actingAs(User::factory()->create())->getJson(route('api.v1.people.index', ['search' => 'pri']))
+        $this->actingAs(User::factory()->create(['name' => 'Sam']))->getJson(route('api.v1.people.index', ['search' => 'pri']))
             ->assertOk()
             ->assertJsonPath('data.*.name', ['Priya Shah']);
     });

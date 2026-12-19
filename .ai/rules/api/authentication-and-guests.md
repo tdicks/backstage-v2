@@ -3,8 +3,13 @@
 ## Accounts
 - Sanctum in SPA (stateful cookie) mode on the same origin. No API tokens in the browser.
 - Login by password or social login (carried over from v1), and account creation by email.
-- New accounts confirm their email address from an emailed link before the account exists or
-  before anything moves to it.
+- Joining (agreed 2026-12-19, `POST /api/v1/register`): open to anyone with the link while v2 is
+  being tested. Name, email (one account per address, ignoring case; stored lower case) and a
+  password of at least 8 characters; you're logged in straight away and asked "What do you play?"
+  (optional, `PUT /api/v1/me/parts`), then land on Home. Rate-limited to 10 accounts an hour per IP.
+- Before launch (with guests and email sending): new accounts confirm their email address from an
+  emailed link before the account exists or before anything moves to it, and "Forgotten your
+  password?" arrives. Neither works until Laravel Cloud can send email.
 - The SPA bootstraps with `GET /api/v1/me` (person, roles, preferences, whether they're a guest).
 
 ## Guests

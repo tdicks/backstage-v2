@@ -26,7 +26,7 @@ function josBass(): array
     $priya = swapper('Priya');
     $jo = swapper('Jo');
     $set = Set::factory()->create(['owner_person_id' => $priya->person->id]);
-    $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->takenBy($jo->person)->create();
+    $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->takenBy($jo->person)->create(['position' => 1]);
 
     return [$slot, $jo, $priya];
 }
@@ -65,7 +65,7 @@ describe('asking for a part', function (): void {
     it("can't ask for a part that clashes, and says why on the sheet", function (): void {
         [$slot] = josBass();
         $sam = swapper('Sam');
-        Slot::factory()->for($slot->setSong)->forPart('bass')->takenBy($sam->person)->create();
+        Slot::factory()->for($slot->setSong)->forPart('bass')->takenBy($sam->person)->create(['position' => 2]);
 
         $this->actingAs($sam)->getJson(route('api.v1.jams.show', $slot->setSong->set->jam))
             ->assertJsonPath('data.sets.0.songs.0.slots.0.abilities.ask_to_swap', false)

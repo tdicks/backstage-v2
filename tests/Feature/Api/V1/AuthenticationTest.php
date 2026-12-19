@@ -16,6 +16,7 @@ it('logs in with a valid email and password', function (): void {
             'email' => $user->email,
             'is_admin' => false,
             'is_guest' => false,
+            'parts' => [],
         ]]);
 
     $this->assertAuthenticatedAs($user, 'web');

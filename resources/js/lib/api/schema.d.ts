@@ -116,6 +116,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** "What do you play?": replaces the parts you play. Used for quick picks ("Plays bass") */
+        put: operations["v1.me.parts.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/parts": {
         parameters: {
             query?: never;
@@ -147,6 +164,26 @@ export interface paths {
         get: operations["v1.people.index"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Backstage: creates an ordinary member account and logs in on this device straight away.
+         *     No email confirmation yet (it comes with email sending, before launch)
+         */
+        post: operations["v1.register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -785,6 +822,10 @@ export interface components {
             email: string;
             is_admin: boolean;
             is_guest: boolean;
+            parts: {
+                id: number;
+                name: string;
+            }[];
         };
         /**
          * MoveSongRequest
@@ -823,6 +864,13 @@ export interface components {
         QuickPickResource: {
             person: components["schemas"]["PersonResource"];
             reason: string;
+        };
+        /** RegisterRequest */
+        RegisterRequest: {
+            name: string;
+            /** Format: email */
+            email: string;
+            password: string;
         };
         /**
          * SetAttendanceRequest
@@ -915,6 +963,10 @@ export interface components {
             host_person_id?: number | null;
             description?: string | null;
             is_taking_names?: boolean;
+        };
+        /** UpdateMyPartsRequest */
+        UpdateMyPartsRequest: {
+            part_ids: number[];
         };
         /**
          * UpdateSetRequest
@@ -1353,6 +1405,46 @@ export interface operations {
             };
         };
     };
+    "v1.me.parts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMyPartsRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.parts.index": {
         parameters: {
             query?: never;
@@ -1412,6 +1504,45 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

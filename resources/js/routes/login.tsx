@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import { LoginForm } from '@/features/auth/LoginForm';
 import { authKeys } from '@/features/auth/queries';
 
@@ -26,6 +26,12 @@ function LoginPage() {
             <div className="paper rounded-[4px] p-5">
                 <LoginForm onLoggedIn={() => navigate({ to: redirectTo ?? '/' })} />
             </div>
+            <p className="text-center text-sm text-desk-muted">
+                New here?{' '}
+                <Link to="/join" className="font-semibold text-desk-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-desk-ink">
+                    Join Backstage
+                </Link>
+            </p>
         </main>
     );
 }

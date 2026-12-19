@@ -18,7 +18,7 @@ export async function renderWithProviders(
     { path = '/', queryClient = createTestQueryClient() }: { path?: string; queryClient?: QueryClient } = {},
 ): Promise<RenderResult> {
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
-    const paths = ['/', '/jams', '/jams/$jamId', '/my-sets', '/songbook', '/you', '/login'];
+    const paths = ['/', '/jams', '/jams/$jamId', '/my-sets', '/songbook', '/you', '/login', '/join'];
     const routes = paths.map((routePath) => createRoute({ getParentRoute: () => rootRoute, path: routePath, component: () => <>{ui}</> }));
     const router = createRouter({
         routeTree: rootRoute.addChildren(routes),

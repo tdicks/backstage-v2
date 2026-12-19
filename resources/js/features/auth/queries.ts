@@ -33,6 +33,40 @@ export function useLogin() {
     });
 }
 
+export type RegisterInput = { name: string; email: string; password: string };
+
+/** Join Backstage. Logs in straight away; there's no email to confirm yet. */
+export function useRegister() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (input: RegisterInput): Promise<Me> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.POST('/register', { body: input })).data;
+        },
+        onSuccess: (me) => {
+            queryClient.setQueryData(authKeys.me(), me);
+        },
+    });
+}
+
+/** "What do you play?": replaces the parts you play. */
+export function useSetMyParts() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (partIds: number[]): Promise<Me> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.PUT('/me/parts', { body: { part_ids: partIds } })).data;
+        },
+        onSuccess: (me) => {
+            queryClient.setQueryData(authKeys.me(), me);
+        },
+    });
+}
+
 export function useLogout() {
     const queryClient = useQueryClient();
 
