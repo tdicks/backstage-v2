@@ -2,22 +2,29 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { ConnectionMarker } from '@/components/ConnectionMarker';
 import { PlaceNav } from '@/components/PlaceNav';
 import { UndoProvider } from '@/components/UndoToast';
-import { meQueryOptions } from '@/features/auth/queries';
+import { meQueryOptions, type Me } from '@/features/auth/queries';
 import { ApiError } from '@/lib/api/client';
 
 /**
- * Layout for the five places. Needs a logged-in person; otherwise goes to the login page.
+ * Layout for the five places. Needs a logged-in person (otherwise the login page) whose account
+ * isn't waiting on its email (otherwise the "Check your email" page).
  */
 export const Route = createFileRoute('/_app')({
     beforeLoad: async ({ context, location }) => {
+        let me: Me;
+
         try {
-            await context.queryClient.ensureQueryData(meQueryOptions());
+            me = await context.queryClient.ensureQueryData(meQueryOptions());
         } catch (error) {
             if (error instanceof ApiError && error.status === 401) {
                 throw redirect({ to: '/login', search: { redirect: location.href } });
             }
 
             throw error;
+        }
+
+        if (me.locked) {
+            throw redirect({ to: '/confirm-email' });
         }
     },
     component: AppLayout,

@@ -6,24 +6,47 @@ import { useRegister, type Me } from './queries';
 
 type Field = 'name' | 'email' | 'password';
 
-/** Join Backstage: a name, an email and a password, and you're in. */
-export function JoinForm({ onJoined }: { onJoined: (me: Me) => void }) {
+type JoinFormProps = {
+    onJoined: (me: Me) => void;
+    /** A member's invite code from the QR or link, and who it's from once known. */
+    invite?: string;
+    inviterName?: string;
+    /** The invite has run out: carry on joining without it. */
+    onDropInvite?: () => void;
+};
+
+/** Join Backstage: a name, an email and a password. With an invite you're straight in. */
+export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFormProps) {
     const register = useRegister();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
+    const inviteError = isValidationError(register.error) ? register.error.body.errors.invite?.[0] : undefined;
     const fieldError = (field: Field): string | undefined => (isValidationError(register.error) ? register.error.body.errors[field]?.[0] : undefined);
     const emailError = fieldError('email');
     const otherError = register.error && !isValidationError(register.error) ? "Couldn't join. Check your signal and try again." : undefined;
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        register.mutate({ name, email, password }, { onSuccess: (me) => onJoined(me) });
+        register.mutate({ name, email, password, ...(invite ? { invite } : {}) }, { onSuccess: (me) => onJoined(me) });
     }
 
     return (
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+            {invite && inviterName ? (
+                <p className="rounded-[4px] bg-you-soft px-3 py-2 text-sm font-semibold text-you-ink">✓ {inviterName} invited you</p>
+            ) : null}
+            {inviteError ? (
+                <p role="alert" className="text-sm text-problem-ink">
+                    {inviteError}{' '}
+                    {onDropInvite ? (
+                        <button type="button" onClick={onDropInvite} className="font-semibold underline">
+                            Join without it
+                        </button>
+                    ) : null}
+                </p>
+            ) : null}
             <div>
                 <h2 className="font-display text-xl font-bold">Join Backstage</h2>
                 <p className="text-sm text-muted">For signing up to play at jams.</p>

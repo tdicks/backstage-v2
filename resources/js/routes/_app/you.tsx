@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { meQueryOptions, useLogout } from '@/features/auth/queries';
+import { ConfirmEmailNote } from '@/features/you/ConfirmEmailNote';
 
 export const Route = createFileRoute('/_app/you')({
     component: YouPage,
@@ -19,6 +20,23 @@ function YouPage() {
                     <span className="font-semibold">{me.name}</span> <span className="text-desk-muted">· {me.email}</span>
                 </p>
             )}
+            {me ? <ConfirmEmailNote me={me} /> : null}
+            <Link
+                to="/you/details"
+                className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+            >
+                Your details
+                <span aria-hidden="true">›</span>
+            </Link>
+            {me?.can_invite ? (
+                <Link
+                    to="/you/invite"
+                    className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                >
+                    Invite someone
+                    <span aria-hidden="true">›</span>
+                </Link>
+            ) : null}
             <Link
                 to="/you/notifications"
                 className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"

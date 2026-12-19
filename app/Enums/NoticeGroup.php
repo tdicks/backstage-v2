@@ -30,7 +30,7 @@ enum NoticeGroup: string
             self::Asks => 'Asked to play, or asked for your part',
             self::Parts => 'Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out',
             self::Sets => 'Sign-ups, answers to your asks, swaps on sets you run',
-            self::Jams => 'New jams and sets, date changes, cancellations',
+            self::Jams => 'New jams and sets, date changes, cancellations, people you invited',
         };
     }
 }

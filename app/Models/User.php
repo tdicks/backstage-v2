@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\NoticeGroup;
+use App\Notifications\Account\ChooseNewPassword;
+use App\Notifications\Account\ConfirmEmail;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,8 +21,26 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+/**
+ * A login. Joining on your own means confirming your email before anything works; joining with a
+ * member's invite gets you straight in, with two weeks to confirm (see isLockedOut).
+ */
+class User extends Authenticatable implements MustVerifyEmail
 {
+    /** Days someone who joined with an invite can use Backstage before confirming their email. */
+    public const int INVITED_DAYS_TO_CONFIRM = 14;
+
+    /**
+     * Column defaults, so a freshly made account has them before it's read back.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'pending_email' => null,
+        'invited_by_user_id' => null,
+        'can_invite' => true,
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable;
 
@@ -31,6 +55,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'can_invite' => 'boolean',
             'notification_settings' => 'array',
         ];
     }
@@ -43,6 +68,74 @@ class User extends Authenticatable
     public function person(): HasOne
     {
         return $this->hasOne(Person::class);
+    }
+
+    /**
+     * The member whose invite this account joined with.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function invitedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_by_user_id');
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    /** When an unconfirmed account stops working until its email is confirmed; null once confirmed. */
+    public function mustConfirmBy(): ?CarbonInterface
+    {
+        if ($this->isConfirmed()) {
+            return null;
+        }
+
+        return $this->invited_by_user_id === null ? $this->created_at : $this->created_at?->copy()->addDays(self::INVITED_DAYS_TO_CONFIRM);
+    }
+
+    /** Whether the account can only confirm its email, change the address or log out. */
+    public function isLockedOut(): bool
+    {
+        $deadline = $this->mustConfirmBy();
+
+        return $deadline !== null && ! $deadline->isFuture();
+    }
+
+    /**
+     * Accounts that aren't locked out (see isLockedOut): confirmed, or invited and still within
+     * their two weeks.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function notLockedOut(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereNotNull('email_verified_at')
+            ->orWhere(fn (Builder $invited) => $invited
+                ->whereNotNull('invited_by_user_id')
+                ->where('created_at', '>', now()->subDays(self::INVITED_DAYS_TO_CONFIRM))));
+    }
+
+    /** Any member with a confirmed email can invite people, unless an admin switched it off. */
+    public function canInvite(): bool
+    {
+        return $this->isConfirmed() && $this->can_invite;
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new ConfirmEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ChooseNewPassword($token));
     }
 
     /** Whether this person wants a group of notices on their phone, falling back to the group's default. */

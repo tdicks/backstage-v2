@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
 /**
  * The one way notices are sent, always from the action that caused them. Nobody is told about
  * something they did themselves, guests and former members are never told, an Undo takes the
- * notice back if it hasn't been seen, and quick runs of sign-ups on a set become one notice.
+ * notice back if it hasn't been seen, accounts still waiting on their email aren't told, and quick runs of sign-ups on a set become one notice.
  * Anyone who turned phone notifications on for a notice's group also gets it on their phone.
  */
 class Notices
@@ -365,6 +365,10 @@ class Notices
     /** @phpstan-assert-if-true Person $to */
     private function canTell(?Person $to, ?Person $actor): bool
     {
-        return $to !== null && $to->user_id !== null && ! $to->isAnonymised() && $to->id !== $actor?->id;
+        return $to !== null
+            && $to->user_id !== null
+            && ! $to->isAnonymised()
+            && $to->id !== $actor?->id
+            && ! $to->loadMissing('user')->user?->isLockedOut();
     }
 }

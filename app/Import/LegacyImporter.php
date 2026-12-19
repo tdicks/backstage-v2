@@ -199,7 +199,7 @@ class LegacyImporter
             $userId = DB::table('users')->insertGetId([
                 'name' => $row->name,
                 'email' => $row->email,
-                'email_verified_at' => $row->email_verified_at,
+                'email_verified_at' => $row->email_verified_at ?? $row->created_at ?? now(),
                 'password' => $row->password,
                 'remember_token' => $row->remember_token,
                 'is_admin' => (bool) $row->is_admin,

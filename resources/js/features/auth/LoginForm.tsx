@@ -1,10 +1,11 @@
+import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { isValidationError } from '@/lib/api/client';
 import { AuthField } from './AuthField';
-import { useLogin } from './queries';
+import { useLogin, type Me } from './queries';
 
 type LoginFormProps = {
-    onLoggedIn: () => void;
+    onLoggedIn: (me: Me) => void;
 };
 
 export function LoginForm({ onLoggedIn }: LoginFormProps) {
@@ -46,6 +47,13 @@ export function LoginForm({ onLoggedIn }: LoginFormProps) {
             >
                 {login.isPending ? 'Logging in…' : 'Log in'}
             </button>
+            <Link
+                to="/forgot-password"
+                search={email.trim() ? { email: email.trim() } : {}}
+                className="self-start text-sm font-semibold text-you-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ink"
+            >
+                Forgotten your password?
+            </Link>
         </form>
     );
 }

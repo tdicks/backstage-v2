@@ -1,13 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\InviteController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyPartsController;
 use App\Http\Controllers\Api\V1\NotificationSettingsController;
 use App\Http\Controllers\Api\V1\PartController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PeopleController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\RegisteredUserController;
@@ -32,11 +35,25 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::post('register', [RegisteredUserController::class, 'store'])
         ->middleware('throttle:register')
         ->name('register');
+    Route::post('forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:emails')->name('password.forgot');
+    Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:login')->name('password.reset');
+    Route::get('invites/{token}', [InviteController::class, 'inviter'])->middleware('throttle:login')->name('invites.show');
 
+    /* What an account that still has to confirm its email can do. */
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
         Route::get('me', MeController::class)->name('me');
+        Route::put('me/email', [AccountController::class, 'email'])->middleware('throttle:emails')->name('me.email.update');
+        Route::delete('me/email/pending', [AccountController::class, 'cancelEmail'])->name('me.email.cancel');
         Route::put('me/parts', MyPartsController::class)->name('me.parts.update');
+        Route::get('parts', [PartController::class, 'index'])->name('parts.index');
+        Route::post('me/email/confirmation', [AccountController::class, 'resendConfirmation'])->middleware('throttle:emails')->name('me.email.confirmation');
+    });
+
+    Route::middleware(['auth:sanctum', 'confirmed'])->group(function (): void {
+        Route::patch('me', [AccountController::class, 'update'])->name('me.update');
+        Route::put('me/password', [AccountController::class, 'password'])->name('me.password.update');
+        Route::get('me/invite', [InviteController::class, 'show'])->name('me.invite');
         Route::get('home', [HomeController::class, 'show'])->name('home');
         Route::post('home/seen', [HomeController::class, 'seen'])->name('home.seen');
         Route::get('me/notifications', [NotificationSettingsController::class, 'show'])->name('me.notifications.show');
@@ -70,7 +87,6 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('songs', [SongController::class, 'store'])->name('songs.store');
         Route::get('songs/deezer', [SongLookupController::class, 'songs'])->middleware('throttle:lookups')->name('songs.deezer');
         Route::get('artists', [SongLookupController::class, 'artists'])->middleware('throttle:lookups')->name('artists.index');
-        Route::get('parts', [PartController::class, 'index'])->name('parts.index');
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');
 
         Route::get('venues', [VenueController::class, 'index'])->name('venues.index');

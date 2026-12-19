@@ -60,6 +60,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Joined with this member's invite, without confirming their email yet.
+     */
+    public function invitedBy(User $inviter): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email_verified_at' => null,
+            'invited_by_user_id' => $inviter->id,
+        ]);
+    }
+
+    /**
      * Indicate that the user is an admin.
      */
     public function admin(): static

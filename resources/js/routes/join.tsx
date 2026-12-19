@@ -1,10 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { AuthPage, Said, deskLink } from '@/features/auth/AuthPage';
 import { JoinForm } from '@/features/auth/JoinForm';
-import { authKeys } from '@/features/auth/queries';
+import { authKeys, inviterOptions, type Me } from '@/features/auth/queries';
 import { WhatYouPlay } from '@/features/auth/WhatYouPlay';
 
+type JoinSearch = { invite?: string };
+
 export const Route = createFileRoute('/join')({
+    validateSearch: (search: Record<string, unknown>): JoinSearch =>
+        typeof search.invite === 'string' && search.invite !== '' ? { invite: search.invite } : {},
     beforeLoad: ({ context }) => {
         if (context.queryClient.getQueryData(authKeys.me())) {
             throw redirect({ to: '/' });
@@ -18,36 +24,49 @@ function firstName(name: string): string {
     return name.trim().split(/\s+/)[0] ?? name;
 }
 
-/** Join Backstage, then "What do you play?", then Home. */
+/**
+ * Join Backstage, then "What do you play?". With a member's invite that's it, on to Home; on your
+ * own, the emailed link finishes joining.
+ */
 function JoinPage() {
     const navigate = useNavigate();
-    const [joinedAs, setJoinedAs] = useState<string | null>(null);
+    const { invite } = Route.useSearch();
+    const inviter = useQuery({ ...inviterOptions(invite ?? ''), enabled: invite !== undefined });
+    const [joined, setJoined] = useState<Me | null>(null);
+    const inviteRanOut = invite !== undefined && inviter.isError;
+
+    const dropInvite = () => void navigate({ to: '/join', search: {}, replace: true });
 
     return (
-        <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 py-10">
-            <h1 className="font-display text-3xl font-bold">Backstage</h1>
-            <div className="paper rounded-[4px] p-5">
-                {joinedAs === null ? (
-                    <JoinForm onJoined={(me) => setJoinedAs(firstName(me.name))} />
-                ) : (
-                    <WhatYouPlay name={joinedAs} onDone={() => void navigate({ to: '/', search: { welcome: true } })} />
-                )}
-            </div>
-            <p className="text-center text-sm text-desk-muted">
-                {joinedAs === null ? (
+        <AuthPage
+            footer={
+                joined === null ? (
                     <>
                         Already joined?{' '}
-                        <Link
-                            to="/login"
-                            className="font-semibold text-desk-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-desk-ink"
-                        >
+                        <Link to="/login" className={deskLink}>
                             Log in
                         </Link>
                     </>
                 ) : (
                     'You can change this any time on You.'
-                )}
-            </p>
-        </main>
+                )
+            }
+        >
+            {joined !== null ? (
+                <WhatYouPlay
+                    name={firstName(joined.name)}
+                    onDone={() => void (joined.locked ? navigate({ to: '/confirm-email' }) : navigate({ to: '/', search: { welcome: true } }))}
+                />
+            ) : inviteRanOut ? (
+                <>
+                    <Said>That invite has run out. Ask whoever gave it to you for tonight’s, or join on your own and confirm your email first.</Said>
+                    <button type="button" onClick={dropInvite} className="min-h-12 rounded-lg bg-ink font-bold text-surface">
+                        Join on my own
+                    </button>
+                </>
+            ) : (
+                <JoinForm onJoined={setJoined} invite={invite} inviterName={inviter.data?.name} onDropInvite={dropInvite} />
+            )}
+        </AuthPage>
     );
 }

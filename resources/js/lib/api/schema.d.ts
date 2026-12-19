@@ -4,6 +4,95 @@
  */
 
 export interface paths {
+    "/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes your email. Once confirmed, the new address only takes over when its link is
+         *     tapped. Not yet confirmed, it's a typo fix: the address changes and the link goes again
+         */
+        put: operations["v1.me.email.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/email/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Keeps your current email after all */
+        delete: operations["v1.me.email.cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/email/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends the "Confirm your email" link again */
+        post: operations["v1.me.email.confirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person using the app, used by the SPA to start up */
+        get: operations["v1.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the name you go by, on the sheet and everywhere else */
+        patch: operations["v1.me.update"];
+        trace?: never;
+    };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes your password after checking the current one, and logs out your other devices */
+        put: operations["v1.me.password.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -75,6 +164,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invites/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who an invite is from, for the join form. Not found once it's run out */
+        get: operations["v1.invites.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your invite for tonight: one link (and QR code) anyone can join with until 4am */
+        get: operations["v1.me.invite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jams": {
         parameters: {
             query?: never;
@@ -129,23 +252,6 @@ export interface paths {
         get?: never;
         /** Answers "Are you going?" for this jam */
         put: operations["v1.jams.attendance.update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The person using the app, used by the SPA to start up */
-        get: operations["v1.me"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -208,6 +314,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Forgotten your password?": emails a link to choose a new one. Answers the same whether or
+         *     not the account exists, so it can't be used to find out who's a member
+         */
+        post: operations["v1.password.forgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chooses a new password from the emailed link, logs in here and out everywhere else. Tapping
+         *     the link proves the email, so it counts as confirmed too
+         */
+        post: operations["v1.password.reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people": {
         parameters: {
             query?: never;
@@ -216,7 +362,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Members (people with an account) whose name matches what you typed. With `jam`, each says
+         * Members (people with an account that isn't waiting on its email) whose name matches what you typed. With `jam`, each says
          *     whether they're going to it
          */
         get: operations["v1.people.index"];
@@ -259,8 +405,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Join Backstage: creates an ordinary member account and logs in on this device straight away.
-         *     No email confirmation yet (it comes with email sending, before launch)
+         * Join Backstage and log in on this device. On your own, the account can't do anything until
+         *     the emailed link is tapped. With a member's invite, it's straight in, with two weeks to
+         *     confirm, and the inviter is told
          */
         post: operations["v1.register"];
         delete?: never;
@@ -899,6 +1046,11 @@ export interface components {
             album: string;
             duration_seconds: number | null;
         };
+        /** ForgotPasswordRequest */
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
         /** GapResource */
         GapResource: {
             slot_id: number;
@@ -921,6 +1073,15 @@ export interface components {
                 shown: components["schemas"]["GapResource"][];
             };
             since: components["schemas"]["NoticeResource"][];
+        };
+        /** InviteResource */
+        InviteResource: {
+            url: string;
+            expires_at: string;
+        };
+        /** InviterResource */
+        InviterResource: {
+            name: string;
         };
         /** JamResource */
         JamResource: {
@@ -972,6 +1133,12 @@ export interface components {
             id: number;
             name: string;
             email: string;
+            pending_email: string | null;
+            email_confirmed: boolean;
+            confirm_by: string | null;
+            locked: boolean;
+            invited: boolean;
+            can_invite: boolean;
             is_admin: boolean;
             is_guest: boolean;
             parts: {
@@ -1021,7 +1188,7 @@ export interface components {
             /** @enum {string} */
             label: "Asks for you" | "Your parts" | "Your sets" | "Jams";
             /** @enum {string} */
-            description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out" | "Sign-ups, answers to your asks, swaps on sets you run" | "New jams and sets, date changes, cancellations";
+            description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out" | "Sign-ups, answers to your asks, swaps on sets you run" | "New jams and sets, date changes, cancellations, people you invited";
             phone: boolean;
         };
         /** PartResource */
@@ -1071,6 +1238,14 @@ export interface components {
         /** RegisterRequest */
         RegisterRequest: {
             name: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            invite?: string | null;
+        };
+        /** ResetPasswordRequest */
+        ResetPasswordRequest: {
+            token: string;
             /** Format: email */
             email: string;
             password: string;
@@ -1152,6 +1327,11 @@ export interface components {
             is_standard: boolean;
             parts: string[];
         };
+        /** UpdateEmailRequest */
+        UpdateEmailRequest: {
+            /** Format: email */
+            email: string;
+        };
         /**
          * UpdateJamRequest
          * @description One or more of a jam's lines, sent with the jam's version the admin last saw.
@@ -1167,6 +1347,10 @@ export interface components {
             description?: string | null;
             is_taking_names?: boolean;
         };
+        /** UpdateMeRequest */
+        UpdateMeRequest: {
+            name: string;
+        };
         /** UpdateMyPartsRequest */
         UpdateMyPartsRequest: {
             part_ids: number[];
@@ -1178,6 +1362,11 @@ export interface components {
         UpdateNotificationSettingRequest: {
             group: components["schemas"]["NoticeGroup"];
             phone: boolean;
+        };
+        /** UpdatePasswordRequest */
+        UpdatePasswordRequest: {
+            current_password: string;
+            password: string;
         };
         /**
          * UpdateSetRequest
@@ -1230,6 +1419,18 @@ export interface components {
                 };
             };
         };
+        /** @description Not found */
+        NotFoundHttpException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
         /** @description Unauthenticated */
         AuthenticationException: {
             headers: {
@@ -1274,6 +1475,231 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "v1.me.email.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.email.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.email.confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Sent.";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.password.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.login": {
         parameters: {
             query?: never;
@@ -1396,6 +1822,93 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.invites.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InviterResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InviterResource"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InviteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InviteResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -1656,41 +2169,6 @@ export interface operations {
             };
         };
     };
-    "v1.me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `MeResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MeResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "v1.me.parts.update": {
         parameters: {
             query?: never;
@@ -1833,6 +2311,84 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.password.forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "If that email has an account, a link is on its way.";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.password.reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

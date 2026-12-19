@@ -11,13 +11,13 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class PeopleController extends Controller
 {
     /**
-     * Members (people with an account) whose name matches what you typed. With `jam`, each says
+     * Members (people with an account that isn't waiting on its email) whose name matches what you typed. With `jam`, each says
      * whether they're going to it.
      */
     public function index(SearchRequest $request): AnonymousResourceCollection
     {
         $people = Person::query()
-            ->whereNotNull('user_id')
+            ->whereHas('user', fn ($users) => $users->notLockedOut())
             ->whereNull('anonymised_at')
             ->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $request->search()).'%')
             ->orderBy('name')

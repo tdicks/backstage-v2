@@ -1,0 +1,73 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState, type FormEvent } from 'react';
+import { AuthField } from '@/features/auth/AuthField';
+import { AuthPage, CardTitle, Said, deskLink, paperLink, primaryButton } from '@/features/auth/AuthPage';
+import { fieldError, otherProblem } from '@/features/auth/problems';
+import { useForgotPassword } from '@/features/auth/queries';
+
+type ForgotSearch = { email?: string };
+
+export const Route = createFileRoute('/forgot-password')({
+    validateSearch: (search: Record<string, unknown>): ForgotSearch => (typeof search.email === 'string' ? { email: search.email } : {}),
+    component: ForgotPasswordPage,
+});
+
+/** "Forgotten your password?", then "Check your email", which reads the same whether or not there's an account. */
+function ForgotPasswordPage() {
+    const { email: typed } = Route.useSearch();
+    const [email, setEmail] = useState(typed ?? '');
+    const [sentTo, setSentTo] = useState<string | null>(null);
+    const forgot = useForgotPassword();
+
+    const send = (event?: FormEvent<HTMLFormElement>) => {
+        event?.preventDefault();
+        forgot.mutate(email, { onSuccess: () => setSentTo(email.trim()) });
+    };
+
+    return (
+        <AuthPage
+            footer={
+                <Link to="/login" className={deskLink}>
+                    Back to log in
+                </Link>
+            }
+        >
+            {sentTo === null ? (
+                <form onSubmit={send} noValidate className="flex flex-col gap-4">
+                    <div>
+                        <CardTitle>Forgotten your password?</CardTitle>
+                        <Said>We’ll email you a link to choose a new one.</Said>
+                    </div>
+                    <AuthField label="Email" type="email" autoComplete="email" value={email} error={fieldError(forgot.error, 'email')} onChange={setEmail} />
+                    {otherProblem(forgot.error) ? (
+                        <p role="alert" className="text-sm text-problem-ink">
+                            {otherProblem(forgot.error)}
+                        </p>
+                    ) : null}
+                    <button type="submit" disabled={forgot.isPending} className={primaryButton}>
+                        {forgot.isPending ? 'Sending…' : 'Send the link'}
+                    </button>
+                </form>
+            ) : (
+                <>
+                    <CardTitle>Check your email</CardTitle>
+                    <Said>
+                        If <b className="text-ink">{sentTo}</b> has a Backstage account, a link to choose a new password is on its way. It works for an hour.
+                    </Said>
+                    <Said>
+                        Nothing there? Check spam, or{' '}
+                        <button type="button" onClick={() => send()} disabled={forgot.isPending} className={paperLink}>
+                            send it again
+                        </button>
+                        .
+                    </Said>
+                    {otherProblem(forgot.error) ? (
+                        <p role="alert" className="text-sm text-problem-ink">
+                            {otherProblem(forgot.error)}
+                        </p>
+                    ) : null}
+                </>
+            )}
+        </AuthPage>
+    );
+}

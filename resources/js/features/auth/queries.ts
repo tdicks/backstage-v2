@@ -34,9 +34,12 @@ export function useLogin() {
     });
 }
 
-export type RegisterInput = { name: string; email: string; password: string };
+export type RegisterInput = { name: string; email: string; password: string; invite?: string };
 
-/** Join Backstage. Logs in straight away; there's no email to confirm yet. */
+/**
+ * Join Backstage, logging in on this device. On your own, the account waits on the emailed link;
+ * with a member's invite it's straight in.
+ */
 export function useRegister() {
     const queryClient = useQueryClient();
 
@@ -82,6 +85,45 @@ export function useLogout() {
         },
         onSuccess: () => {
             queryClient.clear();
+        },
+    });
+}
+
+/** Who an invite is from, for "Jo Bloggs invited you". Errors once the invite has run out. */
+export function inviterOptions(token: string) {
+    return queryOptions({
+        queryKey: ['invites', token] as const,
+        queryFn: async (): Promise<{ name: string }> => unwrap(await api.GET('/invites/{token}', { params: { path: { token } } })).data,
+        retry: false,
+        staleTime: Infinity,
+    });
+}
+
+/** "Forgotten your password?": emails a link, answering the same whether or not the account exists. */
+export function useForgotPassword() {
+    return useMutation({
+        mutationFn: async (email: string): Promise<void> => {
+            await ensureCsrfCookie();
+            unwrap(await api.POST('/forgot-password', { body: { email } }));
+        },
+    });
+}
+
+export type ResetPasswordInput = { token: string; email: string; password: string };
+
+/** Chooses a new password from the emailed link and logs in. */
+export function useResetPassword() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (input: ResetPasswordInput): Promise<Me> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.POST('/reset-password', { body: input })).data;
+        },
+        onSuccess: (me) => {
+            queryClient.clear();
+            queryClient.setQueryData(authKeys.me(), me);
         },
     });
 }

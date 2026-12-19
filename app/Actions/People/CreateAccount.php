@@ -19,11 +19,13 @@ class CreateAccount
         bool $isAdmin = false,
         bool $emailVerified = false,
         ?Person $guest = null,
+        ?User $invitedBy = null,
     ): User {
-        return DB::transaction(function () use ($name, $email, $password, $isAdmin, $emailVerified, $guest): User {
+        return DB::transaction(function () use ($name, $email, $password, $isAdmin, $emailVerified, $guest, $invitedBy): User {
             $user = new User(['name' => $name, 'email' => $email, 'password' => $password]);
             $user->is_admin = $isAdmin;
             $user->email_verified_at = $emailVerified ? now() : null;
+            $user->invited_by_user_id = $invitedBy?->id;
             $user->save();
 
             $person = $guest ?? new Person;

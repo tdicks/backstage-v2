@@ -68,6 +68,11 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Where the jams happen. Invites last until 4am the next morning there.
+    */
+    'jam_timezone' => env('JAM_TIMEZONE', 'Europe/London'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

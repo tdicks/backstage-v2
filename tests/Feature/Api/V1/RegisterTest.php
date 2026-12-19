@@ -2,20 +2,27 @@
 
 use App\Models\Part;
 use App\Models\User;
+use App\Notifications\Account\ConfirmEmail;
+use Illuminate\Support\Facades\Notification;
 
 describe('joining Backstage', function (): void {
-    it('creates an ordinary member and logs them in straight away', function (): void {
+    it('creates an ordinary member, logs them in and sends the link to finish joining', function (): void {
+        Notification::fake();
+
         $this->postJson(route('api.v1.register'), ['name' => ' Sam Taylor ', 'email' => 'Sam@Example.com', 'password' => 'long enough'])
             ->assertCreated()
             ->assertJsonPath('data.name', 'Sam Taylor')
             ->assertJsonPath('data.email', 'sam@example.com')
             ->assertJsonPath('data.is_admin', false)
+            ->assertJsonPath('data.email_confirmed', false)
+            ->assertJsonPath('data.locked', true)
             ->assertJsonPath('data.parts', []);
 
         $user = User::query()->sole();
         expect($user->person->name)->toBe('Sam Taylor')
             ->and($user->email_verified_at)->toBeNull();
         $this->assertAuthenticatedAs($user);
+        Notification::assertSentTo($user, ConfirmEmail::class, fn (ConfirmEmail $email): bool => $email->toMail($user)->subject === 'Finish joining Backstage');
     });
 
     it('allows one account per email address, ignoring case', function (): void {
@@ -38,6 +45,8 @@ describe('joining Backstage', function (): void {
     });
 
     it('limits how many accounts one address can make', function (): void {
+        Notification::fake();
+
         foreach (range(1, 10) as $index) {
             $this->postJson(route('api.v1.register'), ['name' => "Person {$index}", 'email' => "p{$index}@example.com", 'password' => 'long enough'])->assertCreated();
             auth()->guard('web')->logout();

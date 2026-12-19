@@ -49,6 +49,39 @@ describe('Join Backstage', () => {
     });
 });
 
+describe('Joining with an invite', () => {
+    it('says who invited you and sends the invite with the form', async () => {
+        const calls = fakeApi(() => json(201, { data: { ...sam, invited: true } }));
+        const onJoined = vi.fn();
+
+        await renderWithProviders(<JoinForm onJoined={onJoined} invite="code123" inviterName="Jo Bloggs" />);
+        expect(await screen.findByText('✓ Jo Bloggs invited you')).toBeInTheDocument();
+        await userEvent.type(screen.getByLabelText(/^Your name/), 'Sam Taylor');
+        await userEvent.type(screen.getByLabelText('Email'), 'sam@example.com');
+        await userEvent.type(screen.getByLabelText(/^Password/), 'long enough');
+        await userEvent.click(screen.getByRole('button', { name: 'Join' }));
+
+        await waitFor(() => expect(onJoined).toHaveBeenCalled());
+        expect(calls.find((call) => call.url.endsWith('/register'))?.body).toEqual({
+            name: 'Sam Taylor',
+            email: 'sam@example.com',
+            password: 'long enough',
+            invite: 'code123',
+        });
+    });
+
+    it('offers to join without an invite that ran out while filling in the form', async () => {
+        fakeApi(() => json(422, { message: 'Invalid', errors: { invite: ['That invite has run out.'] } }));
+        const onDropInvite = vi.fn();
+
+        await renderWithProviders(<JoinForm onJoined={vi.fn()} invite="old" inviterName="Jo Bloggs" onDropInvite={onDropInvite} />);
+        await userEvent.click(await screen.findByRole('button', { name: 'Join' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Join without it' }));
+
+        expect(onDropInvite).toHaveBeenCalled();
+    });
+});
+
 describe('What do you play?', () => {
     const parts = [
         { id: 1, name: 'Vocals', is_standard: true },

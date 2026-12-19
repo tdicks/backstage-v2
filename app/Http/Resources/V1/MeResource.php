@@ -13,7 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class MeResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, email: string, is_admin: bool, is_guest: bool, parts: array<int, array{id: int, name: string}>}
+     * @return array{id: int, name: string, email: string, pending_email: string|null, email_confirmed: bool, confirm_by: string|null, locked: bool, invited: bool, can_invite: bool, is_admin: bool, is_guest: bool, parts: array<int, array{id: int, name: string}>}
      */
     public function toArray(Request $request): array
     {
@@ -21,6 +21,12 @@ class MeResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'pending_email' => $this->pending_email,
+            'email_confirmed' => $this->resource->isConfirmed(),
+            'confirm_by' => $this->resource->mustConfirmBy()?->toIso8601String(),
+            'locked' => $this->resource->isLockedOut(),
+            'invited' => $this->invited_by_user_id !== null,
+            'can_invite' => $this->resource->canInvite(),
             'is_admin' => $this->is_admin,
             'is_guest' => false,
             'parts' => $this->resource->loadMissing('person')->person->parts()->orderBy('position')->get(['parts.id', 'parts.name'])->map(fn (Part $part): array => ['id' => $part->id, 'name' => $part->name])->all(),

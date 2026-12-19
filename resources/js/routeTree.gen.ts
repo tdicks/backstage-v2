@@ -10,18 +10,33 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
 import { Route as AppSongbookRouteImport } from './routes/_app/songbook'
 import { Route as AppYouRouteImport } from './routes/_app/you'
 import { Route as AppJamsIndexRouteImport } from './routes/_app/jams/index'
 import { Route as AppJamsJamIdRouteImport } from './routes/_app/jams/$jamId'
+import { Route as AppYouDetailsRouteImport } from './routes/_app/you_.details'
+import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
+  id: '/confirm-email',
+  path: '/confirm-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -32,6 +47,11 @@ const JoinRoute = JoinRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -64,6 +84,16 @@ const AppJamsJamIdRoute = AppJamsJamIdRouteImport.update({
   path: '/jams/$jamId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppYouDetailsRoute = AppYouDetailsRouteImport.update({
+  id: '/you_/details',
+  path: '/you/details',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppYouInviteRoute = AppYouInviteRouteImport.update({
+  id: '/you_/invite',
+  path: '/you/invite',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppYouNotificationsRoute = AppYouNotificationsRouteImport.update({
   id: '/you_/notifications',
   path: '/you/notifications',
@@ -72,36 +102,51 @@ const AppYouNotificationsRoute = AppYouNotificationsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/confirm-email': typeof ConfirmEmailRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
   '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/you/details': typeof AppYouDetailsRoute
+  '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
   '/jams/': typeof AppJamsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/confirm-email': typeof ConfirmEmailRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
   '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
   '/': typeof AppIndexRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/you/details': typeof AppYouDetailsRoute
+  '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
   '/jams': typeof AppJamsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/confirm-email': typeof ConfirmEmailRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_app/my-sets': typeof AppMySetsRoute
   '/_app/songbook': typeof AppSongbookRoute
   '/_app/you': typeof AppYouRoute
   '/_app/': typeof AppIndexRoute
   '/_app/jams/$jamId': typeof AppJamsJamIdRoute
+  '/_app/you_/details': typeof AppYouDetailsRoute
+  '/_app/you_/invite': typeof AppYouInviteRoute
   '/_app/you_/notifications': typeof AppYouNotificationsRoute
   '/_app/jams/': typeof AppJamsIndexRoute
 }
@@ -109,43 +154,61 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/confirm-email'
+    | '/forgot-password'
     | '/join'
     | '/login'
+    | '/reset-password'
     | '/my-sets'
     | '/songbook'
     | '/you'
     | '/jams/$jamId'
+    | '/you/details'
+    | '/you/invite'
     | '/you/notifications'
     | '/jams/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/confirm-email'
+    | '/forgot-password'
     | '/join'
     | '/login'
+    | '/reset-password'
     | '/my-sets'
     | '/songbook'
     | '/you'
     | '/'
     | '/jams/$jamId'
+    | '/you/details'
+    | '/you/invite'
     | '/you/notifications'
     | '/jams'
   id:
     | '__root__'
     | '/_app'
+    | '/confirm-email'
+    | '/forgot-password'
     | '/join'
     | '/login'
+    | '/reset-password'
     | '/_app/my-sets'
     | '/_app/songbook'
     | '/_app/you'
     | '/_app/'
     | '/_app/jams/$jamId'
+    | '/_app/you_/details'
+    | '/_app/you_/invite'
     | '/_app/you_/notifications'
     | '/_app/jams/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -155,6 +218,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -169,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -213,6 +297,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJamsJamIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/you_/details': {
+      id: '/_app/you_/details'
+      path: '/you/details'
+      fullPath: '/you/details'
+      preLoaderRoute: typeof AppYouDetailsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/you_/invite': {
+      id: '/_app/you_/invite'
+      path: '/you/invite'
+      fullPath: '/you/invite'
+      preLoaderRoute: typeof AppYouInviteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/you_/notifications': {
       id: '/_app/you_/notifications'
       path: '/you/notifications'
@@ -229,6 +327,8 @@ interface AppRouteChildren {
   AppYouRoute: typeof AppYouRoute
   AppIndexRoute: typeof AppIndexRoute
   AppJamsJamIdRoute: typeof AppJamsJamIdRoute
+  AppYouDetailsRoute: typeof AppYouDetailsRoute
+  AppYouInviteRoute: typeof AppYouInviteRoute
   AppYouNotificationsRoute: typeof AppYouNotificationsRoute
   AppJamsIndexRoute: typeof AppJamsIndexRoute
 }
@@ -239,6 +339,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppYouRoute: AppYouRoute,
   AppIndexRoute: AppIndexRoute,
   AppJamsJamIdRoute: AppJamsJamIdRoute,
+  AppYouDetailsRoute: AppYouDetailsRoute,
+  AppYouInviteRoute: AppYouInviteRoute,
   AppYouNotificationsRoute: AppYouNotificationsRoute,
   AppJamsIndexRoute: AppJamsIndexRoute,
 }
@@ -247,8 +349,11 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ConfirmEmailRoute: ConfirmEmailRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

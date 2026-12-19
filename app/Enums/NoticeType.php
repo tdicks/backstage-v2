@@ -25,6 +25,7 @@ enum NoticeType: string
     case JamAnnounced = 'jam.announced';
     case JamMoved = 'jam.moved';
     case JamCancelled = 'jam.cancelled';
+    case JoinedWithInvite = 'member.joined';
 
     /**
      * Your parts (anything that changes what you play), sets you run, or jams. Asks for you are
@@ -36,7 +37,7 @@ enum NoticeType: string
             self::SwapLetHave, self::SwapKept, self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
             self::HelperAdded, self::HelperRemoved => NoticeGroup::Parts,
             self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp => NoticeGroup::Sets,
-            self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled => NoticeGroup::Jams,
+            self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite => NoticeGroup::Jams,
         };
     }
 
@@ -70,6 +71,7 @@ enum NoticeType: string
             self::JamAnnounced => "{$jam} is on the sheet, sign-ups open",
             self::JamMoved => "{$jam} moved to {$data['date']}",
             self::JamCancelled => "{$jam} was cancelled",
+            self::JoinedWithInvite => "{$actor} joined with your invite",
         };
     }
 
