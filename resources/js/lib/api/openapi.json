@@ -730,6 +730,155 @@
                 }
             }
         },
+        "/me/notifications": {
+            "get": {
+                "operationId": "v1.me.notifications.show",
+                "summary": "You \u203a Notifications: each group and whether it goes to your phone, plus the key a phone\nneeds to sign up for notifications (null until the server has one)",
+                "tags": [
+                    "NotificationSettings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `NotificationSettingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/NotificationSettingResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "push_public_key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "push_public_key"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.me.notifications.update",
+                "summary": "Turns one group of phone notifications on or off",
+                "tags": [
+                    "NotificationSettings"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateNotificationSettingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of `NotificationSettingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/NotificationSettingResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "push_public_key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "push_public_key"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/parts": {
             "get": {
                 "operationId": "v1.parts.index",
@@ -830,6 +979,141 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/me/push-subscriptions": {
+            "post": {
+                "operationId": "v1.me.push-subscriptions.store",
+                "summary": "Registers this phone for notifications (or refreshes it). A phone belongs to one account at\na time: signing in as someone else on it moves it to them",
+                "tags": [
+                    "PushSubscription"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PushSubscriptionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.me.push-subscriptions.destroy",
+                "summary": "Stops notifications to this phone",
+                "tags": [
+                    "PushSubscription"
+                ],
+                "parameters": [
+                    {
+                        "name": "endpoint",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uri",
+                            "maxLength": 500
+                        }
+                    },
+                    {
+                        "name": "keys[p256dh]",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "keys[auth]",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "content_encoding",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "aesgcm",
+                                "aes128gcm",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
                     },
                     "429": {
                         "description": "Too many requests",
@@ -3997,6 +4281,18 @@
                 ],
                 "title": "NeedsYouResource"
             },
+            "NoticeGroup": {
+                "type": "string",
+                "description": "The five plain groups people turn phone (and later email) notifications on or off for, on You \u203a Notifications. Home always shows everything.\n",
+                "enum": [
+                    "asks",
+                    "answers",
+                    "parts",
+                    "sets",
+                    "jams"
+                ],
+                "title": "NoticeGroup"
+            },
             "NoticeResource": {
                 "type": "object",
                 "properties": {
@@ -4023,6 +4319,51 @@
                     "created_at"
                 ],
                 "title": "NoticeResource"
+            },
+            "NotificationSettingResource": {
+                "type": "object",
+                "properties": {
+                    "group": {
+                        "type": "string",
+                        "enum": [
+                            "asks",
+                            "answers",
+                            "parts",
+                            "sets",
+                            "jams"
+                        ]
+                    },
+                    "label": {
+                        "type": "string",
+                        "enum": [
+                            "Asks for you",
+                            "Answers to your asks",
+                            "Your parts change",
+                            "Your sets",
+                            "Jams"
+                        ]
+                    },
+                    "description": {
+                        "type": "string",
+                        "enum": [
+                            "Asked to play, or asked for your part",
+                            "Yes, no, or kept",
+                            "Put on or taken off a part, a song or set rubbed out",
+                            "Sign-ups, helpers added or taken off",
+                            "A new jam, a date change, cancelled"
+                        ]
+                    },
+                    "phone": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "group",
+                    "label",
+                    "description",
+                    "phone"
+                ],
+                "title": "NotificationSettingResource"
             },
             "PartResource": {
                 "type": "object",
@@ -4082,6 +4423,50 @@
                     "attendance"
                 ],
                 "title": "PersonResource"
+            },
+            "PushSubscriptionRequest": {
+                "type": "object",
+                "description": "A phone's push subscription, as the browser's PushManager gives it.",
+                "properties": {
+                    "endpoint": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 500
+                    },
+                    "keys": {
+                        "type": "object",
+                        "properties": {
+                            "p256dh": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "auth": {
+                                "type": "string",
+                                "maxLength": 255
+                            }
+                        },
+                        "required": [
+                            "p256dh",
+                            "auth"
+                        ]
+                    },
+                    "content_encoding": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "aesgcm",
+                            "aes128gcm",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "endpoint",
+                    "keys"
+                ],
+                "title": "PushSubscriptionRequest"
             },
             "PutOnRequest": {
                 "type": "object",
@@ -4497,6 +4882,23 @@
                     "part_ids"
                 ],
                 "title": "UpdateMyPartsRequest"
+            },
+            "UpdateNotificationSettingRequest": {
+                "type": "object",
+                "description": "Turning one group of phone notifications on or off.",
+                "properties": {
+                    "group": {
+                        "$ref": "#/components/schemas/NoticeGroup"
+                    },
+                    "phone": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "group",
+                    "phone"
+                ],
+                "title": "UpdateNotificationSettingRequest"
             },
             "UpdateSetRequest": {
                 "type": "object",

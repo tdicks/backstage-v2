@@ -25,18 +25,14 @@ enum NoticeType: string
     case JamMoved = 'jam.moved';
     case JamCancelled = 'jam.cancelled';
 
-    /**
-     * Asks for you, answers to your asks, your parts change, your sets, or jams.
-     *
-     * @return 'asks'|'answers'|'parts'|'sets'|'jams'
-     */
-    public function group(): string
+    /** Answers to your asks, your parts change, your sets, or jams. (Asks for you are worked out live.) */
+    public function group(): NoticeGroup
     {
         return match ($this) {
-            self::SwapLetHave, self::SwapKept, self::AskAccepted, self::AskDeclined => 'answers',
-            self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut => 'parts',
-            self::SwapOnYourSet, self::SignedUp, self::HelperAdded, self::HelperRemoved => 'sets',
-            self::JamAnnounced, self::JamMoved, self::JamCancelled => 'jams',
+            self::SwapLetHave, self::SwapKept, self::AskAccepted, self::AskDeclined => NoticeGroup::Answers,
+            self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut => NoticeGroup::Parts,
+            self::SwapOnYourSet, self::SignedUp, self::HelperAdded, self::HelperRemoved => NoticeGroup::Sets,
+            self::JamAnnounced, self::JamMoved, self::JamCancelled => NoticeGroup::Jams,
         };
     }
 

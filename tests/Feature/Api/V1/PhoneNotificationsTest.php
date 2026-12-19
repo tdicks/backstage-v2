@@ -1,0 +1,155 @@
+<?php
+
+use App\Enums\NoticeGroup;
+use App\Models\Jam;
+use App\Models\Notice;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\SlotAsk;
+use App\Models\Song;
+use App\Models\User;
+use App\Notifications\PhoneNotice;
+use Illuminate\Support\Facades\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
+
+/** A member with a phone signed up for notifications. */
+function withPhone(string $name): User
+{
+    $user = User::factory()->create();
+    $user->person->update(['name' => $name]);
+    $user->updatePushSubscription('https://push.example.com/'.$name, 'key', 'token', 'aes128gcm');
+
+    return $user;
+}
+
+/**
+ * Valerie on Priya's set at Friday jam, with Jo on bass and keys free.
+ *
+ * @return array{0: Slot, 1: Slot, 2: User, 3: User}
+ */
+function phoneSheet(): array
+{
+    $priya = withPhone('Priya');
+    $jo = withPhone('Jo');
+    $set = Set::factory()->for(Jam::factory()->create(['name' => 'Friday jam']))->create(['owner_person_id' => $priya->person->id, 'name' => "Priya's set"]);
+    $setSong = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Valerie']))->create();
+    $bass = Slot::factory()->for($setSong)->forPart('bass')->takenBy($jo->person)->create(['position' => 1]);
+    $keys = Slot::factory()->for($setSong)->forPart('keys')->free()->create(['position' => 2]);
+
+    return [$bass, $keys, $priya, $jo];
+}
+
+beforeEach(fn () => Notification::fake());
+
+describe('settings', function (): void {
+    it('lists the five groups with what goes to your phone, and the key a phone needs', function (): void {
+        config(['webpush.vapid.public_key' => 'BPublicKey']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.me.notifications.show'))
+            ->assertOk()
+            ->assertJsonPath('data.*.group', ['asks', 'answers', 'parts', 'sets', 'jams'])
+            ->assertJsonPath('data.*.phone', [true, true, true, false, true])
+            ->assertJsonPath('data.0.label', 'Asks for you')
+            ->assertJsonPath('meta.push_public_key', 'BPublicKey');
+    });
+
+    it('turns a group on or off', function (): void {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->putJson(route('api.v1.me.notifications.update'), ['group' => 'sets', 'phone' => true])
+            ->assertOk()
+            ->assertJsonPath('data.3.phone', true);
+        $this->actingAs($user)->putJson(route('api.v1.me.notifications.update'), ['group' => 'jams', 'phone' => false])
+            ->assertJsonPath('data.4.phone', false);
+
+        expect($user->fresh()->wantsOnPhone(NoticeGroup::Sets))->toBeTrue()
+            ->and($user->fresh()->wantsOnPhone(NoticeGroup::Jams))->toBeFalse();
+    });
+
+    it('registers a phone, and moves it when someone else signs in on it', function (): void {
+        $jo = User::factory()->create();
+        $sam = User::factory()->create();
+        $phone = ['endpoint' => 'https://push.example.com/abc', 'keys' => ['p256dh' => 'key', 'auth' => 'token'], 'content_encoding' => 'aes128gcm'];
+
+        $this->actingAs($jo)->postJson(route('api.v1.me.push-subscriptions.store'), $phone)->assertNoContent();
+        $this->actingAs($sam)->postJson(route('api.v1.me.push-subscriptions.store'), $phone)->assertNoContent();
+
+        expect($jo->pushSubscriptions()->count())->toBe(0)->and($sam->pushSubscriptions()->count())->toBe(1);
+
+        $this->actingAs($sam)->deleteJson(route('api.v1.me.push-subscriptions.destroy', ['endpoint' => $phone['endpoint']]))->assertNoContent();
+        expect($sam->pushSubscriptions()->count())->toBe(0);
+    });
+
+    it('only takes https endpoints', function (): void {
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('api.v1.me.push-subscriptions.store'), ['endpoint' => 'http://push.example.com/abc', 'keys' => ['p256dh' => 'k', 'auth' => 't']])
+            ->assertUnprocessable();
+    });
+});
+
+describe('sending', function (): void {
+    it('sends an ask for your part to your phone a minute later', function (): void {
+        [$bass, , , $jo] = phoneSheet();
+        $sam = withPhone('Sam');
+
+        $this->actingAs($sam)->postJson(route('api.v1.slots.swap-asks.store', $bass))->assertOk();
+
+        Notification::assertSentTo($jo, PhoneNotice::class, function (PhoneNotice $notice) use ($jo): bool {
+            $message = $notice->toWebPush($jo, $notice)->toArray();
+
+            return $notice->title === 'Sam asked for your bass'
+                && $notice->body === "Valerie, in Priya's set at Friday jam"
+                && $message['data'] === ['url' => '/']
+                && $notice->delay !== null
+                && $notice->via($jo) === [WebPushChannel::class];
+        });
+    });
+
+    it("doesn't buzz anyone for an ask withdrawn before it went", function (): void {
+        [, $keys, $priya] = phoneSheet();
+        $ana = withPhone('Ana');
+
+        $this->actingAs($priya)->postJson(route('api.v1.slots.asks.store', $keys), ['person_id' => $ana->person->id])->assertOk();
+        $ask = SlotAsk::query()->sole();
+        $notice = Notification::sent($ana, PhoneNotice::class)->sole();
+        expect($notice->title)->toBe('Priya asked you to play keys')
+            ->and($notice->shouldSend($ana, WebPushChannel::class))->toBeTrue();
+
+        $this->actingAs($priya)->deleteJson(route('api.v1.slot-asks.destroy', $ask))->assertOk();
+        expect($notice->shouldSend($ana, WebPushChannel::class))->toBeFalse();
+    });
+
+    it('sends notices to phones for groups that are on, and opens the jam', function (): void {
+        [$bass, , $priya, $jo] = phoneSheet();
+
+        $this->actingAs($priya)->postJson(route('api.v1.slots.take-name-off', $bass), ['version' => $bass->version])->assertOk();
+
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'Priya took you off bass on Valerie'
+            && $notice->body === "Priya's set · Friday jam"
+            && $notice->url === '/jams/'.$bass->setSong->set->jam_id
+            && $notice->delay === null);
+    });
+
+    it('keeps groups that are off, and people without a phone, to Home', function (): void {
+        [$bass, $keys, $priya, $jo] = phoneSheet();
+        $ana = User::factory()->create();
+
+        $this->actingAs($ana)->postJson(route('api.v1.slots.sign-up', $keys), ['version' => $keys->version])->assertOk();
+        $jo->setOnPhone(NoticeGroup::Parts, false);
+        $this->actingAs($priya)->postJson(route('api.v1.slots.take-name-off', $bass), ['version' => $bass->version])->assertOk();
+        $this->actingAs($priya)->postJson(route('api.v1.slots.put-on', $bass), ['version' => $bass->fresh()->version, 'person_id' => $ana->person->id])->assertOk();
+
+        Notification::assertNothingSent();
+        expect(Notice::query()->count())->toBe(3);
+    });
+
+    it('sends sign-ups on your set once you turn that group on', function (): void {
+        [, $keys, $priya] = phoneSheet();
+        $priya->setOnPhone(NoticeGroup::Sets, true);
+
+        $this->actingAs(User::factory()->create())->postJson(route('api.v1.slots.sign-up', $keys), ['version' => $keys->version])->assertOk();
+
+        Notification::assertSentTo($priya, PhoneNotice::class);
+    });
+});

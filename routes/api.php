@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyPartsController;
+use App\Http\Controllers\Api\V1\NotificationSettingsController;
 use App\Http\Controllers\Api\V1\PartController;
 use App\Http\Controllers\Api\V1\PeopleController;
+use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\RegisteredUserController;
 use App\Http\Controllers\Api\V1\SetController;
 use App\Http\Controllers\Api\V1\SetHelperController;
@@ -37,6 +39,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::put('me/parts', MyPartsController::class)->name('me.parts.update');
         Route::get('home', [HomeController::class, 'show'])->name('home');
         Route::post('home/seen', [HomeController::class, 'seen'])->name('home.seen');
+        Route::get('me/notifications', [NotificationSettingsController::class, 'show'])->name('me.notifications.show');
+        Route::put('me/notifications', [NotificationSettingsController::class, 'update'])->name('me.notifications.update');
+        Route::post('me/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('me.push-subscriptions.store');
+        Route::delete('me/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('me.push-subscriptions.destroy');
 
         Route::get('jams', [JamController::class, 'index'])->name('jams.index');
         Route::post('jams', [JamController::class, 'store'])->name('jams.store');

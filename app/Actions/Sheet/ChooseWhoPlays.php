@@ -115,18 +115,22 @@ class ChooseWhoPlays
             return $slot;
         }
 
-        DB::transaction(function () use ($user, $slot, $person): void {
+        $ask = DB::transaction(function () use ($user, $slot, $person): SlotAsk {
             $ask = SlotAsk::onlyTrashed()->where('slot_id', $slot->id)->where('person_id', $person->id)->latest('id')->first();
 
             if ($ask !== null) {
                 $ask->restore();
                 $ask->forceFill(['asked_by_person_id' => $user->person->id])->save();
             } else {
-                SlotAsk::query()->forceCreate(['slot_id' => $slot->id, 'person_id' => $person->id, 'asked_by_person_id' => $user->person->id]);
+                $ask = SlotAsk::query()->forceCreate(['slot_id' => $slot->id, 'person_id' => $person->id, 'asked_by_person_id' => $user->person->id]);
             }
 
             Slot::query()->whereKey($slot->id)->increment('version');
+
+            return $ask;
         });
+
+        $this->notices->asked($ask, $slot, $user->person);
 
         return $this->fresh($slot);
     }

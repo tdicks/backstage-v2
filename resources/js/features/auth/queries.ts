@@ -1,3 +1,4 @@
+import { turnOffPhone } from '@/features/you/queries';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
@@ -72,6 +73,7 @@ export function useLogout() {
 
     return useMutation({
         mutationFn: async (): Promise<void> => {
+            await turnOffPhone().catch(() => undefined);
             await ensureCsrfCookie();
             const { response } = await api.POST('/logout');
             if (!response.ok) {

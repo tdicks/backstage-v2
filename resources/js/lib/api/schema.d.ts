@@ -170,6 +170,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * You › Notifications: each group and whether it goes to your phone, plus the key a phone
+         *     needs to sign up for notifications (null until the server has one)
+         */
+        get: operations["v1.me.notifications.show"];
+        /** Turns one group of phone notifications on or off */
+        put: operations["v1.me.notifications.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/parts": {
         parameters: {
             query?: never;
@@ -202,6 +223,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registers this phone for notifications (or refreshes it). A phone belongs to one account at
+         *     a time: signing in as someone else on it moves it to them
+         */
+        post: operations["v1.me.push-subscriptions.store"];
+        /** Stops notifications to this phone */
+        delete: operations["v1.me.push-subscriptions.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -959,12 +1001,28 @@ export interface components {
             jam_id: number | null;
             jam: string | null;
         };
+        /**
+         * NoticeGroup
+         * @description The five plain groups people turn phone (and later email) notifications on or off for, on You › Notifications. Home always shows everything.
+         * @enum {string}
+         */
+        NoticeGroup: "asks" | "answers" | "parts" | "sets" | "jams";
         /** NoticeResource */
         NoticeResource: {
             id: number;
             text: string;
             jam_id: number | null;
             created_at: string;
+        };
+        /** NotificationSettingResource */
+        NotificationSettingResource: {
+            /** @enum {string} */
+            group: "asks" | "answers" | "parts" | "sets" | "jams";
+            /** @enum {string} */
+            label: "Asks for you" | "Answers to your asks" | "Your parts change" | "Your sets" | "Jams";
+            /** @enum {string} */
+            description: "Asked to play, or asked for your part" | "Yes, no, or kept" | "Put on or taken off a part, a song or set rubbed out" | "Sign-ups, helpers added or taken off" | "A new jam, a date change, cancelled";
+            phone: boolean;
         };
         /** PartResource */
         PartResource: {
@@ -980,6 +1038,20 @@ export interface components {
             kind: "former" | "you" | "guest" | "someone";
             /** @enum {string|null} */
             attendance: "coming" | "maybe" | "not_coming" | null;
+        };
+        /**
+         * PushSubscriptionRequest
+         * @description A phone's push subscription, as the browser's PushManager gives it.
+         */
+        PushSubscriptionRequest: {
+            /** Format: uri */
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            /** @enum {string|null} */
+            content_encoding?: "aesgcm" | "aes128gcm" | null;
         };
         /**
          * PutOnRequest
@@ -1098,6 +1170,14 @@ export interface components {
         /** UpdateMyPartsRequest */
         UpdateMyPartsRequest: {
             part_ids: number[];
+        };
+        /**
+         * UpdateNotificationSettingRequest
+         * @description Turning one group of phone notifications on or off.
+         */
+        UpdateNotificationSettingRequest: {
+            group: components["schemas"]["NoticeGroup"];
+            phone: boolean;
         };
         /**
          * UpdateSetRequest
@@ -1651,6 +1731,87 @@ export interface operations {
             };
         };
     };
+    "v1.me.notifications.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `NotificationSettingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationSettingResource"][];
+                        meta: {
+                            push_public_key: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.notifications.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNotificationSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `NotificationSettingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationSettingResource"][];
+                        meta: {
+                            push_public_key: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.parts.index": {
         parameters: {
             query?: never;
@@ -1708,6 +1869,79 @@ export interface operations {
                         data: components["schemas"]["PersonResource"][];
                     };
                 };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.push-subscriptions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.push-subscriptions.destroy": {
+        parameters: {
+            query: {
+                endpoint: string;
+                "keys[p256dh]"?: string | null;
+                "keys[auth]"?: string | null;
+                content_encoding?: "aesgcm" | "aes128gcm" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];

@@ -36,10 +36,14 @@ class AskToSwap
             return $slot;
         }
 
-        DB::transaction(function () use ($slot, $person): void {
-            SwapAsk::query()->forceCreate(['slot_id' => $slot->id, 'person_id' => $person->id, 'holder_person_id' => $slot->person_id]);
+        $ask = DB::transaction(function () use ($slot, $person): SwapAsk {
+            $ask = SwapAsk::query()->forceCreate(['slot_id' => $slot->id, 'person_id' => $person->id, 'holder_person_id' => $slot->person_id]);
             Slot::query()->whereKey($slot->id)->increment('version');
+
+            return $ask;
         });
+
+        $this->notices->asked($ask, $slot, $person);
 
         return $this->fresh($slot);
     }

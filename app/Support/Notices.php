@@ -3,12 +3,16 @@
 namespace App\Support;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\NoticeGroup;
 use App\Enums\NoticeType;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\Slot;
+use App\Models\SlotAsk;
+use App\Models\SwapAsk;
+use App\Notifications\PhoneNotice;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -17,6 +21,7 @@ use Illuminate\Support\Collection;
  * The one way notices are sent, always from the action that caused them. Nobody is told about
  * something they did themselves, guests and former members are never told, an Undo takes the
  * notice back if it hasn't been seen, and quick runs of sign-ups on a set become one notice.
+ * Anyone who turned phone notifications on for a notice's group also gets it on their phone.
  */
 class Notices
 {
@@ -35,12 +40,38 @@ class Notices
             return;
         }
 
-        Notice::query()->create([
+        $notice = Notice::query()->create([
             'person_id' => $to->id,
             'type' => $type,
             'key' => $key,
             'data' => ['actor' => $actor?->displayName(), ...$data],
         ]);
+
+        $this->toPhone($to, $type->group(), new PhoneNotice($notice->text(), $this->where($data), $this->url($data), $key));
+    }
+
+    /**
+     * "Sam asked for your bass" or "Priya asked you to play keys" on the asked person's phone, a
+     * minute later and only if the ask still stands. Home shows these without a notice.
+     */
+    public function asked(SwapAsk|SlotAsk $ask, Slot $slot, Person $asker): void
+    {
+        $to = $ask instanceof SwapAsk ? $slot->person : $ask->person;
+
+        if (! $this->canTell($to, $asker)) {
+            return;
+        }
+
+        $about = self::about($slot);
+        $part = mb_strtolower($about['part']);
+        $title = $ask instanceof SwapAsk ? "{$asker->displayName()} asked for your {$part}" : "{$asker->displayName()} asked you to play {$part}";
+        $body = $about['song'].', in '.$about['set'].($about['jam'] === null ? '' : ' at '.$about['jam']);
+
+        $this->toPhone(
+            $to,
+            NoticeGroup::Asks,
+            (new PhoneNotice($title, $body, '/', 'ask:'.$ask::class.':'.$ask->id, [$ask::class, $ask->id]))->delay(now()->addMinute()),
+        );
     }
 
     /**
@@ -86,12 +117,14 @@ class Notices
                 continue;
             }
 
-            Notice::query()->create([
+            $notice = Notice::query()->create([
                 'person_id' => $runner->id,
                 'type' => NoticeType::SignedUp,
                 'key' => $key,
                 'data' => [...$about, 'sign_ups' => [$signUp]],
             ]);
+
+            $this->toPhone($runner, NoticeGroup::Sets, new PhoneNotice($notice->text(), $this->where($about), $this->url($about), $key));
         }
     }
 
@@ -215,6 +248,39 @@ class Notices
         $set->loadMissing(['owner', 'collaborators']);
 
         return collect([$set->owner, ...$set->collaborators])->filter()->unique('id')->values();
+    }
+
+    private function toPhone(Person $to, NoticeGroup $group, PhoneNotice $notice): void
+    {
+        $user = $to->loadMissing('user')->user;
+
+        if ($user === null || ! $user->wantsOnPhone($group) || ! $user->pushSubscriptions()->exists()) {
+            return;
+        }
+
+        $user->notify($notice);
+    }
+
+    /**
+     * Where a notice is, under its words on a phone: "Priya's set · Friday jam".
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function where(array $data): ?string
+    {
+        $where = implode(' · ', array_filter([$data['set'] ?? null, $data['jam'] ?? null]));
+
+        return $where === '' ? null : $where;
+    }
+
+    /**
+     * Where tapping a notice goes: the jam's sheet, or Home.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function url(array $data): string
+    {
+        return isset($data['jam_id']) ? '/jams/'.$data['jam_id'] : '/';
     }
 
     /** @phpstan-assert-if-true Person $to */

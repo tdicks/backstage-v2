@@ -21,12 +21,21 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   on Priya's set"). Runners = owner and helpers.
 - New jams go only to **active members**: joined, said Going to, or played at a jam in the last
   six months (user decision). Moved or cancelled jams go to everyone going or on a part.
-- Five groups (`NoticeType::group()`): asks, answers, parts, sets, jams; these are what phone
-  and email switches will be per group on You › Notifications.
-- **Next:** phone notifications (web push; needs dependency approval for
-  laravel-notification-channels/webpush; iPhone needs Backstage added to the home screen), for
-  asks and being taken off a part, with the settings page. Then email (one digest for asks still
-  waiting after an hour) once Laravel Cloud email is set up.
+- Five groups (`App\Enums\NoticeGroup`, `NoticeType::group()`): asks, answers, parts, sets,
+  jams. You › Notifications (`/you/notifications`) has an On/Off phone switch per group, stored in
+  `users.notification_settings`; defaults are on for all but "Your sets".
+- **Phone notifications** (approved dependency: laravel-notification-channels/webpush) go out as
+  `App\Notifications\PhoneNotice` through the **queue** (needs a queue worker on Laravel Cloud,
+  and `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` set; `php artisan webpush:vapid` makes a pair).
+  `Notices::tell` sends one for every notice whose group the person has on and who has a phone
+  signed up. Asks (`Notices::asked`, from AskToSwap::ask and ChooseWhoPlays::ask) wait a minute
+  and are only sent if the ask still stands (`shouldSend`). Tapping one opens the jam, or Home.
+- `public/sw.js` shows notifications and opens pages; it caches nothing. `public/manifest.webmanifest`
+  and `public/icons/` let iPhones add Backstage to the Home Screen, which iOS requires before push.
+  Logging out signs that phone off. A phone belongs to one account at a time.
+- Tests: `Notification::fake()`; never send real pushes.
+- **Next:** email (one digest for asks still waiting after an hour) once Laravel Cloud email is
+  set up, as an Email column on the same page.
 
 ## Adding a type
 1. Check an existing type doesn't already cover it. Prefer reuse.

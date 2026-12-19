@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { meQueryOptions, useLogout } from '@/features/auth/queries';
 
 export const Route = createFileRoute('/_app/you')({
@@ -19,6 +19,13 @@ function YouPage() {
                     <span className="font-semibold">{me.name}</span> <span className="text-desk-muted">· {me.email}</span>
                 </p>
             )}
+            <Link
+                to="/you/notifications"
+                className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+            >
+                Notifications
+                <span aria-hidden="true">›</span>
+            </Link>
             <button
                 type="button"
                 onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}
