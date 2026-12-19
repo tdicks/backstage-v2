@@ -23,6 +23,11 @@ The people running a set choose who plays (`SlotPolicy::manage`): put a member o
 on, ask members (only accounts can be asked), take anyone off. Only the person asked answers an ask
 (`SlotAskPolicy::answer`). Nobody else can sign up for a held part.
 
+Asking for someone else's part (`SlotPolicy::askToSwap`): any account, for a part held by another
+account, on a set with sign-ups open that hasn't been played. Only the holder answers, and only the
+asker stops asking (`SwapAskPolicy`). Denials for a closed or played set carry the code `closed`;
+the others are sent as `ask_to_swap_refusal` so the sheet can say why.
+
 Avoid approval steps for someone who already has authority (an owner never asks themselves).
 
 ## State that affects permissions

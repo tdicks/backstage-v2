@@ -5,6 +5,7 @@ import { findSlot, isSlotConflict, messageOf, patchSlot, sheetKeys, type JamShee
 
 export type QuickPick = components['schemas']['QuickPickResource'];
 export type SlotAsk = SheetSlot['asks'][number];
+export type SwapAsk = SheetSlot['swap_asks'][number];
 
 /** Up to four members to suggest for a part, each with a few words on why. */
 export function quickPicksOptions(slotId: number) {
@@ -15,8 +16,8 @@ export function quickPicksOptions(slotId: number) {
     });
 }
 
-/** Who's been asked, in words: "Jo", "Jo & Priya", "Jo +2". */
-export function askedNames(asks: readonly SlotAsk[]): string {
+/** Who's been asked, or who's asking, in words: "Jo", "Jo & Priya", "Jo +2". */
+export function askedNames(asks: readonly (SlotAsk | SwapAsk)[]): string {
     const [first, second] = asks;
 
     if (first === undefined) {
@@ -38,7 +39,13 @@ export type WhoPlaysWrite =
     | { kind: 'ask-again'; slotId: number; askId: number }
     | { kind: 'accept'; slotId: number; askId: number }
     | { kind: 'decline'; slotId: number; askId: number }
-    | { kind: 'take-off'; slotId: number };
+    | { kind: 'take-off'; slotId: number }
+    | { kind: 'ask-to-swap'; slotId: number }
+    | { kind: 'stop-asking-to-swap'; slotId: number; swapAskId: number }
+    | { kind: 'ask-to-swap-again'; slotId: number; swapAskId: number }
+    | { kind: 'let-have'; slotId: number; swapAskId: number }
+    | { kind: 'keep'; slotId: number; swapAskId: number }
+    | { kind: 'take-back'; slotId: number; swapAskId: number };
 
 async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<SheetSlot> {
     await ensureCsrfCookie();
@@ -62,11 +69,24 @@ async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<
             return unwrap(await api.POST('/slot-asks/{slotAsk}/accept', { params: { path: { slotAsk: write.askId } } })).data;
         case 'decline':
             return unwrap(await api.POST('/slot-asks/{slotAsk}/decline', { params: { path: { slotAsk: write.askId } } })).data;
+        case 'ask-to-swap':
+            return unwrap(await api.POST('/slots/{slot}/swap-asks', slot)).data;
+        case 'stop-asking-to-swap':
+            return unwrap(await api.DELETE('/swap-asks/{swapAsk}', { params: { path: { swapAsk: write.swapAskId } } })).data;
+        case 'ask-to-swap-again':
+            return unwrap(await api.POST('/swap-asks/{swapAsk}/restore', { params: { path: { swapAsk: write.swapAskId } } })).data;
+        case 'let-have':
+            return unwrap(await api.POST('/swap-asks/{swapAsk}/accept', { params: { path: { swapAsk: write.swapAskId } } })).data;
+        case 'keep':
+            return unwrap(await api.POST('/swap-asks/{swapAsk}/decline', { params: { path: { swapAsk: write.swapAskId } } })).data;
+        case 'take-back':
+            return unwrap(await api.POST('/swap-asks/{swapAsk}/take-back', { params: { path: { swapAsk: write.swapAskId } } })).data;
     }
 }
 
 /**
- * Choosing who plays a part (put on, write in, ask, stop asking, take off) and answering an ask.
+ * Choosing who plays a part (put on, write in, ask, stop asking, take off), answering an ask, and
+ * asking for someone else's part ("Ask Jo for bass") and answering that ("Let Sam have it").
  * Withdrawing or declining an ask takes it off the sheet at once; everything settles with the
  * server's slot. On a 409 the slot shows as it is now and `onProblem` says why ("Priya got there first").
  */
@@ -83,6 +103,10 @@ export function useWhoPlays(jamId: number, onProblem: (message: string) => void)
 
             if (write.kind === 'stop-asking' || write.kind === 'decline') {
                 patchSlot(queryClient, jamId, write.slotId, (slot) => ({ ...slot, asks: slot.asks.filter((ask) => ask.id !== write.askId) }));
+            }
+
+            if (write.kind === 'stop-asking-to-swap' || write.kind === 'keep') {
+                patchSlot(queryClient, jamId, write.slotId, (slot) => ({ ...slot, swap_asks: slot.swap_asks.filter((ask) => ask.id !== write.swapAskId) }));
             }
 
             return { before };

@@ -9,9 +9,10 @@ import { listInWords } from '@/lib/words';
  * - you / someone: whose name is down
  * - asked: the set's owner asked someone, who hasn't answered yet; the slot is held
  * - asked-you: you've been asked (name = who asked) and can answer
+ * - asked-for: someone asked for your part (name = who's asking) and you can answer
  * - not-taking-names / cant-work: as labelled
  */
-export type SlotState = 'free' | 'you' | 'someone' | 'asked' | 'asked-you' | 'not-taking-names' | 'cant-work';
+export type SlotState = 'free' | 'you' | 'someone' | 'asked' | 'asked-you' | 'asked-for' | 'not-taking-names' | 'cant-work';
 
 const slotStyles = cva(
     'relative flex min-h-11 min-w-28 flex-col justify-center rounded-[3px] border-[1.5px] border-transparent px-3 py-1.5 text-left leading-tight',
@@ -23,6 +24,7 @@ const slotStyles = cva(
                 someone: 'note bg-others-soft text-others-ink',
                 asked: 'border-dashed border-others bg-transparent text-others-ink',
                 'asked-you': 'note bg-action-soft text-action-ink',
+                'asked-for': 'note bg-action-soft text-action-ink',
                 'not-taking-names': 'border-dotted border-muted/70 bg-transparent text-muted',
                 'cant-work': 'note bg-problem-soft text-problem-ink',
             },
@@ -43,6 +45,9 @@ const icons: Partial<Record<SlotState, ComponentType<SVGProps<SVGSVGElement>>>> 
 };
 
 export type SlotAnswer = 'in' | 'not-this-time';
+
+/** One answer on an "asked-for" note, e.g. "Let Sam have it" (primary) or "Keep it". */
+export type SlotChoice = { label: string; onPress: () => void; isPrimary?: boolean };
 
 export type SlotProps = {
     /**
@@ -67,6 +72,10 @@ export type SlotProps = {
     onPress?: () => void;
     /** Only for "asked-you": shows "I'm in" and "Not this time". */
     onAnswer?: (answer: SlotAnswer) => void;
+    /** Only for "asked-for": one button per person asking, then "Keep it". */
+    choices?: readonly SlotChoice[];
+    /** Shows a small clock: someone's asked for this part and hasn't heard back. */
+    isWaiting?: boolean;
     className?: string;
 };
 
@@ -81,6 +90,8 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
             return `Asked ${name ?? 'someone'}`;
         case 'asked-you':
             return `${name ?? 'Someone'} asked you`;
+        case 'asked-for':
+            return `${name ?? 'Someone'} asked for this`;
         case 'not-taking-names':
             return 'Closed';
         case 'someone':
@@ -93,11 +104,11 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, isOpen, isNew = false, actionLabel, onPress, onAnswer, className }: SlotProps) {
+export function Slot({ part, state, name, problem, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
     const parts = typeof part === 'string' ? [part] : part;
-    const description = [listInWords(parts), text, problem].filter(Boolean).join(', ');
+    const description = [listInWords(parts), text, problem, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
 
     const body = (
         <>
@@ -114,6 +125,14 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
                 <span className="truncate">{text}</span>
             </span>
             {problem ? <span className="text-xs">{problem}</span> : null}
+            {isWaiting ? (
+                <span
+                    className="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-action text-white ring-2 ring-surface"
+                    aria-hidden="true"
+                >
+                    <ClockIcon className="size-3.5" />
+                </span>
+            ) : null}
             {isNew ? (
                 <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-you ring-2 ring-surface" aria-hidden="true" />
             ) : null}
@@ -145,12 +164,35 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
         );
     }
 
+    if (state === 'asked-for' && choices) {
+        return (
+            <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), className)}>
+                {body}
+                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                    {choices.map((choice) => (
+                        <button
+                            key={choice.label}
+                            type="button"
+                            onClick={choice.onPress}
+                            className={cn(
+                                'inline-flex min-h-11 items-center rounded-[3px] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                                choice.isPrimary ? 'bg-action text-white' : 'border border-line bg-surface text-ink',
+                            )}
+                        >
+                            {choice.label}
+                        </button>
+                    ))}
+                </span>
+            </div>
+        );
+    }
+
     if (onPress !== undefined) {
         return (
             <button
                 type="button"
                 onClick={onPress}
-                aria-label={actionLabel ?? description}
+                aria-label={actionLabel ? [actionLabel, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
                 aria-expanded={isOpen}
                 title={isNew ? 'New since you last looked' : undefined}
                 className={cn(slotStyles({ state, interactive: true }), isOpen ? 'outline-2 outline-offset-2 outline-you-ink' : null, className)}

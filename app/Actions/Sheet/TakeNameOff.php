@@ -20,15 +20,23 @@ class TakeNameOff
         Slot::loadForSheet($slot);
         Gate::forUser($user)->authorize('takeNameOff', $slot);
 
-        $updated = Slot::query()
-            ->whereKey($slot->id)
-            ->where('person_id', $slot->person_id)
-            ->where('version', $version)
-            ->update([
-                'person_id' => null,
-                'version' => DB::raw('version + 1'),
-                'updated_at' => now(),
-            ]);
+        $updated = DB::transaction(function () use ($slot, $version): int {
+            $updated = Slot::query()
+                ->whereKey($slot->id)
+                ->where('person_id', $slot->person_id)
+                ->where('version', $version)
+                ->update([
+                    'person_id' => null,
+                    'version' => DB::raw('version + 1'),
+                    'updated_at' => now(),
+                ]);
+
+            if ($updated > 0) {
+                Slot::dropSwapAsks($slot->id);
+            }
+
+            return $updated;
+        });
 
         $slot = $slot->fresh() ?? $slot;
         $slot->unsetRelations();

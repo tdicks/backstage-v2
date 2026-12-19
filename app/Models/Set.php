@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\JamStatus;
 use App\Models\Concerns\HasVersion;
 use Database\Factories\SetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -74,6 +75,7 @@ class Set extends Model
             'setSongs.slots.part',
             'setSongs.slots.asks.person',
             'setSongs.slots.asks.askedBy',
+            'setSongs.slots.swapAsks.person',
             'setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $set->jam_id),
         ]);
     }
@@ -81,5 +83,11 @@ class Set extends Model
     public function isPlanned(): bool
     {
         return $this->jam_id === null;
+    }
+
+    /** The set has been played, or its jam is over. Needs `jam` loaded. */
+    public function isPlayed(): bool
+    {
+        return $this->played_at !== null || $this->jam?->status === JamStatus::Finished;
     }
 }

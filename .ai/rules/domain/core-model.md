@@ -20,7 +20,9 @@ built around these and must name which one it belongs to.
 
 ## Built around them
 Asks (`slot_asks`: a member asked to play a slot by someone running the set; several per slot,
-first "I'm in" wins, the rest are soft deleted; a slot with asks is held), swaps, "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,
+first "I'm in" wins, the rest are soft deleted; a slot with asks is held), swap asks (`swap_asks`: a member asking the holder for their part;
+only counts while that holder is still on it and until the set is played; dropped whenever the part
+changes hands; the holder chooses between several), "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,
 attachments, activity and notifications, settings, quick sets. A new model that fits none of the
 core things or links fails the feature-fit test.
 

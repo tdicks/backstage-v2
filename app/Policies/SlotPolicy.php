@@ -85,6 +85,45 @@ class SlotPolicy
         return Response::allow();
     }
 
+    /**
+     * "Ask Jo for bass": anyone with an account, for a part someone else with an account holds, on
+     * a set with sign-ups open that hasn't been played. Denials for a closed or played set carry the
+     * code "closed"; the others (a guest's name, a clash) are worth showing on the sheet.
+     */
+    public function askToSwap(User $user, Slot $slot): Response
+    {
+        $person = $this->personOf($user);
+        $set = $slot->setSong->set;
+        $jam = $set->jam;
+        $holder = $slot->person;
+
+        if ($person === null || $holder === null || $holder->id === $person->id) {
+            return Response::deny("There's nobody else on this part.", 'closed');
+        }
+
+        if ($jam === null || $set->isPlayed()) {
+            return Response::deny($jam?->status === JamStatus::Finished ? 'This jam has finished.' : 'This set has been played.', 'closed');
+        }
+
+        if (! $jam->is_taking_names || ! $set->is_taking_names) {
+            return Response::deny('Sign-ups are closed on this set.', 'closed');
+        }
+
+        if ($holder->isAnonymised()) {
+            return Response::deny("That person isn't a member any more.");
+        }
+
+        if ($holder->isGuest()) {
+            $runner = $set->owner?->displayName();
+
+            return Response::deny("{$holder->displayName()} was written in as a guest, so can't be asked.".($runner ? " {$runner} runs this set." : ''));
+        }
+
+        $problem = $slot->partProblemFor($person, "You're");
+
+        return $problem === null ? Response::allow() : Response::deny($problem);
+    }
+
     private function askedNames(Slot $slot): string
     {
         return $slot->asks->map(fn (SlotAsk $ask): string => $ask->person->displayName())->join(', ', ' and ');

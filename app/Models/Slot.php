@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasVersion;
 use Database\Factories\SlotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,12 +64,44 @@ class Slot extends Model
     }
 
     /**
+     * Members asking for this part from whoever holds it. Only those made of the current holder
+     * count; see `pendingSwapAsks()`.
+     *
+     * @return HasMany<SwapAsk, $this>
+     */
+    public function swapAsks(): HasMany
+    {
+        return $this->hasMany(SwapAsk::class)->oldest('id');
+    }
+
+    /**
+     * Asks for this part that are still open: made of the person on it now, on a set that hasn't
+     * been played. Needs `swapAsks` and the set loaded.
+     *
+     * @return Collection<int, SwapAsk>
+     */
+    public function pendingSwapAsks(): Collection
+    {
+        if ($this->person_id === null || $this->setSong->set->isPlayed()) {
+            return new Collection;
+        }
+
+        return $this->swapAsks->where('holder_person_id', $this->person_id)->values();
+    }
+
+    /** Drops every open ask for this part, e.g. when it changes hands. */
+    public static function dropSwapAsks(int $slotId): void
+    {
+        SwapAsk::query()->where('slot_id', $slotId)->delete();
+    }
+
+    /**
      * Loads what the sheet and the slot rules need: the part, whose name it is (with their answer
      * to "Are you going?" for this jam), and the song's other slots, set and jam.
      */
     public static function loadForSheet(Slot $slot): Slot
     {
-        $slot->loadMissing(['part', 'asks.person', 'asks.askedBy', 'setSong.set.jam', 'setSong.set.collaborators', 'setSong.slots.part']);
+        $slot->loadMissing(['part', 'asks.person', 'asks.askedBy', 'swapAsks.person', 'setSong.set.jam', 'setSong.set.owner', 'setSong.set.collaborators', 'setSong.slots.part']);
         $jamId = $slot->setSong->set->jam_id;
 
         return $slot->load(['person.attendances' => fn ($query) => $query->where('jam_id', $jamId)]);

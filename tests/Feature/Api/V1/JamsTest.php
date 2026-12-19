@@ -84,8 +84,8 @@ describe("a jam's sheet", function (): void {
             ->assertJsonPath('data.sets.0.songs.0.slots.*.part.name', ['Vocals', 'Bass', 'Drums', 'Keys'])
             ->assertJsonPath('data.sets.0.songs.0.slots.*.person.kind', ['someone', 'you', 'guest', null])
             ->assertJsonPath('data.sets.0.songs.0.slots.0.person.attendance', 'not_coming')
-            ->assertJsonPath('data.sets.0.songs.0.slots.3.abilities', ['sign_up' => true, 'take_name_off' => false])
-            ->assertJsonPath('data.sets.0.songs.0.slots.1.abilities', ['sign_up' => false, 'take_name_off' => true]);
+            ->assertJsonPath('data.sets.0.songs.0.slots.3.abilities', ['sign_up' => true, 'take_name_off' => false, 'ask_to_swap' => false])
+            ->assertJsonPath('data.sets.0.songs.0.slots.1.abilities', ['sign_up' => false, 'take_name_off' => true, 'ask_to_swap' => false]);
         expect($second->id)->toBe($response->json('data.sets.1.id'));
     });
 

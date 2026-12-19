@@ -21,13 +21,18 @@ export function Line({ label, children, className }: { label?: string; children:
     );
 }
 
-export function LineButton({ children, onClick, tone, label }: { children: ReactNode; onClick: () => void; tone?: 'you' | 'problem'; label?: string }) {
+export function LineButton({ children, onClick, tone, label }: { children: ReactNode; onClick: () => void; tone?: 'you' | 'problem' | 'go'; label?: string }) {
     return (
         <button
             type="button"
             aria-label={label}
             onClick={onClick}
-            className={cn(lineButton, tone === 'you' && 'border-you-ink text-you-ink', tone === 'problem' && 'text-problem')}
+            className={cn(
+                lineButton,
+                tone === 'you' && 'border-you-ink text-you-ink',
+                tone === 'problem' && 'text-problem',
+                tone === 'go' && 'border-action bg-action text-white',
+            )}
         >
             {children}
         </button>

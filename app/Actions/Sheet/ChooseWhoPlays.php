@@ -52,6 +52,7 @@ class ChooseWhoPlays
 
             if ($updated > 0) {
                 SlotAsk::query()->where('slot_id', $slot->id)->delete();
+                Slot::dropSwapAsks($slot->id);
             }
 
             return $updated;

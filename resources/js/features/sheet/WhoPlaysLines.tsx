@@ -202,6 +202,11 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose }: Held
     return (
         <Line label={label}>
             {holder && slot.asks.length > 0 ? <p className="w-full text-sm text-muted">Asked {waitingOn} to swap in.</p> : null}
+            {holder && slot.swap_asks.length > 0 ? (
+                <p className="w-full text-sm text-muted">
+                    {slot.swap_asks.map((ask) => ask.person.name).join(' and ')} asked {holder.name} for this.
+                </p>
+            ) : null}
             {holder ? (
                 <>
                     <LineButton

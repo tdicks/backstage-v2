@@ -33,9 +33,15 @@ vocals"; "Take off all your parts" when all are ticked), with Cancel beside it a
 Undo. Signing up for another part on a song you're on joins your note. On the tablet grid each part
 keeps its own cell (columns can't merge); later cells say which other part ("also vocals").
 
-Asking to swap: tapping someone else's note opens a line under the song, "Ask Jo for a part",
-with one button per part they hold. You ask for one part at a time, with no message: the ask says
-enough. Only you see a small clock on their note until they answer ("Let Sam have it" / "Keep it").
+Asking to swap (agreed 2026-12-19): tapping someone else's note opens a line under the song, "Ask
+Jo for bass" ("Ask Jo for a part" with one button per part when they hold several). One part per
+ask, no message. A small amber clock shows on their note for you and for the set's runners (they
+need to know their set might change); the runners' line under the part says "Sam asked Jo for
+this." When you can't ask (a guest's name, a clash), the line says why instead. The holder's own
+note turns amber, "Sam asked for this" ("Sam & Alex", "Sam +2"), with "Let Sam have it" for each
+person asking and "Keep it"; the holder chooses. All of it has Undo, including taking the part back.
+Asks last until the set is played; closing sign-ups stops new asks but not answers. No trades
+("my guitar for your bass") for now.
 
 "Who's playing?" on a set you run (agreed 2026-12-19): tapping a free part opens a line with "Me"
 first, then up to four quick picks, each with a few words on why ("Played it in March", "On bass in

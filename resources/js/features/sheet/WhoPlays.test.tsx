@@ -15,7 +15,16 @@ const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null };
 const priya: Person = { id: 9, name: 'Priya', kind: 'someone', attendance: null };
 
 function slot(id: number, part: string, person: Person | null = null, asks: SheetSlot['asks'] = []): SheetSlot {
-    return { id, version: 1, part: { id, name: part }, person, asks, abilities: { sign_up: person === null, take_name_off: person !== null } };
+    return {
+        id,
+        version: 1,
+        part: { id, name: part },
+        person,
+        asks,
+        swap_asks: [],
+        abilities: { sign_up: person === null, take_name_off: person !== null, ask_to_swap: false },
+        ask_to_swap_refusal: null,
+    };
 }
 
 function set(slots: SheetSlot[], runsSet = true): SheetSet {

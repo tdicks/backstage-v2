@@ -2054,6 +2054,396 @@
                 }
             }
         },
+        "/slots/{slot}/swap-asks": {
+            "post": {
+                "operationId": "v1.slots.swap-asks.store",
+                "summary": "\"Ask Jo for bass\": asks whoever holds the part to let you have it",
+                "tags": [
+                    "SwapAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/swap-asks/{swapAsk}": {
+            "delete": {
+                "operationId": "v1.swap-asks.destroy",
+                "summary": "\"Stop asking\", by the person who asked",
+                "tags": [
+                    "SwapAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "swapAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The swap ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/swap-asks/{swapAsk}/restore": {
+            "post": {
+                "operationId": "v1.swap-asks.restore",
+                "summary": "Undo for \"Stop asking\" or \"Keep it\". 409 if the part has changed hands since",
+                "tags": [
+                    "SwapAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "swapAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The swap ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/swap-asks/{swapAsk}/accept": {
+            "post": {
+                "operationId": "v1.swap-asks.accept",
+                "summary": "\"Let Sam have it\", by the person asked. 409 with the slot as it is now if it changed first",
+                "tags": [
+                    "SwapAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "swapAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The swap ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/swap-asks/{swapAsk}/decline": {
+            "post": {
+                "operationId": "v1.swap-asks.decline",
+                "summary": "\"Keep it\", by the person asked",
+                "tags": [
+                    "SwapAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "swapAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The swap ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/swap-asks/{swapAsk}/take-back": {
+            "post": {
+                "operationId": "v1.swap-asks.take-back",
+                "summary": "Undo for \"Let Sam have it\": puts the holder back while Sam is still on the part",
+                "tags": [
+                    "SwapAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "swapAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The swap ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/slots/{slot}/take-name-off": {
             "post": {
                 "operationId": "v1.slots.take-name-off",
@@ -3229,6 +3619,24 @@
                             ]
                         }
                     },
+                    "swap_asks": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "person": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "person"
+                            ]
+                        }
+                    },
                     "abilities": {
                         "type": "object",
                         "properties": {
@@ -3237,11 +3645,21 @@
                             },
                             "take_name_off": {
                                 "type": "boolean"
+                            },
+                            "ask_to_swap": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "sign_up",
-                            "take_name_off"
+                            "take_name_off",
+                            "ask_to_swap"
+                        ]
+                    },
+                    "ask_to_swap_refusal": {
+                        "type": [
+                            "string",
+                            "null"
                         ]
                     }
                 },
@@ -3251,7 +3669,9 @@
                     "part",
                     "person",
                     "asks",
-                    "abilities"
+                    "swap_asks",
+                    "abilities",
+                    "ask_to_swap_refusal"
                 ],
                 "title": "SlotResource"
             },

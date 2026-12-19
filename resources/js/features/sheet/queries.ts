@@ -126,8 +126,13 @@ function useSlotWrite(jamId: number, kind: 'sign-up' | 'take-name-off', onProble
 
             patchSlot(queryClient, jamId, slotId, (slot) =>
                 kind === 'sign-up'
-                    ? { ...slot, person: { id: 0, name: 'You', kind: 'you', attendance: null }, abilities: { sign_up: false, take_name_off: true } }
-                    : { ...slot, person: null, abilities: { sign_up: true, take_name_off: false } },
+                    ? {
+                          ...slot,
+                          person: { id: 0, name: 'You', kind: 'you', attendance: null },
+                          swap_asks: [],
+                          abilities: { sign_up: false, take_name_off: true, ask_to_swap: false },
+                      }
+                    : { ...slot, person: null, swap_asks: [], abilities: { sign_up: true, take_name_off: false, ask_to_swap: false } },
             );
 
             return { before };
