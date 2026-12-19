@@ -23,4 +23,10 @@ class SetSongFactory extends Factory
             'position' => fake()->numberBetween(1, 10),
         ];
     }
+
+    /** A song that was actually played. */
+    public function played(): static
+    {
+        return $this->state(fn (array $attributes): array => ['played_at' => now()->subWeek()]);
+    }
 }

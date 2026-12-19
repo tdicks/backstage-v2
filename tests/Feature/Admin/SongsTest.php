@@ -63,17 +63,19 @@ it('lets only admins choose the standards', function (): void {
     app(MarkStandard::class)->handle(User::factory()->create(), songCalled('Valerie'), true);
 })->throws(AuthorizationException::class);
 
-it('lists songs with how often and when they were played', function (): void {
+it('counts only songs ticked off as played, not every song on a finished jam', function (): void {
     $valerie = songCalled('Valerie');
     $rehab = songCalled('Rehab');
-    $jam = Jam::factory()->finished()->create(['starts_on' => '2026-11-14']);
-    SetSong::factory()->count(2)->for(Set::factory()->for($jam))->create(['song_id' => $valerie->id]);
-    SetSong::factory()->for(Set::factory()->for(Jam::factory()))->create(['song_id' => $rehab->id]);
+    $set = Set::factory()->for(Jam::factory()->finished())->played()->create();
+    SetSong::factory()->for($set)->played()->create(['song_id' => $valerie->id, 'played_at' => '2026-11-14 21:30']);
+    SetSong::factory()->for(Set::factory())->played()->create(['song_id' => $valerie->id, 'played_at' => '2026-10-03 22:00']);
+    SetSong::factory()->for($set)->create(['song_id' => $rehab->id]);
 
     Livewire::test(ManageSongs::class)
         ->assertCanSeeTableRecords([$valerie, $rehab])
         ->assertTableColumnStateSet('played_count', 2, $valerie)
         ->assertTableColumnStateSet('played_count', 0, $rehab)
+        ->assertTableColumnStateSet('last_played_at', '2026-11-14 21:30:00', $valerie)
         ->set('activeTab', 'never_played')
         ->assertCanSeeTableRecords([$rehab])
         ->assertCanNotSeeTableRecords([$valerie]);

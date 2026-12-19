@@ -189,6 +189,18 @@ describe('jams and sets', function (): void {
 });
 
 describe('songs', function (): void {
+    it('counts the songs on a set v1 marked performed as played, and no others', function (): void {
+        $owner = LegacyDatabase::user();
+        $jam = LegacyDatabase::jam();
+        $played = LegacyDatabase::song(LegacyDatabase::set($owner, $jam, ['performed' => true]), 'Valerie', 'Amy Winehouse');
+        $notPlayed = LegacyDatabase::song(LegacyDatabase::set($owner, $jam, ['name' => 'Late one']), 'Rehab', 'Amy Winehouse');
+
+        importV1();
+
+        expect(SetSong::query()->findOrFail(importedId('songs', $played))->played_at)->not->toBeNull()
+            ->and(SetSong::query()->findOrFail(importedId('songs', $notPlayed))->played_at)->toBeNull();
+    });
+
     it('points every per-set copy of a song at one songbook song with a clean title', function (): void {
         $owner = LegacyDatabase::user();
         $jam = LegacyDatabase::jam();

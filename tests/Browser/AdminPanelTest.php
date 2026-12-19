@@ -106,7 +106,7 @@ it('shows songs with how often they were played', function (): void {
     $valerie = Song::factory()->standard()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
     Song::factory()->create(['title' => 'Valerie (Live)', 'artist' => 'Amy Winehouse']);
     Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder']);
-    SetSong::factory()->count(3)->for(Set::factory()->played())->create(['song_id' => $valerie->id]);
+    SetSong::factory()->count(3)->for(Set::factory()->played())->played()->create(['song_id' => $valerie->id]);
 
     visit('/admin/songs')
         ->assertSee('Valerie (Live)')

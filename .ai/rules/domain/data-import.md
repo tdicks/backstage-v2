@@ -44,6 +44,8 @@ Decisions built into the importer:
 - Slot names match a part's key or name ignoring case and spacing; unknown names are written in
   as non-standard parts.
 - A hand-written performer becomes one guest per name per jam (per set for planned sets).
+- v1 only knew whether a whole set was performed, so every song on a performed set is imported as
+  played at that time.
 - If v1 has the same person twice on one song, the second slot comes across free and is reported.
 - Per-set song copies resolve to one songbook song by exact normalised match; new songs keep the
   clean display title. Near matches are kept separate and listed for review.

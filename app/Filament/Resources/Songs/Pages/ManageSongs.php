@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Songs\Pages;
 
-use App\Enums\JamStatus;
 use App\Filament\Resources\Songs\SongResource;
 use App\Models\Song;
 use Filament\Resources\Pages\ManageRecords;
@@ -25,8 +24,7 @@ class ManageSongs extends ManageRecords
             'all' => ['All', fn (Builder $query): Builder => $query],
             'standards' => ['Standards', fn (Builder $query): Builder => $query->where('is_standard', true)],
             'duplicates' => ['Possible duplicates', fn (Builder $query): Builder => SongResource::possibleDuplicates($query)],
-            'never_played' => ['Never played', fn (Builder $query): Builder => $query->whereDoesntHave('setSongs', fn (Builder $setSongs) => $setSongs
-                ->whereHas('set', fn (Builder $set) => $set->whereNotNull('played_at')->orWhereHas('jam', fn (Builder $jam) => $jam->where('status', JamStatus::Finished->value))))],
+            'never_played' => ['Never played', fn (Builder $query): Builder => $query->whereDoesntHave('setSongs', fn (Builder $setSongs) => $setSongs->whereNotNull('played_at'))],
         ];
 
         return collect($tabs)->map(fn (array $tab): Tab => Tab::make($tab[0])

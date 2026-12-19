@@ -465,6 +465,8 @@ class LegacyImporter
 
             $setSong = new SetSong;
             $setSong->forceFill([
+                // v1 only knew whether a whole set was performed, so each of its songs counts as played.
+                'played_at' => Set::query()->whereKey($setId)->value('played_at'),
                 'set_id' => $setId,
                 'song_id' => $song->id,
                 'position' => $row->position,

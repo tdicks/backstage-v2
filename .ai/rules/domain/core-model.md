@@ -14,7 +14,7 @@ built around these and must name which one it belongs to.
 ## Links
 | Link | Joins | Rules that live here |
 | --- | --- | --- |
-| Set song | Set ↔ Song | Position in the set, notes, who asked for it. |
+| Set song | Set ↔ Song | Position in the set, notes, who asked for it, and when it was played (`played_at`; null until ticked off, even once its set or jam is over, because songs get skipped). The songbook's play counts use this. |
 | Slot | Set song ↔ part ↔ Person | Free, taken, or sign-ups closed. A person can hold several parts on a song (sing and play guitar) but never the same part twice. Part conflict rules (e.g. can't drum and sing lead) apply. |
 | Attendance | Jam ↔ Person | Going (stored as `coming`), then checked in at the door. One record per person per jam. |
 

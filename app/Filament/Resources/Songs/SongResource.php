@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Songs;
 
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\MergeSongs;
-use App\Enums\JamStatus;
 use App\Filament\Resources\Songs\Pages\ManageSongs;
 use App\Models\Part;
 use App\Models\Song;
@@ -78,7 +77,7 @@ class SongResource extends Resource
                 TextColumn::make('played_count')
                     ->label('Played')
                     ->sortable(),
-                TextColumn::make('last_played_on')
+                TextColumn::make('last_played_at')
                     ->label('Last')
                     ->date('j M Y')
                     ->placeholder('—')
@@ -183,8 +182,8 @@ class SongResource extends Resource
     }
 
     /**
-     * How often each song has been played (on a set that was played, or at a jam that's over) and
-     * the last jam it was played at.
+     * How often each song has been played, and when it was last played. Only songs ticked off as
+     * played count: a song can go unplayed even when its set or jam is over.
      *
      * @param  Builder<Song>  $query
      * @return Builder<Song>
@@ -193,16 +192,15 @@ class SongResource extends Resource
     {
         $played = fn ($setSongs) => $setSongs
             ->join('sets', 'sets.id', '=', 'set_songs.set_id')
-            ->leftJoin('jams', 'jams.id', '=', 'sets.jam_id')
             ->whereColumn('set_songs.song_id', 'songs.id')
+            ->whereNotNull('set_songs.played_at')
             ->whereNull('set_songs.deleted_at')
-            ->whereNull('sets.deleted_at')
-            ->where(fn ($set) => $set->whereNotNull('sets.played_at')->orWhere('jams.status', JamStatus::Finished->value));
+            ->whereNull('sets.deleted_at');
 
         return $query
             ->select('songs.*')
             ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('count(*)')), 'played_count')
-            ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('max(jams.starts_on)')), 'last_played_on');
+            ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('max(set_songs.played_at)')), 'last_played_at');
     }
 
     /**

@@ -19,12 +19,22 @@ class SetSong extends Model
     use HasFactory, HasVersion, SoftDeletes;
 
     /**
+     * When the song was actually played; null until then, even if its set or jam is over.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'played_at' => null,
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'position' => 'integer',
+            'played_at' => 'datetime',
         ];
     }
 
