@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import { authKeys, type Me } from '@/features/auth/queries';
+import { authKeys, myPartsScope, type Me } from '@/features/auth/queries';
+import { songbookKeys } from '@/features/sheet/setQueries';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 
 /** Each of these returns you as you are now; the cached "me" is replaced with it. */
@@ -51,5 +52,23 @@ export function inviteOptions() {
         queryKey: ['me', 'invite'] as const,
         queryFn: async (): Promise<Invite> => unwrap(await api.GET('/me/invite')).data,
         staleTime: 0,
+    });
+}
+
+/** "Something else" on What you play: adds a part that isn't standard, reusing one already on the shared list. */
+export function useWriteInMyPart() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        scope: myPartsScope,
+        mutationFn: async (name: string): Promise<Me> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.POST('/me/parts', { body: { name } })).data;
+        },
+        onSuccess: (me) => {
+            queryClient.setQueryData(authKeys.me(), me);
+            void queryClient.invalidateQueries({ queryKey: songbookKeys.parts() });
+        },
     });
 }

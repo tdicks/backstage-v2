@@ -272,7 +272,11 @@ export interface paths {
         get?: never;
         /** "What do you play?": replaces the parts you play. Used for quick picks ("Plays bass") */
         put: operations["v1.me.parts.update"];
-        post?: never;
+        /**
+         * "Something else": adds a part you play that isn't standard. One already on the shared list
+         *     (any case) is reused; otherwise it joins the list, crowdsourced like the songbook
+         */
+        post: operations["v1.me.parts.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -307,7 +311,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every part in use, the standard ones first */
+        /** Every part in use, the standard ones first, with how many people say they play each */
         get: operations["v1.parts.index"];
         put?: never;
         post?: never;
@@ -1201,6 +1205,7 @@ export interface components {
             id: number;
             name: string;
             is_standard: boolean;
+            players?: number;
         };
         /** PersonResource */
         PersonResource: {
@@ -1396,6 +1401,10 @@ export interface components {
             name: string;
             address: string | null;
             map_url: string;
+        };
+        /** WriteInMyPartRequest */
+        WriteInMyPartRequest: {
+            name: string;
         };
         /** YourPartResource */
         YourPartResource: {
@@ -2184,6 +2193,46 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateMyPartsRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.parts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteInMyPartRequest"];
             };
         };
         responses: {

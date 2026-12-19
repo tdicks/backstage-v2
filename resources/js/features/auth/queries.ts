@@ -56,11 +56,15 @@ export function useRegister() {
     });
 }
 
+/** Writes to the parts you play go one at a time, so quick taps land in the order they were made. */
+export const myPartsScope = { id: 'my-parts' };
+
 /** "What do you play?": replaces the parts you play. */
 export function useSetMyParts() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        scope: myPartsScope,
         mutationFn: async (partIds: number[]): Promise<Me> => {
             await ensureCsrfCookie();
 

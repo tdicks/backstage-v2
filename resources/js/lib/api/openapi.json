@@ -1155,6 +1155,68 @@
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
+            },
+            "post": {
+                "operationId": "v1.me.parts.store",
+                "summary": "\"Something else\": adds a part you play that isn't standard. One already on the shared list\n(any case) is reused; otherwise it joins the list, crowdsourced like the songbook",
+                "tags": [
+                    "MyParts"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WriteInMyPartRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`MeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
             }
         },
         "/me/notifications": {
@@ -1309,7 +1371,7 @@
         "/parts": {
             "get": {
                 "operationId": "v1.parts.index",
-                "summary": "Every part in use, the standard ones first",
+                "summary": "Every part in use, the standard ones first, with how many people say they play each",
                 "tags": [
                     "Part"
                 ],
@@ -4998,6 +5060,9 @@
                     },
                     "is_standard": {
                         "type": "boolean"
+                    },
+                    "players": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -5664,6 +5729,19 @@
                     "map_url"
                 ],
                 "title": "VenueResource"
+            },
+            "WriteInMyPartRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 40
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "WriteInMyPartRequest"
             },
             "YourPartResource": {
                 "type": "object",

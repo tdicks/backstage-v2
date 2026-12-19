@@ -45,7 +45,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('me', MeController::class)->name('me');
         Route::put('me/email', [AccountController::class, 'email'])->middleware('throttle:emails')->name('me.email.update');
         Route::delete('me/email/pending', [AccountController::class, 'cancelEmail'])->name('me.email.cancel');
-        Route::put('me/parts', MyPartsController::class)->name('me.parts.update');
+        Route::put('me/parts', [MyPartsController::class, 'update'])->name('me.parts.update');
+        Route::post('me/parts', [MyPartsController::class, 'store'])->name('me.parts.store');
         Route::get('parts', [PartController::class, 'index'])->name('parts.index');
         Route::post('me/email/confirmation', [AccountController::class, 'resendConfirmation'])->middleware('throttle:emails')->name('me.email.confirmation');
     });

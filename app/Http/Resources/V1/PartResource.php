@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PartResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, is_standard: bool}
+     * @return array{id: int, name: string, is_standard: bool, players?: int}
      */
     public function toArray(Request $request): array
     {
@@ -22,6 +22,7 @@ class PartResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'is_standard' => $this->is_standard,
+            'players' => $this->whenCounted('players'),
         ];
     }
 }

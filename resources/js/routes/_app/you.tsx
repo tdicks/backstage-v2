@@ -28,6 +28,18 @@ function YouPage() {
                 Your details
                 <span aria-hidden="true">›</span>
             </Link>
+            <Link
+                to="/you/plays"
+                className="paper flex min-h-11 items-center justify-between gap-3 rounded-[4px] px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+            >
+                <span>
+                    What you play
+                    <span className="block text-sm font-normal text-muted">
+                        {me && me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : 'Not said yet'}
+                    </span>
+                </span>
+                <span aria-hidden="true">›</span>
+            </Link>
             {me?.can_invite ? (
                 <Link
                     to="/you/invite"

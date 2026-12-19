@@ -24,6 +24,7 @@ import { Route as AppJamsJamIdRouteImport } from './routes/_app/jams/$jamId'
 import { Route as AppYouDetailsRouteImport } from './routes/_app/you_.details'
 import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
+import { Route as AppYouPlaysRouteImport } from './routes/_app/you_.plays'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -99,6 +100,11 @@ const AppYouNotificationsRoute = AppYouNotificationsRouteImport.update({
   path: '/you/notifications',
   getParentRoute: () => AppRoute,
 } as any)
+const AppYouPlaysRoute = AppYouPlaysRouteImport.update({
+  id: '/you_/plays',
+  path: '/you/plays',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
+  '/you/plays': typeof AppYouPlaysRoute
   '/jams/': typeof AppJamsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
+  '/you/plays': typeof AppYouPlaysRoute
   '/jams': typeof AppJamsIndexRoute
 }
 export interface FileRoutesById {
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/_app/you_/details': typeof AppYouDetailsRoute
   '/_app/you_/invite': typeof AppYouInviteRoute
   '/_app/you_/notifications': typeof AppYouNotificationsRoute
+  '/_app/you_/plays': typeof AppYouPlaysRoute
   '/_app/jams/': typeof AppJamsIndexRoute
 }
 export interface FileRouteTypes {
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
+    | '/you/plays'
     | '/jams/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
+    | '/you/plays'
     | '/jams'
   id:
     | '__root__'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/_app/you_/details'
     | '/_app/you_/invite'
     | '/_app/you_/notifications'
+    | '/_app/you_/plays'
     | '/_app/jams/'
   fileRoutesById: FileRoutesById
 }
@@ -318,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppYouNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/you_/plays': {
+      id: '/_app/you_/plays'
+      path: '/you/plays'
+      fullPath: '/you/plays'
+      preLoaderRoute: typeof AppYouPlaysRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -330,6 +349,7 @@ interface AppRouteChildren {
   AppYouDetailsRoute: typeof AppYouDetailsRoute
   AppYouInviteRoute: typeof AppYouInviteRoute
   AppYouNotificationsRoute: typeof AppYouNotificationsRoute
+  AppYouPlaysRoute: typeof AppYouPlaysRoute
   AppJamsIndexRoute: typeof AppJamsIndexRoute
 }
 
@@ -342,6 +362,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppYouDetailsRoute: AppYouDetailsRoute,
   AppYouInviteRoute: AppYouInviteRoute,
   AppYouNotificationsRoute: AppYouNotificationsRoute,
+  AppYouPlaysRoute: AppYouPlaysRoute,
   AppJamsIndexRoute: AppJamsIndexRoute,
 }
 

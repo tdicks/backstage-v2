@@ -40,6 +40,16 @@ class Part extends Model
         return $this->belongsTo(Person::class, 'added_by_person_id');
     }
 
+    /**
+     * People who say they play this (You › What you play).
+     *
+     * @return BelongsToMany<Person, $this>
+     */
+    public function players(): BelongsToMany
+    {
+        return $this->belongsToMany(Person::class, 'person_parts')->withTimestamps();
+    }
+
     /** @return BelongsToMany<Part, $this> */
     public function conflicts(): BelongsToMany
     {

@@ -28,6 +28,7 @@ export async function renderWithProviders(
         '/you/notifications',
         '/you/details',
         '/you/invite',
+        '/you/plays',
         '/login',
         '/join',
         '/forgot-password',
