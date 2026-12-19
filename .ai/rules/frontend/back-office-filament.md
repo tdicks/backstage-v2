@@ -15,6 +15,13 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   action (`app/Actions/**`) backs both; never two versions of the rule.
 - Unsure? If it would only ever be done at a desk, it's back office.
 
+## Settled so far (2026-12-19)
+- There's a laptop at jams for back-office work, so Filament can take on more over time.
+- Build order: Members (done), Parts, Guest names, Songs, then Dashboard and Checks.
+- Announcements (v1's app notices) are kept; how they work is still to be discussed.
+- Attachments are on the back burner; band templates are dropped. Default parts for new songs will
+  be set here.
+
 ## Building in Filament
 - Admins only, with a confirmed email (`User::canAccessPanel`); policies still apply to each
   resource. Filament has its own log-in at `/admin/login`.
@@ -28,5 +35,8 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   Filament's assets are published by `filament:upgrade` on `composer install` (git-ignored).
 - Copy can be plain admin language; the steel desk look and the no-modals rule are for the app.
   Filament's modals and confirmations are fine in the back office.
+- Every table gets a phone layout: name (with one line under it) and status always, secondary
+  columns `->visibleFrom('md')` or `'lg'`, row actions in one `ActionGroup` menu. Good enough for a
+  quick fix on a phone; if a phone fix is needed often at jams, it belongs in the app.
 - Test each resource with Pest (Livewire's `livewire()` helper or HTTP), plus a browser test for
   anything with a multi-step flow.

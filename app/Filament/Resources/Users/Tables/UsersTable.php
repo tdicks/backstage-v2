@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Filament\Resources\Users\Tables;
+
+use App\Actions\People\RemoveMember;
+use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Password;
+
+/**
+ * Members: who's in Backstage and what state their account is in. On a phone only the name (with
+ * the email under it) and status show; the rest appears on wider screens.
+ */
+class UsersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['person.parts', 'invitedBy']))
+            ->defaultSort('name')
+            ->columns([
+                TextColumn::make('name')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('semibold')
+                    ->description(fn (User $record): string => $record->email),
+                TextColumn::make('status')
+                    ->state(fn (User $record): array => self::statuses($record))
+                    ->badge()
+                    ->color(fn (string $state): string => match (true) {
+                        $state === 'Admin' => 'primary',
+                        $state === 'Confirmed' => 'success',
+                        str_starts_with($state, 'Confirm by') => 'warning',
+                        in_array($state, ['Locked out', 'Removed'], true) => 'danger',
+                        default => 'gray',
+                    }),
+                TextColumn::make('invitedBy.name')
+                    ->label('Invited by')
+                    ->placeholder('—')
+                    ->visibleFrom('lg'),
+                TextColumn::make('plays')
+                    ->state(fn (User $record): string => $record->person->parts->pluck('name')->join(', '))
+                    ->placeholder('—')
+                    ->visibleFrom('lg'),
+                TextColumn::make('created_at')
+                    ->label('Joined')
+                    ->date('j M Y')
+                    ->sortable()
+                    ->visibleFrom('md'),
+                TextColumn::make('email')
+                    ->searchable()
+                    ->hidden(),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    ViewAction::make(),
+                    Action::make('resendConfirmation')
+                        ->label('Send the confirm link again')
+                        ->icon('heroicon-o-envelope')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved() && ! $record->isConfirmed())
+                        ->action(function (User $record): void {
+                            $record->sendEmailVerificationNotification();
+                            Notification::make()->title("Sent the confirm link to {$record->email}")->success()->send();
+                        }),
+                    Action::make('sendLogInLink')
+                        ->label('Email a log-in link')
+                        ->icon('heroicon-o-key')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved())
+                        ->action(function (User $record): void {
+                            Password::broker()->sendResetLink(['email' => $record->email]);
+                            Notification::make()->title("Sent a log-in link to {$record->email}")->success()->send();
+                        }),
+                    Action::make('markConfirmed')
+                        ->label('Mark email as confirmed')
+                        ->icon('heroicon-o-check-badge')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved() && ! $record->isConfirmed())
+                        ->requiresConfirmation()
+                        ->modalDescription(fn (User $record): string => "Only if you know {$record->email} is theirs.")
+                        ->action(fn (User $record): bool => $record->markEmailAsVerified()),
+                    Action::make('toggleInviting')
+                        ->label(fn (User $record): string => $record->can_invite ? 'Turn off inviting' : 'Turn on inviting')
+                        ->icon('heroicon-o-qr-code')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved())
+                        ->action(fn (User $record): bool => $record->forceFill(['can_invite' => ! $record->can_invite])->save()),
+                    Action::make('toggleAdmin')
+                        ->label(fn (User $record): string => $record->is_admin ? 'Stop being an admin' : 'Make admin')
+                        ->icon('heroicon-o-shield-check')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->isNot(auth()->user()))
+                        ->requiresConfirmation()
+                        ->action(fn (User $record): bool => $record->forceFill(['is_admin' => ! $record->is_admin])->save()),
+                    Action::make('remove')
+                        ->label('Remove from Backstage…')
+                        ->icon('heroicon-o-user-minus')
+                        ->color('danger')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->isNot(auth()->user()))
+                        ->modalHeading(fn (User $record): string => "Remove {$record->name} from Backstage")
+                        ->modalDescription('Their name becomes "Former member" on every sheet, their email, password, devices and notices are cleared, and they can\'t log in again. Past sets keep their slots. This can\'t be undone.')
+                        ->schema([
+                            TextInput::make('confirm_name')
+                                ->label(fn (User $record): string => "Type {$record->name} to confirm")
+                                ->required()
+                                ->in(fn (User $record): array => [$record->name])
+                                ->validationMessages(['in' => "That isn't their name."]),
+                        ])
+                        ->modalSubmitActionLabel('Remove')
+                        ->action(function (User $record): void {
+                            app(RemoveMember::class)->handle($record);
+                            Notification::make()->title('Removed. They show as "Former member" now.')->success()->send();
+                        }),
+                ]),
+            ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function statuses(User $user): array
+    {
+        if ($user->isRemoved()) {
+            return ['Removed'];
+        }
+
+        $statuses = $user->is_admin ? ['Admin'] : [];
+
+        if ($user->isConfirmed()) {
+            $statuses[] = 'Confirmed';
+        } elseif ($user->isLockedOut()) {
+            $statuses[] = 'Locked out';
+        } else {
+            $statuses[] = 'Confirm by '.$user->mustConfirmBy()?->format('j M');
+        }
+
+        if (! $user->can_invite) {
+            $statuses[] = "Can't invite";
+        }
+
+        return $statuses;
+    }
+}

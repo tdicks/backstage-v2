@@ -54,6 +54,12 @@ core things or links fails the feature-fit test.
 Deleting an account anonymises the Person: name becomes "Former member", contact details and
 logins are removed, slots and attendance stay so history adds up. Songs they added stay in the
 songbook without their name. Never cascade-delete a Person's slots.
+- Admins do it from the back office ("Remove from Backstage…", typing the name to confirm;
+  `App\Actions\People\RemoveMember`, user decision 2026-12-19). The user row stays so nothing
+  that points at it breaks (`invited_by_user_id`, set ownership, slots): name "Former member",
+  email `removed-{id}@backstage.invalid`, no password, devices, sessions, notices or parts, not an
+  admin, can't invite, and `removed_at` set, which locks the account out for good
+  (`User::isRemoved`, `isLockedOut`, `notLockedOut`).
 
 ## Data rules
 - Mutable models people edit together (Set, Set song, Slot, Jam) carry a `version` column for

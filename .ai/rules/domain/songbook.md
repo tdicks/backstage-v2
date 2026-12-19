@@ -21,8 +21,11 @@ by name. A song added from Deezer stores `source = 'deezer'`, `source_id` and `d
 an existing song without a source picks them up. "Who's it by" suggests songbook artists, then
 Deezer's spellings (metal names are hard to spell). Tests use `Http::fake`; never call Deezer.
 
-A new song's parts start as the defaults (vocals, lead guitar, bass, drums); whoever runs a set
-changes them on the sheet, and the song's usual parts are what a set starts from next time.
+A new song's parts start as the default parts (vocals, lead guitar, bass, drums; admins will set
+them in the back office). People looking after the songbook define a song's own parts; whoever runs
+a set changes them on the sheet, and the song's usual parts are what a set starts from next time.
+There are no band templates (v1's "band templates" are dropped now songs are crowdsourced, user
+decision 2026-12-19).
 Suggesting parts with AI is a later idea that needs dependency approval. Every song links out to a
 plain lyrics search (Genius) and tab search (Songsterr), built from title and artist with no key.
 

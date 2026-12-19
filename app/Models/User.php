@@ -41,6 +41,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'pending_email' => null,
         'invited_by_user_id' => null,
         'can_invite' => true,
+        'removed_at' => null,
     ];
 
     /** @use HasFactory<UserFactory> */
@@ -55,6 +56,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'removed_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'can_invite' => 'boolean',
@@ -97,9 +99,19 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->invited_by_user_id === null ? $this->created_at : $this->created_at?->copy()->addDays(self::INVITED_DAYS_TO_CONFIRM);
     }
 
-    /** Whether the account can only confirm its email, change the address or log out. */
+    /** Removed from Backstage by an admin: anonymised, kept so nothing that points at it breaks. */
+    public function isRemoved(): bool
+    {
+        return $this->removed_at !== null;
+    }
+
+    /** Whether the account can only confirm its email, change the address or log out (or, once removed, nothing). */
     public function isLockedOut(): bool
     {
+        if ($this->isRemoved()) {
+            return true;
+        }
+
         $deadline = $this->mustConfirmBy();
 
         return $deadline !== null && ! $deadline->isFuture();
@@ -114,7 +126,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     #[Scope]
     protected function notLockedOut(Builder $query): void
     {
-        $query->where(fn (Builder $query) => $query
+        $query->whereNull('removed_at')->where(fn (Builder $query) => $query
             ->whereNotNull('email_verified_at')
             ->orWhere(fn (Builder $invited) => $invited
                 ->whereNotNull('invited_by_user_id')
@@ -124,7 +136,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     /** The back office at /admin is for admins with a confirmed email. */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_admin && $this->isConfirmed();
+        return $this->is_admin && $this->isConfirmed() && ! $this->isRemoved();
     }
 
     /** Someone who joined with an invite may not have chosen a password yet. */

@@ -23,9 +23,9 @@ v2 starts from a clean database and imports v1's data. Nobody re-registers or re
 | `slot_types`, `slot_type_conflicts` | Parts + conflict rules |
 | `jam_session_attendances`, `jam_session_sign_ins` | Attendance (one per person per jam) |
 | `jam_standard_user_slots` | "I can play this" |
-| `band_templates`, `band_template_slots` | Quick sets |
+| `band_templates`, `band_template_slots` | Not imported: dropped now songs are crowdsourced (user decision 2026-12-19) |
 | `slot_assignments`, `song_requests`, `jam_standard_song_requests` | Swaps, asks, standard suggestions: pending ones for upcoming jams only; answered ones dropped |
-| `attachments` | Attachments, with the stored files copied |
+| `attachments` | Back burner (user decision 2026-12-19): lyrics and tabs come from the Genius and Songsterr searches |
 | `jam_sessions`, `sets` | Jam, Set (deleted ones dropped) |
 | `notifications`, `notices`, `notice_dismissals`, `notification_push_subscriptions` | Not imported |
 
@@ -56,8 +56,9 @@ every per-set copy), and apply on every later run. Merges store the songbook son
 artist, not its id, so they still work on a fresh database. A merge whose song is missing goes back
 on the review list.
 
-v1 had no social logins in use at the last dry run (0 rows), so none are imported yet. Quick sets,
-swaps and asks, and attachments are imported when v2 has those features (Phases 3 and 4).
+v1 had no social logins in use at the last dry run (0 rows), so none are imported yet. Swaps and
+asks are imported when v2 has those features. v1's app notices aren't imported yet: they're kept as
+Announcements in the back office, but how they work is still to be discussed.
 
 Deleted jams and sets (v1's recycle bin) are dropped, with their songs and slots (decided
 2026-12-18). v2 has no recycle bin, so they would show up as live sets. The report counts them.
