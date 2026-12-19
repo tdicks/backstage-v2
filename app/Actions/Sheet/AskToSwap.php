@@ -2,12 +2,14 @@
 
 namespace App\Actions\Sheet;
 
+use App\Enums\NoticeType;
 use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
 use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\SwapAsk;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +23,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AskToSwap
 {
+    public function __construct(private Notices $notices) {}
+
     /** "Ask Jo for bass". Asking again for the same part changes nothing. */
     public function ask(User $user, Slot $slot): Slot
     {
@@ -69,6 +73,7 @@ class AskToSwap
             $ask->restore();
             Slot::query()->whereKey($slot->id)->increment('version');
         });
+        $this->notices->retract(NoticeType::SwapKept->value.':ask:'.$ask->id);
 
         return $this->fresh($slot);
     }
@@ -80,6 +85,7 @@ class AskToSwap
 
         if (! $ask->trashed()) {
             $this->drop($ask, $slot);
+            $this->notices->tell($ask->person, NoticeType::SwapKept, NoticeType::SwapKept->value.':ask:'.$ask->id, Notices::about($slot), $user->person);
         }
 
         return $this->fresh($slot);
@@ -132,6 +138,17 @@ class AskToSwap
             throw $this->stale($slot);
         }
 
+        $about = Notices::about($slot);
+        $this->notices->tell($asker, NoticeType::SwapLetHave, NoticeType::SwapLetHave->value.':ask:'.$ask->id, $about, $user->person);
+        $this->notices->tellRunners(
+            $slot->setSong->set,
+            NoticeType::SwapOnYourSet,
+            NoticeType::SwapOnYourSet->value.':ask:'.$ask->id,
+            [...$about, 'from' => $slot->person?->displayName() ?? 'nobody', 'to' => $asker->displayName()],
+            $user->person,
+            [$ask->holder_person_id, $asker->id],
+        );
+
         return $this->fresh($slot);
     }
 
@@ -160,6 +177,9 @@ class AskToSwap
         if ($updated === 0) {
             throw $this->stale($slot);
         }
+
+        $this->notices->retract(NoticeType::SwapLetHave->value.':ask:'.$ask->id);
+        $this->notices->retract(NoticeType::SwapOnYourSet->value.':ask:'.$ask->id);
 
         return $this->fresh($slot);
     }

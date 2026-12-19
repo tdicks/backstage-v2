@@ -2,12 +2,14 @@
 
 namespace App\Actions\Sheet;
 
+use App\Enums\NoticeType;
 use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
 use App\Models\Person;
 use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ChooseWhoPlays
 {
+    public function __construct(private Notices $notices) {}
+
     /**
      * Puts someone's name down straight away, replacing whoever was on it, and withdraws any asks.
      * Sent with the slot's version the person saw.
@@ -58,11 +62,15 @@ class ChooseWhoPlays
             return $updated;
         });
 
+        $previous = $slot->person;
         $slot = $this->fresh($slot);
 
         if ($updated === 0) {
             throw $this->stale($slot);
         }
+
+        $this->notices->takenOff($slot, $previous, $user->person);
+        $this->notices->tell($person, NoticeType::PutOn, NoticeType::PutOn->value.':slot:'.$slot->id.':'.$person->id, Notices::about($slot), $user->person);
 
         return $slot;
     }
@@ -155,6 +163,7 @@ class ChooseWhoPlays
             $ask->restore();
             Slot::query()->whereKey($slot->id)->increment('version');
         });
+        $this->notices->retract(NoticeType::AskDeclined->value.':slot-ask:'.$ask->id);
 
         return $this->fresh($slot);
     }

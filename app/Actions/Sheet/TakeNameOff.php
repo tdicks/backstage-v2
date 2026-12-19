@@ -6,6 +6,7 @@ use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
 use App\Models\Slot;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -15,10 +16,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class TakeNameOff
 {
+    public function __construct(private Notices $notices) {}
+
     public function handle(User $user, Slot $slot, int $version): Slot
     {
         Slot::loadForSheet($slot);
         Gate::forUser($user)->authorize('takeNameOff', $slot);
+        $previous = $slot->person;
 
         $updated = DB::transaction(function () use ($slot, $version): int {
             $updated = Slot::query()
@@ -45,6 +49,8 @@ class TakeNameOff
         if ($updated === 0) {
             throw new StaleVersion(new SlotResource($slot), 'This slot changed. Have another look.');
         }
+
+        $this->notices->takenOff($slot, $previous, $user->person);
 
         return $slot;
     }

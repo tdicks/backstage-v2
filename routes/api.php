@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
+use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -34,6 +35,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
         Route::get('me', MeController::class)->name('me');
         Route::put('me/parts', MyPartsController::class)->name('me.parts.update');
+        Route::get('home', [HomeController::class, 'show'])->name('home');
+        Route::post('home/seen', [HomeController::class, 'seen'])->name('home.seen');
 
         Route::get('jams', [JamController::class, 'index'])->name('jams.index');
         Route::post('jams', [JamController::class, 'store'])->name('jams.store');

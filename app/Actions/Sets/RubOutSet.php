@@ -2,18 +2,30 @@
 
 namespace App\Actions\Sets;
 
+use App\Enums\NoticeType;
 use App\Models\Set;
+use App\Models\Slot;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\Gate;
 
 /** Rubs a set off the sheet. Its songs and names stay with it, so Undo brings everything back. */
 class RubOutSet
 {
+    public function __construct(private Notices $notices) {}
+
     public function handle(User $user, Set $set): void
     {
         Gate::forUser($user)->authorize('manage', $set->loadMissing(['jam', 'collaborators']));
 
         $set->delete();
+        $this->notices->rubbedOut(
+            Slot::query()->whereHas('setSong', fn ($query) => $query->where('set_id', $set->id))->get(),
+            NoticeType::SetRubbedOut,
+            NoticeType::SetRubbedOut->value.':set:'.$set->id,
+            Notices::aboutSet($set),
+            $user->person,
+        );
     }
 
     public function undo(User $user, Set $set): Set
@@ -21,6 +33,7 @@ class RubOutSet
         Gate::forUser($user)->authorize('manage', $set->loadMissing(['jam', 'collaborators']));
 
         $set->restore();
+        $this->notices->retract(NoticeType::SetRubbedOut->value.':set:'.$set->id);
 
         return $set;
     }

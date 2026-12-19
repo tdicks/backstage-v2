@@ -138,3 +138,11 @@ carries meaning has an accessible label.
 - Visible focus on everything interactive; full keyboard use on laptops.
 - Colour is never the only signal: slots also carry a word or icon.
 - Text contrast meets WCAG AA in both themes.
+
+## Home
+Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
+in `text-desk-action`). Needs you: "Needs you" + amber count badge, each ask as a sentence with
+"set · jam" under it and the sheet's answer buttons (`LineButton tone="go"` for yes), plus "See
+the set". With nothing waiting: "Nothing needs you" and "You're on N parts at Friday jam." Gaps:
+up to 3 rows with a dashed "+ Free" that signs you up in place with Undo, then "and N more on the
+sheets". The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).

@@ -2,11 +2,13 @@
 
 namespace App\Actions\Sheet;
 
+use App\Enums\NoticeType;
 use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
 use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AnswerAsk
 {
+    public function __construct(private Notices $notices) {}
+
     public function accept(User $user, SlotAsk $ask): Slot
     {
         $slot = $this->load($user, $ask);
@@ -65,6 +69,8 @@ class AnswerAsk
             throw $this->gone($user, $slot);
         }
 
+        $this->notices->tell($ask->askedBy, NoticeType::AskAccepted, NoticeType::AskAccepted->value.':slot-ask:'.$ask->id, Notices::about($slot), $user->person);
+
         return $slot;
     }
 
@@ -77,6 +83,7 @@ class AnswerAsk
                 $ask->delete();
                 Slot::query()->whereKey($slot->id)->increment('version');
             });
+            $this->notices->tell($ask->askedBy, NoticeType::AskDeclined, NoticeType::AskDeclined->value.':slot-ask:'.$ask->id, Notices::about($slot), $user->person);
         }
 
         return $this->fresh($slot);

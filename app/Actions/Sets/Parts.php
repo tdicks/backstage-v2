@@ -2,11 +2,13 @@
 
 namespace App\Actions\Sets;
 
+use App\Enums\NoticeType;
 use App\Models\Part;
 use App\Models\Person;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
@@ -17,6 +19,8 @@ use Illuminate\Support\Str;
  */
 class Parts
 {
+    public function __construct(private Notices $notices) {}
+
     public function add(User $user, SetSong $setSong, Part $part): Slot
     {
         Gate::forUser($user)->authorize('manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
@@ -67,6 +71,7 @@ class Parts
         Gate::forUser($user)->authorize('manage', $slot->loadMissing(['setSong.set.jam', 'setSong.set.collaborators'])->setSong->set);
 
         $slot->delete();
+        $this->notices->takenOff($slot, $slot->loadMissing('person')->person, $user->person);
     }
 
     public function undoRubOut(User $user, Slot $slot): void
@@ -74,5 +79,9 @@ class Parts
         Gate::forUser($user)->authorize('manage', $slot->loadMissing(['setSong.set.jam', 'setSong.set.collaborators'])->setSong->set);
 
         $slot->restore();
+
+        if ($slot->person_id !== null) {
+            $this->notices->retract(NoticeType::TakenOff->value.':slot:'.$slot->id.':'.$slot->person_id);
+        }
     }
 }

@@ -2,10 +2,12 @@
 
 namespace App\Actions\Jams;
 
+use App\Enums\NoticeType;
 use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\JamSheetResource;
 use App\Models\Jam;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -15,12 +17,15 @@ use Illuminate\Support\Facades\Gate;
  */
 class UpdateJam
 {
+    public function __construct(private Notices $notices) {}
+
     /**
      * @param  array{name?: string, starts_on?: string, start_time?: string|null, venue_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool}  $changes
      */
     public function handle(User $user, Jam $jam, int $version, array $changes): Jam
     {
         Gate::forUser($user)->authorize('update', $jam);
+        $previousDate = $jam->starts_on->toDateString();
 
         $updated = Jam::query()
             ->whereKey($jam->id)
@@ -35,6 +40,12 @@ class UpdateJam
 
         if ($updated === 0) {
             throw new StaleVersion(new JamSheetResource($jam), 'Someone else changed this jam. Have another look.');
+        }
+
+        if (isset($changes['starts_on']) && $previousDate !== $jam->starts_on->toDateString()) {
+            foreach ($this->notices->peopleAt($jam) as $person) {
+                $this->notices->tell($person, NoticeType::JamMoved, NoticeType::JamMoved->value.':jam:'.$jam->id, ['jam' => $jam->name, 'jam_id' => $jam->id, 'date' => $jam->starts_on->format('D j M')], $user->person);
+            }
         }
 
         return $jam;

@@ -3,17 +3,22 @@
 namespace App\Actions\Jams;
 
 use App\Enums\JamStatus;
+use App\Enums\NoticeType;
 use App\Models\Jam;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Adds a jam once it has a date. The name starts as the weekday ("Friday jam") and the admin adding
- * it hosts until someone else is picked.
+ * it hosts until someone else is picked. Members who've been to a jam (or joined) in the last six
+ * months are told it's on the sheet.
  */
 class AddJam
 {
+    public function __construct(private Notices $notices) {}
+
     /**
      * @param  array{starts_on: string, start_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null}  $details
      */
@@ -34,6 +39,12 @@ class AddJam
             'status' => JamStatus::Upcoming,
             'is_taking_names' => true,
         ])->save();
+
+        if ($startsOn->isToday() || $startsOn->isFuture()) {
+            foreach ($this->notices->activeMembers() as $member) {
+                $this->notices->tell($member, NoticeType::JamAnnounced, NoticeType::JamAnnounced->value.':jam:'.$jam->id, ['jam' => $jam->name, 'jam_id' => $jam->id], $user->person);
+            }
+        }
 
         return $jam;
     }

@@ -2,18 +2,22 @@
 
 namespace App\Actions\Sets;
 
+use App\Enums\NoticeType;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
  * A set's helpers act for its owner. The owner adds and removes them; a helper can leave. Helpers
- * are added straight away (telling them arrives with notifications).
+ * are added straight away and told on Home.
  */
 class Helpers
 {
+    public function __construct(private Notices $notices) {}
+
     public function add(User $user, Set $set, Person $person): Set
     {
         Gate::forUser($user)->authorize('manageHelpers', $set->loadMissing(['jam', 'collaborators']));
@@ -22,8 +26,13 @@ class Helpers
             throw ValidationException::withMessages(['person_id' => 'Only people with an account can help run a set.']);
         }
 
-        if ($person->id !== $set->owner_person_id) {
-            $set->collaborators()->syncWithoutDetaching([$person->id]);
+        if ($person->id !== $set->owner_person_id && ! $set->collaborators->contains('id', $person->id)) {
+            $set->collaborators()->attach($person->id);
+            $set->unsetRelation('collaborators');
+
+            if (! $this->notices->retractRecent(NoticeType::HelperRemoved->value.':set:'.$set->id.':'.$person->id)) {
+                $this->notices->tell($person, NoticeType::HelperAdded, NoticeType::HelperAdded->value.':set:'.$set->id.':'.$person->id, Notices::aboutSet($set), $user->person);
+            }
         }
 
         return $set;
@@ -34,7 +43,12 @@ class Helpers
         $set->loadMissing(['jam', 'collaborators']);
         Gate::forUser($user)->authorize($person->id === $user->person->id ? 'leave' : 'manageHelpers', $set);
 
-        $set->collaborators()->detach($person->id);
+        $detached = $set->collaborators()->detach($person->id);
+        $set->unsetRelation('collaborators');
+
+        if ($detached > 0 && ! $this->notices->retractRecent(NoticeType::HelperAdded->value.':set:'.$set->id.':'.$person->id)) {
+            $this->notices->tell($person, NoticeType::HelperRemoved, NoticeType::HelperRemoved->value.':set:'.$set->id.':'.$person->id, Notices::aboutSet($set), $user->person);
+        }
 
         return $set;
     }

@@ -38,6 +38,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home: asks waiting on you, your next jam and parts, gaps you could fill, and what changed
+         *     since you last looked
+         */
+        get: operations["v1.home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Clear": everything under "Since you last looked" has been seen */
+        post: operations["v1.home.seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jams": {
         parameters: {
             query?: never;
@@ -820,6 +857,29 @@ export interface components {
             album: string;
             duration_seconds: number | null;
         };
+        /** GapResource */
+        GapResource: {
+            slot_id: number;
+            version: number;
+            part: string;
+            song: string;
+            set_id: number;
+            set: string;
+            jam_id: number;
+            jam: string;
+            starts_on: string;
+        };
+        /** HomeResource */
+        HomeResource: {
+            needs_you: components["schemas"]["NeedsYouResource"][];
+            next_jam: components["schemas"]["JamResource"] | null;
+            your_parts: components["schemas"]["YourPartResource"][];
+            gaps: {
+                total: number;
+                shown: components["schemas"]["GapResource"][];
+            };
+            since: components["schemas"]["NoticeResource"][];
+        };
         /** JamResource */
         JamResource: {
             id: number;
@@ -884,6 +944,27 @@ export interface components {
         MoveSongRequest: {
             /** @enum {string} */
             direction: "up" | "down";
+        };
+        /** NeedsYouResource */
+        NeedsYouResource: {
+            /** @enum {string} */
+            kind: "swap-ask" | "slot-ask";
+            id: number;
+            slot_id: number;
+            from: string;
+            part: string;
+            song: string;
+            set_id: number;
+            set: string;
+            jam_id: number | null;
+            jam: string | null;
+        };
+        /** NoticeResource */
+        NoticeResource: {
+            id: number;
+            text: string;
+            jam_id: number | null;
+            created_at: string;
         };
         /** PartResource */
         PartResource: {
@@ -1042,6 +1123,15 @@ export interface components {
             address: string | null;
             map_url: string;
         };
+        /** YourPartResource */
+        YourPartResource: {
+            slot_id: number;
+            part: string;
+            song: string;
+            set_id: number;
+            set: string;
+            is_your_set: boolean;
+        };
     };
     responses: {
         /** @description Validation error */
@@ -1144,6 +1234,72 @@ export interface operations {
         };
     };
     "v1.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `HomeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HomeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.home.seen": {
         parameters: {
             query?: never;
             header?: never;

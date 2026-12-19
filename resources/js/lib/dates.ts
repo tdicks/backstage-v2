@@ -34,3 +34,38 @@ export function weekday(isoDate: string): string {
 
     return new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(new Date(year, month - 1, day));
 }
+
+/** How long ago, briefly, for news: "now", "5m", "2h", "yesterday", "Mon", then "Fri 9 Jan". */
+export function ago(isoDateTime: string, now: Date = new Date()): string {
+    const then = new Date(isoDateTime);
+    const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+
+    if (minutes < 1) {
+        return 'now';
+    }
+
+    if (minutes < 60) {
+        return `${minutes}m`;
+    }
+
+    if (minutes < 24 * 60 && then.getDate() === now.getDate()) {
+        return `${Math.floor(minutes / 60)}h`;
+    }
+
+    const days = Math.round(
+        (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(then.getFullYear(), then.getMonth(), then.getDate()).getTime()) /
+            86_400_000,
+    );
+
+    if (days <= 1) {
+        return 'yesterday';
+    }
+
+    if (days < 7) {
+        return new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(then);
+    }
+
+    const local = `${then.getFullYear()}-${String(then.getMonth() + 1).padStart(2, '0')}-${String(then.getDate()).padStart(2, '0')}`;
+
+    return jamDate(local, now);
+}

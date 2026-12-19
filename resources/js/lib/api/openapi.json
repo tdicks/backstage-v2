@@ -107,6 +107,93 @@
                 }
             }
         },
+        "/home": {
+            "get": {
+                "operationId": "v1.home",
+                "summary": "Home: asks waiting on you, your next jam and parts, gaps you could fill, and what changed\nsince you last looked",
+                "tags": [
+                    "Home"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`HomeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HomeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/home/seen": {
+            "post": {
+                "operationId": "v1.home.seen",
+                "summary": "\"Clear\": everything under \"Since you last looked\" has been seen",
+                "tags": [
+                    "Home"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/jams": {
             "get": {
                 "operationId": "v1.jams.index",
@@ -3480,6 +3567,109 @@
                 ],
                 "title": "DeezerSongResource"
             },
+            "GapResource": {
+                "type": "object",
+                "properties": {
+                    "slot_id": {
+                        "type": "integer"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "part": {
+                        "type": "string"
+                    },
+                    "song": {
+                        "type": "string"
+                    },
+                    "set_id": {
+                        "type": "integer"
+                    },
+                    "set": {
+                        "type": "string"
+                    },
+                    "jam_id": {
+                        "type": "integer"
+                    },
+                    "jam": {
+                        "type": "string"
+                    },
+                    "starts_on": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "slot_id",
+                    "version",
+                    "part",
+                    "song",
+                    "set_id",
+                    "set",
+                    "jam_id",
+                    "jam",
+                    "starts_on"
+                ],
+                "title": "GapResource"
+            },
+            "HomeResource": {
+                "type": "object",
+                "properties": {
+                    "needs_you": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NeedsYouResource"
+                        }
+                    },
+                    "next_jam": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/JamResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "your_parts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/YourPartResource"
+                        }
+                    },
+                    "gaps": {
+                        "type": "object",
+                        "properties": {
+                            "total": {
+                                "type": "integer"
+                            },
+                            "shown": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/GapResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "total",
+                            "shown"
+                        ]
+                    },
+                    "since": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NoticeResource"
+                        }
+                    }
+                },
+                "required": [
+                    "needs_you",
+                    "next_jam",
+                    "your_parts",
+                    "gaps",
+                    "since"
+                ],
+                "title": "HomeResource"
+            },
             "JamResource": {
                 "type": "object",
                 "properties": {
@@ -3748,6 +3938,91 @@
                     "direction"
                 ],
                 "title": "MoveSongRequest"
+            },
+            "NeedsYouResource": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "swap-ask",
+                            "slot-ask"
+                        ]
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "slot_id": {
+                        "type": "integer"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "part": {
+                        "type": "string"
+                    },
+                    "song": {
+                        "type": "string"
+                    },
+                    "set_id": {
+                        "type": "integer"
+                    },
+                    "set": {
+                        "type": "string"
+                    },
+                    "jam_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "jam": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "kind",
+                    "id",
+                    "slot_id",
+                    "from",
+                    "part",
+                    "song",
+                    "set_id",
+                    "set",
+                    "jam_id",
+                    "jam"
+                ],
+                "title": "NeedsYouResource"
+            },
+            "NoticeResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "jam_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "text",
+                    "jam_id",
+                    "created_at"
+                ],
+                "title": "NoticeResource"
             },
             "PartResource": {
                 "type": "object",
@@ -4288,6 +4563,38 @@
                     "map_url"
                 ],
                 "title": "VenueResource"
+            },
+            "YourPartResource": {
+                "type": "object",
+                "properties": {
+                    "slot_id": {
+                        "type": "integer"
+                    },
+                    "part": {
+                        "type": "string"
+                    },
+                    "song": {
+                        "type": "string"
+                    },
+                    "set_id": {
+                        "type": "integer"
+                    },
+                    "set": {
+                        "type": "string"
+                    },
+                    "is_your_set": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "slot_id",
+                    "part",
+                    "song",
+                    "set_id",
+                    "set",
+                    "is_your_set"
+                ],
+                "title": "YourPartResource"
             }
         },
         "responses": {

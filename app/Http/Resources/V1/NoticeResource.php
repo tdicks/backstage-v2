@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use App\Models\Notice;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Something that changed, in sheet words: "Priya took you off keys on Valerie".
+ *
+ * @mixin Notice
+ */
+class NoticeResource extends JsonResource
+{
+    /**
+     * @return array{id: int, text: string, jam_id: int|null, created_at: string}
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'text' => $this->text(),
+            'jam_id' => isset($this->data['jam_id']) ? (int) $this->data['jam_id'] : null,
+            'created_at' => $this->created_at->toIso8601String(),
+        ];
+    }
+}

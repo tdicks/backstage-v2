@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * An ask waiting on your answer: someone asking for your part (a swap ask), or someone running a
+ * set asking you to play (a slot ask).
+ *
+ * @property array{kind: string, id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null} $resource
+ */
+class NeedsYouResource extends JsonResource
+{
+    /**
+     * @return array{kind: 'swap-ask'|'slot-ask', id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null}
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'kind' => $this->resource['kind'] === 'swap-ask' ? 'swap-ask' : 'slot-ask',
+            'id' => (int) $this->resource['id'],
+            'slot_id' => (int) $this->resource['slot_id'],
+            'from' => (string) $this->resource['from'],
+            'part' => (string) $this->resource['part'],
+            'song' => (string) $this->resource['song'],
+            'set_id' => (int) $this->resource['set_id'],
+            'set' => (string) $this->resource['set'],
+            'jam_id' => $this->resource['jam_id'] === null ? null : (int) $this->resource['jam_id'],
+            'jam' => $this->resource['jam'] === null ? null : (string) $this->resource['jam'],
+        ];
+    }
+}

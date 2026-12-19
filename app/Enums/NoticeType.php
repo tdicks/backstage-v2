@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Everything Backstage tells someone about, in sheet words. Each type belongs to one of five plain
+ * groups, which are what people turn phone and email on or off for (see domain/notifications.md).
+ * The words are written from the stored data when shown, so grouped notices can grow.
+ */
+enum NoticeType: string
+{
+    case SwapLetHave = 'swap.let-have';
+    case SwapKept = 'swap.kept';
+    case SwapOnYourSet = 'swap.on-your-set';
+    case AskAccepted = 'ask.accepted';
+    case AskDeclined = 'ask.declined';
+    case PutOn = 'part.put-on';
+    case TakenOff = 'part.taken-off';
+    case SongRubbedOut = 'song.rubbed-out';
+    case SetRubbedOut = 'set.rubbed-out';
+    case SignedUp = 'set.signed-up';
+    case HelperAdded = 'helper.added';
+    case HelperRemoved = 'helper.removed';
+    case JamAnnounced = 'jam.announced';
+    case JamMoved = 'jam.moved';
+    case JamCancelled = 'jam.cancelled';
+
+    /**
+     * Asks for you, answers to your asks, your parts change, your sets, or jams.
+     *
+     * @return 'asks'|'answers'|'parts'|'sets'|'jams'
+     */
+    public function group(): string
+    {
+        return match ($this) {
+            self::SwapLetHave, self::SwapKept, self::AskAccepted, self::AskDeclined => 'answers',
+            self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut => 'parts',
+            self::SwapOnYourSet, self::SignedUp, self::HelperAdded, self::HelperRemoved => 'sets',
+            self::JamAnnounced, self::JamMoved, self::JamCancelled => 'jams',
+        };
+    }
+
+    /**
+     * The notice in words, e.g. "Sam let you have bass on Valerie".
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function text(array $data): string
+    {
+        $actor = (string) ($data['actor'] ?? 'Someone');
+        $part = mb_strtolower((string) ($data['part'] ?? 'a part'));
+        $song = (string) ($data['song'] ?? 'a song');
+        $set = (string) ($data['set'] ?? 'a set');
+        $jam = (string) ($data['jam'] ?? 'The jam');
+
+        return match ($this) {
+            self::SwapLetHave => "{$actor} let you have {$part} on {$song}",
+            self::SwapKept => "{$actor} kept {$part} on {$song}",
+            self::SwapOnYourSet => ucfirst($part)." on {$song} changed from {$data['from']} to {$data['to']}",
+            self::AskAccepted => "{$actor}'s in for {$part} on {$song}",
+            self::AskDeclined => "{$actor} can't play {$part} on {$song} this time",
+            self::PutOn => "{$actor} put you on {$part} on {$song}",
+            self::TakenOff => "{$actor} took you off {$part} on {$song}",
+            self::SongRubbedOut => "{$actor} rubbed out {$song} from {$set}, where you were on {$data['what']}",
+            self::SetRubbedOut => "{$actor} rubbed out {$set}, where you were on {$data['what']}",
+            self::SignedUp => $this->signUps($data),
+            self::HelperAdded => "{$actor} added you as a helper on {$set}",
+            self::HelperRemoved => "{$actor} took you off as a helper on {$set}",
+            self::JamAnnounced => "{$jam} is on the sheet, sign-ups open",
+            self::JamMoved => "{$jam} moved to {$data['date']}",
+            self::JamCancelled => "{$jam} was cancelled",
+        };
+    }
+
+    /**
+     * One sign-up names the part; several are grouped: "Jo, Ana and 2 others signed up on Sam's set".
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function signUps(array $data): string
+    {
+        /** @var list<array{name: string, part: string, song: string}> $signUps */
+        $signUps = $data['sign_ups'] ?? [];
+
+        if (count($signUps) === 1) {
+            return "{$signUps[0]['name']} signed up for ".mb_strtolower($signUps[0]['part'])." on {$signUps[0]['song']}";
+        }
+
+        $names = array_values(array_unique(array_column($signUps, 'name')));
+        $who = match (true) {
+            count($names) === 1 => $names[0],
+            count($names) === 2 => "{$names[0]} and {$names[1]}",
+            count($names) === 3 => "{$names[0]}, {$names[1]} and {$names[2]}",
+            default => "{$names[0]}, {$names[1]} and ".(count($names) - 2).' others',
+        };
+
+        return "{$who} signed up on ".($data['set'] ?? 'your set');
+    }
+}

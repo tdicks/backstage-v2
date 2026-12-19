@@ -6,6 +6,7 @@ use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
 use App\Models\Slot;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Gate;
  */
 class SignUp
 {
+    public function __construct(private Notices $notices) {}
+
     public function handle(User $user, Slot $slot, int $version): Slot
     {
         Slot::loadForSheet($slot);
@@ -46,6 +49,8 @@ class SignUp
         if ($updated === 0) {
             throw $this->stale($slot);
         }
+
+        $this->notices->signedUp($slot, $user->person);
 
         return $slot;
     }

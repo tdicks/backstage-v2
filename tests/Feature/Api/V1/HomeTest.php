@@ -1,0 +1,150 @@
+<?php
+
+use App\Enums\AttendanceStatus;
+use App\Models\Attendance;
+use App\Models\Jam;
+use App\Models\Notice;
+use App\Models\Part;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\SlotAsk;
+use App\Models\Song;
+use App\Models\SwapAsk;
+use App\Models\User;
+
+function homeMember(string $name, array $plays = []): User
+{
+    $user = User::factory()->create();
+    $user->person->update(['name' => $name]);
+    $user->person->parts()->sync(Part::query()->whereIn('key', $plays)->pluck('id'));
+
+    return $user;
+}
+
+/** A song on a set, in a jam. */
+function songOnSet(Set $set, string $title, int $position = 1): SetSong
+{
+    return SetSong::factory()->for($set)->for(Song::factory()->create(['title' => $title]))->create(['position' => $position]);
+}
+
+describe('needs you', function (): void {
+    it('lists asks for your part and asks to play, oldest first, and nothing you asked yourself', function (): void {
+        $jo = homeMember('Jo');
+        $sam = homeMember('Sam');
+        $priya = homeMember('Priya');
+        $set = Set::factory()->for(Jam::factory()->create(['name' => 'Friday jam']))->create(['owner_person_id' => $priya->person->id, 'name' => "Priya's set"]);
+        $bass = Slot::factory()->for(songOnSet($set, 'Valerie'))->forPart('bass')->takenBy($jo->person)->create();
+        $keys = Slot::factory()->for(songOnSet($set, 'Superstition', 2))->forPart('keys')->free()->create();
+        $drums = Slot::factory()->for($keys->setSong)->forPart('drums')->takenBy($sam->person)->create(['position' => 2]);
+        $swap = SwapAsk::factory()->for($bass)->create(['person_id' => $sam->person->id, 'created_at' => now()->subHour()]);
+        $ask = SlotAsk::factory()->for($keys)->create(['person_id' => $jo->person->id]);
+        SwapAsk::factory()->for($drums)->create(['person_id' => $jo->person->id]);
+        SwapAsk::factory()->for($bass)->withdrawn()->create(['person_id' => homeMember('Ana')->person->id]);
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertOk()
+            ->assertJsonPath('data.needs_you', [
+                ['kind' => 'swap-ask', 'id' => $swap->id, 'slot_id' => $bass->id, 'from' => 'Sam', 'part' => 'Bass', 'song' => 'Valerie', 'set_id' => $set->id, 'set' => "Priya's set", 'jam_id' => $set->jam_id, 'jam' => 'Friday jam'],
+                ['kind' => 'slot-ask', 'id' => $ask->id, 'slot_id' => $keys->id, 'from' => 'Priya', 'part' => 'Keys', 'song' => 'Superstition', 'set_id' => $set->id, 'set' => "Priya's set", 'jam_id' => $set->jam_id, 'jam' => 'Friday jam'],
+            ]);
+    });
+
+    it('drops an ask once it is answered, or the set has been played', function (): void {
+        $jo = homeMember('Jo');
+        $set = Set::factory()->create();
+        $bass = Slot::factory()->for(songOnSet($set, 'Valerie'))->forPart('bass')->takenBy($jo->person)->create();
+        $swap = SwapAsk::factory()->for($bass)->create();
+
+        $this->actingAs($jo)->postJson(route('api.v1.swap-asks.decline', $swap))->assertOk();
+        $this->actingAs($jo)->getJson(route('api.v1.home'))->assertJsonPath('data.needs_you', []);
+
+        SwapAsk::factory()->for($bass)->create();
+        $set->forceFill(['played_at' => now()])->save();
+        $this->actingAs($jo)->getJson(route('api.v1.home'))->assertJsonPath('data.needs_you', []);
+    });
+});
+
+describe('your next jam', function (): void {
+    it('shows the next jam you are going to, with your parts in running order', function (): void {
+        $jo = homeMember('Jo');
+        Jam::factory()->create(['starts_on' => now()->addDay()->toDateString(), 'name' => 'Not yours']);
+        $jam = Jam::factory()->create(['starts_on' => now()->addDays(3)->toDateString(), 'name' => 'Friday jam']);
+        Jam::factory()->create(['starts_on' => now()->subDay()->toDateString()]);
+        Attendance::factory()->for($jam)->for($jo->person)->create(['status' => AttendanceStatus::Coming]);
+        $yours = Set::factory()->for($jam)->create(['owner_person_id' => $jo->person->id, 'name' => 'Your set', 'position' => 2]);
+        $priyas = Set::factory()->for($jam)->create(['name' => "Priya's set", 'position' => 1]);
+        Slot::factory()->for(songOnSet($yours, 'Black Dog'))->forPart('lead_guitar')->takenBy($jo->person)->create();
+        Slot::factory()->for(songOnSet($priyas, 'Valerie'))->forPart('bass')->takenBy($jo->person)->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.next_jam.name', 'Friday jam')
+            ->assertJsonPath('data.next_jam.your_attendance', 'coming')
+            ->assertJsonPath('data.next_jam.your_song_count', 2)
+            ->assertJsonPath('data.your_parts.*.song', ['Valerie', 'Black Dog'])
+            ->assertJsonPath('data.your_parts.*.is_your_set', [false, true]);
+    });
+
+    it("falls back to the next jam on the sheet you haven't said no to", function (): void {
+        $jo = homeMember('Jo');
+        $skipping = Jam::factory()->create(['starts_on' => now()->addDay()->toDateString()]);
+        Attendance::factory()->for($skipping)->for($jo->person)->notComing()->create();
+        Jam::factory()->create(['starts_on' => now()->addDays(8)->toDateString(), 'name' => 'Next week']);
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.next_jam.name', 'Next week')
+            ->assertJsonPath('data.your_parts', []);
+    });
+});
+
+describe('gaps you could fill', function (): void {
+    it('lists open parts you play that you could sign up for, soonest first', function (): void {
+        $jo = homeMember('Jo', ['bass']);
+        $soon = Jam::factory()->create(['starts_on' => now()->addDay()->toDateString()]);
+        $later = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+        $skipping = Jam::factory()->create(['starts_on' => now()->addDays(2)->toDateString()]);
+        Attendance::factory()->for($skipping)->for($jo->person)->notComing()->create();
+
+        $wanted = Slot::factory()->for(songOnSet(Set::factory()->for($later)->create(), 'Hey Ya!'))->forPart('bass')->free()->create();
+        $first = Slot::factory()->for(songOnSet(Set::factory()->for($soon)->create(['name' => "Priya's set"]), 'Superstition'))->forPart('bass')->free()->create();
+        Slot::factory()->for(songOnSet(Set::factory()->for($soon)->create(), 'Drums only'))->forPart('drums')->free()->create();
+        Slot::factory()->for(songOnSet(Set::factory()->for($skipping)->create(), 'Not going'))->forPart('bass')->free()->create();
+        Slot::factory()->for(songOnSet(Set::factory()->for($soon)->notTakingNames()->create(), 'Closed'))->forPart('bass')->free()->create();
+        $held = Slot::factory()->for(songOnSet(Set::factory()->for($soon)->create(), 'Held'))->forPart('bass')->free()->create();
+        SlotAsk::factory()->for($held)->create();
+        Slot::factory()->for(songOnSet(Set::factory()->for($soon)->create(), 'Taken'))->forPart('bass')->takenBy(homeMember('Ana')->person)->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.gaps.total', 2)
+            ->assertJsonPath('data.gaps.shown.*.slot_id', [$first->id, $wanted->id])
+            ->assertJsonPath('data.gaps.shown.0.set', "Priya's set")
+            ->assertJsonPath('data.gaps.shown.0.song', 'Superstition');
+    });
+
+    it('lists none when you have not said what you play', function (): void {
+        Slot::factory()->for(songOnSet(Set::factory()->create(), 'Valerie'))->forPart('bass')->free()->create();
+
+        $this->actingAs(homeMember('Jo'))->getJson(route('api.v1.home'))->assertJsonPath('data.gaps', ['total' => 0, 'shown' => []]);
+    });
+});
+
+describe('since you last looked', function (): void {
+    it('lists unseen notices newest first, and Clear marks them seen', function (): void {
+        $jo = homeMember('Jo');
+        Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Priya', 'part' => 'Keys', 'song' => 'Valerie', 'jam_id' => 4]]);
+        Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Dan', 'part' => 'Bass', 'song' => 'Hey Ya!', 'jam_id' => null]]);
+        Notice::factory()->for($jo->person)->read()->create();
+        Notice::factory()->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.since.*.text', ['Dan took you off bass on Hey Ya!', 'Priya took you off keys on Valerie'])
+            ->assertJsonPath('data.since.1.jam_id', 4);
+
+        $this->actingAs($jo)->postJson(route('api.v1.home.seen'))->assertNoContent();
+        $this->actingAs($jo)->getJson(route('api.v1.home'))->assertJsonPath('data.since', []);
+    });
+
+    it('is for people with an account', function (): void {
+        $this->getJson(route('api.v1.home'))->assertUnauthorized();
+    });
+});
