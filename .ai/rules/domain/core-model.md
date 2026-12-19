@@ -37,7 +37,11 @@ core things or links fails the feature-fit test.
   you play" highlighting. Set owners, and any member on You › What you play, can **write in** a
   part ("Sax"); it joins the shared list at once, with who added it (crowdsourced like the
   songbook, user decision 2026-12-19). Writing in a name that already exists (ignoring case and spacing)
-  reuses that part. Admins merge near-duplicates and can promote a written-in part to standard. `person_parts` holds what someone plays
+  reuses that part. Admins (back office › Parts) merge near-duplicates (`App\Actions\Parts\MergeParts`:
+  players, slots, songs' usual parts, "I can play this" and clashes move to the kept part; the
+  others are retired with `merged_into_part_id`, and writing in an old name finds the kept part),
+  promote a written-in part to standard, retire parts, and mark the defaults for new songs
+  (`is_default`). `person_parts` holds what someone plays
   (You › What you play: saved on each tap, Undo on taking one off, no main instrument; it feeds
   "Plays bass" quick picks and isn't shown anywhere else); `part_conflicts` pairs that one person
   can't cover on the same song.
@@ -59,7 +63,9 @@ songbook without their name. Never cascade-delete a Person's slots.
   that points at it breaks (`invited_by_user_id`, set ownership, slots): name "Former member",
   email `removed-{id}@backstage.invalid`, no password, devices, sessions, notices or parts, not an
   admin, can't invite, and `removed_at` set, which locks the account out for good
-  (`User::isRemoved`, `isLockedOut`, `notLockedOut`).
+  (`User::isRemoved`, `isLockedOut`, `notLockedOut`). Parts they held on sets not yet played are
+  freed and their open asks dropped; whoever runs each of those sets is told (user decision
+  2026-12-19). Played sets keep them as "Former member".
 
 ## Data rules
 - Mutable models people edit together (Set, Set song, Slot, Jam) carry a `version` column for

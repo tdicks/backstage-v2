@@ -17,10 +17,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.
-- Build order: Members (done), Parts, Guest names, Songs, then Dashboard and Checks.
+- Build order: Members (done), Parts (done), Guest names, Songs, then Dashboard and Checks.
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.
-- Attachments are on the back burner; band templates are dropped. Default parts for new songs will
-  be set here.
+- Attachments are on the back burner; band templates are dropped. Default parts for new songs are
+  set in Parts.
 
 ## Building in Filament
 - Admins only, with a confirmed email (`User::canAccessPanel`); policies still apply to each

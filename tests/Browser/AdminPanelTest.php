@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Part;
 use App\Models\User;
 
 it('lets an admin log in to the back office', function (): void {
@@ -61,4 +62,18 @@ it("doesn't show the admin link to members", function (): void {
         ->on()->mobile()
         ->assertSee('Your details')
         ->assertDontSee('Members and the back office');
+});
+
+it('shows parts with their clashes and who plays them', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    Part::factory()->create(['name' => 'Sax', 'position' => 20]);
+    Part::factory()->create(['name' => 'Saxophone', 'position' => 21]);
+    Part::query()->where('key', 'drums')->sole()->setClashes([Part::query()->where('key', 'vocals')->value('id')]);
+
+    visit('/admin/parts')
+        ->assertSee('Default for new songs')
+        ->assertSee('Saxophone')
+        ->assertSee("Can't be played with: Vocals")
+        ->screenshot(filename: 'admin-parts')
+        ->assertNoJavaScriptErrors();
 });

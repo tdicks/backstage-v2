@@ -16,9 +16,6 @@ use Illuminate\Support\Facades\Gate;
 /** Writes a songbook song at the end of a set, with its usual parts as free slots. */
 class AddSong
 {
-    /** What a song starts with when the songbook has no usual parts for it. */
-    public const array DEFAULT_PARTS = ['vocals', 'lead_guitar', 'bass', 'drums'];
-
     public function __construct(private Notices $notices) {}
 
     /** The set's first song tells everyone a new set is up (see Notices::setsAdded). */
@@ -54,13 +51,17 @@ class AddSong
         return $usual->isNotEmpty() ? $usual : self::defaultParts();
     }
 
-    /** @return Collection<int, Part> */
+    /**
+     * What a song starts with when the songbook has no usual parts for it: the parts admins mark
+     * "Default for new songs" in the back office, or the standard parts if none are marked.
+     *
+     * @return Collection<int, Part>
+     */
     public static function defaultParts(): Collection
     {
-        return Part::query()
-            ->whereIn('key', self::DEFAULT_PARTS)
-            ->get()
-            ->sortBy(fn (Part $part): int|false => array_search($part->key, self::DEFAULT_PARTS, true))
-            ->values();
+        $active = Part::query()->where('is_active', true)->orderBy('position')->orderBy('name');
+        $defaults = (clone $active)->where('is_default', true)->get();
+
+        return $defaults->isNotEmpty() ? $defaults : $active->where('is_standard', true)->get();
     }
 }

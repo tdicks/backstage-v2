@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * shared list. Some parts can't be played by one person on the same song; those pairs are the
  * conflicts.
  */
-#[Fillable(['key', 'name', 'position', 'is_standard', 'is_active'])]
+#[Fillable(['key', 'name', 'position', 'is_standard', 'is_default', 'is_active'])]
 class Part extends Model
 {
     /** @use HasFactory<PartFactory> */
@@ -30,6 +31,7 @@ class Part extends Model
         return [
             'position' => 'integer',
             'is_standard' => 'boolean',
+            'is_default' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
@@ -48,6 +50,56 @@ class Part extends Model
     public function players(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'person_parts')->withTimestamps();
+    }
+
+    /** @return HasMany<Slot, $this> */
+    public function slots(): HasMany
+    {
+        return $this->hasMany(Slot::class);
+    }
+
+    /**
+     * The part this one was merged into (back office), if it was.
+     *
+     * @return BelongsTo<Part, $this>
+     */
+    public function mergedInto(): BelongsTo
+    {
+        return $this->belongsTo(Part::class, 'merged_into_part_id');
+    }
+
+    /**
+     * The parts one person can't play alongside this one on the same song, whichever way round the
+     * pair was stored.
+     *
+     * @return list<int>
+     */
+    public function clashIds(): array
+    {
+        return DB::table('part_conflicts')->where('part_id', $this->id)->pluck('conflicting_part_id')
+            ->merge(DB::table('part_conflicts')->where('conflicting_part_id', $this->id)->pluck('part_id'))
+            ->map(fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Replaces this part's clashes (stored one way round; read both ways).
+     *
+     * @param  list<int>  $partIds
+     */
+    public function setClashes(array $partIds): void
+    {
+        DB::transaction(function () use ($partIds): void {
+            DB::table('part_conflicts')->where('part_id', $this->id)->orWhere('conflicting_part_id', $this->id)->delete();
+            DB::table('part_conflicts')->insert(collect($partIds)
+                ->reject(fn (int $id): bool => $id === $this->id)
+                ->unique()
+                ->map(fn (int $id): array => ['part_id' => $this->id, 'conflicting_part_id' => $id, 'created_at' => now(), 'updated_at' => now()])
+                ->values()
+                ->all());
+        });
     }
 
     /** @return BelongsToMany<Part, $this> */

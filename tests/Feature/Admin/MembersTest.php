@@ -1,10 +1,15 @@
 <?php
 
+use App\Actions\People\RemoveMember;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\Notice;
 use App\Models\Part;
 use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
 use App\Models\User;
 use App\Notifications\Account\ChooseNewPassword;
 use App\Notifications\Account\ConfirmEmail;
@@ -104,4 +109,20 @@ it('shows one member with what they play and who they invited', function (): voi
         ->assertSee('Jo Bloggs')
         ->assertSee('Drums')
         ->assertSee('Sam Taylor');
+});
+
+it('frees parts a removed member held on sets still to play, telling whoever runs them', function (): void {
+    $sam = adminMember(['name' => 'Sam Taylor']);
+    $priya = adminMember(['name' => 'Priya Shah']);
+    $upcoming = Set::factory()->create(['owner_person_id' => $priya->person->id, 'name' => 'Funk set']);
+    $played = Set::factory()->played()->create(['owner_person_id' => $priya->person->id]);
+    $bass = Slot::factory()->for(SetSong::factory()->for($upcoming)->for(Song::factory()->create(['title' => 'Valerie'])))->forPart('bass')->takenBy($sam->person)->create();
+    $history = Slot::factory()->for(SetSong::factory()->for($played))->forPart('bass')->takenBy($sam->person)->create();
+
+    app(RemoveMember::class)->handle($sam);
+
+    expect($bass->fresh()->person_id)->toBeNull()
+        ->and($history->fresh()->person_id)->toBe($sam->person->id)
+        ->and(Notice::query()->where('person_id', $priya->person->id)->sole()->text())
+        ->toBe('Sam Taylor left Backstage, so bass on Valerie is free');
 });

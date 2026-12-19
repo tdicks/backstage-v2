@@ -293,6 +293,30 @@ class Notices
     }
 
     /**
+     * "Sam left Backstage, so bass on Valerie is free", once per set, to whoever runs each set where
+     * a removed member still had parts to play.
+     *
+     * @param  EloquentCollection<int, Slot>  $slots
+     */
+    public function memberLeft(EloquentCollection $slots, string $name, int $personId): void
+    {
+        $slots->loadMissing(['part', 'setSong.song', 'setSong.set.jam'])
+            ->groupBy(fn (Slot $slot): int => $slot->setSong->set_id)
+            ->each(function (Collection $onSet) use ($name, $personId): void {
+                $first = $onSet->first();
+                $set = $first->setSong->set;
+
+                $this->tellRunners(
+                    $set,
+                    NoticeType::MemberLeft,
+                    NoticeType::MemberLeft->value.':set:'.$set->id.':'.$personId,
+                    [...self::about($first), 'name' => $name, 'count' => $onSet->count()],
+                    except: [$personId],
+                );
+            });
+    }
+
+    /**
      * What a slot is, for a notice's words.
      *
      * @return array{part: string, song: string, set: string, jam: string|null, jam_id: int|null}

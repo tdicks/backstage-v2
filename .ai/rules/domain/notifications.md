@@ -28,7 +28,8 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
 - Four groups (`App\Enums\NoticeGroup`, `NoticeType::group()`), user decision to keep it short:
   **Asks for you** (needs an answer), **Your parts** (anything that changes what you play, incl.
   answers to your swap asks and being made a helper), **Your sets** (sets you run: sign-ups,
-  answers to asks you sent, swaps), **Jams** (new jams and sets, moves, cancellations). You ›
+  answers to asks you sent, swaps, a removed member's parts freed: "Sam left Backstage, so bass on
+  Valerie is free"), **Jams** (new jams and sets, moves, cancellations). You ›
   Notifications (`/you/notifications`) has an On/Off phone switch per group, stored in
   `users.notification_settings`; every group is on until turned off.
 - **Phone notifications** (approved dependency: laravel-notification-channels/webpush) go out as

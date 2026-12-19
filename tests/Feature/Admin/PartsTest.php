@@ -1,0 +1,120 @@
+<?php
+
+use App\Actions\Parts\MergeParts;
+use App\Actions\Sets\AddSong;
+use App\Actions\Sets\Parts;
+use App\Filament\Resources\Parts\Pages\ManageParts;
+use App\Models\Capability;
+use App\Models\Part;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
+
+beforeEach(function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+});
+
+function namedPart(string $name): Part
+{
+    return Part::query()->where('name', $name)->sole();
+}
+
+it('merges near-duplicates, moving players, slots, usual parts and clashes to the one kept', function (): void {
+    $sax = Part::factory()->create(['name' => 'Sax']);
+    $saxophone = Part::factory()->create(['name' => 'Saxophone']);
+    $both = User::factory()->create()->person;
+    $onlyLong = User::factory()->create()->person;
+    $both->parts()->attach([$sax->id, $saxophone->id]);
+    $onlyLong->parts()->attach($saxophone);
+    $song = Song::factory()->create();
+    $song->usualParts()->attach([$sax->id => ['position' => 1], $saxophone->id => ['position' => 2]]);
+    $slot = Slot::factory()->for(SetSong::factory()->for(Set::factory()))->create(['part_id' => $saxophone->id, 'person_id' => $onlyLong->id]);
+    Capability::factory()->create(['person_id' => $onlyLong->id, 'song_id' => $song->id, 'part_id' => $saxophone->id]);
+    $saxophone->setClashes([namedPart('Vocals')->id]);
+
+    app(MergeParts::class)->handle($sax, collect([$saxophone]));
+
+    expect($both->parts()->pluck('name')->all())->toBe(['Sax'])
+        ->and($onlyLong->parts()->pluck('name')->all())->toBe(['Sax'])
+        ->and($song->usualParts()->pluck('name')->all())->toBe(['Sax'])
+        ->and($slot->fresh()->part_id)->toBe($sax->id)
+        ->and($slot->fresh()->person_id)->toBe($onlyLong->id)
+        ->and(Capability::query()->where('person_id', $onlyLong->id)->sole()->part_id)->toBe($sax->id)
+        ->and($sax->clashIds())->toBe([namedPart('Vocals')->id])
+        ->and($saxophone->fresh()->is_active)->toBeFalse()
+        ->and($saxophone->fresh()->merged_into_part_id)->toBe($sax->id);
+});
+
+it('finds the kept part when someone writes in a merged name again', function (): void {
+    $sax = Part::factory()->create(['name' => 'Sax']);
+    $saxophone = Part::factory()->create(['name' => 'Saxophone']);
+    app(MergeParts::class)->handle($sax, collect([$saxophone]));
+
+    expect(app(Parts::class)->writeIn(User::factory()->create()->person, 'saxophone')->id)->toBe($sax->id);
+});
+
+it('starts new songs with the parts marked as default', function (): void {
+    expect(AddSong::defaultParts()->pluck('name')->all())->toBe(['Vocals', 'Lead guitar', 'Bass', 'Drums']);
+
+    namedPart('Keys')->update(['is_default' => true]);
+    namedPart('Lead guitar')->update(['is_default' => false]);
+
+    expect(AddSong::defaultParts()->pluck('name')->all())->toBe(['Vocals', 'Bass', 'Drums', 'Keys']);
+});
+
+it('edits a part: name, standard, default for new songs and clashes', function (): void {
+    $harmonica = Part::factory()->create(['name' => 'Harmonica']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('edit')->table($harmonica), data: [
+            'name' => 'Harmonica',
+            'is_standard' => true,
+            'is_default' => false,
+            'clashes' => [namedPart('Vocals')->id],
+        ])
+        ->assertHasNoFormErrors();
+
+    expect($harmonica->fresh()->is_standard)->toBeTrue()
+        ->and(namedPart('Vocals')->clashIds())->toContain($harmonica->id);
+});
+
+it("won't rename a part to one that's already on the list", function (): void {
+    $harmonica = Part::factory()->create(['name' => 'Harmonica']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('edit')->table($harmonica), data: ['name' => 'Bass'])
+        ->assertHasFormErrors(['name']);
+});
+
+it('merges from the table, one part into another or several at once', function (): void {
+    $sax = Part::factory()->create(['name' => 'Sax']);
+    $saxophone = Part::factory()->create(['name' => 'Saxophone']);
+    $tenor = Part::factory()->create(['name' => 'Tenor sax']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('mergeInto')->table($saxophone), data: ['kept_part_id' => $sax->id])
+        ->assertHasNoFormErrors();
+    Livewire::test(ManageParts::class)
+        ->selectTableRecords([$sax->id, $tenor->id])
+        ->callAction(TestAction::make('merge')->table()->bulk(), data: ['kept_part_id' => $sax->id])
+        ->assertHasNoFormErrors();
+
+    expect(Part::query()->where('is_active', false)->pluck('merged_into_part_id', 'name')->all())
+        ->toBe(['Saxophone' => $sax->id, 'Tenor sax' => $sax->id]);
+});
+
+it('retires a part so it stops being offered, and adds new ones', function (): void {
+    $kazoo = Part::factory()->create(['name' => 'Kazoo']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('retire')->table($kazoo))
+        ->callAction(TestAction::make('create'), data: ['name' => 'Fiddle', 'is_standard' => false, 'is_default' => false, 'clashes' => []])
+        ->assertHasNoFormErrors();
+
+    $names = $this->getJson(route('api.v1.parts.index'))->json('data.*.name');
+    expect($names)->not->toContain('Kazoo')->toContain('Fiddle');
+});
