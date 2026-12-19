@@ -18,6 +18,7 @@ enum NoticeType: string
     case TakenOff = 'part.taken-off';
     case SongRubbedOut = 'song.rubbed-out';
     case SetRubbedOut = 'set.rubbed-out';
+    case SetsAdded = 'set.added';
     case SignedUp = 'set.signed-up';
     case HelperAdded = 'helper.added';
     case HelperRemoved = 'helper.removed';
@@ -25,14 +26,17 @@ enum NoticeType: string
     case JamMoved = 'jam.moved';
     case JamCancelled = 'jam.cancelled';
 
-    /** Answers to your asks, your parts change, your sets, or jams. (Asks for you are worked out live.) */
+    /**
+     * Your parts (anything that changes what you play), sets you run, or jams. Asks for you are
+     * worked out live, so no notice belongs to that group.
+     */
     public function group(): NoticeGroup
     {
         return match ($this) {
-            self::SwapLetHave, self::SwapKept, self::AskAccepted, self::AskDeclined => NoticeGroup::Answers,
-            self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut => NoticeGroup::Parts,
-            self::SwapOnYourSet, self::SignedUp, self::HelperAdded, self::HelperRemoved => NoticeGroup::Sets,
-            self::JamAnnounced, self::JamMoved, self::JamCancelled => NoticeGroup::Jams,
+            self::SwapLetHave, self::SwapKept, self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
+            self::HelperAdded, self::HelperRemoved => NoticeGroup::Parts,
+            self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp => NoticeGroup::Sets,
+            self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled => NoticeGroup::Jams,
         };
     }
 
@@ -60,11 +64,44 @@ enum NoticeType: string
             self::SongRubbedOut => "{$actor} rubbed out {$song} from {$set}, where you were on {$data['what']}",
             self::SetRubbedOut => "{$actor} rubbed out {$set}, where you were on {$data['what']}",
             self::SignedUp => $this->signUps($data),
+            self::SetsAdded => $this->newSets($data, $jam),
             self::HelperAdded => "{$actor} added you as a helper on {$set}",
             self::HelperRemoved => "{$actor} took you off as a helper on {$set}",
             self::JamAnnounced => "{$jam} is on the sheet, sign-ups open",
             self::JamMoved => "{$jam} moved to {$data['date']}",
             self::JamCancelled => "{$jam} was cancelled",
+        };
+    }
+
+    /**
+     * One new set names its songs; several are counted: "New set at Friday jam: Pop set, with
+     * Valerie, Umbrella and 2 more" or "2 new sets at Friday jam: Pop set and Metal set".
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function newSets(array $data, string $jam): string
+    {
+        /** @var list<array{id: int, name: string, songs: list<string>}> $sets */
+        $sets = $data['sets'] ?? [];
+
+        if (count($sets) === 1) {
+            return "New set at {$jam}: {$sets[0]['name']}, with ".self::listed($sets[0]['songs']);
+        }
+
+        return count($sets)." new sets at {$jam}: ".self::listed(array_column($sets, 'name'));
+    }
+
+    /**
+     * "A", "A and B", "A, B and C", or "A, B and 2 more".
+     *
+     * @param  list<string>  $items
+     */
+    private static function listed(array $items): string
+    {
+        return match (true) {
+            count($items) <= 1 => $items[0] ?? '',
+            count($items) <= 3 => implode(', ', array_slice($items, 0, -1)).' and '.end($items),
+            default => "{$items[0]}, {$items[1]} and ".(count($items) - 2).' more',
         };
     }
 

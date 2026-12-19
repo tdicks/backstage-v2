@@ -3,13 +3,13 @@
 namespace App\Enums;
 
 /**
- * The five plain groups people turn phone (and later email) notifications on or off for, on
- * You › Notifications. Home always shows everything.
+ * The four plain groups people turn phone (and later email) notifications on or off for, on
+ * You › Notifications. Home always shows everything. Every group comes to the phone until the
+ * person turns it off.
  */
 enum NoticeGroup: string
 {
     case Asks = 'asks';
-    case Answers = 'answers';
     case Parts = 'parts';
     case Sets = 'sets';
     case Jams = 'jams';
@@ -18,8 +18,7 @@ enum NoticeGroup: string
     {
         return match ($this) {
             self::Asks => 'Asks for you',
-            self::Answers => 'Answers to your asks',
-            self::Parts => 'Your parts change',
+            self::Parts => 'Your parts',
             self::Sets => 'Your sets',
             self::Jams => 'Jams',
         };
@@ -29,16 +28,9 @@ enum NoticeGroup: string
     {
         return match ($this) {
             self::Asks => 'Asked to play, or asked for your part',
-            self::Answers => 'Yes, no, or kept',
-            self::Parts => 'Put on or taken off a part, a song or set rubbed out',
-            self::Sets => 'Sign-ups, helpers added or taken off',
-            self::Jams => 'A new jam, a date change, cancelled',
+            self::Parts => 'Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out',
+            self::Sets => 'Sign-ups, answers to your asks, swaps on sets you run',
+            self::Jams => 'New jams and sets, date changes, cancellations',
         };
-    }
-
-    /** Whether a phone gets these until the person says otherwise. */
-    public function onPhoneByDefault(): bool
-    {
-        return $this !== self::Sets;
     }
 }

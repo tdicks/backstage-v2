@@ -17,7 +17,7 @@ vi.mock('./phone', () => ({
 const settings: NotificationSettings = {
     groups: [
         { group: 'asks', label: 'Asks for you', description: 'Asked to play, or asked for your part', phone: true },
-        { group: 'sets', label: 'Your sets', description: 'Sign-ups, helpers added or taken off', phone: false },
+        { group: 'sets', label: 'Your sets', description: 'Sign-ups, answers to your asks, swaps on sets you run', phone: false },
     ],
     pushPublicKey: 'BKey',
 };

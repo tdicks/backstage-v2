@@ -19,6 +19,7 @@ class RubOutSet
         Gate::forUser($user)->authorize('manage', $set->loadMissing(['jam', 'collaborators']));
 
         $set->delete();
+        $this->notices->setGone($set);
         $this->notices->rubbedOut(
             Slot::query()->whereHas('setSong', fn ($query) => $query->where('set_id', $set->id))->get(),
             NoticeType::SetRubbedOut,

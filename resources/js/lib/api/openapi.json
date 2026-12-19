@@ -4283,10 +4283,9 @@
             },
             "NoticeGroup": {
                 "type": "string",
-                "description": "The five plain groups people turn phone (and later email) notifications on or off for, on You \u203a Notifications. Home always shows everything.\n",
+                "description": "The four plain groups people turn phone (and later email) notifications on or off for, on You \u203a Notifications. Home always shows everything. Every group comes to the phone until the person turns it off.\n",
                 "enum": [
                     "asks",
-                    "answers",
                     "parts",
                     "sets",
                     "jams"
@@ -4327,7 +4326,6 @@
                         "type": "string",
                         "enum": [
                             "asks",
-                            "answers",
                             "parts",
                             "sets",
                             "jams"
@@ -4337,8 +4335,7 @@
                         "type": "string",
                         "enum": [
                             "Asks for you",
-                            "Answers to your asks",
-                            "Your parts change",
+                            "Your parts",
                             "Your sets",
                             "Jams"
                         ]
@@ -4347,10 +4344,9 @@
                         "type": "string",
                         "enum": [
                             "Asked to play, or asked for your part",
-                            "Yes, no, or kept",
-                            "Put on or taken off a part, a song or set rubbed out",
-                            "Sign-ups, helpers added or taken off",
-                            "A new jam, a date change, cancelled"
+                            "Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out",
+                            "Sign-ups, answers to your asks, swaps on sets you run",
+                            "New jams and sets, date changes, cancellations"
                         ]
                     },
                     "phone": {

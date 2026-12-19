@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class NotificationSettingResource extends JsonResource
 {
     /**
-     * @return array{group: 'asks'|'answers'|'parts'|'sets'|'jams', label: string, description: string, phone: bool}
+     * @return array{group: 'asks'|'parts'|'sets'|'jams', label: string, description: string, phone: bool}
      */
     public function toArray(Request $request): array
     {

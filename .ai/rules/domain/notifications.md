@@ -21,9 +21,16 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   on Priya's set"). Runners = owner and helpers.
 - New jams go only to **active members**: joined, said Going to, or played at a jam in the last
   six months (user decision). Moved or cancelled jams go to everyone going or on a part.
-- Five groups (`App\Enums\NoticeGroup`, `NoticeType::group()`): asks, answers, parts, sets,
-  jams. You › Notifications (`/you/notifications`) has an On/Off phone switch per group, stored in
-  `users.notification_settings`; defaults are on for all but "Your sets".
+- New sets: when a set's **first song** goes on, everyone active is told except anyone marked
+  not going to that jam and whoever runs the set (user decision). Songs and other sets added to
+  the same jam within 30 minutes join the unseen notice ("2 new sets at Friday jam: Pop set and
+  Metal set"); rubbing a set out takes it back out (`Notices::setsAdded`, `setGone`).
+- Four groups (`App\Enums\NoticeGroup`, `NoticeType::group()`), user decision to keep it short:
+  **Asks for you** (needs an answer), **Your parts** (anything that changes what you play, incl.
+  answers to your swap asks and being made a helper), **Your sets** (sets you run: sign-ups,
+  answers to asks you sent, swaps), **Jams** (new jams and sets, moves, cancellations). You ›
+  Notifications (`/you/notifications`) has an On/Off phone switch per group, stored in
+  `users.notification_settings`; every group is on until turned off.
 - **Phone notifications** (approved dependency: laravel-notification-channels/webpush) go out as
   `App\Notifications\PhoneNotice` through the **queue** (needs a queue worker on Laravel Cloud,
   and `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` set; `php artisan webpush:vapid` makes a pair).

@@ -1003,10 +1003,10 @@ export interface components {
         };
         /**
          * NoticeGroup
-         * @description The five plain groups people turn phone (and later email) notifications on or off for, on You › Notifications. Home always shows everything.
+         * @description The four plain groups people turn phone (and later email) notifications on or off for, on You › Notifications. Home always shows everything. Every group comes to the phone until the person turns it off.
          * @enum {string}
          */
-        NoticeGroup: "asks" | "answers" | "parts" | "sets" | "jams";
+        NoticeGroup: "asks" | "parts" | "sets" | "jams";
         /** NoticeResource */
         NoticeResource: {
             id: number;
@@ -1017,11 +1017,11 @@ export interface components {
         /** NotificationSettingResource */
         NotificationSettingResource: {
             /** @enum {string} */
-            group: "asks" | "answers" | "parts" | "sets" | "jams";
+            group: "asks" | "parts" | "sets" | "jams";
             /** @enum {string} */
-            label: "Asks for you" | "Answers to your asks" | "Your parts change" | "Your sets" | "Jams";
+            label: "Asks for you" | "Your parts" | "Your sets" | "Jams";
             /** @enum {string} */
-            description: "Asked to play, or asked for your part" | "Yes, no, or kept" | "Put on or taken off a part, a song or set rubbed out" | "Sign-ups, helpers added or taken off" | "A new jam, a date change, cancelled";
+            description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out" | "Sign-ups, answers to your asks, swaps on sets you run" | "New jams and sets, date changes, cancellations";
             phone: boolean;
         };
         /** PartResource */

@@ -43,13 +43,13 @@ function phoneSheet(): array
 beforeEach(fn () => Notification::fake());
 
 describe('settings', function (): void {
-    it('lists the five groups with what goes to your phone, and the key a phone needs', function (): void {
+    it('lists the four groups with what goes to your phone, and the key a phone needs', function (): void {
         config(['webpush.vapid.public_key' => 'BPublicKey']);
 
         $this->actingAs(User::factory()->create())->getJson(route('api.v1.me.notifications.show'))
             ->assertOk()
-            ->assertJsonPath('data.*.group', ['asks', 'answers', 'parts', 'sets', 'jams'])
-            ->assertJsonPath('data.*.phone', [true, true, true, false, true])
+            ->assertJsonPath('data.*.group', ['asks', 'parts', 'sets', 'jams'])
+            ->assertJsonPath('data.*.phone', [true, true, true, true])
             ->assertJsonPath('data.0.label', 'Asks for you')
             ->assertJsonPath('meta.push_public_key', 'BPublicKey');
     });
@@ -57,11 +57,13 @@ describe('settings', function (): void {
     it('turns a group on or off', function (): void {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->putJson(route('api.v1.me.notifications.update'), ['group' => 'sets', 'phone' => true])
+        $this->actingAs($user)->putJson(route('api.v1.me.notifications.update'), ['group' => 'sets', 'phone' => false])
             ->assertOk()
-            ->assertJsonPath('data.3.phone', true);
+            ->assertJsonPath('data.2.phone', false);
+        $this->actingAs($user)->putJson(route('api.v1.me.notifications.update'), ['group' => 'sets', 'phone' => true])
+            ->assertJsonPath('data.2.phone', true);
         $this->actingAs($user)->putJson(route('api.v1.me.notifications.update'), ['group' => 'jams', 'phone' => false])
-            ->assertJsonPath('data.4.phone', false);
+            ->assertJsonPath('data.3.phone', false);
 
         expect($user->fresh()->wantsOnPhone(NoticeGroup::Sets))->toBeTrue()
             ->and($user->fresh()->wantsOnPhone(NoticeGroup::Jams))->toBeFalse();
@@ -134,6 +136,7 @@ describe('sending', function (): void {
     it('keeps groups that are off, and people without a phone, to Home', function (): void {
         [$bass, $keys, $priya, $jo] = phoneSheet();
         $ana = User::factory()->create();
+        $priya->setOnPhone(NoticeGroup::Sets, false);
 
         $this->actingAs($ana)->postJson(route('api.v1.slots.sign-up', $keys), ['version' => $keys->version])->assertOk();
         $jo->setOnPhone(NoticeGroup::Parts, false);
@@ -144,12 +147,25 @@ describe('sending', function (): void {
         expect(Notice::query()->count())->toBe(3);
     });
 
-    it('sends sign-ups on your set once you turn that group on', function (): void {
+    it('sends sign-ups on your set', function (): void {
         [, $keys, $priya] = phoneSheet();
-        $priya->setOnPhone(NoticeGroup::Sets, true);
 
         $this->actingAs(User::factory()->create())->postJson(route('api.v1.slots.sign-up', $keys), ['version' => $keys->version])->assertOk();
 
         Notification::assertSentTo($priya, PhoneNotice::class);
+    });
+
+    it('sends a new set once, not again for each song that joins it', function (): void {
+        [$bass, , $priya, $jo] = phoneSheet();
+        $set = Set::factory()->for($bass->setSong->set->jam)->create(['owner_person_id' => $priya->person->id, 'name' => 'Pop set']);
+
+        foreach (['Umbrella', 'Toxic'] as $title) {
+            $this->actingAs($priya)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create(['title' => $title])->id])->assertOk();
+        }
+
+        Notification::assertSentToTimes($jo, PhoneNotice::class, 1);
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'New set at '.$set->jam->name.': Pop set, with Umbrella'
+            && $notice->body === $set->jam->name
+            && $notice->url === '/jams/'.$set->jam_id);
     });
 });

@@ -48,7 +48,7 @@ class User extends Authenticatable
     /** Whether this person wants a group of notices on their phone, falling back to the group's default. */
     public function wantsOnPhone(NoticeGroup $group): bool
     {
-        return (bool) ($this->notification_settings[$group->value]['phone'] ?? $group->onPhoneByDefault());
+        return (bool) ($this->notification_settings[$group->value]['phone'] ?? true);
     }
 
     /** Turns a group of phone notifications on or off. */

@@ -230,3 +230,61 @@ describe('jams', function (): void {
         expect(toldTo($ana))->toBe(['Friday jam moved to '.$date->format('D j M'), 'Friday jam was cancelled']);
     });
 });
+
+describe('new sets', function (): void {
+    it('tells everyone active except anyone not going when a set gets its first songs, grouped per jam', function (): void {
+        $jam = Jam::factory()->create(['name' => 'Friday jam']);
+        $priya = noticeMember('Priya');
+        $helper = noticeMember('Hal');
+        $sam = noticeMember('Sam');
+        $jo = noticeMember('Jo');
+        $notGoing = noticeMember('Lou');
+        Attendance::factory()->for($jam)->for($notGoing->person)->notComing()->create();
+        $pop = Set::factory()->for($jam)->create(['owner_person_id' => $priya->person->id, 'name' => 'Pop set']);
+        $pop->collaborators()->attach($helper->person->id);
+        $metal = Set::factory()->for($jam)->create(['owner_person_id' => $sam->person->id, 'name' => 'Metal set']);
+
+        foreach (['Valerie', 'Umbrella', 'Toxic', 'Hey Ya'] as $title) {
+            $this->actingAs($priya)->postJson(route('api.v1.set-songs.store', $pop), ['song_id' => Song::factory()->create(['title' => $title])->id])->assertOk();
+        }
+
+        expect(toldTo($jo))->toBe(['New set at Friday jam: Pop set, with Valerie, Umbrella and 2 more'])
+            ->and(toldTo($sam))->toBe(['New set at Friday jam: Pop set, with Valerie, Umbrella and 2 more'])
+            ->and(toldTo($notGoing))->toBe([])
+            ->and(toldTo($priya))->toBe([])
+            ->and(toldTo($helper))->toBe([]);
+
+        $this->actingAs($sam)->postJson(route('api.v1.set-songs.store', $metal), ['song_id' => Song::factory()->create(['title' => 'Painkiller'])->id])->assertOk();
+
+        expect(toldTo($jo))->toBe(['2 new sets at Friday jam: Pop set and Metal set'])
+            ->and(toldTo($priya))->toBe(['New set at Friday jam: Metal set, with Painkiller']);
+
+        $this->actingAs($sam)->deleteJson(route('api.v1.sets.destroy', $metal))->assertNoContent();
+
+        expect(toldTo($jo))->toBe(['New set at Friday jam: Pop set, with Valerie, Umbrella and 2 more'])
+            ->and(toldTo($priya))->toBe([]);
+    });
+
+    it('says nothing new when songs go on a set people have already heard about', function (): void {
+        $jam = Jam::factory()->create(['name' => 'Friday jam']);
+        $priya = noticeMember('Priya');
+        $jo = noticeMember('Jo');
+        $set = Set::factory()->for($jam)->create(['owner_person_id' => $priya->person->id, 'name' => 'Pop set']);
+        $this->actingAs($priya)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create(['title' => 'Valerie'])->id])->assertOk();
+        Notice::query()->update(['read_at' => now()]);
+
+        $this->actingAs($priya)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id])->assertOk();
+
+        expect(toldTo($jo))->toBe([]);
+    });
+
+    it("doesn't tell anyone about sets at a jam that's been and gone", function (): void {
+        $priya = noticeMember('Priya');
+        $jo = noticeMember('Jo');
+        $set = Set::factory()->for(Jam::factory()->finished()->create())->create(['owner_person_id' => $priya->person->id]);
+
+        $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id]);
+
+        expect(toldTo($jo))->toBe([]);
+    });
+});

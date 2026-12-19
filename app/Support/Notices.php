@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\JamStatus;
 use App\Enums\NoticeGroup;
 use App\Enums\NoticeType;
 use App\Models\Jam;
@@ -11,6 +12,7 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\Song;
 use App\Models\SwapAsk;
 use App\Notifications\PhoneNotice;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +27,7 @@ use Illuminate\Support\Collection;
  */
 class Notices
 {
-    /** Sign-ups on a set within this many minutes of the first join the same notice. */
+    /** Sign-ups on a set, or new sets at a jam, within this many minutes of the first join the same notice. */
     private const int GROUP_MINUTES = 30;
 
     /** Members who haven't been to a jam (or joined) in this many months aren't told about new jams. */
@@ -126,6 +128,83 @@ class Notices
 
             $this->toPhone($runner, NoticeGroup::Sets, new PhoneNotice($notice->text(), $this->where($about), $this->url($about), $key));
         }
+    }
+
+    /**
+     * "New set at Friday jam: Pop set, with Valerie", sent when a set's first song goes on and
+     * grouped per jam while unseen and recent, so songs and other sets added soon after join it.
+     * Goes to active members except anyone not going to that jam and whoever runs the set.
+     */
+    public function setsAdded(Set $set, Song $song, bool $isFirstSong, Person $actor): void
+    {
+        $set->loadMissing('jam');
+        $jam = $set->jam;
+
+        if ($jam === null || $jam->status === JamStatus::Finished || ($jam->starts_on->isPast() && ! $jam->starts_on->isToday())) {
+            return;
+        }
+
+        $key = NoticeType::SetsAdded->value.':jam:'.$jam->id;
+        $notGoing = $jam->attendances()->where('status', AttendanceStatus::NotComing)->pluck('person_id')->all();
+        $runners = $this->runners($set)->pluck('id')->all();
+        $people = $this->activeMembers()
+            ->reject(fn (Person $person): bool => in_array($person->id, [...$notGoing, ...$runners], true) || ! $this->canTell($person, $actor));
+
+        $recent = Notice::query()
+            ->whereIn('person_id', $people->pluck('id'))
+            ->where('key', $key)
+            ->unread()
+            ->where('created_at', '>=', now()->subMinutes(self::GROUP_MINUTES))
+            ->latest('id')
+            ->get()
+            ->unique('person_id')
+            ->keyBy('person_id');
+
+        foreach ($people as $person) {
+            $notice = $recent->get($person->id);
+
+            if ($notice === null && ! $isFirstSong) {
+                continue;
+            }
+
+            if ($notice === null) {
+                $data = ['jam' => $jam->name, 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => $set->name, 'songs' => [$song->title]]]];
+                $notice = Notice::query()->create(['person_id' => $person->id, 'type' => NoticeType::SetsAdded, 'key' => $key, 'data' => $data]);
+                $this->toPhone($person, NoticeGroup::Jams, new PhoneNotice($notice->text(), $jam->name, $this->url($data), $key));
+
+                continue;
+            }
+
+            $sets = collect($notice->data['sets'] ?? []);
+            $index = $sets->search(fn (array $listed): bool => $listed['id'] === $set->id);
+
+            if ($index === false) {
+                $sets->push(['id' => $set->id, 'name' => $set->name, 'songs' => [$song->title]]);
+            } else {
+                $sets = $sets->replace([$index => [...$sets[$index], 'songs' => [...$sets[$index]['songs'], $song->title]]]);
+            }
+
+            $notice->data = [...$notice->data, 'sets' => $sets->values()->all()];
+            $notice->save();
+        }
+    }
+
+    /** Takes a rubbed-out set out of unseen new-set notices, and the notice with it if it was the only one. */
+    public function setGone(Set $set): void
+    {
+        Notice::query()->where('key', NoticeType::SetsAdded->value.':jam:'.$set->jam_id)->unread()->get()
+            ->each(function (Notice $notice) use ($set): void {
+                $sets = array_values(array_filter($notice->data['sets'] ?? [], fn (array $listed): bool => $listed['id'] !== $set->id));
+
+                if ($sets === []) {
+                    $notice->delete();
+
+                    return;
+                }
+
+                $notice->data = [...$notice->data, 'sets' => $sets];
+                $notice->save();
+            });
     }
 
     /**
