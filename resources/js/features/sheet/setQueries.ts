@@ -1,0 +1,210 @@
+import { keepPreviousData, queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { api, ApiError, ensureCsrfCookie, unwrap } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+import { messageOf, sheetKeys, type JamSheet, type SheetSet } from './queries';
+
+export type SongbookSong = components['schemas']['SongResource'];
+export type PartOption = components['schemas']['PartResource'];
+export type Member = components['schemas']['PersonResource'];
+
+export const songbookKeys = {
+    search: (search: string) => ['songbook', { search }] as const,
+    parts: () => ['parts'] as const,
+    people: (search: string) => ['people', { search }] as const,
+};
+
+/** Songbook songs matching what was typed. Waits for two letters. */
+export function songSearchOptions(search: string) {
+    return queryOptions({
+        queryKey: songbookKeys.search(search),
+        queryFn: async (): Promise<SongbookSong[]> => unwrap(await api.GET('/songs', { params: { query: { search } } })).data,
+        enabled: search.trim().length >= 2,
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
+    });
+}
+
+export function partsOptions() {
+    return queryOptions({
+        queryKey: songbookKeys.parts(),
+        queryFn: async (): Promise<PartOption[]> => unwrap(await api.GET('/parts')).data,
+        staleTime: 5 * 60_000,
+    });
+}
+
+/** Members (people with an account) matching what was typed. */
+export function peopleSearchOptions(search: string) {
+    return queryOptions({
+        queryKey: songbookKeys.people(search),
+        queryFn: async (): Promise<Member[]> => unwrap(await api.GET('/people', { params: { query: { search } } })).data,
+        enabled: search.trim().length >= 2,
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
+    });
+}
+
+/** Puts a set into the cached sheet: replaces it, or adds it at the end when it's new or back. */
+export function putSet(queryClient: QueryClient, jamId: number, set: SheetSet): void {
+    queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => {
+        if (sheet === undefined) {
+            return sheet;
+        }
+
+        const exists = sheet.sets.some((candidate) => candidate.id === set.id);
+
+        return { ...sheet, sets: exists ? sheet.sets.map((candidate) => (candidate.id === set.id ? set : candidate)) : [...sheet.sets, set] };
+    });
+}
+
+function isSetConflict(error: unknown): error is ApiError & { body: { message: string; data: SheetSet } } {
+    return error instanceof ApiError && error.status === 409 && typeof error.body === 'object' && error.body !== null && 'data' in error.body;
+}
+
+async function noContent(result: { error?: unknown; response: Response }): Promise<null> {
+    if (!result.response.ok) {
+        throw new ApiError(result.response.status, result.error);
+    }
+
+    return null;
+}
+
+/**
+ * Every change to a set: each returns the set as it now stands (or nothing, for a rub-out), which
+ * goes straight onto the sheet. Problems are told in the sheet's words; a 409 shows the set as it is.
+ */
+export type SetWrite =
+    | { kind: 'start' }
+    | { kind: 'update'; setId: number; changes: { name?: string; is_taking_names?: boolean } }
+    | { kind: 'rub-out-set'; setId: number }
+    | { kind: 'restore-set'; setId: number }
+    | { kind: 'add-helper'; setId: number; personId: number }
+    | { kind: 'remove-helper'; setId: number; personId: number }
+    | { kind: 'add-song'; setId: number; songId: number }
+    | { kind: 'move-song'; setSongId: number; direction: 'up' | 'down' }
+    | { kind: 'rub-out-song'; setSongId: number }
+    | { kind: 'restore-song'; setSongId: number }
+    | { kind: 'add-part'; setSongId: number; partId?: number; name?: string }
+    | { kind: 'rub-out-part'; slotId: number }
+    | { kind: 'restore-part'; slotId: number };
+
+function versionOf(queryClient: QueryClient, jamId: number, setId: number): number {
+    return queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId))?.sets.find((set) => set.id === setId)?.version ?? 1;
+}
+
+async function send(queryClient: QueryClient, jamId: number, write: SetWrite): Promise<SheetSet | null> {
+    await ensureCsrfCookie();
+
+    switch (write.kind) {
+        case 'start':
+            return unwrap(await api.POST('/jams/{jam}/sets', { params: { path: { jam: jamId } } })).data;
+        case 'update':
+            return unwrap(
+                await api.PATCH('/sets/{set}', {
+                    params: { path: { set: write.setId } },
+                    body: { ...write.changes, version: versionOf(queryClient, jamId, write.setId) },
+                }),
+            ).data;
+        case 'rub-out-set':
+            return noContent(await api.DELETE('/sets/{set}', { params: { path: { set: write.setId } } }));
+        case 'restore-set':
+            return unwrap(await api.POST('/sets/{set}/restore', { params: { path: { set: write.setId } } })).data;
+        case 'add-helper':
+            return unwrap(await api.POST('/sets/{set}/helpers', { params: { path: { set: write.setId } }, body: { person_id: write.personId } })).data;
+        case 'remove-helper':
+            return unwrap(await api.DELETE('/sets/{set}/helpers/{person}', { params: { path: { set: write.setId, person: write.personId } } })).data;
+        case 'add-song':
+            return unwrap(await api.POST('/sets/{set}/songs', { params: { path: { set: write.setId } }, body: { song_id: write.songId } })).data;
+        case 'move-song':
+            return unwrap(await api.POST('/set-songs/{setSong}/move', { params: { path: { setSong: write.setSongId } }, body: { direction: write.direction } }))
+                .data;
+        case 'rub-out-song':
+            return noContent(await api.DELETE('/set-songs/{setSong}', { params: { path: { setSong: write.setSongId } } }));
+        case 'restore-song':
+            return unwrap(await api.POST('/set-songs/{setSong}/restore', { params: { path: { setSong: write.setSongId } } })).data;
+        case 'add-part':
+            return unwrap(
+                await api.POST('/set-songs/{setSong}/parts', {
+                    params: { path: { setSong: write.setSongId } },
+                    body: write.partId !== undefined ? { part_id: write.partId } : { name: write.name ?? '' },
+                }),
+            ).data;
+        case 'rub-out-part':
+            return noContent(await api.DELETE('/slots/{slot}', { params: { path: { slot: write.slotId } } }));
+        case 'restore-part':
+            return unwrap(await api.POST('/slots/{slot}/restore', { params: { path: { slot: write.slotId } } })).data;
+    }
+}
+
+/** Takes a rubbed-out set, song or part off the cached sheet at once, so it goes as soon as it's tapped. */
+function rubOutLocally(queryClient: QueryClient, jamId: number, write: SetWrite): void {
+    queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => {
+        if (sheet === undefined) {
+            return sheet;
+        }
+
+        if (write.kind === 'rub-out-set') {
+            return { ...sheet, sets: sheet.sets.filter((set) => set.id !== write.setId) };
+        }
+
+        if (write.kind === 'rub-out-song') {
+            return { ...sheet, sets: sheet.sets.map((set) => ({ ...set, songs: set.songs.filter((song) => song.id !== write.setSongId) })) };
+        }
+
+        if (write.kind === 'rub-out-part') {
+            return {
+                ...sheet,
+                sets: sheet.sets.map((set) => ({
+                    ...set,
+                    songs: set.songs.map((song) => ({ ...song, slots: song.slots.filter((slot) => slot.id !== write.slotId) })),
+                })),
+            };
+        }
+
+        return sheet;
+    });
+}
+
+export function useSetWrite(jamId: number, onProblem: (message: string) => void) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: ['set', jamId],
+        mutationFn: (write: SetWrite) => send(queryClient, jamId, write),
+        onMutate: async (write: SetWrite) => {
+            await queryClient.cancelQueries({ queryKey: sheetKeys.jam(jamId) });
+            const before = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
+            rubOutLocally(queryClient, jamId, write);
+
+            return { before };
+        },
+        onSuccess: (set) => {
+            if (set !== null) {
+                putSet(queryClient, jamId, set);
+            }
+        },
+        onError: (error, _write, context) => {
+            if (isSetConflict(error)) {
+                putSet(queryClient, jamId, error.body.data);
+            } else if (context?.before) {
+                queryClient.setQueryData(sheetKeys.jam(jamId), context.before);
+            }
+            onProblem(messageOf(error, "Couldn't save that."));
+        },
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
+            void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
+        },
+    });
+}
+
+/** Writes a new song into the songbook (or finds the one already there). */
+export function useAddToSongbook() {
+    return useMutation({
+        mutationKey: ['songbook', 'add'],
+        mutationFn: async (song: { title: string; artist: string }): Promise<SongbookSong> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.POST('/songs', { body: song })).data;
+        },
+    });
+}

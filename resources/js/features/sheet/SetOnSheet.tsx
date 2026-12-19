@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PersonChip } from '@/components/PersonChip';
+import { SetCard } from '@/components/SetCard';
+import { useUndo } from '@/components/UndoToast';
+import { cn } from '@/lib/cn';
+import type { SheetSet } from './queries';
+import { useSetWrite, type SetWrite } from './setQueries';
+import { AddHelperLine, AddSongLine } from './SetLines';
+
+const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
+
+/** The set's name: a line to write on for its owner, saved when they leave it. */
+function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRename: (name: string) => void }) {
+    const [name, setName] = useState(set.name);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => setName(set.name), [set.name]);
+
+    useEffect(() => {
+        if (isNew) {
+            inputRef.current?.focus();
+            inputRef.current?.select();
+        }
+    }, [isNew]);
+
+    const save = () => {
+        const trimmed = name.trim();
+
+        if (trimmed === '') {
+            setName(set.name);
+        } else if (trimmed !== set.name) {
+            onRename(trimmed);
+        }
+    };
+
+    return (
+        <h2 className="font-display text-lg font-bold">
+            <input
+                ref={inputRef}
+                aria-label="Set name"
+                value={name}
+                size={Math.max(8, name.length)}
+                onChange={(event) => setName(event.target.value)}
+                onBlur={save}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                        event.currentTarget.blur();
+                    }
+                }}
+                className="max-w-full border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 font-display text-lg font-bold text-ink focus-visible:border-you-ink focus-visible:outline-none"
+            />
+        </h2>
+    );
+}
+
+type SetOnSheetProps = {
+    jamId: number;
+    set: SheetSet;
+    /** Just started: the name is ready to write over. */
+    isNew?: boolean;
+    /** The set's songs (SetSongRow items). */
+    children: ReactNode;
+};
+
+/**
+ * A set on a jam's sheet. For the people running it, the name can be written over (owner), helpers
+ * added or taken off (owner), songs added, taking names stopped, and the set rubbed out, all with Undo.
+ */
+export function SetOnSheet({ jamId, set, isNew = false, children }: SetOnSheetProps) {
+    const { offerUndo, tell } = useUndo();
+    const setWrite = useSetWrite(jamId, tell);
+    const [isAddingHelper, setIsAddingHelper] = useState(false);
+    const { abilities } = set;
+
+    const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
+
+    const helpers =
+        set.helpers.length > 0
+            ? set.helpers.map((helper) =>
+                  abilities.manage_helpers ? (
+                      <button
+                          key={helper.id}
+                          type="button"
+                          aria-label={`Take ${helper.name} off helping`}
+                          onClick={() => {
+                              void write({ kind: 'remove-helper', setId: set.id, personId: helper.id });
+                              offerUndo({
+                                  message: `Took ${helper.name} off ${set.name}`,
+                                  onUndo: () => void write({ kind: 'add-helper', setId: set.id, personId: helper.id }),
+                              });
+                          }}
+                          className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      >
+                          <PersonChip kind={helper.kind} name={helper.name} />
+                      </button>
+                  ) : (
+                      <PersonChip key={helper.id} kind={helper.kind} name={helper.name} />
+                  ),
+              )
+            : null;
+
+    const footer =
+        abilities.manage || abilities.leave ? (
+            <div className="flex flex-col">
+                {abilities.manage ? (
+                    <AddSongLine
+                        onAdd={(song) => {
+                            const before = new Set(set.songs.map((existing) => existing.id));
+
+                            void write({ kind: 'add-song', setId: set.id, songId: song.id }).then((updated) => {
+                                const added = updated?.songs.find((candidate) => !before.has(candidate.id));
+
+                                if (added) {
+                                    offerUndo({ message: `Added ${song.title}`, onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }) });
+                                }
+                            });
+                        }}
+                    />
+                ) : null}
+                {isAddingHelper ? (
+                    <AddHelperLine
+                        exclude={[set.owner.id, ...set.helpers.map((helper) => helper.id)]}
+                        onClose={() => setIsAddingHelper(false)}
+                        onAdd={(person) => {
+                            void write({ kind: 'add-helper', setId: set.id, personId: person.id });
+                            offerUndo({
+                                message: `${person.name}'s helping run ${set.name}`,
+                                onUndo: () => void write({ kind: 'remove-helper', setId: set.id, personId: person.id }),
+                            });
+                        }}
+                    />
+                ) : null}
+                <div className="mt-1 flex flex-wrap gap-x-4">
+                    {abilities.manage_helpers && !isAddingHelper ? (
+                        <button type="button" className={cn(textButton, 'text-muted')} onClick={() => setIsAddingHelper(true)}>
+                            + Run it with someone
+                        </button>
+                    ) : null}
+                    {abilities.manage ? (
+                        <button
+                            type="button"
+                            className={cn(textButton, 'text-muted')}
+                            onClick={() => {
+                                const wasTaking = set.is_taking_names_on_set;
+
+                                void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
+                                offerUndo({
+                                    message: wasTaking ? `Stopped taking names on ${set.name}` : `${set.name} is taking names again`,
+                                    onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_taking_names: wasTaking } }),
+                                });
+                            }}
+                        >
+                            {set.is_taking_names_on_set ? 'Stop taking names' : 'Start taking names'}
+                        </button>
+                    ) : null}
+                    {abilities.manage ? (
+                        <button
+                            type="button"
+                            className={cn(textButton, 'text-problem')}
+                            onClick={() => {
+                                void write({ kind: 'rub-out-set', setId: set.id });
+                                offerUndo({ message: `Rubbed out ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
+                            }}
+                        >
+                            Rub out this set
+                        </button>
+                    ) : null}
+                    {abilities.leave ? (
+                        <button
+                            type="button"
+                            className={cn(textButton, 'text-muted')}
+                            onClick={() => {
+                                const you = set.helpers.find((helper) => helper.kind === 'you');
+
+                                if (you) {
+                                    void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
+                                    tell(`You're no longer helping run ${set.name}`);
+                                }
+                            }}
+                        >
+                            Leave this set
+                        </button>
+                    ) : null}
+                </div>
+            </div>
+        ) : null;
+
+    return (
+        <SetCard
+            title={set.name}
+            heading={
+                abilities.rename ? (
+                    <SetName set={set} isNew={isNew} onRename={(name) => void write({ kind: 'update', setId: set.id, changes: { name } })} />
+                ) : undefined
+            }
+            organiser={set.owner.name}
+            isYours={set.owner.kind === 'you'}
+            helpers={helpers}
+            isTakingNames={set.is_taking_names}
+            footer={footer}
+        >
+            {children}
+        </SetCard>
+    );
+}

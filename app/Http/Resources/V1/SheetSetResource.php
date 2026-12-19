@@ -6,25 +6,38 @@ use App\Models\Set;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
 
 /**
- * A set on a jam's sheet: who runs it, whether it's taking names, and its songs.
+ * A set on a jam's sheet: who runs it (its owner and helpers), whether it's taking names, what the
+ * person looking can do with it, and its songs. `is_taking_names` combines the set and its jam;
+ * `is_taking_names_on_set` is the set's own switch.
  *
  * @mixin Set
  */
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, is_taking_names: bool, owner: PersonResource, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool}, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
+        $gate = Gate::forUser($request->user());
+
         return [
             'id' => $this->id,
             'version' => $this->version,
             'name' => $this->name,
             'is_taking_names' => $this->is_taking_names && $this->jam?->is_taking_names === true,
+            'is_taking_names_on_set' => $this->is_taking_names,
             'owner' => new PersonResource($this->owner),
+            'helpers' => PersonResource::collection($this->collaborators),
+            'abilities' => [
+                'manage' => $gate->allows('manage', $this->resource),
+                'rename' => $gate->allows('rename', $this->resource),
+                'manage_helpers' => $gate->allows('manageHelpers', $this->resource),
+                'leave' => $gate->allows('leave', $this->resource),
+            ],
             'songs' => SetSongResource::collection($this->setSongs),
         ];
     }

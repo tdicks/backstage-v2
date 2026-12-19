@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Policies;
+
+use App\Enums\JamStatus;
+use App\Models\Jam;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\User;
+use Illuminate\Auth\Access\Response;
+
+/**
+ * Who can start and run sets. A set's helpers act for its owner in everything except renaming
+ * the set and choosing its helpers. Needs the set's jam and helpers loaded.
+ */
+class SetPolicy
+{
+    /** Anyone with an account starts a set while the jam is taking names; admins any time before it finishes. */
+    public function start(User $user, Jam $jam): Response
+    {
+        if ($jam->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished.');
+        }
+
+        if (! $user->is_admin && ! $jam->is_taking_names) {
+            return Response::deny("This jam isn't taking new sets.");
+        }
+
+        return Response::allow();
+    }
+
+    /** Songs, parts, names on the set, taking names, and rubbing the set out. */
+    public function manage(User $user, Set $set): Response
+    {
+        if (! $this->runs($user->person, $set)) {
+            return Response::deny('Only the people running this set can change it.');
+        }
+
+        return $this->finished($set) ?? Response::allow();
+    }
+
+    public function rename(User $user, Set $set): Response
+    {
+        if ($set->owner_person_id !== $user->person?->id) {
+            return Response::deny('Only the person who started this set can rename it.');
+        }
+
+        return $this->finished($set) ?? Response::allow();
+    }
+
+    public function manageHelpers(User $user, Set $set): Response
+    {
+        if ($set->owner_person_id !== $user->person?->id) {
+            return Response::deny('Only the person who started this set can choose its helpers.');
+        }
+
+        return $this->finished($set) ?? Response::allow();
+    }
+
+    /** A helper can stop helping. */
+    public function leave(User $user, Set $set): Response
+    {
+        return $set->collaborators->contains('id', $user->person?->id)
+            ? Response::allow()
+            : Response::deny("You're not helping run this set.");
+    }
+
+    /** The set's owner or one of its helpers. */
+    public function runs(?Person $person, Set $set): bool
+    {
+        return $person !== null
+            && ($set->owner_person_id === $person->id || $set->collaborators->contains('id', $person->id));
+    }
+
+    private function finished(Set $set): ?Response
+    {
+        return $set->jam?->status === JamStatus::Finished ? Response::deny('This jam has finished.') : null;
+    }
+}

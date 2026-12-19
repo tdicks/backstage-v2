@@ -33,7 +33,7 @@ class SlotPolicy
             return Response::deny('This jam has finished.');
         }
 
-        $runsTheSet = $set->owner_person_id === $person->id;
+        $runsTheSet = app(SetPolicy::class)->runs($person, $set);
 
         if (! $runsTheSet && (! $jam->is_taking_names || ! $set->is_taking_names || ! $set->anyone_can_take)) {
             return Response::deny("This set isn't taking names.");

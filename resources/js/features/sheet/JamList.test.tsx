@@ -82,7 +82,7 @@ describe('JamList for admins', () => {
         is_taking_names: true,
         host: { id: 7, name: 'You', kind: 'you', attendance: null },
         your_attendance: null,
-        abilities: { set_attendance: true, update: true, delete: true },
+        abilities: { set_attendance: true, update: true, delete: true, start_set: true },
         sets: [],
     };
 

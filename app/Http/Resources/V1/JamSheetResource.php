@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1;
 
 use App\Models\Jam;
+use App\Models\Set;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Gate;
 class JamSheetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, abilities: array{set_attendance: bool, update: bool, delete: bool}, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, abilities: array{set_attendance: bool, update: bool, delete: bool, start_set: bool}, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
@@ -38,6 +39,7 @@ class JamSheetResource extends JsonResource
                 'set_attendance' => Gate::forUser($request->user())->allows('setAttendance', $this->resource),
                 'update' => Gate::forUser($request->user())->allows('update', $this->resource),
                 'delete' => Gate::forUser($request->user())->allows('delete', $this->resource),
+                'start_set' => Gate::forUser($request->user())->allows('start', [Set::class, $this->resource]),
             ],
             'sets' => SheetSetResource::collection($this->sets),
         ];

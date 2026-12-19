@@ -3,15 +3,20 @@
 The server decides who can do what. The SPA only reads the answer.
 
 ## Roles
-- **Set owner:** full authority over their set: name, settings, songs, parts, slots, asks.
-- **Collaborator:** deputy on a set: songs, parts, slots and asks. Not the set's name, settings or
-  ownership.
+- **Set owner:** full authority over their set: name, settings, songs, parts, slots, asks, and
+  who helps run it.
+- **Helper** (`collaborators` in the model, agreed 2026-12-19): acts on behalf of the owner (songs,
+  parts, rubbing out taken parts, taking names, rubbing out the set, putting names in when the set
+  isn't taking names) except renaming the set or choosing helpers. Owners add helpers directly (no
+  ask; they're told), only people with an account, and a helper can leave. `SetPolicy::runs()` is
+  the one check for "owner or helper".
 - **Host:** runs a jam on the night: live view, running order, door view, closing the session.
   (Who can host is an open question in the brief.)
 - **Admin:** global authority, but acts as a set manager only when owner or collaborator. Only
   admins add, change or delete jams and look after venues (a jam's host can't edit its details).
 - **Person with an account:** puts their own name in free slots, takes it off, asks to swap, asks
-  for a song, adds to the songbook, runs their own sets.
+  for a song, adds to the songbook, starts and runs their own sets. Starting a set needs the jam
+  to be taking names (admins can start one any time before it finishes).
 - **Guest:** reads the sheet and puts their own name in or takes it off, for their jam only.
 
 Avoid approval steps for someone who already has authority (an owner never asks themselves).

@@ -60,6 +60,22 @@ class Set extends Model
         return $this->hasMany(SetSong::class)->orderBy('position')->chaperone('set');
     }
 
+    /**
+     * Loads everything a set shows on a sheet, as one person sees it: who runs it, its songs, their
+     * slots, and everyone's answer to "Are you going?" for the set's jam.
+     */
+    public static function loadForSheet(Set $set, Person $viewer): Set
+    {
+        return $set->load([
+            'jam',
+            'owner',
+            'collaborators',
+            'setSongs.song',
+            'setSongs.slots.part',
+            'setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $set->jam_id),
+        ]);
+    }
+
     public function isPlanned(): bool
     {
         return $this->jam_id === null;

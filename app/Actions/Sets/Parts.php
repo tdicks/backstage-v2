@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Actions\Sets;
+
+use App\Models\Part;
+use App\Models\Person;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+
+/**
+ * Adding parts to a song on a set and rubbing them out. A written-in part joins the shared list
+ * at once; writing a name that already exists (ignoring case and spacing) reuses that part. Rubbing
+ * out a part someone's on takes their name with it, and Undo puts both back.
+ */
+class Parts
+{
+    public function add(User $user, SetSong $setSong, Part $part): Slot
+    {
+        Gate::forUser($user)->authorize('manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
+
+        $slot = new Slot;
+        $slot->forceFill([
+            'set_song_id' => $setSong->id,
+            'part_id' => $part->id,
+            'position' => (int) $setSong->slots()->max('position') + 1,
+        ])->save();
+
+        return $slot;
+    }
+
+    /** Finds the part with this name, or writes it into the shared list. */
+    public function writeIn(Person $person, string $name): Part
+    {
+        $name = Str::ucfirst((string) preg_replace('/\s+/', ' ', trim($name)));
+
+        $existing = Part::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $key = Str::snake(Str::ascii($name)) ?: 'part';
+        $unique = $key;
+
+        for ($suffix = 2; Part::query()->where('key', $unique)->exists(); $suffix++) {
+            $unique = "{$key}_{$suffix}";
+        }
+
+        $part = new Part;
+        $part->forceFill([
+            'key' => $unique,
+            'name' => $name,
+            'position' => (int) Part::query()->max('position') + 1,
+            'is_standard' => false,
+            'is_active' => true,
+            'added_by_person_id' => $person->id,
+        ])->save();
+
+        return $part;
+    }
+
+    public function rubOut(User $user, Slot $slot): void
+    {
+        Gate::forUser($user)->authorize('manage', $slot->loadMissing(['setSong.set.jam', 'setSong.set.collaborators'])->setSong->set);
+
+        $slot->delete();
+    }
+
+    public function undoRubOut(User $user, Slot $slot): void
+    {
+        Gate::forUser($user)->authorize('manage', $slot->loadMissing(['setSong.set.jam', 'setSong.set.collaborators'])->setSong->set);
+
+        $slot->restore();
+    }
+}

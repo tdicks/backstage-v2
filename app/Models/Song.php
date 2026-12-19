@@ -68,6 +68,18 @@ class Song extends Model
         return $this->hasMany(Capability::class);
     }
 
+    /** A lyrics search for this song. No key needed; nothing is fetched until someone taps it. */
+    public function lyricsUrl(): string
+    {
+        return 'https://genius.com/search?'.http_build_query(['q' => "{$this->title} {$this->artist}"], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /** A Songsterr tab search for this song. */
+    public function tabUrl(): string
+    {
+        return 'https://www.songsterr.com/?'.http_build_query(['pattern' => "{$this->title} {$this->artist}"], '', '&', PHP_QUERY_RFC3986);
+    }
+
     /** @return HasMany<SetSong, $this> */
     public function setSongs(): HasMany
     {

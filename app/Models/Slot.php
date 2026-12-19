@@ -56,7 +56,7 @@ class Slot extends Model
      */
     public static function loadForSheet(Slot $slot): Slot
     {
-        $slot->loadMissing(['part', 'setSong.set.jam', 'setSong.slots.part']);
+        $slot->loadMissing(['part', 'setSong.set.jam', 'setSong.set.collaborators', 'setSong.slots.part']);
         $jamId = $slot->setSong->set->jam_id;
 
         return $slot->load(['person.attendances' => fn ($query) => $query->where('jam_id', $jamId)]);

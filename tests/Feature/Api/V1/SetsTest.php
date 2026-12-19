@@ -1,0 +1,308 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\Part;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+
+function partId(string $key): int
+{
+    return Part::query()->where('key', $key)->valueOrFail('id');
+}
+
+/** A set run by its owner, with one helper. */
+function runSet(array $attributes = []): array
+{
+    $owner = User::factory()->create();
+    $owner->person->update(['name' => 'Sam']);
+    $helper = User::factory()->create();
+    $set = Set::factory()->create(['owner_person_id' => $owner->person->id, 'name' => "Sam's set", ...$attributes]);
+    $set->collaborators()->attach($helper->person->id);
+
+    return [$set, $owner, $helper];
+}
+
+describe('starting a set', function (): void {
+    it('starts a set at the end of the running order, named after you', function (): void {
+        $user = User::factory()->create();
+        $user->person->update(['name' => 'Sam']);
+        $jam = Jam::factory()->create();
+        Set::factory()->for($jam)->create(['position' => 3]);
+
+        $this->actingAs($user)->postJson(route('api.v1.sets.store', $jam))
+            ->assertCreated()
+            ->assertJsonPath('data.name', "Sam's set")
+            ->assertJsonPath('data.owner.kind', 'you')
+            ->assertJsonPath('data.helpers', [])
+            ->assertJsonPath('data.songs', [])
+            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'leave' => false]);
+
+        expect(Set::query()->latest('id')->first())->position->toBe(4)->jam_id->toBe($jam->id);
+    });
+
+    it("refuses members once the jam isn't taking names, but not admins", function (): void {
+        $jam = Jam::factory()->notTakingNames()->create();
+
+        $this->actingAs(User::factory()->create())->postJson(route('api.v1.sets.store', $jam))
+            ->assertForbidden()
+            ->assertJsonPath('message', "This jam isn't taking new sets.");
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.abilities.start_set', false);
+
+        $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.sets.store', $jam))->assertCreated();
+    });
+
+    it('refuses once the jam has finished', function (): void {
+        $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.sets.store', Jam::factory()->finished()->create()))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This jam has finished.');
+    });
+});
+
+describe('the set itself', function (): void {
+    it('lets only the owner rename it', function (): void {
+        [$set, $owner, $helper] = runSet();
+
+        $this->actingAs($helper)->patchJson(route('api.v1.sets.update', $set), ['version' => 1, 'name' => 'Heavy hour'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only the person who started this set can rename it.');
+
+        $this->actingAs($owner)->patchJson(route('api.v1.sets.update', $set), ['version' => 1, 'name' => 'Heavy hour'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Heavy hour')
+            ->assertJsonPath('data.version', 2);
+    });
+
+    it('lets a helper stop it taking names', function (): void {
+        [$set, , $helper] = runSet();
+
+        $this->actingAs($helper)->patchJson(route('api.v1.sets.update', $set), ['version' => 1, 'is_taking_names' => false])
+            ->assertOk()
+            ->assertJsonPath('data.is_taking_names', false)
+            ->assertJsonPath('data.is_taking_names_on_set', false)
+            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => false, 'manage_helpers' => false, 'leave' => true]);
+    });
+
+    it('answers 409 with the set as it is now when someone else changed it first', function (): void {
+        [$set, $owner] = runSet();
+        $set->update(['name' => 'Early doors']);
+
+        $this->actingAs($owner)->patchJson(route('api.v1.sets.update', $set), ['version' => 1, 'name' => 'Heavy hour'])
+            ->assertConflict()
+            ->assertJsonPath('data.name', 'Early doors');
+    });
+
+    it('rubs the set out and brings it back with its songs and names', function (): void {
+        [$set, , $helper] = runSet();
+        $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->takenBy(Person::factory()->account()->create())->create();
+
+        $this->actingAs($helper)->deleteJson(route('api.v1.sets.destroy', $set))->assertNoContent();
+        expect($set->fresh()->trashed())->toBeTrue();
+
+        $this->actingAs($helper)->postJson(route('api.v1.sets.restore', $set))
+            ->assertOk()
+            ->assertJsonPath('data.songs.0.slots.0.person.id', $slot->person_id);
+    });
+
+    it("won't let someone outside the set change it", function (): void {
+        [$set] = runSet();
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)->deleteJson(route('api.v1.sets.destroy', $set))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only the people running this set can change it.');
+        $this->actingAs($stranger)->getJson(route('api.v1.jams.show', $set->jam_id))
+            ->assertJsonPath('data.sets.0.abilities', ['manage' => false, 'rename' => false, 'manage_helpers' => false, 'leave' => false]);
+    });
+});
+
+describe('helpers', function (): void {
+    it('lets the owner add and remove helpers, who show on the set', function (): void {
+        [$set, $owner] = runSet();
+        $priya = Person::factory()->account()->create(['name' => 'Priya']);
+
+        $this->actingAs($owner)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => $priya->id])
+            ->assertOk()
+            ->assertJsonCount(2, 'data.helpers')
+            ->assertJsonPath('data.helpers.1.name', 'Priya');
+
+        $this->actingAs($owner)->deleteJson(route('api.v1.sets.helpers.destroy', [$set, $priya]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.helpers');
+    });
+
+    it("doesn't let a helper choose other helpers, but lets them leave", function (): void {
+        [$set, , $helper] = runSet();
+
+        $this->actingAs($helper)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => Person::factory()->account()->create()->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only the person who started this set can choose its helpers.');
+
+        $this->actingAs($helper)->deleteJson(route('api.v1.sets.helpers.destroy', [$set, $helper->person]))
+            ->assertOk()
+            ->assertJsonPath('data.helpers', [])
+            ->assertJsonPath('data.abilities.manage', false);
+    });
+
+    it('only takes people with an account', function (): void {
+        [$set, $owner] = runSet();
+
+        $this->actingAs($owner)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => Person::factory()->guest()->create()->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['person_id' => 'Only people with an account can help run a set.']);
+    });
+
+    it('lets a helper put their name down on a set that is not taking names', function (): void {
+        [$set, , $helper] = runSet(['is_taking_names' => false]);
+        $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->free()->create();
+
+        $this->actingAs($helper)->postJson(route('api.v1.slots.sign-up', $slot), ['version' => 1])->assertOk();
+    });
+
+    it('finds members by name, never guests', function (): void {
+        Person::factory()->account()->create(['name' => 'Priya Shah']);
+        Person::factory()->guest()->create(['name' => 'Priya the guest']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.people.index', ['search' => 'pri']))
+            ->assertOk()
+            ->assertJsonPath('data.*.name', ['Priya Shah']);
+    });
+});
+
+describe('songs on a set', function (): void {
+    it('writes a songbook song at the end with its usual parts free, and links to lyrics and tab', function (): void {
+        [$set, $owner] = runSet();
+        SetSong::factory()->for($set)->create(['position' => 1]);
+        $valerie = Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+        $valerie->usualParts()->attach([partId('vocals') => ['position' => 1], partId('keys') => ['position' => 2]]);
+
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => $valerie->id])
+            ->assertOk()
+            ->assertJsonPath('data.songs.1.title', 'Valerie')
+            ->assertJsonPath('data.songs.1.slots.*.part.name', ['Vocals', 'Keys'])
+            ->assertJsonPath('data.songs.1.slots.*.person', [null, null])
+            ->assertJsonPath('data.songs.1.lyrics_url', 'https://genius.com/search?q=Valerie%20Amy%20Winehouse')
+            ->assertJsonPath('data.songs.1.tab_url', 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse');
+    });
+
+    it('gives a song with no usual parts vocals, guitar, bass and drums', function (): void {
+        [$set, $owner] = runSet();
+
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id])
+            ->assertJsonPath('data.songs.0.slots.*.part.name', ['Vocals', 'Lead guitar', 'Bass', 'Drums']);
+    });
+
+    it('moves songs up and down', function (): void {
+        [$set, $owner] = runSet();
+        $first = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'One']))->create(['position' => 1]);
+        SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Two']))->create(['position' => 2]);
+
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.move', $first), ['direction' => 'down'])
+            ->assertOk()
+            ->assertJsonPath('data.songs.*.title', ['Two', 'One']);
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.move', $first), ['direction' => 'down'])
+            ->assertJsonPath('data.songs.*.title', ['Two', 'One']);
+    });
+
+    it('rubs a song out and brings it back with its names', function (): void {
+        [$set, , $helper] = runSet();
+        $setSong = SetSong::factory()->for($set)->create();
+        Slot::factory()->for($setSong)->forPart('drums')->takenBy(Person::factory()->account()->create())->create();
+
+        $this->actingAs($helper)->deleteJson(route('api.v1.set-songs.destroy', $setSong))->assertNoContent();
+        expect($set->setSongs()->count())->toBe(0);
+
+        $this->actingAs($helper)->postJson(route('api.v1.set-songs.restore', $setSong))
+            ->assertOk()
+            ->assertJsonPath('data.songs.0.slots.0.part.name', 'Drums');
+    });
+
+    it("won't let someone outside the set add songs", function (): void {
+        [$set] = runSet();
+
+        $this->actingAs(User::factory()->create())->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id])
+            ->assertForbidden();
+    });
+});
+
+describe('parts on a song', function (): void {
+    it('adds a part from the list', function (): void {
+        [$set, $owner] = runSet();
+        $setSong = SetSong::factory()->for($set)->create();
+        Slot::factory()->for($setSong)->forPart('vocals')->create(['position' => 1]);
+
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.parts.store', $setSong), ['part_id' => partId('keys')])
+            ->assertOk()
+            ->assertJsonPath('data.songs.0.slots.*.part.name', ['Vocals', 'Keys']);
+    });
+
+    it('writes in a new part for everyone, and reuses one written the same way', function (): void {
+        [$set, $owner] = runSet();
+        $setSong = SetSong::factory()->for($set)->create();
+
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.parts.store', $setSong), ['name' => ' trumpet '])
+            ->assertJsonPath('data.songs.0.slots.0.part.name', 'Trumpet');
+        $this->actingAs($owner)->postJson(route('api.v1.set-songs.parts.store', $setSong), ['name' => 'TRUMPET'])
+            ->assertJsonPath('data.songs.0.slots.*.part.name', ['Trumpet', 'Trumpet']);
+
+        expect(Part::query()->where('name', 'Trumpet')->sole())
+            ->added_by_person_id->toBe($owner->person->id)
+            ->is_standard->toBeFalse();
+    });
+
+    it("rubs out a part with someone's name on it, and Undo puts both back", function (): void {
+        [$set, , $helper] = runSet();
+        $jo = Person::factory()->account()->create(['name' => 'Jo']);
+        $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('drums')->takenBy($jo)->create();
+
+        $this->actingAs($helper)->deleteJson(route('api.v1.slots.destroy', $slot))->assertNoContent();
+        expect($slot->fresh()->trashed())->toBeTrue();
+
+        $this->actingAs($helper)->postJson(route('api.v1.slots.restore', $slot))
+            ->assertOk()
+            ->assertJsonPath('data.songs.0.slots.0.person.name', 'Jo');
+    });
+
+    it('lists parts, the standard ones first', function (): void {
+        Part::factory()->create(['name' => 'Accordion', 'position' => 0]);
+
+        $names = $this->actingAs(User::factory()->create())->getJson(route('api.v1.parts.index'))->assertOk()->json('data.*.name');
+
+        expect($names[0])->toBe('Vocals')->and(end($names))->toBe('Accordion');
+    });
+});
+
+describe('the songbook', function (): void {
+    it('finds songs however they are typed, standards first', function (): void {
+        Song::factory()->create(['title' => 'Valerie', 'artist' => 'The Zutons']);
+        Song::factory()->standard()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+        Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songs.index', ['search' => 'VALER']))
+            ->assertOk()
+            ->assertJsonPath('data.*.artist', ['Amy Winehouse', 'The Zutons'])
+            ->assertJsonPath('data.0.parts', ['Vocals', 'Lead guitar', 'Bass', 'Drums']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songs.index', ['search' => 'zutons']))
+            ->assertJsonPath('data.*.title', ['Valerie']);
+    });
+
+    it('writes a new song in with the default parts, and reuses one that is already there', function (): void {
+        $user = User::factory()->create();
+
+        $id = $this->actingAs($user)->postJson(route('api.v1.songs.store'), ['title' => 'Valerie (Live)', 'artist' => 'The Zutons'])
+            ->assertCreated()
+            ->assertJsonPath('data.parts', ['Vocals', 'Lead guitar', 'Bass', 'Drums'])
+            ->json('data.id');
+
+        $this->actingAs($user)->postJson(route('api.v1.songs.store'), ['title' => 'valerie', 'artist' => 'Zutons'])
+            ->assertOk()
+            ->assertJsonPath('data.id', $id);
+
+        expect(Song::query()->sole())->added_by_person_id->toBe($user->person->id);
+    });
+});

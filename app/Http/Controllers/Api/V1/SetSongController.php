@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Actions\Sets\AddSong;
+use App\Actions\Sets\MoveSong;
+use App\Actions\Sets\RubOutSong;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\AddSongRequest;
+use App\Http\Requests\Api\V1\MoveSongRequest;
+use App\Http\Resources\V1\SheetSetResource;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Song;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+class SetSongController extends Controller
+{
+    /**
+     * Writes a songbook song at the end of the set, with its usual parts free.
+     */
+    public function store(AddSongRequest $request, Set $set, AddSong $addSong): SheetSetResource
+    {
+        $addSong->handle($request->user(), $set, Song::query()->findOrFail($request->validated('song_id')));
+
+        return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
+    }
+
+    /**
+     * Moves the song one place up or down its set.
+     */
+    public function move(MoveSongRequest $request, SetSong $setSong, MoveSong $moveSong): SheetSetResource
+    {
+        $moveSong->handle($request->user(), $setSong, (string) $request->validated('direction'));
+
+        return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
+    }
+
+    /**
+     * Rubs the song off its set. Undo with restore.
+     */
+    public function destroy(Request $request, SetSong $setSong, RubOutSong $rubOutSong): Response
+    {
+        $rubOutSong->handle($request->user(), $setSong);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Brings a rubbed-out song back, with its names.
+     */
+    public function restore(Request $request, SetSong $setSong, RubOutSong $rubOutSong): SheetSetResource
+    {
+        $rubOutSong->undo($request->user(), $setSong);
+
+        return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
+    }
+}

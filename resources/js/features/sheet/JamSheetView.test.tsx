@@ -26,19 +26,24 @@ const sheet: JamSheet = {
     is_taking_names: true,
     host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
     your_attendance: null,
-    abilities: { set_attendance: true, update: false, delete: false },
+    abilities: { set_attendance: true, update: false, delete: false, start_set: false },
     sets: [
         {
             id: 1,
             version: 1,
             name: 'Early doors',
             is_taking_names: true,
+            is_taking_names_on_set: true,
             owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null },
+            helpers: [],
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false },
             songs: [
                 {
                     id: 11,
                     title: 'Valerie',
                     artist: 'Amy Winehouse',
+                    lyrics_url: 'https://genius.com/search?q=Valerie',
+                    tab_url: 'https://www.songsterr.com/?pattern=Valerie',
                     slots: [
                         slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming' }),
                         slot(2, 'Backing vocals', you, 4),

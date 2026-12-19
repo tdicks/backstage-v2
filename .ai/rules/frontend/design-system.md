@@ -60,6 +60,16 @@ loaded until tapped). Admins tap any faintly underlined part of the header to ch
 "Stop taking names" offers Undo, and "Delete this jam" sits at the bottom behind a type-the-name
 Confirmation.
 
+Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet adds
+"{Name}'s set" straight away, with Undo, and puts the name in front of you ready to write over (the
+owner taps the dashed-underlined name to rename it later). Under the songs: "+ Add a song" (search the
+songbook, or "+ Add “x” to the songbook" with "Who's it by"), then text links "+ Run it with someone",
+"Stop taking names" and "Rub out this set" (helpers see "Leave this set"). Helpers show as chips after
+"with"; the owner taps one to take them off, with Undo. Tapping a song's title opens its line: Lyrics ↗
+and Tab ↗ for everyone; for the people running the set also "+ Add a part", Move up/down and "Rub out
+song". On a set you run, tapping a slot opens "Who's playing {part}?" (Me, Rub out {part}) or
+"{Name}'s on {part}" (Rub out {part}). Every rub-out offers Undo; nothing asks first.
+
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried
 and dropped as confusing; it may come back later as a separate, agreed design.

@@ -72,6 +72,7 @@ class Jam extends Model
             'venue',
             'attendances' => fn ($query) => $query->where('person_id', $viewer->id),
             'sets.owner',
+            'sets.collaborators',
             'sets.setSongs.song',
             'sets.setSongs.slots.part',
             'sets.setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $jam->id),

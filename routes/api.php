@@ -4,7 +4,14 @@ use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PartController;
+use App\Http\Controllers\Api\V1\PeopleController;
+use App\Http\Controllers\Api\V1\SetController;
+use App\Http\Controllers\Api\V1\SetHelperController;
+use App\Http\Controllers\Api\V1\SetSongController;
 use App\Http\Controllers\Api\V1\SignUpController;
+use App\Http\Controllers\Api\V1\SongController;
+use App\Http\Controllers\Api\V1\SongPartController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
 use App\Http\Controllers\Api\V1\VenueController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +31,26 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::patch('jams/{jam}', [JamController::class, 'update'])->name('jams.update');
         Route::delete('jams/{jam}', [JamController::class, 'destroy'])->name('jams.destroy');
         Route::put('jams/{jam}/attendance', JamAttendanceController::class)->name('jams.attendance.update');
+
+        Route::post('jams/{jam}/sets', [SetController::class, 'store'])->name('sets.store');
+        Route::patch('sets/{set}', [SetController::class, 'update'])->name('sets.update');
+        Route::delete('sets/{set}', [SetController::class, 'destroy'])->name('sets.destroy');
+        Route::post('sets/{set}/restore', [SetController::class, 'restore'])->withTrashed()->name('sets.restore');
+        Route::post('sets/{set}/helpers', [SetHelperController::class, 'store'])->name('sets.helpers.store');
+        Route::delete('sets/{set}/helpers/{person}', [SetHelperController::class, 'destroy'])->name('sets.helpers.destroy');
+
+        Route::post('sets/{set}/songs', [SetSongController::class, 'store'])->name('set-songs.store');
+        Route::post('set-songs/{setSong}/move', [SetSongController::class, 'move'])->name('set-songs.move');
+        Route::delete('set-songs/{setSong}', [SetSongController::class, 'destroy'])->name('set-songs.destroy');
+        Route::post('set-songs/{setSong}/restore', [SetSongController::class, 'restore'])->withTrashed()->name('set-songs.restore');
+        Route::post('set-songs/{setSong}/parts', [SongPartController::class, 'store'])->name('set-songs.parts.store');
+        Route::delete('slots/{slot}', [SongPartController::class, 'destroy'])->name('slots.destroy');
+        Route::post('slots/{slot}/restore', [SongPartController::class, 'restore'])->withTrashed()->name('slots.restore');
+
+        Route::get('songs', [SongController::class, 'index'])->name('songs.index');
+        Route::post('songs', [SongController::class, 'store'])->name('songs.store');
+        Route::get('parts', [PartController::class, 'index'])->name('parts.index');
+        Route::get('people', [PeopleController::class, 'index'])->name('people.index');
 
         Route::get('venues', [VenueController::class, 'index'])->name('venues.index');
         Route::post('venues', [VenueController::class, 'store'])->name('venues.store');

@@ -9,6 +9,11 @@ Lookup order when someone writes a song on the sheet:
 2. Songs found online (Deezer).
 3. "Write in": adds a new Song to the songbook for everyone.
 
+A new song's parts start as the defaults (vocals, lead guitar, bass, drums); whoever runs a set
+changes them on the sheet, and the song's usual parts are what a set starts from next time.
+Suggesting parts with AI is a later idea that needs dependency approval. Every song links out to a
+plain lyrics search (Genius) and tab search (Songsterr), built from title and artist with no key.
+
 A person with an account can add songs. The person who added a song and admins can edit it. Admins
 merge duplicates; a merge re-points every set song and "I can play this" to the surviving Song.
 
