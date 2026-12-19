@@ -3,16 +3,16 @@ import { useEffect, useState } from 'react';
 import { primaryButton } from '@/features/auth/AuthPage';
 import type { Invite } from './account';
 
-/** "until 4am tomorrow" or "until 4am", in the phone's own time. */
-function until(expiresAt: string): string {
-    const end = new Date(expiresAt);
-    const time = end
-        .toLocaleTimeString([], { hour: 'numeric', minute: end.getMinutes() === 0 ? undefined : '2-digit' })
-        .replace(/\s/g, '')
-        .toLowerCase();
-    const isTomorrow = end.toDateString() !== new Date().toDateString();
+/** "for the next 6 hours", or "for the next 40 minutes" near the end. */
+export function timeLeft(expiresAt: string, now = Date.now()): string {
+    const minutes = Math.max(1, Math.floor((new Date(expiresAt).getTime() - now) / 60_000));
+    const hours = Math.floor(minutes / 60);
 
-    return `until ${time}${isTomorrow ? ' tomorrow' : ''}`;
+    if (hours >= 1) {
+        return hours === 1 ? 'for the next hour' : `for the next ${hours} hours`;
+    }
+
+    return minutes === 1 ? 'for the next minute' : `for the next ${minutes} minutes`;
 }
 
 /**
@@ -73,7 +73,7 @@ export function InviteView({ invite }: { invite: Invite }) {
                     {said}
                 </p>
             ) : null}
-            <p className="text-xs text-muted">Works {until(invite.expires_at)}, for anyone you show it to.</p>
+            <p className="text-xs text-muted">Works {timeLeft(invite.expires_at)}, for anyone you show it to.</p>
         </div>
     );
 }

@@ -5,7 +5,7 @@ import type { Me } from '@/features/auth/queries';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { renderWithProviders } from '@/lib/test/render';
 import { ConfirmEmailNote } from './ConfirmEmailNote';
-import { InviteView } from './InviteView';
+import { InviteView, timeLeft } from './InviteView';
 import { YourDetailsView } from './YourDetailsView';
 
 const sam: Me = {
@@ -100,6 +100,14 @@ describe('Invite someone', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Share link' }));
 
         expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: invite.url }));
-        expect(screen.getByText(/for anyone you show it to/)).toBeInTheDocument();
+        expect(screen.getByText(/Works for the next (2|3) hours, for anyone you show it to/)).toBeInTheDocument();
+    });
+
+    it('says how long the link has left in hours, then minutes', () => {
+        const now = Date.parse('2027-01-15T21:30:00Z');
+
+        expect(timeLeft('2027-01-16T04:00:00Z', now)).toBe('for the next 6 hours');
+        expect(timeLeft('2027-01-15T22:45:00Z', now)).toBe('for the next hour');
+        expect(timeLeft('2027-01-15T22:10:00Z', now)).toBe('for the next 40 minutes');
     });
 });
