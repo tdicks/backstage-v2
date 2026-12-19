@@ -787,6 +787,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The songbook: standards first, then A to Z. Tabs: all, standards, yours (songs you said you can
+         *     play) and, for admins, suggested (songs suggested as standards). `meta.counts` has each tab's
+         *     size; suggested is null for everyone but admins
+         */
+        get: operations["v1.songbook.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A song's page */
+        get: operations["v1.songs.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Fixes the title or artist (whoever added the song, and admins). 422 if it would then be a
+         *     song already in the songbook
+         */
+        patch: operations["v1.songs.update"];
+        trace?: never;
+    };
+    "/songs/{song}/usual-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the song's usual parts, in order: what a new set starts with */
+        put: operations["v1.songs.usual-parts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song}/my-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** "I can play this": the parts you can play on this song */
+        put: operations["v1.songs.my-parts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song}/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marks the song as a standard (admins), answering its suggestions and telling who suggested it */
+        put: operations["v1.songs.standard"];
+        post?: never;
+        /** Not a standard any more (admins). Soon after marking it (Undo), its suggestions reopen */
+        delete: operations["v1.songs.not-standard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Suggest as a standard" */
+        post: operations["v1.songs.suggestions.store"];
+        /** Takes your suggestion back (also its Undo) */
+        delete: operations["v1.songs.suggestions.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song}/suggestions/not-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Not now" on a suggested standard (admins). Nobody is told */
+        post: operations["v1.songs.suggestions.not-now"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/songs/{song}/suggestions/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo for "Not now": reopens the suggestions it just answered */
+        post: operations["v1.songs.suggestions.reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/slots/{slot}/swap-asks": {
         parameters: {
             query?: never;
@@ -1206,6 +1352,7 @@ export interface components {
             id: number;
             text: string;
             jam_id: number | null;
+            song_id: number | null;
             created_at: string;
         };
         /** NotificationSettingResource */
@@ -1349,6 +1496,74 @@ export interface components {
         SlotWriteRequest: {
             version: number;
         };
+        /** SongPageResource */
+        SongPageResource: {
+            id: number;
+            title: string;
+            artist: string;
+            duration_seconds: number | null;
+            is_standard: boolean;
+            added_by: components["schemas"]["PersonResource"] | null;
+            lyrics_url: string;
+            tab_url: string;
+            usual_parts: {
+                id: number;
+                name: string;
+            }[];
+            your_parts: number[];
+            offered_parts: {
+                id: number;
+                name: string;
+            }[];
+            players: {
+                part: {
+                    id: number;
+                    name: string;
+                };
+                people: components["schemas"]["PersonResource"][];
+            }[];
+            played: {
+                count: number;
+                since: string | null;
+                recent: {
+                    jam_id: number | null;
+                    jam: string | null;
+                    set: string;
+                    played_at: string;
+                }[];
+            };
+            suggestion: {
+                by: string[];
+                by_backstage: boolean;
+                reason: string | null;
+            } | null;
+            you_suggested: boolean;
+            your_sets: {
+                id: number;
+                name: string;
+                jam_id: number | null;
+                jam: string | null;
+                starts_on: string | null;
+                is_on_it: boolean;
+            }[];
+            new_set_jam: {
+                id: number;
+                name: string;
+                starts_on: string;
+            } | null;
+            abilities: {
+                edit: boolean;
+                mark_standard: boolean;
+                suggest_standard: boolean;
+            };
+        };
+        /**
+         * SongPartsRequest
+         * @description A list of parts for a song, in order: its usual parts, or the parts you can play on it.
+         */
+        SongPartsRequest: {
+            part_ids: number[];
+        };
         /** SongResource */
         SongResource: {
             id: number;
@@ -1356,6 +1571,21 @@ export interface components {
             artist: string;
             is_standard: boolean;
             parts: string[];
+        };
+        /** SongbookSongResource */
+        SongbookSongResource: {
+            id: number;
+            title: string;
+            artist: string;
+            is_standard: boolean;
+            played_count: number;
+            last_played_at: string | null;
+            your_parts: string[];
+            suggestion: {
+                by: string[];
+                by_backstage: boolean;
+                reason: string | null;
+            } | null;
         };
         /** UpdateEmailRequest */
         UpdateEmailRequest: {
@@ -1406,6 +1636,14 @@ export interface components {
             version: number;
             name?: string;
             is_taking_names?: boolean;
+        };
+        /**
+         * UpdateSongRequest
+         * @description Fixing a song's title or who it's by.
+         */
+        UpdateSongRequest: {
+            title?: string;
+            artist?: string;
         };
         /**
          * UpdateVenueRequest
@@ -3578,6 +3816,482 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songbook.index": {
+        parameters: {
+            query?: {
+                tab?: "all" | "standards" | "suggested" | "yours";
+                search?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `SongbookSongResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongbookSongResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                            counts: {
+                                all: number;
+                                standards: number;
+                                yours: number;
+                                suggested: number | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateSongRequest"];
+            };
+        };
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.usual-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SongPartsRequest"];
+            };
+        };
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.my-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SongPartsRequest"];
+            };
+        };
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.not-standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.suggestions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.suggestions.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.suggestions.not-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.suggestions.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song ID */
+                song: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SongPageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SongPageResource"];
                     };
                 };
             };

@@ -17,10 +17,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
-import { Route as AppSongbookRouteImport } from './routes/_app/songbook'
 import { Route as AppYouRouteImport } from './routes/_app/you'
 import { Route as AppJamsIndexRouteImport } from './routes/_app/jams/index'
 import { Route as AppJamsJamIdRouteImport } from './routes/_app/jams/$jamId'
+import { Route as AppSongbookIndexRouteImport } from './routes/_app/songbook/index'
+import { Route as AppSongbookSongIdRouteImport } from './routes/_app/songbook/$songId'
 import { Route as AppYouDetailsRouteImport } from './routes/_app/you_.details'
 import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
@@ -65,11 +66,6 @@ const AppMySetsRoute = AppMySetsRouteImport.update({
   path: '/my-sets',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSongbookRoute = AppSongbookRouteImport.update({
-  id: '/songbook',
-  path: '/songbook',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppYouRoute = AppYouRouteImport.update({
   id: '/you',
   path: '/you',
@@ -83,6 +79,16 @@ const AppJamsIndexRoute = AppJamsIndexRouteImport.update({
 const AppJamsJamIdRoute = AppJamsJamIdRouteImport.update({
   id: '/jams/$jamId',
   path: '/jams/$jamId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSongbookIndexRoute = AppSongbookIndexRouteImport.update({
+  id: '/songbook/',
+  path: '/songbook/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSongbookSongIdRoute = AppSongbookSongIdRouteImport.update({
+  id: '/songbook/$songId',
+  path: '/songbook/$songId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppYouDetailsRoute = AppYouDetailsRouteImport.update({
@@ -114,14 +120,15 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
-  '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/songbook/$songId': typeof AppSongbookSongIdRoute
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
   '/you/plays': typeof AppYouPlaysRoute
   '/jams/': typeof AppJamsIndexRoute
+  '/songbook/': typeof AppSongbookIndexRoute
 }
 export interface FileRoutesByTo {
   '/confirm-email': typeof ConfirmEmailRoute
@@ -130,15 +137,16 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
-  '/songbook': typeof AppSongbookRoute
   '/you': typeof AppYouRoute
   '/': typeof AppIndexRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/songbook/$songId': typeof AppSongbookSongIdRoute
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
   '/you/plays': typeof AppYouPlaysRoute
   '/jams': typeof AppJamsIndexRoute
+  '/songbook': typeof AppSongbookIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,15 +157,16 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/my-sets': typeof AppMySetsRoute
-  '/_app/songbook': typeof AppSongbookRoute
   '/_app/you': typeof AppYouRoute
   '/_app/': typeof AppIndexRoute
   '/_app/jams/$jamId': typeof AppJamsJamIdRoute
+  '/_app/songbook/$songId': typeof AppSongbookSongIdRoute
   '/_app/you_/details': typeof AppYouDetailsRoute
   '/_app/you_/invite': typeof AppYouInviteRoute
   '/_app/you_/notifications': typeof AppYouNotificationsRoute
   '/_app/you_/plays': typeof AppYouPlaysRoute
   '/_app/jams/': typeof AppJamsIndexRoute
+  '/_app/songbook/': typeof AppSongbookIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -169,14 +178,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/my-sets'
-    | '/songbook'
     | '/you'
     | '/jams/$jamId'
+    | '/songbook/$songId'
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
     | '/you/plays'
     | '/jams/'
+    | '/songbook/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/confirm-email'
@@ -185,15 +195,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/my-sets'
-    | '/songbook'
     | '/you'
     | '/'
     | '/jams/$jamId'
+    | '/songbook/$songId'
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
     | '/you/plays'
     | '/jams'
+    | '/songbook'
   id:
     | '__root__'
     | '/_app'
@@ -203,15 +214,16 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/_app/my-sets'
-    | '/_app/songbook'
     | '/_app/you'
     | '/_app/'
     | '/_app/jams/$jamId'
+    | '/_app/songbook/$songId'
     | '/_app/you_/details'
     | '/_app/you_/invite'
     | '/_app/you_/notifications'
     | '/_app/you_/plays'
     | '/_app/jams/'
+    | '/_app/songbook/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,13 +293,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMySetsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/songbook': {
-      id: '/_app/songbook'
-      path: '/songbook'
-      fullPath: '/songbook'
-      preLoaderRoute: typeof AppSongbookRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/you': {
       id: '/_app/you'
       path: '/you'
@@ -307,6 +312,20 @@ declare module '@tanstack/react-router' {
       path: '/jams/$jamId'
       fullPath: '/jams/$jamId'
       preLoaderRoute: typeof AppJamsJamIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/songbook/': {
+      id: '/_app/songbook/'
+      path: '/songbook'
+      fullPath: '/songbook/'
+      preLoaderRoute: typeof AppSongbookIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/songbook/$songId': {
+      id: '/_app/songbook/$songId'
+      path: '/songbook/$songId'
+      fullPath: '/songbook/$songId'
+      preLoaderRoute: typeof AppSongbookSongIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/you_/details': {
@@ -342,28 +361,30 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppMySetsRoute: typeof AppMySetsRoute
-  AppSongbookRoute: typeof AppSongbookRoute
   AppYouRoute: typeof AppYouRoute
   AppIndexRoute: typeof AppIndexRoute
   AppJamsJamIdRoute: typeof AppJamsJamIdRoute
+  AppSongbookSongIdRoute: typeof AppSongbookSongIdRoute
   AppYouDetailsRoute: typeof AppYouDetailsRoute
   AppYouInviteRoute: typeof AppYouInviteRoute
   AppYouNotificationsRoute: typeof AppYouNotificationsRoute
   AppYouPlaysRoute: typeof AppYouPlaysRoute
   AppJamsIndexRoute: typeof AppJamsIndexRoute
+  AppSongbookIndexRoute: typeof AppSongbookIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppMySetsRoute: AppMySetsRoute,
-  AppSongbookRoute: AppSongbookRoute,
   AppYouRoute: AppYouRoute,
   AppIndexRoute: AppIndexRoute,
   AppJamsJamIdRoute: AppJamsJamIdRoute,
+  AppSongbookSongIdRoute: AppSongbookSongIdRoute,
   AppYouDetailsRoute: AppYouDetailsRoute,
   AppYouInviteRoute: AppYouInviteRoute,
   AppYouNotificationsRoute: AppYouNotificationsRoute,
   AppYouPlaysRoute: AppYouPlaysRoute,
   AppJamsIndexRoute: AppJamsIndexRoute,
+  AppSongbookIndexRoute: AppSongbookIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

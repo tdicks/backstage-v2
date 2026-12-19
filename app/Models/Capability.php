@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\CapabilityFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * "I can play this": a person can play a part on a songbook song. One per person, song and part.
  * A songbook merge moves these to the surviving song.
  */
+#[Fillable(['person_id', 'part_id'])]
 class Capability extends Model
 {
     /** @use HasFactory<CapabilityFactory> */

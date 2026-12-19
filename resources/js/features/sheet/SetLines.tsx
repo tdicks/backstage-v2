@@ -16,7 +16,7 @@ import {
     type SongSearchResult,
 } from './setQueries';
 
-const lineButton =
+export const lineButton =
     'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 bg-transparent px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 export const field =
     'min-h-11 w-full rounded-[3px] border border-line bg-white/70 px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-you-ink';
@@ -63,7 +63,7 @@ export function LineLink({ href, children }: { href: string; children: ReactNode
 type WrittenAs = SongSearchResult['writtenAs'];
 
 /** The little mark beside things that came from Deezer. */
-function DeezerMark() {
+export function DeezerMark() {
     return (
         <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-[3px] bg-deezer text-[9px] font-bold text-white">
             D
@@ -72,7 +72,7 @@ function DeezerMark() {
 }
 
 /** A song's length as m:ss. */
-function minutes(seconds: number): string {
+export function minutes(seconds: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
@@ -112,7 +112,7 @@ function ArtistSuggestions({ typed, onPick }: { typed: string; onPick: (name: st
  * Writing a new song into the songbook: the song and who it's by. When the typing held both
  * ("Megadeth - Symphony of Destruction"), they start split into the two fields.
  */
-function NewSong({
+export function NewSong({
     typed,
     writtenAs,
     onAdded,

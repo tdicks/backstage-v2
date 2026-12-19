@@ -62,7 +62,28 @@ Normaliser rules are unit tested with real titles, including from v1 data. Every
 rule adds a test for a title it must change and one it must leave alone.
 
 ## Standards
-"Standard" is a flag on a Song with its usual parts. Anyone with an account can suggest a song as
-a standard; this is the only songbook step an admin approves. Admins mark standards with
-`App\Actions\Songbook\MarkStandard`, from the back office (Songs) and, once the songbook page is
-built, from the app's songbook with Undo. Suggestions aren't built yet.
+"Standard" is a flag on a Song with its usual parts. Admins mark standards with
+`App\Actions\Songbook\MarkStandard`, from the back office (Songs) and the app's songbook, with
+Undo. Anyone with an account suggests one ("Suggest as a standard", `SuggestStandard`); admins answer
+all of a song's open suggestions at once on the songbook's Suggested tab: "Mark as a standard" (tells
+each person who suggested it, `song.standard` notice in the Jams group) or "Not now" (tells nobody,
+`AnswerSuggestions`). Undo soon after either reopens the suggestions (and takes the notices back).
+
+Backstage suggests a song itself (`standard_suggestions` row with no person) once it has been played
+at 3 different jams in the last 12 months (`App\Support\Songbook\StandardSuggestions`, agreed
+2026-12-19): checked when a song is ticked off and daily (`songbook:suggest-standards`). It waits
+while the song has any open suggestion, and after "Not now" only suggests again once the song has been
+played at more jams than it had then. The threshold is a constant for now; it may move to the back
+office.
+
+## The songbook page (agreed 2026-12-19, mock-up https://claude.ai/artifact/MLMtgFFv3McynutnAN3ZFC)
+- List (`GET songbook`): tabs All, Standards, You can play, and Suggested for admins; standards
+  first then A to Z; each row shows plays from ticks and a sky note of what you can play. Search
+  matches normalised title or artist; under the matches come Deezer's and "+ Add “x” to the
+  songbook".
+- A song's page (`GET songs/{song}`): Lyrics, Tab, "+ Add to one of your sets" (sets you run at
+  upcoming jams or planned; ones it's on are greyed; "+ Start a new set" at the next jam taking
+  names), the standard control, "I can play this" (your parts as chips plus any other part), usual
+  parts, "Who can play it" (shown to everyone, user decision), and Played (count, since, last 5).
+- Whoever added the song and admins (`SongPolicy::edit`) fix the title and artist in place and add
+  or rub out usual parts. A fix that matches another song is refused: that's a back-office merge.

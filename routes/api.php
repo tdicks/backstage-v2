@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\SetHelperController;
 use App\Http\Controllers\Api\V1\SetSongController;
 use App\Http\Controllers\Api\V1\SignUpController;
 use App\Http\Controllers\Api\V1\SlotAskController;
+use App\Http\Controllers\Api\V1\SongbookController;
 use App\Http\Controllers\Api\V1\SongController;
 use App\Http\Controllers\Api\V1\SongLookupController;
 use App\Http\Controllers\Api\V1\SongPartController;
@@ -88,6 +89,19 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::get('songs', [SongController::class, 'index'])->name('songs.index');
         Route::post('songs', [SongController::class, 'store'])->name('songs.store');
+        Route::get('songbook', [SongbookController::class, 'index'])->name('songbook.index');
+        Route::prefix('songs/{song}')->whereNumber('song')->name('songs.')->controller(SongbookController::class)->group(function (): void {
+            Route::get('', 'show')->name('show');
+            Route::patch('', 'update')->name('update');
+            Route::put('usual-parts', 'usualParts')->name('usual-parts');
+            Route::put('my-parts', 'myParts')->name('my-parts');
+            Route::put('standard', 'markStandard')->name('standard');
+            Route::delete('standard', 'notStandard')->name('not-standard');
+            Route::post('suggestions', 'suggest')->name('suggestions.store');
+            Route::delete('suggestions', 'takeBackSuggestion')->name('suggestions.destroy');
+            Route::post('suggestions/not-now', 'notNow')->name('suggestions.not-now');
+            Route::post('suggestions/reopen', 'reopenSuggestions')->name('suggestions.reopen');
+        });
         Route::get('songs/deezer', [SongLookupController::class, 'songs'])->middleware('throttle:lookups')->name('songs.deezer');
         Route::get('artists', [SongLookupController::class, 'artists'])->middleware('throttle:lookups')->name('artists.index');
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');

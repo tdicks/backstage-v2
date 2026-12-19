@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Support\Songbook\SongNormaliser;
 use Database\Factories\SongFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -84,5 +86,48 @@ class Song extends Model
     public function setSongs(): HasMany
     {
         return $this->hasMany(SetSong::class);
+    }
+
+    /** @return HasMany<StandardSuggestion, $this> */
+    public function standardSuggestions(): HasMany
+    {
+        return $this->hasMany(StandardSuggestion::class);
+    }
+
+    /**
+     * Adds `played_count` and `last_played_at`. Only songs ticked off as played count: a song can
+     * go unplayed even when its set or jam is over.
+     *
+     * @param  Builder<Song>  $query
+     */
+    #[Scope]
+    protected function withPlays(Builder $query): void
+    {
+        $played = fn ($setSongs) => $setSongs
+            ->join('sets', 'sets.id', '=', 'set_songs.set_id')
+            ->whereColumn('set_songs.song_id', 'songs.id')
+            ->whereNotNull('set_songs.played_at')
+            ->whereNull('set_songs.deleted_at')
+            ->whereNull('sets.deleted_at');
+
+        if ($query->getQuery()->columns === null) {
+            $query->select('songs.*');
+        }
+
+        $query
+            ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('count(*)')), 'played_count')
+            ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('max(set_songs.played_at)')), 'last_played_at');
+    }
+
+    /** How many different jams this song was played at since then. */
+    public function jamsPlayedAtSince(\DateTimeInterface $since): int
+    {
+        return $this->setSongs()
+            ->join('sets', 'sets.id', '=', 'set_songs.set_id')
+            ->whereNull('sets.deleted_at')
+            ->whereNotNull('sets.jam_id')
+            ->where('set_songs.played_at', '>=', $since)
+            ->distinct()
+            ->count('sets.jam_id');
     }
 }

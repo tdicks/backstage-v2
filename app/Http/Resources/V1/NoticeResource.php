@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class NoticeResource extends JsonResource
 {
     /**
-     * @return array{id: int, text: string, jam_id: int|null, created_at: string}
+     * @return array{id: int, text: string, jam_id: int|null, song_id: int|null, created_at: string}
      */
     public function toArray(Request $request): array
     {
@@ -22,6 +22,7 @@ class NoticeResource extends JsonResource
             'id' => $this->id,
             'text' => $this->text(),
             'jam_id' => isset($this->data['jam_id']) ? (int) $this->data['jam_id'] : null,
+            'song_id' => isset($this->data['song_id']) ? (int) $this->data['song_id'] : null,
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

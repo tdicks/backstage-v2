@@ -127,7 +127,7 @@ describe('An empty Home', () => {
 describe('Since you last looked', () => {
     it('lists what changed and clears it', async () => {
         const calls = fakeApi(() => new Response(null, { status: 204 }));
-        await renderHome(home({ since: [{ id: 1, text: 'Priya took you off keys on Valerie', jam_id: 4, created_at: new Date().toISOString() }] }));
+        await renderHome(home({ since: [{ id: 1, text: 'Priya took you off keys on Valerie', jam_id: 4, song_id: null, created_at: new Date().toISOString() }] }));
 
         expect(screen.getByRole('link', { name: 'Priya took you off keys on Valerie' })).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Clear' }));

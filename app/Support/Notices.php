@@ -377,13 +377,17 @@ class Notices
     }
 
     /**
-     * Where tapping a notice goes: the jam's sheet, or Home.
+     * Where tapping a notice goes: the jam's sheet, the song in the songbook, or Home.
      *
      * @param  array<string, mixed>  $data
      */
     private function url(array $data): string
     {
-        return isset($data['jam_id']) ? '/jams/'.$data['jam_id'] : '/';
+        return match (true) {
+            isset($data['jam_id']) => '/jams/'.$data['jam_id'],
+            isset($data['song_id']) => '/songbook/'.$data['song_id'],
+            default => '/',
+        };
     }
 
     /** @phpstan-assert-if-true Person $to */

@@ -61,7 +61,7 @@ class SongResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => self::withPlays($query)->with(['usualParts']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withPlays()->with(['usualParts']))
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('is_standard')->orderBy('title'))
             ->columns([
                 TextColumn::make('title')
@@ -179,28 +179,6 @@ class SongResource extends Resource
                         ->action(fn (Collection $records) => $records->each(fn (Song $song): Song => app(MarkStandard::class)->handle(auth()->user(), $song, false))),
                 ]),
             ]);
-    }
-
-    /**
-     * How often each song has been played, and when it was last played. Only songs ticked off as
-     * played count: a song can go unplayed even when its set or jam is over.
-     *
-     * @param  Builder<Song>  $query
-     * @return Builder<Song>
-     */
-    public static function withPlays(Builder $query): Builder
-    {
-        $played = fn ($setSongs) => $setSongs
-            ->join('sets', 'sets.id', '=', 'set_songs.set_id')
-            ->whereColumn('set_songs.song_id', 'songs.id')
-            ->whereNotNull('set_songs.played_at')
-            ->whereNull('set_songs.deleted_at')
-            ->whereNull('sets.deleted_at');
-
-        return $query
-            ->select('songs.*')
-            ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('count(*)')), 'played_count')
-            ->selectSub(fn ($sub) => $played($sub->from('set_songs')->selectRaw('max(set_songs.played_at)')), 'last_played_at');
     }
 
     /**

@@ -216,6 +216,10 @@ function SinceCard({ since }: { since: Home['since'] }) {
                             <Link to="/jams/$jamId" params={{ jamId: notice.jam_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
                                 {notice.text}
                             </Link>
+                        ) : notice.song_id !== null ? (
+                            <Link to="/songbook/$songId" params={{ songId: notice.song_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
+                                {notice.text}
+                            </Link>
                         ) : (
                             notice.text
                         )}

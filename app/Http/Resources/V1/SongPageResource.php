@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use App\Enums\JamStatus;
+use App\Models\Capability;
+use App\Models\Jam;
+use App\Models\Part;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Song;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * A song's page in the songbook: links out, its usual parts, what you can play on it, who else can,
+ * when it was played, its standard suggestion, and the sets you could add it to.
+ *
+ * @mixin Song
+ */
+class SongPageResource extends JsonResource
+{
+    /**
+     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>}, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
+     */
+    public function toArray(Request $request): array
+    {
+        $viewer = $request->user()->person;
+        $gate = Gate::forUser($request->user());
+        $usualParts = $this->usualParts->where('is_active', true)->values();
+        $capabilities = $this->capabilities()
+            ->with(['part', 'person'])
+            ->whereHas('person', fn (Builder $person) => $person->whereNull('anonymised_at')->whereNull('merged_into_person_id'))
+            ->get();
+        $yours = $capabilities->where('person_id', $viewer?->id);
+        $open = $this->standardSuggestions()->open()->with('person')->get();
+
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'artist' => $this->artist,
+            'duration_seconds' => $this->duration_seconds,
+            'is_standard' => $this->is_standard,
+            'added_by' => $this->addedBy === null ? null : new PersonResource($this->addedBy),
+            'lyrics_url' => $this->lyricsUrl(),
+            'tab_url' => $this->tabUrl(),
+            'usual_parts' => $usualParts->map(fn (Part $part): array => self::part($part))->all(),
+            'your_parts' => $yours->pluck('part_id')->map(fn (mixed $id): int => (int) $id)->values()->all(),
+            'offered_parts' => $this->offeredParts($viewer, $yours)->map(fn (Part $part): array => self::part($part))->values()->all(),
+            'players' => $this->players($capabilities, $usualParts, $viewer?->id),
+            'played' => $this->played(),
+            'suggestion' => $request->user()->is_admin ? SongbookSongResource::suggestion($open) : null,
+            'you_suggested' => $open->contains('person_id', $viewer?->id),
+            'your_sets' => $this->yourSets($viewer),
+            'new_set_jam' => $this->newSetJam($request),
+            'abilities' => [
+                'edit' => $gate->allows('edit', $this->resource),
+                'mark_standard' => $gate->allows('markStandard', $this->resource),
+                'suggest_standard' => $gate->allows('suggestStandard', $this->resource),
+            ],
+        ];
+    }
+
+    /** @return array{id: int, name: string} */
+    private static function part(Part $part): array
+    {
+        return ['id' => $part->id, 'name' => $part->name];
+    }
+
+    /**
+     * The parts offered as "I can play this" chips: what you play, and anything you've already said
+     * you can play on this song.
+     *
+     * @param  Collection<int, Capability>  $yours
+     * @return Collection<int, Part>
+     */
+    private function offeredParts(?Person $viewer, Collection $yours): Collection
+    {
+        $parts = $viewer?->parts()->where('is_active', true)->get() ?? collect();
+
+        return $parts->concat($yours->pluck('part'))->unique('id')->sortBy(['position', 'name'])->values();
+    }
+
+    /**
+     * Who said they can play each part, the song's usual parts first and you first among them.
+     *
+     * @param  Collection<int, Capability>  $capabilities
+     * @param  Collection<int, Part>  $usualParts
+     * @return list<array{part: array{id: int, name: string}, people: list<PersonResource>}>
+     */
+    private function players(Collection $capabilities, Collection $usualParts, ?int $viewerId): array
+    {
+        $order = $usualParts->pluck('id')->flip();
+
+        return $capabilities->groupBy('part_id')
+            ->map(fn (Collection $group): array => [
+                'part' => self::part($group->first()->part),
+                'people' => $group->sortBy(fn (Capability $capability): int => $capability->person_id === $viewerId ? 0 : 1)
+                    ->map(fn (Capability $capability): PersonResource => new PersonResource($capability->person))
+                    ->values()
+                    ->all(),
+                'order' => [$order[$group->first()->part_id] ?? 1000, $group->first()->part->position],
+            ])
+            ->sortBy('order')
+            ->map(fn (array $row): array => ['part' => $row['part'], 'people' => $row['people']])
+            ->values()
+            ->all();
+    }
+
+    /** @return array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>} */
+    private function played(): array
+    {
+        $plays = SetSong::query()
+            ->where('song_id', $this->id)
+            ->whereNotNull('played_at')
+            ->whereHas('set')
+            ->with('set.jam');
+
+        return [
+            'count' => (clone $plays)->count(),
+            'since' => (clone $plays)->min('played_at') === null ? null : $this->asIso((clone $plays)->min('played_at')),
+            'recent' => (clone $plays)->latest('played_at')->limit(5)->get()->map(fn (SetSong $setSong): array => [
+                'jam_id' => $setSong->set->jam_id,
+                'jam' => $setSong->set->jam?->name,
+                'set' => $setSong->set->name,
+                'played_at' => $setSong->played_at->toIso8601String(),
+            ])->all(),
+        ];
+    }
+
+    private function asIso(mixed $value): string
+    {
+        return Carbon::parse($value)->toIso8601String();
+    }
+
+    /**
+     * Sets you run that haven't happened yet (at upcoming jams, or planned), and whether this song
+     * is on each already.
+     *
+     * @return list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool}>
+     */
+    private function yourSets(?Person $viewer): array
+    {
+        if ($viewer === null) {
+            return [];
+        }
+
+        return Set::query()
+            ->where(fn (Builder $set) => $set->where('owner_person_id', $viewer->id)->orWhereHas('collaborators', fn (Builder $people) => $people->whereKey($viewer->id)))
+            ->where(fn (Builder $set) => $set->whereNull('jam_id')->orWhereHas('jam', fn (Builder $jam) => $jam
+                ->where('status', '!=', JamStatus::Finished->value)
+                ->where('starts_on', '>=', today()->toDateString())))
+            ->whereNull('played_at')
+            ->with('jam')
+            ->withExists(['setSongs as has_song' => fn (Builder $setSongs) => $setSongs->where('song_id', $this->id)])
+            ->get()
+            ->sortBy(fn (Set $set): string => $set->jam?->starts_on->toDateString() ?? '9999')
+            ->map(fn (Set $set): array => [
+                'id' => $set->id,
+                'name' => $set->name,
+                'jam_id' => $set->jam_id,
+                'jam' => $set->jam?->name,
+                'starts_on' => $set->jam?->starts_on->toDateString(),
+                'is_on_it' => (bool) $set->has_song,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /** @return array{id: int, name: string, starts_on: string}|null */
+    private function newSetJam(Request $request): ?array
+    {
+        $jam = Jam::query()
+            ->where('status', '!=', JamStatus::Finished->value)
+            ->where('starts_on', '>=', today()->toDateString())
+            ->orderBy('starts_on')
+            ->first();
+
+        return $jam !== null && Gate::forUser($request->user())->allows('start', [Set::class, $jam])
+            ? ['id' => $jam->id, 'name' => $jam->name, 'starts_on' => $jam->starts_on->toDateString()]
+            : null;
+    }
+}

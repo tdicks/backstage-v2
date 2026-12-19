@@ -15,7 +15,7 @@ it('sends a visitor to log in, then into the five places', function (): void {
         ->fill('Password', 'secret-password')
         ->click('Log in')
         ->assertPathIs('/songbook')
-        ->assertSee('Every song in the shared songbook')
+        ->assertPresent('input[placeholder="Find a song or who it\'s by"]')
         ->click('You')
         ->assertSee('Alex Rivera')
         ->click('Log out')

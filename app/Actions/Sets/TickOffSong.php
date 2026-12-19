@@ -4,20 +4,28 @@ namespace App\Actions\Sets;
 
 use App\Models\SetSong;
 use App\Models\User;
+use App\Support\Songbook\StandardSuggestions;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Ticks a song off as played, or unticks it (which is also its Undo). Only ticked songs count as
- * played: a song can be skipped on the night even when its set or jam is over.
+ * played: a song can be skipped on the night even when its set or jam is over. Ticking one off
+ * may make Backstage suggest the song as a standard.
  */
 class TickOffSong
 {
+    public function __construct(private StandardSuggestions $standardSuggestions) {}
+
     public function handle(User $user, SetSong $setSong, bool $played): SetSong
     {
         Gate::forUser($user)->authorize('tickOff', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
 
         if ($played !== ($setSong->played_at !== null)) {
             $setSong->forceFill(['played_at' => $played ? now() : null])->save();
+
+            if ($played) {
+                $this->standardSuggestions->check($setSong->loadMissing('song')->song);
+            }
         }
 
         return $setSong;
