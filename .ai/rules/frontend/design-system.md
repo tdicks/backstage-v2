@@ -54,6 +54,22 @@ Tapping a part someone's on: "Take Jo off" (part stays, free), "Swap for someone
 on until they say yes; or put on), "Rub out". Asks stay until answered or withdrawn. Quick-pick order
 lives in `app/Support/Sheet/QuickPicks.php` and is an experiment.
 
+**Taking a part that clashes** (agreed 2026-12-19, **not built yet**; mock up on the sheet first).
+Clashes are fixed pairs about arms, voice and where you stand (drums + vocals fine; drums + any
+guitar, bass or keys not; lead + rhythm guitar not; guitar + keys fine, you switch), so there's
+never a choice of what to drop: exactly the parts that clash with the new one go, the rest stay.
+Instead of the blocking reason, the line says what would happen and offers it: "Drums doesn't go
+with lead guitar, so you'd come off it. You'd keep vocals." **[Swap lead guitar for drums]** [Keep
+lead guitar]. One write does both; the toast offers Undo (back on whatever is still free).
+- Running a set: clashing people still show in quick picks ("On lead guitar, would move"); "Move
+  Jo to drums" needs no ask: the conversation happened elsewhere and the app records it. Jo gets
+  one notice: "Priya moved you from lead guitar to drums on Superstition".
+- Asks and swaps say it upfront ("…drums instead of lead guitar", "You'd come off lead guitar")
+  and the drop happens on yes.
+- Keep people informed: whoever runs the set is told the dropped part is free (grouped like
+  sign-ups). Coming off a part is always allowed, even if it's held for an ask or sign-ups are
+  shut; the line says what happens to the ask.
+
 Someone got there first: the slot shows the other person straight away and the toast says so in
 words ("Sam got there first").
 
