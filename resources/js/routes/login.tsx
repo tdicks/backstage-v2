@@ -23,7 +23,9 @@ function LoginPage() {
     return (
         <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 py-10">
             <h1 className="font-display text-3xl font-bold">Backstage</h1>
-            <LoginForm onLoggedIn={() => navigate({ to: redirectTo ?? '/' })} />
+            <div className="paper rounded-[4px] p-5">
+                <LoginForm onLoggedIn={() => navigate({ to: redirectTo ?? '/' })} />
+            </div>
         </main>
     );
 }

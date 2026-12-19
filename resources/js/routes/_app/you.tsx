@@ -16,13 +16,13 @@ function YouPage() {
             <h1 className="font-display text-3xl font-bold">You</h1>
             {me && (
                 <p>
-                    <span className="font-semibold">{me.name}</span> <span className="text-muted">· {me.email}</span>
+                    <span className="font-semibold">{me.name}</span> <span className="text-desk-muted">· {me.email}</span>
                 </p>
             )}
             <button
                 type="button"
                 onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}
-                className="min-h-11 self-start rounded-lg border border-line bg-surface px-4 font-semibold"
+                className="min-h-11 self-start rounded-lg border-[1.5px] border-desk-ink/60 px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
             >
                 Log out
             </button>

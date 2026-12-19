@@ -24,7 +24,7 @@ export function PlaceNav() {
     return (
         <nav
             aria-label="Main"
-            className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:bg-transparent md:pb-0"
+            className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-desk-bar pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:bg-transparent md:pb-0"
         >
             <ul className="mx-auto grid max-w-lg grid-cols-5 md:flex md:max-w-none md:gap-1">
                 {PLACES.map(({ to, label, Icon }) => (
@@ -32,8 +32,8 @@ export function PlaceNav() {
                         <Link
                             to={to}
                             activeOptions={{ exact: to === '/' }}
-                            className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted md:min-h-10 md:flex-row md:gap-2 md:rounded-lg md:px-3.5 md:text-sm"
-                            activeProps={{ className: 'text-ink md:bg-ink md:text-surface', 'aria-current': 'page' }}
+                            className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-desk-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-desk-ink md:min-h-10 md:flex-row md:gap-2 md:rounded-lg md:px-3.5 md:text-sm"
+                            activeProps={{ className: 'text-desk-action md:bg-surface md:text-ink', 'aria-current': 'page' }}
                         >
                             <Icon className="size-6 md:size-5" aria-hidden="true" />
                             {label}

@@ -54,7 +54,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
                         {offer.onUndo ? (
                             <button
                                 type="button"
-                                className="min-h-11 rounded-lg px-4 font-semibold text-action focus-visible:outline-2 focus-visible:outline-surface"
+                                className="min-h-11 rounded-lg px-4 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-surface"
                                 onClick={() => {
                                     offer.onUndo?.();
                                     setOffer(null);

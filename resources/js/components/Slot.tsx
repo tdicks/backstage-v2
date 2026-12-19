@@ -23,7 +23,7 @@ const slotStyles = cva(
                 someone: 'note bg-others-soft text-others-ink',
                 asked: 'border-dashed border-others bg-transparent text-others-ink',
                 'asked-you': 'note bg-action-soft text-action-ink',
-                'not-taking-names': 'bg-page text-muted',
+                'not-taking-names': 'border-dotted border-muted/70 bg-transparent text-muted',
                 'cant-work': 'note bg-problem-soft text-problem-ink',
             },
             interactive: {
@@ -82,7 +82,7 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
         case 'asked-you':
             return `${name ?? 'Someone'} asked you`;
         case 'not-taking-names':
-            return 'Sign-ups closed';
+            return 'Closed';
         case 'someone':
         case 'cant-work':
             return name ?? 'Someone';
@@ -101,7 +101,7 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
 
     const body = (
         <>
-            <span className="text-[0.7rem] font-semibold tracking-wide uppercase opacity-80">
+            <span className="text-[0.7rem] font-semibold tracking-wide uppercase">
                 {parts.map((partName, index) => (
                     <span key={partName}>
                         {index > 0 ? <span className="mx-1 opacity-60">&amp;</span> : null}

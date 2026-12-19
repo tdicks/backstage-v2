@@ -32,7 +32,7 @@ function Field({ label, type, autoComplete, value, error, onChange }: FieldProps
                 onChange={(event) => onChange(event.target.value)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className="min-h-11 rounded-lg border border-line bg-surface px-3 text-base"
+                className="min-h-11 rounded-lg border border-line bg-white/70 px-3 text-base"
             />
             {error && (
                 <span id={errorId} className="text-sm text-problem-ink">

@@ -56,6 +56,8 @@ function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRe
 type SetOnSheetProps = {
     jamId: number;
     set: SheetSet;
+    /** Whether the jam as a whole is taking names, so the set only flags a difference. */
+    isJamTakingNames?: boolean;
     /** Just started: the name is ready to write over. */
     isNew?: boolean;
     /** The set's songs (SetSongRow items). */
@@ -66,7 +68,7 @@ type SetOnSheetProps = {
  * A set on a jam's sheet. For the people running it, the name can be written over (owner), helpers
  * added or taken off (owner), songs added, sign-ups closed, and the set rubbed out, all with Undo.
  */
-export function SetOnSheet({ jamId, set, isNew = false, children }: SetOnSheetProps) {
+export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false, children }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
@@ -197,6 +199,7 @@ export function SetOnSheet({ jamId, set, isNew = false, children }: SetOnSheetPr
             isYours={set.owner.kind === 'you'}
             helpers={helpers}
             isTakingNames={set.is_taking_names}
+            isJamTakingNames={isJamTakingNames}
             footer={footer}
         >
             {children}

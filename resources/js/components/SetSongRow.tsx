@@ -40,7 +40,7 @@ export function SetSongRow({ title, artist, children, below, onTitlePress, isOpe
             ) : (
                 <div className="flex items-baseline gap-2">{name}</div>
             )}
-            <div className="flex flex-wrap gap-2">{children}</div>
+            <div className="flex flex-wrap items-start gap-2">{children}</div>
             {below}
         </li>
     );

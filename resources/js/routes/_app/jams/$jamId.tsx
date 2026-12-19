@@ -16,8 +16,11 @@ function JamPage() {
     const { jamId } = Route.useParams();
 
     return (
-        <div className="flex flex-col gap-3">
-            <Link to="/jams" className="-ml-1 inline-flex min-h-11 items-center gap-0.5 self-start text-sm font-semibold text-muted">
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
+            <Link
+                to="/jams"
+                className="-ml-1 inline-flex min-h-11 items-center gap-0.5 self-start text-sm font-semibold text-desk-muted focus-visible:outline-2 focus-visible:outline-desk-ink"
+            >
                 <ChevronLeftIcon className="size-5" aria-hidden="true" />
                 Jams
             </Link>

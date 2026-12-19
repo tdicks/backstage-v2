@@ -56,7 +56,7 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
 
     if (editing) {
         return (
-            <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" role="group" aria-label="Changing this jam">
+            <div className="rounded-[4px] outline-2 outline-offset-8 outline-you-ink" role="group" aria-label="Changing this jam">
                 <JamDetailsForm jamId={sheet.id} focus={editing} onDone={() => setEditing(null)} />
             </div>
         );
@@ -115,7 +115,7 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
                         href={sheet.venue.map_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[4px] border border-line bg-surface px-3 text-sm font-semibold text-you-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[4px] border-[1.5px] border-muted/45 bg-transparent px-3 text-sm font-semibold text-you-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         <MapPinIcon className="size-4" aria-hidden="true" />
                         Open in Maps
@@ -163,7 +163,7 @@ export function DeleteJam({ sheet }: { sheet: JamSheet }) {
     const lose = sheet.sets.length > 0 ? [setsInWords(sheet.sets.length), 'Who said they’re coming'] : ['Who said they’re coming'];
 
     return (
-        <div className="mt-6 border-t border-line pt-4">
+        <div className="paper mt-4 rounded-[4px] px-4 py-1">
             <button type="button" onClick={() => setIsConfirming(true)} className="min-h-11 text-sm font-semibold text-problem">
                 Delete this jam
             </button>

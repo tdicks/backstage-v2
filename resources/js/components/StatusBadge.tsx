@@ -9,11 +9,11 @@ const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-[3px] b
     variants: {
         status: {
             'taking-names': 'border-action-quiet bg-transparent text-action-ink',
-            'not-taking-names': 'border-line bg-page text-muted',
+            'not-taking-names': 'border-muted/60 bg-transparent text-muted',
             played: 'border-transparent bg-others-soft text-others-ink',
             'on-now': 'border-transparent bg-live text-live-ink',
             'up-next': 'border-transparent bg-others-soft text-others-ink',
-            finished: 'border-line bg-page text-muted',
+            finished: 'border-muted/60 bg-transparent text-muted',
             'needs-you': 'border-transparent bg-action text-white',
             problem: 'border-transparent bg-problem-soft text-problem-ink',
         },

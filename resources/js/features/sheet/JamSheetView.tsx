@@ -54,7 +54,7 @@ function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendanc
     return (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Are you going?">
             <span className="text-sm">Are you going?</span>
-            <div className="inline-flex overflow-hidden rounded-[4px] border border-line bg-surface">
+            <div className="inline-flex overflow-hidden rounded-[4px] border-[1.5px] border-muted/45">
                 {options.map((option) => (
                     <button
                         key={option.status}
@@ -390,7 +390,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
     return (
         <div className="flex flex-col gap-4">
-            <header className="flex flex-col gap-3">
+            <header className="paper flex flex-col gap-3 rounded-[4px] px-4 py-4">
                 <JamHeader sheet={sheet} />
                 {sheet.abilities.set_attendance ? <AttendanceChoice value={sheet.your_attendance} onChange={(status) => setAttendance.mutate(status)} /> : null}
             </header>
@@ -398,18 +398,22 @@ export function JamSheetView({ jamId }: { jamId: number }) {
             {sheet.sets.length > 1 ? (
                 <nav aria-label="Sets" className="-mx-1 flex gap-2 overflow-x-auto px-1 text-sm font-semibold">
                     {sheet.sets.map((set) => (
-                        <a key={set.id} href={`#set-${set.id}`} className="flex min-h-11 shrink-0 items-center border-b-[1.5px] border-action-quiet px-0.5">
+                        <a
+                            key={set.id}
+                            href={`#set-${set.id}`}
+                            className="flex min-h-11 shrink-0 items-center border-b-[1.5px] border-desk-action/70 px-0.5 focus-visible:outline-2 focus-visible:outline-desk-ink"
+                        >
                             {set.name}
                         </a>
                     ))}
                 </nav>
             ) : null}
 
-            {sheet.sets.length === 0 ? <p className="text-sm text-muted">No sets on this sheet yet.</p> : null}
+            {sheet.sets.length === 0 ? <p className="text-sm text-desk-muted">No sets on this sheet yet.</p> : null}
 
             {sheet.sets.map((set) => (
                 <div key={set.id} id={`set-${set.id}`} className="scroll-mt-4">
-                    <SetOnSheet jamId={sheet.id} set={set} isNew={set.id === newSetId}>
+                    <SetOnSheet jamId={sheet.id} set={set} isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'} isNew={set.id === newSetId}>
                         {set.songs.map((song, index) => (
                             <SongOnSheet
                                 key={song.id}
@@ -442,7 +446,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                             })
                             .catch(() => null)
                     }
-                    className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-action-quiet font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
                 >
                     + Start a new set
                 </button>

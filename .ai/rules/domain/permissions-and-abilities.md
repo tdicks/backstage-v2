@@ -39,7 +39,7 @@ Avoid approval steps for someone who already has authority (an owner never asks 
    `{"sign_up": true, "take_name_off": false, "ask_to_swap": true, "rub_out": false}`.
 4. **SPA:** renders controls only from `abilities`. Never re-derive a permission from state on the
    client. A control that isn't allowed isn't shown (principle 5), except "Sign-ups closed", which
-   is shown as the slot's state.
+   is shown as the slot's state ("Closed").
 
 ## Changing a permission
 Update the policy, check the action calls it, update the abilities keys, and add API tests that

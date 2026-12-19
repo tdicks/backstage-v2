@@ -22,7 +22,7 @@ the same Slot. Extend a building block with a variant before creating a lookalik
 
 Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emerald, clock,
 "Asked Jo": held while they decide), asked you (amber, "Priya asked you" with "I'm in" / "Not this
-time"), sign-ups closed (muted, lock, labelled), can't work (red, with the reason). Only people with
+time"), sign-ups closed (dotted outline, lock, "Closed"), can't work (red, with the reason). Only people with
 an account are asked; a guest's name is written straight in.
 
 One person, several parts: when someone holds more than one part on a song, those slots show as
@@ -93,9 +93,22 @@ lot of data could be lost, the person types the name (or "delete") first. Everyt
 straight away with Undo.
 
 ## Paper look
-The sheet looks like white paper with notes stuck on it, without going further than that (no
-handwriting, no torn edges).
-- Set cards use the `paper` utility: near-white stock, fine grain, faint mottling, a soft lift.
+The sheet looks like warm off-white paper with notes stuck on it, lying on a steel blue desk,
+without going further than that (no handwriting, no torn edges).
+- The desk (`desk`, a slight `desk-deep` gradient at the top; `desk-bar` for the header and tab bar)
+  is the page background. Anything written straight on the desk uses `desk-ink` / `desk-muted`, its
+  dashed "+ ..." buttons and jump links use `desk-action` (amber), and its focus rings
+  `outline-desk-ink`. Never put `text-muted`, `text-ink` or `action-*` colours straight on the desk.
+- Everything you read or write on is paper: the jam header (with "Are you going?"), each set, jam
+  cards, the finished jams list, the login form, "Delete this jam". `paper` sets ink as the text
+  colour, so paper inside the desk needs nothing else.
+- Set cards use the `paper` utility: warm stock, fine grain, faint mottling, a lift off the desk.
+- A set only shows a "Sign-ups closed" badge when that differs from the jam (the jam is open but
+  the set isn't); the jam header carries the jam's own state.
+- Buttons on paper are outlined (1.5px `border-muted/45`, transparent); inputs are `bg-white/70`.
+- The jam page and the Jams list are capped at about 720px wide, centred on the desk.
+- Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part
+  labels on slots are full strength.
 - A firm ink rule under the set name; a faint ruled line (`border-rule`) between songs.
 - Taken and asked-you slots are filled notes (`note` shadow) with no outline; their fill carries the
   colour. Free and asked slots are dashed blanks on the paper.
