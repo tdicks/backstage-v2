@@ -39,7 +39,7 @@ describe('starting a set', function (): void {
             ->assertJsonPath('data.owner.kind', 'you')
             ->assertJsonPath('data.helpers', [])
             ->assertJsonPath('data.songs', [])
-            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'leave' => false]);
+            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'leave' => false, 'tick_off' => false]);
 
         expect(Set::query()->latest('id')->first())->position->toBe(4)->jam_id->toBe($jam->id);
     });
@@ -84,7 +84,7 @@ describe('the set itself', function (): void {
             ->assertOk()
             ->assertJsonPath('data.is_taking_names', false)
             ->assertJsonPath('data.is_taking_names_on_set', false)
-            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => false, 'manage_helpers' => false, 'leave' => true]);
+            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => false, 'manage_helpers' => false, 'leave' => true, 'tick_off' => false]);
     });
 
     it('answers 409 with the set as it is now when someone else changed it first', function (): void {
@@ -116,7 +116,7 @@ describe('the set itself', function (): void {
             ->assertForbidden()
             ->assertJsonPath('message', 'Only the people running this set can change it.');
         $this->actingAs($stranger)->getJson(route('api.v1.jams.show', $set->jam_id))
-            ->assertJsonPath('data.sets.0.abilities', ['manage' => false, 'rename' => false, 'manage_helpers' => false, 'leave' => false]);
+            ->assertJsonPath('data.sets.0.abilities', ['manage' => false, 'rename' => false, 'manage_helpers' => false, 'leave' => false, 'tick_off' => false]);
     });
 });
 
@@ -329,5 +329,60 @@ describe('the songbook', function (): void {
             ->assertJsonPath('data.id', $id);
 
         expect(Song::query()->sole())->added_by_person_id->toBe($user->person->id);
+    });
+});
+
+describe('ticking songs off as played', function (): void {
+    it('lets the people running the set tick a song off on the day, and untick it', function (): void {
+        [$set, $owner, $helper] = runSet(['jam_id' => Jam::factory()->inSession()->create()->id]);
+        $setSong = SetSong::factory()->for($set)->create();
+
+        $this->actingAs($helper)->putJson(route('api.v1.set-songs.played', $setSong))
+            ->assertOk()
+            ->assertJsonPath('data.abilities.tick_off', true)
+            ->assertJsonPath('data.songs.0.played_at', fn (?string $at): bool => $at !== null);
+        expect($setSong->fresh()->played_at)->not->toBeNull();
+
+        $this->actingAs($owner)->deleteJson(route('api.v1.set-songs.not-played', $setSong))
+            ->assertOk()
+            ->assertJsonPath('data.songs.0.played_at', null);
+        expect($setSong->fresh()->played_at)->toBeNull();
+    });
+
+    it('lets admins tick off songs on any set', function (): void {
+        [$set] = runSet(['jam_id' => Jam::factory()->inSession()->create()->id]);
+        $setSong = SetSong::factory()->for($set)->create();
+
+        $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.set-songs.played', $setSong))->assertOk();
+
+        expect($setSong->fresh()->played_at)->not->toBeNull();
+    });
+
+    it("refuses everyone else, and before the jam's day", function (): void {
+        [$set, $owner] = runSet(['jam_id' => Jam::factory()->inSession()->create()->id]);
+        $setSong = SetSong::factory()->for($set)->create();
+        $this->actingAs(User::factory()->create())->putJson(route('api.v1.set-songs.played', $setSong))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only the people running this set can tick songs off.');
+
+        [$upcomingSet, $upcomingOwner] = runSet(['jam_id' => Jam::factory()->create()->id]);
+        $this->actingAs($upcomingOwner)->putJson(route('api.v1.set-songs.played', SetSong::factory()->for($upcomingSet)->create()))
+            ->assertForbidden()
+            ->assertJsonPath('message', "This jam hasn't started yet.");
+
+        expect($setSong->fresh()->played_at)->toBeNull();
+    });
+
+    it('locks once the jam has finished, except for admins', function (): void {
+        [$set, $owner] = runSet(['jam_id' => Jam::factory()->finished()->create()->id]);
+        $setSong = SetSong::factory()->for($set)->create();
+
+        $this->actingAs($owner)->putJson(route('api.v1.set-songs.played', $setSong))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This jam has finished.');
+
+        $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.set-songs.played', $setSong))
+            ->assertOk()
+            ->assertJsonPath('data.abilities.tick_off', true);
     });
 });

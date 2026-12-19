@@ -253,6 +253,19 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             isOpen={open?.line === 'song' || open?.line === 'add-part'}
             onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
             below={below}
+            playedAt={song.played_at}
+            onTickOff={
+                set.abilities.tick_off
+                    ? () => {
+                          const played = song.played_at === null;
+                          void write({ kind: 'tick-off', setSongId: song.id, played });
+                          offerUndo({
+                              message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
+                              onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
+                          });
+                      }
+                    : undefined
+            }
         >
             {groups.map((group) => {
                 const [slot] = group;

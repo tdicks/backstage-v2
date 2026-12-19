@@ -2495,6 +2495,134 @@
                 }
             }
         },
+        "/set-songs/{setSong}/played": {
+            "put": {
+                "operationId": "v1.set-songs.played",
+                "summary": "Ticks the song off as played",
+                "tags": [
+                    "SetSong"
+                ],
+                "parameters": [
+                    {
+                        "name": "setSong",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set song ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.set-songs.not-played",
+                "summary": "Unticks the song (also the Undo for ticking it off)",
+                "tags": [
+                    "SetSong"
+                ],
+                "parameters": [
+                    {
+                        "name": "setSong",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set song ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/slots/{slot}/sign-up": {
             "post": {
                 "operationId": "v1.slots.sign-up",
@@ -5283,6 +5411,12 @@
                     "tab_url": {
                         "type": "string"
                     },
+                    "played_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "slots": {
                         "type": "array",
                         "items": {
@@ -5296,6 +5430,7 @@
                     "artist",
                     "lyrics_url",
                     "tab_url",
+                    "played_at",
                     "slots"
                 ],
                 "title": "SetSongResource"
@@ -5341,13 +5476,17 @@
                             },
                             "leave": {
                                 "type": "boolean"
+                            },
+                            "tick_off": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "manage",
                             "rename",
                             "manage_helpers",
-                            "leave"
+                            "leave",
+                            "tick_off"
                         ]
                     },
                     "songs": {

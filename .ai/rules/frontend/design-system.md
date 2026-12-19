@@ -100,6 +100,14 @@ and Tab ↗ for everyone; for the people running the set also "+ Add a part", Mo
 song". On a set you run, tapping a slot opens "Who's playing {part}?" (Me, Rub out {part}) or
 "{Name}'s on {part}" (Rub out {part}). Every rub-out offers Undo; nothing asks first.
 
+Ticking songs off (agreed 2026-12-19, mock-up https://claude.ai/artifact/WQMopV6zEhkorh1ebMQiKJ):
+whoever can tick off (`tick_off`) sees a round "Played?" button at the right of each song (dashed
+amber; solid emerald with a tick once played). Tapping ticks it off straight away with Undo; tapping a
+ticked one unticks it. Everyone sees "✓ Played 21:40" by the title and the slots fade a little.
+Still to build with the live view: "Next song" ticks off the song just finished ("Skip this one"
+doesn't), a set counts as played once a song is ticked and the live view has moved past it, and
+"End the jam" opens a line listing unticked songs (none pre-ticked) before ending.
+
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried
 and dropped as confusing; it may come back later as a separate, agreed design.

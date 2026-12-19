@@ -578,6 +578,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/set-songs/{setSong}/played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ticks the song off as played */
+        put: operations["v1.set-songs.played"];
+        post?: never;
+        /** Unticks the song (also the Undo for ticking it off) */
+        delete: operations["v1.set-songs.not-played"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/slots/{slot}/sign-up": {
         parameters: {
             query?: never;
@@ -1278,6 +1296,7 @@ export interface components {
             artist: string;
             lyrics_url: string;
             tab_url: string;
+            played_at: string | null;
             slots: components["schemas"]["SlotResource"][];
         };
         /** SheetSetResource */
@@ -1294,6 +1313,7 @@ export interface components {
                 rename: boolean;
                 manage_helpers: boolean;
                 leave: boolean;
+                tick_off: boolean;
             };
             songs: components["schemas"]["SetSongResource"][];
         };
@@ -2974,6 +2994,84 @@ export interface operations {
         };
     };
     "v1.set-songs.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set song ID */
+                setSong: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.set-songs.played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set song ID */
+                setSong: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.set-songs.not-played": {
         parameters: {
             query?: never;
             header?: never;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jamDate, startTime, weekday } from './dates';
+import { clockTime, jamDate, startTime, weekday } from './dates';
 
 describe('jamDate', () => {
     const today = new Date(2027, 0, 5);
@@ -25,5 +25,11 @@ describe('startTime', () => {
 describe('weekday', () => {
     it('names the day of a date', () => {
         expect(weekday('2027-01-15')).toBe('Friday');
+    });
+});
+
+describe('clockTime', () => {
+    it('shows a 24-hour time', () => {
+        expect(clockTime(new Date(2027, 0, 9, 21, 40).toISOString())).toBe('21:40');
     });
 });

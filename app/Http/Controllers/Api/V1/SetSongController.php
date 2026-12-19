@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Sets\AddSong;
 use App\Actions\Sets\MoveSong;
 use App\Actions\Sets\RubOutSong;
+use App\Actions\Sets\TickOffSong;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\AddSongRequest;
 use App\Http\Requests\Api\V1\MoveSongRequest;
@@ -53,6 +54,26 @@ class SetSongController extends Controller
     public function restore(Request $request, SetSong $setSong, RubOutSong $rubOutSong): SheetSetResource
     {
         $rubOutSong->undo($request->user(), $setSong);
+
+        return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
+    }
+
+    /**
+     * Ticks the song off as played.
+     */
+    public function played(Request $request, SetSong $setSong, TickOffSong $tickOffSong): SheetSetResource
+    {
+        $tickOffSong->handle($request->user(), $setSong, true);
+
+        return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
+    }
+
+    /**
+     * Unticks the song (also the Undo for ticking it off).
+     */
+    public function notPlayed(Request $request, SetSong $setSong, TickOffSong $tickOffSong): SheetSetResource
+    {
+        $tickOffSong->handle($request->user(), $setSong, false);
 
         return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
     }

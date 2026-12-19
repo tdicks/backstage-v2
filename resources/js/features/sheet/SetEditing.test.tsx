@@ -32,7 +32,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         is_taking_names_on_set: true,
         owner: you,
         helpers: [],
-        abilities: { manage: true, rename: true, manage_helpers: true, leave: false },
+        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false },
         songs: [
             {
                 id: 11,
@@ -40,9 +40,10 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 artist: 'Amy Winehouse',
                 lyrics_url: 'https://genius.com/search?q=Valerie%20Amy%20Winehouse',
                 tab_url: 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse',
+                played_at: null,
                 slots: [slot(1, 'Vocals', jo), slot(2, 'Bass')],
             },
-            { id: 12, title: 'Superstition', artist: 'Stevie Wonder', lyrics_url: '#', tab_url: '#', slots: [] },
+            { id: 12, title: 'Superstition', artist: 'Stevie Wonder', lyrics_url: '#', tab_url: '#', played_at: null, slots: [] },
         ],
         ...overrides,
     };
@@ -147,7 +148,7 @@ describe('Starting and running a set', () => {
     });
 
     it('shows only lyrics and tab on a set someone else runs', async () => {
-        const theirs = yourSet({ owner: jo, abilities: { manage: false, rename: false, manage_helpers: false, leave: false } });
+        const theirs = yourSet({ owner: jo, abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false } });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
 
@@ -197,7 +198,7 @@ describe('Starting and running a set', () => {
         const helped = yourSet({
             owner: jo,
             helpers: [you],
-            abilities: { manage: true, rename: false, manage_helpers: false, leave: true },
+            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSheet(sheetWith([helped]));
@@ -279,9 +280,7 @@ describe('Adding a song', () => {
         expect(screen.getByText('Countdown to Extinction · 4:02')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Add Symphony of Destruction by Megadeth, from Deezer' }));
 
-        await waitFor(() =>
-            expect(calls.some((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith(`/sets/${setId}/songs`))).toBe(true),
-        );
+        await waitFor(() => expect(calls.some((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith(`/sets/${setId}/songs`))).toBe(true));
         expect(calls.find((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith('/songs'))?.body).toEqual({
             title: 'Symphony of Destruction',
             artist: 'Megadeth',
@@ -341,5 +340,44 @@ describe('Adding a song', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Slayer, from Deezer' }));
 
         expect(screen.getByLabelText("Who's it by")).toHaveValue('Slayer');
+    });
+
+    it('ticks a song off as played, and unticks it on Undo', async () => {
+        const ticked = yourSet({ abilities: { ...yourSet().abilities, tick_off: true } });
+        const server = sheetWith([ticked]);
+        const calls = fakeApi((call) => {
+            const isPlayed = call.method === 'PUT';
+            const set = yourSet({
+                abilities: ticked.abilities,
+                songs: ticked.songs.map((song) => (song.id === 11 ? { ...song, played_at: isPlayed ? '2027-01-09T21:40:00Z' : null } : song)),
+            });
+
+            if (call.method !== 'GET') {
+                server.sets = [set];
+            }
+
+            return json(200, { data: call.method === 'GET' ? server : set });
+        });
+        await renderSheet(sheetWith([ticked]));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Tick off Valerie as played' }));
+
+        expect(await screen.findByRole('button', { name: 'Valerie: played. Untick' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText(/^Played /)).toBeInTheDocument();
+        expect(screen.getByText('Valerie ticked off as played')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/set-songs/11/played', 'DELETE /api/v1/set-songs/11/played']));
+        expect(await screen.findByRole('button', { name: 'Tick off Valerie as played' })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it("doesn't offer ticking off without the ability, but still shows what was played", async () => {
+        const played = yourSet({ songs: yourSet().songs.map((song) => ({ ...song, played_at: song.id === 11 ? '2027-01-09T21:40:00Z' : null })) });
+        fakeApi(() => json(200, { data: sheetWith([played]) }));
+        await renderSheet(sheetWith([played]));
+
+        expect(screen.queryByRole('button', { name: /as played|Untick/ })).not.toBeInTheDocument();
+        expect(screen.getByText(/^Played /)).toBeInTheDocument();
     });
 });

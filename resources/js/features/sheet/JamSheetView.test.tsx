@@ -45,7 +45,7 @@ const sheet: JamSheet = {
             is_taking_names_on_set: true,
             owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null },
             helpers: [],
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false },
             songs: [
                 {
                     id: 11,
@@ -53,6 +53,7 @@ const sheet: JamSheet = {
                     artist: 'Amy Winehouse',
                     lyrics_url: 'https://genius.com/search?q=Valerie',
                     tab_url: 'https://www.songsterr.com/?pattern=Valerie',
+                    played_at: null,
                     slots: [
                         slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming' }),
                         slot(2, 'Backing vocals', you, 4),

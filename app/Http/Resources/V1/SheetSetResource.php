@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool}, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool}, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -37,6 +37,7 @@ class SheetSetResource extends JsonResource
                 'rename' => $gate->allows('rename', $this->resource),
                 'manage_helpers' => $gate->allows('manageHelpers', $this->resource),
                 'leave' => $gate->allows('leave', $this->resource),
+                'tick_off' => $gate->allows('tickOff', $this->resource),
             ],
             'songs' => SetSongResource::collection($this->setSongs),
         ];

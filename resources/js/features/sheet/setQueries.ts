@@ -128,7 +128,8 @@ export type SetWrite =
     | { kind: 'restore-song'; setSongId: number }
     | { kind: 'add-part'; setSongId: number; partId?: number; name?: string }
     | { kind: 'rub-out-part'; slotId: number }
-    | { kind: 'restore-part'; slotId: number };
+    | { kind: 'restore-part'; slotId: number }
+    | { kind: 'tick-off'; setSongId: number; played: boolean };
 
 function versionOf(queryClient: QueryClient, jamId: number, setId: number): number {
     return queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId))?.sets.find((set) => set.id === setId)?.version ?? 1;
@@ -175,10 +176,17 @@ async function send(queryClient: QueryClient, jamId: number, write: SetWrite): P
             return noContent(await api.DELETE('/slots/{slot}', { params: { path: { slot: write.slotId } } }));
         case 'restore-part':
             return unwrap(await api.POST('/slots/{slot}/restore', { params: { path: { slot: write.slotId } } })).data;
+        case 'tick-off':
+            return write.played
+                ? unwrap(await api.PUT('/set-songs/{setSong}/played', { params: { path: { setSong: write.setSongId } } })).data
+                : unwrap(await api.DELETE('/set-songs/{setSong}/played', { params: { path: { setSong: write.setSongId } } })).data;
     }
 }
 
-/** Takes a rubbed-out set, song or part off the cached sheet at once, so it goes as soon as it's tapped. */
+/**
+ * Takes a rubbed-out set, song or part off the cached sheet at once, so it goes as soon as it's
+ * tapped, and ticks a song off (or unticks it) at once too.
+ */
 function rubOutLocally(queryClient: QueryClient, jamId: number, write: SetWrite): void {
     queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => {
         if (sheet === undefined) {
@@ -191,6 +199,18 @@ function rubOutLocally(queryClient: QueryClient, jamId: number, write: SetWrite)
 
         if (write.kind === 'rub-out-song') {
             return { ...sheet, sets: sheet.sets.map((set) => ({ ...set, songs: set.songs.filter((song) => song.id !== write.setSongId) })) };
+        }
+
+        if (write.kind === 'tick-off') {
+            const playedAt = write.played ? new Date().toISOString() : null;
+
+            return {
+                ...sheet,
+                sets: sheet.sets.map((set) => ({
+                    ...set,
+                    songs: set.songs.map((song) => (song.id === write.setSongId ? { ...song, played_at: playedAt } : song)),
+                })),
+            };
         }
 
         if (write.kind === 'rub-out-part') {

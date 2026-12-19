@@ -80,6 +80,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('set-songs/{setSong}/move', [SetSongController::class, 'move'])->name('set-songs.move');
         Route::delete('set-songs/{setSong}', [SetSongController::class, 'destroy'])->name('set-songs.destroy');
         Route::post('set-songs/{setSong}/restore', [SetSongController::class, 'restore'])->withTrashed()->name('set-songs.restore');
+        Route::put('set-songs/{setSong}/played', [SetSongController::class, 'played'])->name('set-songs.played');
+        Route::delete('set-songs/{setSong}/played', [SetSongController::class, 'notPlayed'])->name('set-songs.not-played');
         Route::post('set-songs/{setSong}/parts', [SongPartController::class, 'store'])->name('set-songs.parts.store');
         Route::delete('slots/{slot}', [SongPartController::class, 'destroy'])->name('slots.destroy');
         Route::post('slots/{slot}/restore', [SongPartController::class, 'restore'])->withTrashed()->name('slots.restore');

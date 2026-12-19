@@ -28,6 +28,14 @@ account, on a set with sign-ups open that hasn't been played. Only the holder an
 asker stops asking (`SwapAskPolicy`). Denials for a closed or played set carry the code `closed`;
 the others are sent as `ask_to_swap_refusal` so the sheet can say why.
 
+Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set, agreed
+2026-12-19): the people running the set and admins (on any set), from the day of the jam. There's
+no practical "set host"; that's only ever a delegated role.
+
+Once a jam has finished it is locked: nothing changes except by admins (user decision
+2026-12-19). Ticking songs off follows this already; the other edits still lock for admins too and
+are to be opened up for admins when needed.
+
 Avoid approval steps for someone who already has authority (an owner never asks themselves).
 
 ## State that affects permissions

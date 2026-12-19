@@ -69,3 +69,8 @@ export function ago(isoDateTime: string, now: Date = new Date()): string {
 
     return jamDate(local, now);
 }
+
+/** "21:40": the time something happened, on the viewer's clock, as a 24-hour time. */
+export function clockTime(isoDateTime: string): string {
+    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(isoDateTime));
+}

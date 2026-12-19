@@ -57,6 +57,33 @@ class SetPolicy
         return $this->finished($set) ?? Response::allow();
     }
 
+    /**
+     * Ticking songs off as played: the people running the set and admins, from the day of the jam.
+     * Once the jam has finished only admins can, to put the record straight.
+     */
+    public function tickOff(User $user, Set $set): Response
+    {
+        $jam = $set->jam;
+
+        if ($jam === null) {
+            return Response::deny("This set isn't on a jam yet.");
+        }
+
+        if (! $user->is_admin && ! $this->runs($user->person, $set)) {
+            return Response::deny('Only the people running this set can tick songs off.');
+        }
+
+        if ($jam->starts_on->isAfter(today())) {
+            return Response::deny("This jam hasn't started yet.");
+        }
+
+        if ($jam->status === JamStatus::Finished && ! $user->is_admin) {
+            return Response::deny('This jam has finished.');
+        }
+
+        return Response::allow();
+    }
+
     /** A helper can stop helping. */
     public function leave(User $user, Set $set): Response
     {
