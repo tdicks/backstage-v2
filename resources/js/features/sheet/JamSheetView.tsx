@@ -146,6 +146,22 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             <Line label={runsSet ? `${song.title}: lyrics, tab and changes` : `${song.title}: lyrics and tab`}>
                 <LineLink href={song.lyrics_url}>Lyrics</LineLink>
                 <LineLink href={song.tab_url}>Tab</LineLink>
+                {set.abilities.tick_off ? (
+                    <LineButton
+                        tone={song.played_at === null ? 'you' : undefined}
+                        onClick={() => {
+                            const played = song.played_at === null;
+                            void write({ kind: 'tick-off', setSongId: song.id, played });
+                            offerUndo({
+                                message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
+                                onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
+                            });
+                            close();
+                        }}
+                    >
+                        {song.played_at === null ? '✓ Played' : 'Not played after all'}
+                    </LineButton>
+                ) : null}
                 {runsSet ? (
                     <>
                         <LineButton onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>+ Add a part</LineButton>
@@ -254,18 +270,6 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
             below={below}
             playedAt={song.played_at}
-            onTickOff={
-                set.abilities.tick_off
-                    ? () => {
-                          const played = song.played_at === null;
-                          void write({ kind: 'tick-off', setSongId: song.id, played });
-                          offerUndo({
-                              message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
-                              onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
-                          });
-                      }
-                    : undefined
-            }
         >
             {groups.map((group) => {
                 const [slot] = group;

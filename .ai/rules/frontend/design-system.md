@@ -101,9 +101,11 @@ song". On a set you run, tapping a slot opens "Who's playing {part}?" (Me, Rub o
 "{Name}'s on {part}" (Rub out {part}). Every rub-out offers Undo; nothing asks first.
 
 Ticking songs off (agreed 2026-12-19, mock-up https://claude.ai/artifact/WQMopV6zEhkorh1ebMQiKJ):
-whoever can tick off (`tick_off`) sees a round "Played?" button at the right of each song (dashed
-amber; solid emerald with a tick once played). Tapping ticks it off straight away with Undo; tapping a
-ticked one unticks it. Everyone sees "✓ Played 21:40" by the title and the slots fade a little.
+lives in the song's line (tap the title), not on the row, because the live view will do most of the
+ticking and the sheet is for corrections. Whoever can tick off (`tick_off`: the set's runners and
+admins) gets "✓ Played" after Lyrics and Tab ("Not played after all" once played); either closes the
+line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a long one) and the
+slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
 Still to build with the live view: "Next song" ticks off the song just finished ("Skip this one"
 doesn't), a set counts as played once a song is ticked and the live view has moved past it, and
 "End the jam" opens a line listing unticked songs (none pre-ticked) before ending.

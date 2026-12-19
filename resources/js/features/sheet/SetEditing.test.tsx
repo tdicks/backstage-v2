@@ -342,7 +342,7 @@ describe('Adding a song', () => {
         expect(screen.getByLabelText("Who's it by")).toHaveValue('Slayer');
     });
 
-    it('ticks a song off as played, and unticks it on Undo', async () => {
+    it('ticks a song off as played from its line, and unticks it on Undo', async () => {
         const ticked = yourSet({ abilities: { ...yourSet().abilities, tick_off: true } });
         const server = sheetWith([ticked]);
         const calls = fakeApi((call) => {
@@ -360,16 +360,19 @@ describe('Adding a song', () => {
         });
         await renderSheet(sheetWith([ticked]));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Tick off Valerie as played' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        await userEvent.click(within(screen.getByRole('group', { name: 'Valerie: lyrics, tab and changes' })).getByRole('button', { name: '✓ Played' }));
 
-        expect(await screen.findByRole('button', { name: 'Valerie: played. Untick' })).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByText(/^Played /)).toBeInTheDocument();
+        expect(await screen.findByText(/^Played /)).toBeInTheDocument();
         expect(screen.getByText('Valerie ticked off as played')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/set-songs/11/played', 'DELETE /api/v1/set-songs/11/played']));
-        expect(await screen.findByRole('button', { name: 'Tick off Valerie as played' })).toHaveAttribute('aria-pressed', 'false');
+        await waitFor(() => expect(screen.queryByText(/^Played /)).not.toBeInTheDocument());
+
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        expect(screen.getByRole('button', { name: '✓ Played' })).toBeInTheDocument();
     });
 
     it("doesn't offer ticking off without the ability, but still shows what was played", async () => {
@@ -377,7 +380,8 @@ describe('Adding a song', () => {
         fakeApi(() => json(200, { data: sheetWith([played]) }));
         await renderSheet(sheetWith([played]));
 
-        expect(screen.queryByRole('button', { name: /as played|Untick/ })).not.toBeInTheDocument();
         expect(screen.getByText(/^Played /)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        expect(screen.queryByRole('button', { name: /^(✓ Played|Not played after all)$/ })).not.toBeInTheDocument();
     });
 });
