@@ -29,7 +29,7 @@ export function PlaceNav() {
     return (
         <nav
             aria-label="Main"
-            className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-desk-bar pb-[max(0px,calc(env(safe-area-inset-bottom)-0.75rem))] md:static md:border-0 md:bg-transparent md:pb-0"
+            className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-desk-bar pb-(--home-bar-room) md:static md:border-0 md:bg-transparent md:pb-0"
         >
             <ul className="mx-auto grid max-w-lg grid-cols-5 md:flex md:max-w-none md:gap-1">
                 {PLACES.map(({ to, label, Icon }) => (

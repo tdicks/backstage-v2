@@ -26,8 +26,8 @@ export const Route = createFileRoute('/_app')({
 function AppLayout() {
     return (
         <UndoProvider>
-            <div className="min-h-dvh pb-20 md:pb-0">
-                <header className="border-b border-white/10 bg-desk-bar pt-[env(safe-area-inset-top)] text-desk-ink">
+            <div className="min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0">
+                <header className="border-b border-white/10 bg-desk-bar text-desk-ink">
                     <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
                         <span className="font-display text-xl font-bold">Backstage</span>
                         <div className="hidden flex-1 md:block">

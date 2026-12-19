@@ -112,6 +112,20 @@
     --sheet-shadow: 0 12px 30px -16px #000;
 }
 
+/*
+ * Opened from the iPhone Home Screen, the page runs to the bottom edge, where the
+ * home bar and its swipe and Siri gestures sit. Keep the bottom bar clear of them.
+ */
+:root {
+    --home-bar-room: 0px;
+}
+
+@media (display-mode: standalone) {
+    :root {
+        --home-bar-room: 1.5rem;
+    }
+}
+
 html,
 body {
     background: var(--color-desk) linear-gradient(180deg, var(--color-desk-deep), var(--color-desk) 18rem) no-repeat;
