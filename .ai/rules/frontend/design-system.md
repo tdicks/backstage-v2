@@ -143,6 +143,7 @@ carries meaning has an accessible label.
 Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
 in `text-desk-action`). Needs you: "Needs you" + amber count badge, each ask as a sentence with
 "set · jam" under it and the sheet's answer buttons (`LineButton tone="go"` for yes), plus "See
-the set". With nothing waiting: "Nothing needs you" and "You're on N parts at Friday jam." Gaps:
+the set". With nothing waiting there's no Needs you box at all (user decision); any empty part of
+Home isn't shown, and a Home with nothing at all says "No jams on the sheet yet." Gaps:
 up to 3 rows with a dashed "+ Free" that signs you up in place with Undo, then "and N more on the
 sheets". The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).

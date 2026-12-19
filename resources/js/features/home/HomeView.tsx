@@ -32,7 +32,7 @@ function where(item: { set: string; jam: string | null }): string {
  * Asks waiting on your answer, answered right here with the same words and Undo as the sheet. An
  * answered ask stays in place, in words, until you leave Home, so nothing jumps under your thumb.
  */
-function NeedsYouCard({ items, nothing }: { items: NeedsYou[]; nothing: ReactNode }) {
+function NeedsYouCard({ items }: { items: NeedsYou[] }) {
     const write = useHomeWrite();
     const { tell, offerUndo } = useUndo();
     const [answered, setAnswered] = useState<Map<string, { item: NeedsYou; text: string; index: number }>>(new Map());
@@ -123,7 +123,7 @@ function NeedsYouCard({ items, nothing }: { items: NeedsYou[]; nothing: ReactNod
     };
 
     if (shown.length === 0) {
-        return nothing;
+        return null;
     }
 
     return (
@@ -326,26 +326,18 @@ function GapsCard({ gaps }: { gaps: Home['gaps'] }) {
     );
 }
 
-/** Home: what needs you first, then what changed, your next jam, and gaps you could fill. */
+/** Home: what needs you first, then what changed, your next jam, and gaps you could fill. Empty parts aren't shown. */
 export function HomeView({ home }: { home: Home }) {
-    const nothing = (
-        <section className="paper rounded-[4px] px-4 py-3">
-            <h2 className="font-display text-lg font-bold">Nothing needs you</h2>
-            {home.next_jam && home.your_parts.length > 0 ? (
-                <p className="text-sm text-muted">
-                    You're on {home.your_parts.length === 1 ? '1 part' : `${home.your_parts.length} parts`} at {home.next_jam.name}.
-                </p>
-            ) : null}
-        </section>
-    );
+    const isEmpty = home.needs_you.length === 0 && home.since.length === 0 && home.next_jam === null && home.gaps.total === 0;
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
             <h1 className="sr-only">Home</h1>
-            <NeedsYouCard items={home.needs_you} nothing={nothing} />
+            <NeedsYouCard items={home.needs_you} />
             <SinceCard since={home.since} />
             {home.next_jam ? <NextJamCard jam={home.next_jam} parts={home.your_parts} /> : null}
             <GapsCard gaps={home.gaps} />
+            {isEmpty ? <p className="px-1 text-desk-muted">No jams on the sheet yet. The next one will show here.</p> : null}
         </div>
     );
 }

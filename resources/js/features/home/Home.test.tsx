@@ -86,7 +86,7 @@ describe('Needs you', () => {
         expect(screen.getByRole('button', { name: 'Keep it' })).toBeInTheDocument();
     });
 
-    it('says when nothing needs you', async () => {
+    it('shows no Needs you box when nothing needs you, just your next jam', async () => {
         fakeApi(() => json(200, {}));
         await renderHome(
             home({
@@ -109,10 +109,18 @@ describe('Needs you', () => {
             }),
         );
 
-        expect(screen.getByRole('heading', { name: 'Nothing needs you' })).toBeInTheDocument();
-        expect(screen.getByText("You're on 2 parts at Friday jam.")).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: /needs you/i })).not.toBeInTheDocument();
         expect(screen.getByText("Fri 8 Jan 2027 · 8pm · The Fiddler's · You're going")).toBeInTheDocument();
         expect(screen.getByText('Your set')).toBeInTheDocument();
+    });
+});
+
+describe('An empty Home', () => {
+    it('says no jams are on yet', async () => {
+        fakeApi(() => json(200, {}));
+        await renderHome(home());
+
+        expect(screen.getByText('No jams on the sheet yet. The next one will show here.')).toBeInTheDocument();
     });
 });
 
