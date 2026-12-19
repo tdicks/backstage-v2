@@ -21,7 +21,7 @@ export function useUpdateName() {
 }
 
 export function useUpdatePassword() {
-    return useMeWrite(async (input: { current_password: string; password: string }) => unwrap(await api.PUT('/me/password', { body: input })).data);
+    return useMeWrite(async (input: { current_password?: string; password: string }) => unwrap(await api.PUT('/me/password', { body: input })).data);
 }
 
 /** Confirmed: the new address waits for its link. Not yet confirmed: fixes the address and resends. */

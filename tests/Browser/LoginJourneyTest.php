@@ -34,19 +34,19 @@ it('tells someone when their password is wrong', function (): void {
         ->assertPathIs('/login');
 });
 
-it('asks for a new password link from the login page, carrying the email over', function (): void {
+it('asks for a log-in link from the login page, carrying the email over', function (): void {
     User::factory()->create(['email' => 'sam@example.com']);
 
     visit('/login')
         ->on()->mobile()
         ->assertSee('Log in')
         ->type('[autocomplete="email"]', 'sam@example.com')
-        ->click('Forgotten your password?')
-        ->assertSee('We’ll email you a link to choose a new one.')
+        ->click('a[href^="/forgot-password"]')
+        ->assertSee('Email me a link to log in')
         ->assertValue('[autocomplete="email"]', 'sam@example.com')
         ->press('Send the link')
         ->assertSee('Check your email')
-        ->assertSee('It works for an hour.')
+        ->assertSee('It works once, for an hour.')
         ->screenshot(filename: 'forgotten-password')
         ->assertNoJavaScriptErrors();
 });

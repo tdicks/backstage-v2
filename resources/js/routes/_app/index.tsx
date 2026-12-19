@@ -33,7 +33,7 @@ function HomePage() {
                 : confirmed
                   ? 'Email confirmed'
                   : password
-                    ? 'Password changed'
+                    ? 'Password saved'
                     : null;
 
         if (message) {

@@ -35,7 +35,8 @@ class AccountController extends Controller
     }
 
     /**
-     * Changes your password after checking the current one, and logs out your other devices.
+     * Chooses or changes your password (after checking the current one, if there is one), and logs
+     * out your other devices.
      */
     public function password(UpdatePasswordRequest $request, Sessions $sessions): MeResource
     {

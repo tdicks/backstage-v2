@@ -34,7 +34,7 @@ class RegisteredUserController extends Controller
         $user = $createAccount->handle(
             name: $request->validated('name'),
             email: $request->validated('email'),
-            password: $request->validated('password'),
+            password: $request->validated('password') ?: null,
             invitedBy: $inviter,
         );
 

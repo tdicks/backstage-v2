@@ -84,7 +84,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Changes your password after checking the current one, and logs out your other devices */
+        /**
+         * Chooses or changes your password (after checking the current one, if there is one), and logs
+         *     out your other devices
+         */
         put: operations["v1.me.password.update"];
         post?: never;
         delete?: never;
@@ -1138,6 +1141,7 @@ export interface components {
             confirm_by: string | null;
             locked: boolean;
             invited: boolean;
+            has_password: boolean;
             can_invite: boolean;
             is_admin: boolean;
             is_guest: boolean;
@@ -1240,7 +1244,7 @@ export interface components {
             name: string;
             /** Format: email */
             email: string;
-            password: string;
+            password?: string | null;
             invite?: string | null;
         };
         /** ResetPasswordRequest */
@@ -1365,7 +1369,7 @@ export interface components {
         };
         /** UpdatePasswordRequest */
         UpdatePasswordRequest: {
-            current_password: string;
+            current_password?: string | null;
             password: string;
         };
         /**

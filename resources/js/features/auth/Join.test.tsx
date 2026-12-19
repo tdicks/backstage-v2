@@ -50,7 +50,7 @@ describe('Join Backstage', () => {
 });
 
 describe('Joining with an invite', () => {
-    it('says who invited you and sends the invite with the form', async () => {
+    it('says who invited you and joins with just a name and an email', async () => {
         const calls = fakeApi(() => json(201, { data: { ...sam, invited: true } }));
         const onJoined = vi.fn();
 
@@ -58,14 +58,13 @@ describe('Joining with an invite', () => {
         expect(await screen.findByText('✓ Jo Bloggs invited you')).toBeInTheDocument();
         await userEvent.type(screen.getByLabelText(/^Your name/), 'Sam Taylor');
         await userEvent.type(screen.getByLabelText('Email'), 'sam@example.com');
-        await userEvent.type(screen.getByLabelText(/^Password/), 'long enough');
+        expect(screen.queryByLabelText(/^Password/)).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Join' }));
 
         await waitFor(() => expect(onJoined).toHaveBeenCalled());
         expect(calls.find((call) => call.url.endsWith('/register'))?.body).toEqual({
             name: 'Sam Taylor',
             email: 'sam@example.com',
-            password: 'long enough',
             invite: 'code123',
         });
     });

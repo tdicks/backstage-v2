@@ -47,7 +47,7 @@ it('finishes joining from the emailed link', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('lets a newcomer join with an invite and go straight in, with a nudge on Home', function (): void {
+it('lets a newcomer join with an invite, no password, and go straight in, with a nudge on Home', function (): void {
     $jo = User::factory()->create(['name' => 'Jo Bloggs']);
     $jo->person->forceFill(['name' => 'Jo Bloggs'])->save();
     $token = app(Invites::class)->for($jo)['token'];
@@ -57,7 +57,7 @@ it('lets a newcomer join with an invite and go straight in, with a nudge on Home
         ->assertSee('Jo Bloggs invited you')
         ->type('[autocomplete="name"]', 'Sam Taylor')
         ->type('[autocomplete="email"]', 'sam@example.com')
-        ->type('[autocomplete="new-password"]', 'long enough')
+        ->assertMissing('[autocomplete="new-password"]')
         ->press('Join')
         ->assertSee("You're in, Sam")
         ->press('Done')

@@ -19,6 +19,7 @@ it('logs in with a valid email and password', function (): void {
             'confirm_by' => null,
             'locked' => false,
             'invited' => false,
+            'has_password' => true,
             'can_invite' => true,
             'is_admin' => false,
             'is_guest' => false,

@@ -34,7 +34,8 @@ export function useLogin() {
     });
 }
 
-export type RegisterInput = { name: string; email: string; password: string; invite?: string };
+/** A password on your own; with an invite, none (one can be chosen later). */
+export type RegisterInput = { name: string; email: string; password?: string; invite?: string };
 
 /**
  * Join Backstage, logging in on this device. On your own, the account waits on the emailed link;
@@ -99,7 +100,7 @@ export function inviterOptions(token: string) {
     });
 }
 
-/** "Forgotten your password?": emails a link, answering the same whether or not the account exists. */
+/** "Email me a link to log in": emails a link, answering the same whether or not the account exists. */
 export function useForgotPassword() {
     return useMutation({
         mutationFn: async (email: string): Promise<void> => {

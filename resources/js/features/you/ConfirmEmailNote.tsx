@@ -18,13 +18,31 @@ function deadline(confirmBy: string | null): string {
     return days > 1 ? ` Do it any time in the next ${days} days.` : ' Do it today to keep using Backstage.';
 }
 
-/** The yellow nudge on Home and You until the email is confirmed. Never in the way of the sheet. */
+/** After joining with an invite and confirming: a password means logging in anywhere without an emailed link. */
+function ChoosePasswordNote() {
+    return (
+        <section aria-label="Choose a password" className="rounded-[4px] bg-action-soft px-4 py-3 text-sm text-action-ink">
+            <h2 className="text-base font-bold">Choose a password</h2>
+            <p>So you can log in on another phone or computer.</p>
+            <div className="mt-2">
+                <Link to="/you/details" className={noteButton}>
+                    Choose a password
+                </Link>
+            </div>
+        </section>
+    );
+}
+
+/**
+ * The yellow nudge on Home and You until the email is confirmed, then until a password is chosen (for someone who
+ * joined with an invite). One at a time, and never in the way of the sheet.
+ */
 export function ConfirmEmailNote({ me }: { me: Me }) {
     const resend = useResendConfirmation();
     const [sent, setSent] = useState(false);
 
     if (me.email_confirmed) {
-        return null;
+        return me.has_password ? null : <ChoosePasswordNote />;
     }
 
     return (

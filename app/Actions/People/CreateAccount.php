@@ -15,7 +15,7 @@ class CreateAccount
     public function handle(
         string $name,
         string $email,
-        string $password,
+        ?string $password,
         bool $isAdmin = false,
         bool $emailVerified = false,
         ?Person $guest = null,

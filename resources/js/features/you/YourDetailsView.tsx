@@ -89,37 +89,39 @@ function EmailForm({ me, notice }: { me: Me; notice?: ReactNode }) {
     );
 }
 
-function PasswordForm() {
+/** Change your password, or choose one if you joined with an invite and haven't yet. */
+function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     const [current, setCurrent] = useState('');
     const [password, setPassword] = useState('');
     const update = useUpdatePassword();
 
     const save = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        update.mutate(
-            { current_password: current, password },
-            {
-                onSuccess: () => {
-                    setCurrent('');
-                    setPassword('');
-                },
+        update.mutate(hasPassword ? { current_password: current, password } : { password }, {
+            onSuccess: () => {
+                setCurrent('');
+                setPassword('');
             },
-        );
+        });
     };
 
     return (
         <form onSubmit={save} noValidate className="flex flex-col gap-3">
-            <h3 className="font-display text-lg font-bold">Change password</h3>
+            <h3 className="font-display text-lg font-bold">{hasPassword ? 'Change password' : 'Choose a password'}</h3>
+            {hasPassword ? (
+                <AuthField
+                    label="Current password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={current}
+                    error={fieldError(update.error, 'current_password')}
+                    onChange={setCurrent}
+                />
+            ) : (
+                <p className="text-sm text-muted">So you can log in on another phone or computer.</p>
+            )}
             <AuthField
-                label="Current password"
-                type="password"
-                autoComplete="current-password"
-                value={current}
-                error={fieldError(update.error, 'current_password')}
-                onChange={setCurrent}
-            />
-            <AuthField
-                label="New password"
+                label={hasPassword ? 'New password' : 'Password'}
                 hint="at least 8 characters"
                 type="password"
                 autoComplete="new-password"
@@ -130,9 +132,9 @@ function PasswordForm() {
             <Problem error={update.error} />
             <div className="flex items-center gap-3">
                 <button type="submit" disabled={update.isPending} className={quietButton}>
-                    Change password
+                    {hasPassword ? 'Change password' : 'Save password'}
                 </button>
-                {update.isSuccess ? <Saved>Password changed. Your other devices are logged out.</Saved> : null}
+                {update.isSuccess ? <Saved>Password saved. Your other devices are logged out.</Saved> : null}
             </div>
         </form>
     );
@@ -147,7 +149,7 @@ export function YourDetailsView({ me, emailNotice }: { me: Me; emailNotice?: Rea
             <div className="border-t border-rule" />
             <EmailForm me={me} notice={emailNotice} />
             <div className="border-t border-rule" />
-            <PasswordForm />
+            <PasswordForm hasPassword={me.has_password} />
         </div>
     );
 }

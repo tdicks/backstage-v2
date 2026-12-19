@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdatePasswordRequest extends FormRequest
 {
     /**
-     * Your own password, after the current one.
+     * Your own password, after the current one if you have one.
      */
     public function authorize(): bool
     {
@@ -20,7 +20,7 @@ class UpdatePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string', 'current_password:web'],
+            'current_password' => $this->user()?->hasPassword() ? ['required', 'string', 'current_password:web'] : ['nullable'],
             'password' => ['required', 'string', 'min:8'],
         ];
     }

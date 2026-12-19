@@ -293,7 +293,7 @@
         "/me/password": {
             "put": {
                 "operationId": "v1.me.password.update",
-                "summary": "Changes your password after checking the current one, and logs out your other devices",
+                "summary": "Chooses or changes your password (after checking the current one, if there is one), and logs\nout your other devices",
                 "tags": [
                     "Account"
                 ],
@@ -4784,6 +4784,9 @@
                     "invited": {
                         "type": "boolean"
                     },
+                    "has_password": {
+                        "type": "boolean"
+                    },
                     "can_invite": {
                         "type": "boolean"
                     },
@@ -4821,6 +4824,7 @@
                     "confirm_by",
                     "locked",
                     "invited",
+                    "has_password",
                     "can_invite",
                     "is_admin",
                     "is_guest",
@@ -5136,7 +5140,10 @@
                         "maxLength": 255
                     },
                     "password": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "minLength": 8
                     },
                     "invite": {
@@ -5149,8 +5156,7 @@
                 },
                 "required": [
                     "name",
-                    "email",
-                    "password"
+                    "email"
                 ],
                 "title": "RegisterRequest"
             },
@@ -5578,7 +5584,10 @@
                 "type": "object",
                 "properties": {
                     "current_password": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "password": {
                         "type": "string",
@@ -5586,7 +5595,6 @@
                     }
                 },
                 "required": [
-                    "current_password",
                     "password"
                 ],
                 "title": "UpdatePasswordRequest"

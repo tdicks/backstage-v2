@@ -119,6 +119,12 @@ class User extends Authenticatable implements MustVerifyEmail
                 ->where('created_at', '>', now()->subDays(self::INVITED_DAYS_TO_CONFIRM))));
     }
 
+    /** Someone who joined with an invite may not have chosen a password yet. */
+    public function hasPassword(): bool
+    {
+        return filled($this->getAuthPassword());
+    }
+
     /** Any member with a confirmed email can invite people, unless an admin switched it off. */
     public function canInvite(): bool
     {

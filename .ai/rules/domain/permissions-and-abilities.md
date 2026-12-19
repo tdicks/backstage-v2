@@ -17,7 +17,7 @@ The server decides who can do what. The SPA only reads the answer.
 - **Person with an account:** puts their own name in free slots, takes it off, asks to swap, asks
   for a song, adds to the songbook, starts and runs their own sets. Starting a set needs the jam
   to have sign-ups open (admins can start one any time before it finishes).
-- **Guest:** reads the sheet and puts their own name in or takes it off, for their jam only.
+- **Guest:** a written-in name with no account; never logs in, so has no abilities of its own.
 
 The people running a set choose who plays (`SlotPolicy::manage`): put a member or guest straight
 on, ask members (only accounts can be asked), take anyone off. Only the person asked answers an ask

@@ -15,7 +15,7 @@ type JoinFormProps = {
     onDropInvite?: () => void;
 };
 
-/** Join Backstage: a name, an email and a password. With an invite you're straight in. */
+/** Join Backstage: a name, an email and a password. With an invite it's just a name and an email, and you're straight in. */
 export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFormProps) {
     const register = useRegister();
     const [name, setName] = useState('');
@@ -29,7 +29,7 @@ export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFo
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        register.mutate({ name, email, password, ...(invite ? { invite } : {}) }, { onSuccess: (me) => onJoined(me) });
+        register.mutate(invite ? { name, email, invite } : { name, email, password }, { onSuccess: (me) => onJoined(me) });
     }
 
     return (
@@ -79,15 +79,17 @@ export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFo
                 }
                 onChange={setEmail}
             />
-            <AuthField
-                label="Password"
-                hint="at least 8 characters"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                error={fieldError('password')}
-                onChange={setPassword}
-            />
+            {invite ? null : (
+                <AuthField
+                    label="Password"
+                    hint="at least 8 characters"
+                    type="password"
+                    autoComplete="new-password"
+                    value={password}
+                    error={fieldError('password')}
+                    onChange={setPassword}
+                />
+            )}
             {otherError ? (
                 <p role="alert" className="text-sm text-problem-ink">
                     {otherError}

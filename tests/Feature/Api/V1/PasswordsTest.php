@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Password;
 beforeEach(fn () => Notification::fake());
 
 describe('forgotten password', function (): void {
-    it('emails a link to choose a new one, answering the same either way', function (): void {
+    it('emails a link to log in and choose a password, answering the same either way', function (): void {
         $sam = User::factory()->create(['email' => 'sam@example.com']);
 
         $known = $this->postJson(route('api.v1.password.forgot'), ['email' => 'Sam@Example.com'])->assertAccepted()->json('message');
@@ -71,7 +71,7 @@ it('writes the account emails in plain words with one button', function (): void
     $html = (string) (new ChooseNewPassword('token123'))->toMail($sam)->render();
 
     expect($html)->toContain('Hi Sam,')
-        ->toContain('Choose a new password')
+        ->toContain('Log in')
         ->toContain('token=token123')
-        ->toContain('The link works for an hour.');
+        ->toContain('The link works once, for an hour.');
 });

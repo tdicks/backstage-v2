@@ -52,7 +52,7 @@ export function LoginForm({ onLoggedIn }: LoginFormProps) {
                 search={email.trim() ? { email: email.trim() } : {}}
                 className="self-start text-sm font-semibold text-you-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ink"
             >
-                Forgotten your password?
+                Email me a link to log in
             </Link>
         </form>
     );

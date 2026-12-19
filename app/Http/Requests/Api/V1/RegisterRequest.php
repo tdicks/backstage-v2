@@ -25,7 +25,8 @@ class RegisterRequest extends FormRequest
     }
 
     /**
-     * One account per email address, ignoring case.
+     * One account per email address, ignoring case. Joining with an invite needs no password; it can
+     * be chosen later on You › Your details.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -44,7 +45,7 @@ class RegisterRequest extends FormRequest
                     }
                 },
             ],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required_without:invite', 'nullable', 'string', 'min:8'],
             'invite' => ['nullable', 'string', 'max:200'],
         ];
     }
@@ -59,7 +60,7 @@ class RegisterRequest extends FormRequest
             'name.max' => 'Keep your name under 60 characters.',
             'email.required' => 'Put your email address.',
             'email.email' => "That doesn't look like an email address.",
-            'password.required' => 'Choose a password.',
+            'password.required_without' => 'Choose a password.',
             'password.min' => 'Use at least 8 characters.',
         ];
     }

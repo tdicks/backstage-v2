@@ -44,6 +44,12 @@ describe('joining Backstage', function (): void {
             ]);
     });
 
+    it('needs a password when joining without an invite', function (): void {
+        $this->postJson(route('api.v1.register'), ['name' => 'Sam', 'email' => 'sam@example.com'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['password' => 'Choose a password.']);
+    });
+
     it('limits how many accounts one address can make', function (): void {
         Notification::fake();
 

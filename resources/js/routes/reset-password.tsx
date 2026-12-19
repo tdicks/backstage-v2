@@ -15,7 +15,7 @@ export const Route = createFileRoute('/reset-password')({
     component: ResetPasswordPage,
 });
 
-/** "Choose a new password" from the emailed link. Saving logs in and opens Home. */
+/** "Choose a password" from the emailed log-in link. Saving logs in and opens Home. */
 function ResetPasswordPage() {
     const { token, email } = Route.useSearch();
     const navigate = useNavigate();
@@ -42,7 +42,7 @@ function ResetPasswordPage() {
             {ranOut ? (
                 <>
                     <CardTitle>That link has run out</CardTitle>
-                    <Said>Reset links work once, for an hour. Send yourself a new one.</Said>
+                    <Said>Log-in links work once, for an hour. Send yourself a new one.</Said>
                     <Link to="/forgot-password" search={email ? { email } : {}} className={`${primaryButton} grid place-items-center`}>
                         Send a new link
                     </Link>
@@ -50,11 +50,11 @@ function ResetPasswordPage() {
             ) : (
                 <form onSubmit={save} noValidate className="flex flex-col gap-4">
                     <div>
-                        <CardTitle>Choose a new password</CardTitle>
+                        <CardTitle>Choose a password</CardTitle>
                         <Said>For {email}</Said>
                     </div>
                     <AuthField
-                        label="New password"
+                        label="Password"
                         hint="at least 8 characters"
                         type="password"
                         autoComplete="new-password"

@@ -2,8 +2,10 @@
 
 use App\Models\Notice;
 use App\Models\User;
+use App\Notifications\Account\ChooseNewPassword;
 use App\Notifications\Account\ConfirmEmail;
 use App\Support\Invites;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
@@ -80,16 +82,17 @@ describe('joining on your own', function (): void {
 });
 
 describe('joining with an invite', function (): void {
-    it('gets straight in, tells the inviter, and asks for the email to be confirmed later', function (): void {
+    it('gets straight in without a password, tells the inviter, and asks for the email to be confirmed later', function (): void {
         $jo = User::factory()->create(['name' => 'Jo Bloggs']);
         $jo->person->forceFill(['name' => 'Jo Bloggs'])->save();
         $token = app(Invites::class)->for($jo)['token'];
 
         $this->getJson(route('api.v1.invites.show', $token))->assertOk()->assertJsonPath('data.name', 'Jo Bloggs');
-        $this->postJson(route('api.v1.register'), ['name' => 'Sam', 'email' => 'sam@example.com', 'password' => 'long enough', 'invite' => $token])
+        $this->postJson(route('api.v1.register'), ['name' => 'Sam', 'email' => 'sam@example.com', 'invite' => $token])
             ->assertCreated()
             ->assertJsonPath('data.email_confirmed', false)
             ->assertJsonPath('data.locked', false)
+            ->assertJsonPath('data.has_password', false)
             ->assertJsonPath('data.can_invite', false);
 
         $sam = User::query()->where('email', 'sam@example.com')->sole();
@@ -97,6 +100,29 @@ describe('joining with an invite', function (): void {
             ->and(Notice::query()->where('person_id', $jo->person->id)->sole()->text())->toBe('Sam joined with your invite');
         Notification::assertSentTo($sam, ConfirmEmail::class, fn (ConfirmEmail $email): bool => $email->toMail($sam)->subject === 'Confirm your email for Backstage');
         $this->getJson(route('api.v1.home'))->assertOk();
+    });
+
+    it("can't log in with a password until one is chosen, only with an emailed link", function (): void {
+        $sam = User::factory()->invitedBy(User::factory()->create())->create(['email' => 'sam@example.com', 'password' => null]);
+
+        $this->postJson(route('api.v1.login'), ['email' => 'sam@example.com', 'password' => ''])->assertUnprocessable();
+        $this->postJson(route('api.v1.login'), ['email' => 'sam@example.com', 'password' => 'anything at all'])->assertUnprocessable();
+        $this->assertGuest();
+
+        $this->postJson(route('api.v1.password.forgot'), ['email' => 'sam@example.com'])->assertAccepted();
+        Notification::assertSentTo($sam, ChooseNewPassword::class, fn (ChooseNewPassword $email): bool => $email->toMail($sam)->subject === 'Log in to Backstage');
+    });
+
+    it('chooses a password later without being asked for a current one', function (): void {
+        $sam = User::factory()->invitedBy(User::factory()->create())->create(['password' => null]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.me'))->assertJsonPath('data.has_password', false);
+        $this->actingAs($sam)->putJson(route('api.v1.me.password.update'), ['password' => 'a new password'])->assertOk();
+
+        expect(Hash::check('a new password', $sam->fresh()->password))->toBeTrue();
+        $this->actingAs($sam->fresh())->putJson(route('api.v1.me.password.update'), ['password' => 'another one'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['current_password' => 'Put your current password.']);
     });
 
     it('has two weeks to confirm, then waits on the email like everyone else', function (): void {
@@ -113,7 +139,7 @@ describe('joining with an invite', function (): void {
         $this->travel(1)->days();
 
         $this->getJson(route('api.v1.invites.show', $token))->assertNotFound();
-        $this->postJson(route('api.v1.register'), ['name' => 'Sam', 'email' => 'sam@example.com', 'password' => 'long enough', 'invite' => $token])
+        $this->postJson(route('api.v1.register'), ['name' => 'Sam', 'email' => 'sam@example.com', 'invite' => $token])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['invite']);
         expect(User::query()->where('email', 'sam@example.com')->exists())->toBeFalse();

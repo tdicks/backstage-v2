@@ -15,8 +15,9 @@ use Illuminate\Validation\ValidationException;
 class PasswordResetController extends Controller
 {
     /**
-     * "Forgotten your password?": emails a link to choose a new one. Answers the same whether or
-     * not the account exists, so it can't be used to find out who's a member.
+     * "Email me a link to log in": the link logs in on the way to choosing a password, for a
+     * forgotten one or someone invited who never chose one. Answers the same whether or not the
+     * account exists, so it can't be used to find out who's a member.
      */
     public function forgot(ForgotPasswordRequest $request): JsonResponse
     {

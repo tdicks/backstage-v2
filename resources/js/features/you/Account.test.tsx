@@ -17,6 +17,7 @@ const sam: Me = {
     confirm_by: null,
     locked: false,
     invited: false,
+    has_password: true,
     can_invite: true,
     is_admin: false,
     is_guest: false,
@@ -47,6 +48,13 @@ describe('Confirm your email note', () => {
         expect(await screen.findByRole('button', { name: 'Sent again' })).toBeInTheDocument();
         expect(sent(calls, 'POST', '/me/email/confirmation')).toBeDefined();
         expect(screen.getByRole('link', { name: 'Change email' })).toHaveAttribute('href', '/you/details');
+    });
+
+    it('then nudges to choose a password, if there is none', async () => {
+        await renderWithProviders(<ConfirmEmailNote me={{ ...sam, has_password: false }} />);
+
+        expect(await screen.findByRole('link', { name: 'Choose a password' })).toHaveAttribute('href', '/you/details');
+        expect(screen.queryByText('Confirm your email')).not.toBeInTheDocument();
     });
 
     it('is gone once the email is confirmed', async () => {
@@ -86,6 +94,18 @@ describe('Your details', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
 
         expect(await screen.findByText("That isn't your current password.")).toBeInTheDocument();
+    });
+
+    it('chooses a password without a current one after joining with an invite', async () => {
+        const calls = fakeApi(() => json(200, { data: { ...sam, has_password: true } }));
+
+        await renderWithProviders(<YourDetailsView me={{ ...sam, has_password: false }} />);
+        expect(await screen.findByText('Choose a password')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+        await userEvent.type(screen.getByLabelText(/^Password/), 'a new password');
+        await userEvent.click(screen.getByRole('button', { name: 'Save password' }));
+
+        await waitFor(() => expect(sent(calls, 'PUT', '/me/password')?.body).toEqual({ password: 'a new password' }));
     });
 });
 

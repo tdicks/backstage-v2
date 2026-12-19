@@ -40,11 +40,9 @@ core things or links fails the feature-fit test.
   can't cover on the same song.
 
 ## Guests
-- A guest is a Person with a name and no account, created by tapping a gap or written in by a host
-  or set owner.
-- Guest access is tied to one jam and ends when the host ends that jam (closes its session).
-- A guest becomes an account by giving an email address and confirming it from the link sent.
-  Their slots and attendance move to the account.
+- A guest is a Person with a name and no account, written in by a host or set owner. Guests never
+  log in: self-service guest sessions were dropped (user decision 2026-12-19); someone with a phone
+  joins with a member's invite instead (`api/authentication-and-guests.md`).
 - A guest name can later be claimed by an account. Whether a host must approve is an open question
   in the brief; do not build approval until it is settled.
 - Guests can't own sets, propose swaps or add to the songbook.

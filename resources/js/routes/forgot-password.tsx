@@ -12,7 +12,10 @@ export const Route = createFileRoute('/forgot-password')({
     component: ForgotPasswordPage,
 });
 
-/** "Forgotten your password?", then "Check your email", which reads the same whether or not there's an account. */
+/**
+ * "Email me a link to log in", for a forgotten password or someone who joined with an invite and never chose one.
+ * Then "Check your email", which reads the same whether or not there's an account.
+ */
 function ForgotPasswordPage() {
     const { email: typed } = Route.useSearch();
     const [email, setEmail] = useState(typed ?? '');
@@ -35,8 +38,8 @@ function ForgotPasswordPage() {
             {sentTo === null ? (
                 <form onSubmit={send} noValidate className="flex flex-col gap-4">
                     <div>
-                        <CardTitle>Forgotten your password?</CardTitle>
-                        <Said>We’ll email you a link to choose a new one.</Said>
+                        <CardTitle>Email me a link to log in</CardTitle>
+                        <Said>For a forgotten password, or if you never chose one. You’ll choose a password on the way in.</Said>
                     </div>
                     <AuthField label="Email" type="email" autoComplete="email" value={email} error={fieldError(forgot.error, 'email')} onChange={setEmail} />
                     {otherProblem(forgot.error) ? (
@@ -52,7 +55,7 @@ function ForgotPasswordPage() {
                 <>
                     <CardTitle>Check your email</CardTitle>
                     <Said>
-                        If <b className="text-ink">{sentTo}</b> has a Backstage account, a link to choose a new password is on its way. It works for an hour.
+                        If <b className="text-ink">{sentTo}</b> has a Backstage account, a link to log in is on its way. It works once, for an hour.
                     </Said>
                     <Said>
                         Nothing there? Check spam, or{' '}
