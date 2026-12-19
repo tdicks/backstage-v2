@@ -15,7 +15,7 @@ use Illuminate\Auth\Access\Response;
  */
 class SetPolicy
 {
-    /** Anyone with an account starts a set while the jam is taking names; admins any time before it finishes. */
+    /** Anyone with an account starts a set while the jam's sign-ups are open; admins any time before it finishes. */
     public function start(User $user, Jam $jam): Response
     {
         if ($jam->status === JamStatus::Finished) {
@@ -23,13 +23,13 @@ class SetPolicy
         }
 
         if (! $user->is_admin && ! $jam->is_taking_names) {
-            return Response::deny("This jam isn't taking new sets.");
+            return Response::deny('Sign-ups are closed for this jam.');
         }
 
         return Response::allow();
     }
 
-    /** Songs, parts, names on the set, taking names, and rubbing the set out. */
+    /** Songs, parts, names on the set, opening and closing sign-ups, and rubbing the set out. */
     public function manage(User $user, Set $set): Response
     {
         if (! $this->runs($user->person, $set)) {

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Renames a set (its owner) or stops and starts it taking names (anyone running it). The write only
+ * Renames a set (its owner) or opens and closes its sign-ups (anyone running it). The write only
  * lands on the version the person saw.
  */
 class UpdateSet

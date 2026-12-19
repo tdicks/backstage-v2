@@ -76,7 +76,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Changes a jam's name, date, time, venue, host, description or whether it's taking names.
+         * Changes a jam's name, date, time, venue, host, description or whether sign-ups are open.
          *     409 with the jam as it is now if someone else changed it first
          */
         patch: operations["v1.jams.update"];
@@ -181,7 +181,7 @@ export interface paths {
         delete: operations["v1.sets.destroy"];
         options?: never;
         head?: never;
-        /** Renames the set (its owner) or stops and starts it taking names. 409 if someone else changed it first */
+        /** Renames the set (its owner) or opens and closes its sign-ups. 409 if someone else changed it first */
         patch: operations["v1.sets.update"];
         trace?: never;
     };
@@ -655,7 +655,7 @@ export interface components {
         };
         /**
          * UpdateSetRequest
-         * @description A set's name or whether it's taking names, sent with the set's version the person last saw.
+         * @description A set's name or whether its sign-ups are open, sent with the set's version the person last saw.
          */
         UpdateSetRequest: {
             version: number;

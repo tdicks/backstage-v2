@@ -304,7 +304,7 @@
             },
             "patch": {
                 "operationId": "v1.jams.update",
-                "summary": "Changes a jam's name, date, time, venue, host, description or whether it's taking names.\n409 with the jam as it is now if someone else changed it first",
+                "summary": "Changes a jam's name, date, time, venue, host, description or whether sign-ups are open.\n409 with the jam as it is now if someone else changed it first",
                 "tags": [
                     "Jam"
                 ],
@@ -769,7 +769,7 @@
         "/sets/{set}": {
             "patch": {
                 "operationId": "v1.sets.update",
-                "summary": "Renames the set (its owner) or stops and starts it taking names. 409 if someone else changed it first",
+                "summary": "Renames the set (its owner) or opens and closes its sign-ups. 409 if someone else changed it first",
                 "tags": [
                     "Set"
                 ],
@@ -2771,7 +2771,7 @@
             },
             "UpdateSetRequest": {
                 "type": "object",
-                "description": "A set's name or whether it's taking names, sent with the set's version the person last saw.",
+                "description": "A set's name or whether its sign-ups are open, sent with the set's version the person last saw.",
                 "properties": {
                     "version": {
                         "type": "integer",

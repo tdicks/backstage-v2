@@ -37,7 +37,7 @@ it('lets a member start a set, name it, add a song and rub out a part', function
         ->toEqualCanonicalizing(['vocals', 'lead_guitar', 'bass']);
 });
 
-it("doesn't offer a new set once the jam has stopped taking names", function (): void {
+it("doesn't offer a new set once the jam has closed sign-ups", function (): void {
     $jam = Jam::factory()->notTakingNames()->create(['name' => 'Friday jam']);
     $this->actingAs(User::factory()->create());
 

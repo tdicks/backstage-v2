@@ -6,8 +6,8 @@ The server decides who can do what. The SPA only reads the answer.
 - **Set owner:** full authority over their set: name, settings, songs, parts, slots, asks, and
   who helps run it.
 - **Helper** (`collaborators` in the model, agreed 2026-12-19): acts on behalf of the owner (songs,
-  parts, rubbing out taken parts, taking names, rubbing out the set, putting names in when the set
-  isn't taking names) except renaming the set or choosing helpers. Owners add helpers directly (no
+  parts, rubbing out taken parts, closing sign-ups, rubbing out the set, putting names in when the set's
+  sign-ups are closed) except renaming the set or choosing helpers. Owners add helpers directly (no
   ask; they're told), only people with an account, and a helper can leave. `SetPolicy::runs()` is
   the one check for "owner or helper".
 - **Host:** runs a jam on the night: live view, running order, door view, closing the session.
@@ -16,14 +16,14 @@ The server decides who can do what. The SPA only reads the answer.
   admins add, change or delete jams and look after venues (a jam's host can't edit its details).
 - **Person with an account:** puts their own name in free slots, takes it off, asks to swap, asks
   for a song, adds to the songbook, starts and runs their own sets. Starting a set needs the jam
-  to be taking names (admins can start one any time before it finishes).
+  to have sign-ups open (admins can start one any time before it finishes).
 - **Guest:** reads the sheet and puts their own name in or takes it off, for their jam only.
 
 Avoid approval steps for someone who already has authority (an owner never asks themselves).
 
 ## State that affects permissions
 - Jam: sign-ups open or closed; in session; closed.
-- Set: taking names or not; anyone can take it (claimable); taking asks for songs; performed.
+- Set: sign-ups open or closed; anyone can take it (claimable); taking asks for songs; performed.
 - Slot: free, taken by you, taken by someone else.
 
 ## Where each rule lives
@@ -34,7 +34,7 @@ Avoid approval steps for someone who already has authority (an owner never asks 
    built from the same policies. Keys are verbs from the product's language in snake_case:
    `{"sign_up": true, "take_name_off": false, "ask_to_swap": true, "rub_out": false}`.
 4. **SPA:** renders controls only from `abilities`. Never re-derive a permission from state on the
-   client. A control that isn't allowed isn't shown (principle 5), except "Not taking names", which
+   client. A control that isn't allowed isn't shown (principle 5), except "Sign-ups closed", which
    is shown as the slot's state.
 
 ## Changing a permission

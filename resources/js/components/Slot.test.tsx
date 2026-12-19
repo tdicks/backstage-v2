@@ -8,7 +8,7 @@ describe('Slot', () => {
         ['free', undefined, 'Free'],
         ['you', undefined, 'You'],
         ['someone', 'Priya', 'Priya'],
-        ['not-taking-names', undefined, 'Not taking names'],
+        ['not-taking-names', undefined, 'Sign-ups closed'],
         ['cant-work', 'Lee', 'Lee'],
         ['asked', 'Jo', 'Asked Jo'],
         ['asked-you', 'Priya', 'Priya asked you'],

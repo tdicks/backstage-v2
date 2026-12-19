@@ -36,7 +36,7 @@ class SlotPolicy
         $runsTheSet = app(SetPolicy::class)->runs($person, $set);
 
         if (! $runsTheSet && (! $jam->is_taking_names || ! $set->is_taking_names || ! $set->anyone_can_take)) {
-            return Response::deny("This set isn't taking names.");
+            return Response::deny('Sign-ups are closed on this set.');
         }
 
         $yourParts = $slot->setSong->slots->where('person_id', $person->id)->pluck('part');

@@ -17,13 +17,13 @@ describe('SetCard', () => {
         const set = screen.getByRole('article', { name: 'Early doors' });
         expect(within(set).getByText('Run by')).toBeInTheDocument();
         expect(within(set).getByText('P')).toBeInTheDocument();
-        expect(within(set).getByText('Taking names')).toBeInTheDocument();
+        expect(within(set).getByText('Sign-ups open')).toBeInTheDocument();
         expect(within(set).getByRole('heading', { name: 'Valerie' })).toBeInTheDocument();
         expect(within(set).getByText('Amy Winehouse')).toBeInTheDocument();
         expect(within(set).getByRole('group', { name: 'Vocals, Priya' })).toBeInTheDocument();
     });
 
-    it('says when a set is yours and not taking names', () => {
+    it('says when a set is yours and sign-ups are closed', () => {
         render(
             <SetCard title="Heavy hour" organiser="You" isYours isTakingNames={false}>
                 {null}
@@ -31,6 +31,6 @@ describe('SetCard', () => {
         );
 
         expect(screen.getByText('You')).toBeInTheDocument();
-        expect(screen.getByText('Not taking names')).toBeInTheDocument();
+        expect(screen.getByText('Sign-ups closed')).toBeInTheDocument();
     });
 });

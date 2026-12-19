@@ -45,7 +45,7 @@ function setsInWords(count: number): string {
 
 /**
  * A jam's sheet header: name, when and where, who's hosting, and what it's about. Admins tap any
- * of it to change it in place, stop or start taking names, and delete the jam at the bottom.
+ * of it to change it in place, close or open sign-ups, and delete the jam at the bottom.
  */
 export function JamHeader({ sheet }: { sheet: JamSheet }) {
     const { offerUndo, tell } = useUndo();
@@ -67,7 +67,7 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
 
         updateJam.mutate({ is_taking_names: !wasTaking });
         offerUndo({
-            message: wasTaking ? 'Stopped taking names' : 'Taking names again',
+            message: wasTaking ? 'Closed sign-ups' : 'Sign-ups open again',
             onUndo: () => updateJam.mutate({ is_taking_names: wasTaking }),
         });
     };
@@ -146,7 +146,7 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
                         'focus-visible:outline-2 focus-visible:outline-ink',
                     )}
                 >
-                    {sheet.is_taking_names ? 'Stop taking names' : 'Start taking names'}
+                    {sheet.is_taking_names ? 'Close sign-ups' : 'Open sign-ups'}
                 </button>
             ) : null}
         </div>

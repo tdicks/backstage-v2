@@ -39,7 +39,7 @@ Decisions built into the importer:
 - An account whose email (any case) is already in v2 is reused, not duplicated.
 - Deleted v1 accounts become "Former member" people with no login.
 - `slot_coverage` "can" entries become the parts a person plays.
-- Jams: closed or archived → Finished (not taking names), live → In session, else Upcoming.
+- Jams: closed or archived → Finished (sign-ups closed), live → In session, else Upcoming.
   `jam_manager_id` becomes the host.
 - Slot names match a part's key or name ignoring case and spacing; unknown names are written in
   as non-standard parts.

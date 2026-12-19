@@ -40,7 +40,7 @@ it("doesn't offer members a way to add or change jams", function (): void {
         ->assertSee('Friday jam')
         ->assertDontSee('+ New jam')
         ->click('Friday jam')
-        ->assertDontSee('Stop taking names')
+        ->assertDontSee('Close sign-ups')
         ->assertDontSee('Delete this jam')
         ->assertNoJavaScriptErrors();
 });

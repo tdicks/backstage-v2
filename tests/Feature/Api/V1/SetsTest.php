@@ -49,7 +49,7 @@ describe('starting a set', function (): void {
 
         $this->actingAs(User::factory()->create())->postJson(route('api.v1.sets.store', $jam))
             ->assertForbidden()
-            ->assertJsonPath('message', "This jam isn't taking new sets.");
+            ->assertJsonPath('message', 'Sign-ups are closed for this jam.');
         $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $jam))
             ->assertJsonPath('data.abilities.start_set', false);
 

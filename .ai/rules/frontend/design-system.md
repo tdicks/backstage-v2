@@ -22,7 +22,7 @@ the same Slot. Extend a building block with a variant before creating a lookalik
 
 Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emerald, clock,
 "Asked Jo": held while they decide), asked you (amber, "Priya asked you" with "I'm in" / "Not this
-time"), not taking names (muted, lock, labelled), can't work (red, with the reason). Only people with
+time"), sign-ups closed (muted, lock, labelled), can't work (red, with the reason). Only people with
 an account are asked; a guest's name is written straight in.
 
 One person, several parts: when someone holds more than one part on a song, those slots show as
@@ -57,14 +57,14 @@ the weekday ("Friday jam") and the admin hosts. Every other line saves as you le
 saved list (name and address) picked as one-tap chips; "+ New venue" asks for "Address, for the map".
 The sheet shows the venue with "Open in Maps", a plain Google Maps search link (no key, nothing
 loaded until tapped). Admins tap any faintly underlined part of the header to change it in place,
-"Stop taking names" offers Undo, and "Delete this jam" sits at the bottom behind a type-the-name
+"Close sign-ups" offers Undo, and "Delete this jam" sits at the bottom behind a type-the-name
 Confirmation.
 
 Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet adds
 "{Name}'s set" straight away, with Undo, and puts the name in front of you ready to write over (the
 owner taps the dashed-underlined name to rename it later). Under the songs: "+ Add a song" (search the
 songbook, or "+ Add “x” to the songbook" with "Who's it by"), then text links "+ Run it with someone",
-"Stop taking names" and "Rub out this set" (helpers see "Leave this set"). Helpers show as chips after
+"Close sign-ups" and "Rub out this set" (helpers see "Leave this set"). Helpers show as chips after
 "with"; the owner taps one to take them off, with Undo. Tapping a song's title opens its line: Lyrics ↗
 and Tab ↗ for everyone; for the people running the set also "+ Add a part", Move up/down and "Rub out
 song". On a set you run, tapping a slot opens "Who's playing {part}?" (Me, Rub out {part}) or

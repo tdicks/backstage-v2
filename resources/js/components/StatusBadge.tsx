@@ -21,8 +21,8 @@ const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-[3px] b
 });
 
 const defaults: Record<Status, { label: string; Icon?: ComponentType<SVGProps<SVGSVGElement>> }> = {
-    'taking-names': { label: 'Taking names' },
-    'not-taking-names': { label: 'Not taking names', Icon: LockClosedIcon },
+    'taking-names': { label: 'Sign-ups open' },
+    'not-taking-names': { label: 'Sign-ups closed', Icon: LockClosedIcon },
     played: { label: 'Played', Icon: CheckIcon },
     'on-now': { label: 'On now' },
     'up-next': { label: 'Up next', Icon: MusicalNoteIcon },

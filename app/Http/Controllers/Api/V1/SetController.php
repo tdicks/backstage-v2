@@ -26,7 +26,7 @@ class SetController extends Controller
     }
 
     /**
-     * Renames the set (its owner) or stops and starts it taking names. 409 if someone else changed it first.
+     * Renames the set (its owner) or opens and closes its sign-ups. 409 if someone else changed it first.
      */
     public function update(UpdateSetRequest $request, Set $set, UpdateSet $updateSet): SheetSetResource
     {

@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A set on a jam's sheet: who runs it (its owner and helpers), whether it's taking names, what the
+ * A set on a jam's sheet: who runs it (its owner and helpers), whether its sign-ups are open, what the
  * person looking can do with it, and its songs. `is_taking_names` combines the set and its jam;
  * `is_taking_names_on_set` is the set's own switch.
  *

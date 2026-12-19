@@ -82,7 +82,7 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
         case 'asked-you':
             return `${name ?? 'Someone'} asked you`;
         case 'not-taking-names':
-            return 'Not taking names';
+            return 'Sign-ups closed';
         case 'someone':
         case 'cant-work':
             return name ?? 'Someone';

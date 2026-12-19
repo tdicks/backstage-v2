@@ -4,7 +4,7 @@ namespace App\Http\Requests\Api\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** A set's name or whether it's taking names, sent with the set's version the person last saw. */
+/** A set's name or whether its sign-ups are open, sent with the set's version the person last saw. */
 class UpdateSetRequest extends FormRequest
 {
     /**

@@ -4,8 +4,8 @@ import { type Status, StatusBadge } from './StatusBadge';
 
 describe('StatusBadge', () => {
     it.each<[Status, string]>([
-        ['taking-names', 'Taking names'],
-        ['not-taking-names', 'Not taking names'],
+        ['taking-names', 'Sign-ups open'],
+        ['not-taking-names', 'Sign-ups closed'],
         ['played', 'Played'],
         ['on-now', 'On now'],
         ['up-next', 'Up next'],

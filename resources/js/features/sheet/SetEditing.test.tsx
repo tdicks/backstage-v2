@@ -171,11 +171,11 @@ describe('Starting and running a set', () => {
         expect(writes(calls)).toEqual(['POST /api/v1/slots/2/sign-up']);
     });
 
-    it('stops taking names on the set, with Undo', async () => {
+    it('closes sign-ups on the set, with Undo', async () => {
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet()]) : yourSet({ is_taking_names_on_set: false }) }));
         await renderSheet(sheetWith([yourSet()]));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Stop taking names' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Close sign-ups' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
 
         expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([

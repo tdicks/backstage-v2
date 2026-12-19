@@ -19,7 +19,7 @@ export type SetCardProps = {
     footer?: ReactNode;
 };
 
-/** A set on the sheet: its name, who runs it, whether it's taking names, and its songs. */
+/** A set on the sheet: its name, who runs it, whether its sign-ups are open, and its songs. */
 export function SetCard({ title, heading, organiser, isYours = false, helpers, isTakingNames, children, footer }: SetCardProps) {
     return (
         <article className="paper rounded-[4px] px-4 py-3" aria-label={title}>

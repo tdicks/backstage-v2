@@ -64,7 +64,7 @@ type SetOnSheetProps = {
 
 /**
  * A set on a jam's sheet. For the people running it, the name can be written over (owner), helpers
- * added or taken off (owner), songs added, taking names stopped, and the set rubbed out, all with Undo.
+ * added or taken off (owner), songs added, sign-ups closed, and the set rubbed out, all with Undo.
  */
 export function SetOnSheet({ jamId, set, isNew = false, children }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
@@ -145,12 +145,12 @@ export function SetOnSheet({ jamId, set, isNew = false, children }: SetOnSheetPr
 
                                 void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
                                 offerUndo({
-                                    message: wasTaking ? `Stopped taking names on ${set.name}` : `${set.name} is taking names again`,
+                                    message: wasTaking ? `Closed sign-ups on ${set.name}` : `Sign-ups open again on ${set.name}`,
                                     onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_taking_names: wasTaking } }),
                                 });
                             }}
                         >
-                            {set.is_taking_names_on_set ? 'Stop taking names' : 'Start taking names'}
+                            {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
                         </button>
                     ) : null}
                     {abilities.manage ? (

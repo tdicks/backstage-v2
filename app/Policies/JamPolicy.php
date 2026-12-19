@@ -21,7 +21,7 @@ class JamPolicy
         return $user->is_admin ? Response::allow() : Response::deny('Only admins add jams.');
     }
 
-    /** A jam's name, date, time, venue, host and whether it's taking names. */
+    /** A jam's name, date, time, venue, host and whether sign-ups are open. */
     public function update(User $user, Jam $jam): Response
     {
         return $user->is_admin ? Response::allow() : Response::deny('Only admins change jams.');

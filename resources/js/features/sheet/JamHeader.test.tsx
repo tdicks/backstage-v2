@@ -77,7 +77,7 @@ describe('JamHeader', () => {
         await renderHeader(sheet());
 
         expect(screen.queryByRole('button', { name: /Change/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Stop taking names' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Close sign-ups' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Delete this jam' })).not.toBeInTheDocument();
     });
 
@@ -106,11 +106,11 @@ describe('JamHeader', () => {
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3'), method: 'PATCH', body: { venue_id: 6, version: 4 } }]);
     });
 
-    it('stops taking names with Undo', async () => {
+    it('closes sign-ups with Undo', async () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object) } }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Stop taking names' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Close sign-ups' }));
 
         expect(writes()[0]?.body).toEqual({ is_taking_names: false, version: 4 });
         expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();

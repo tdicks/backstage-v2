@@ -65,7 +65,7 @@ class JamController extends Controller
     }
 
     /**
-     * Changes a jam's name, date, time, venue, host, description or whether it's taking names.
+     * Changes a jam's name, date, time, venue, host, description or whether sign-ups are open.
      * 409 with the jam as it is now if someone else changed it first.
      */
     public function update(UpdateJamRequest $request, Jam $jam, UpdateJam $updateJam): JamSheetResource

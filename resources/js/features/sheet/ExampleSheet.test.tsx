@@ -175,10 +175,10 @@ describe('ExampleSheet', () => {
         ).toBeInTheDocument();
     });
 
-    it('does not let you sign up to a set that is not taking names', () => {
+    it('does not let you sign up to a set whose sign-ups are closed', () => {
         renderSheet();
 
         expect(screen.queryByRole('button', { name: /Mr Brightside/ })).not.toBeInTheDocument();
-        expect(screen.getAllByText('Not taking names').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Sign-ups closed').length).toBeGreaterThan(0);
     });
 });
