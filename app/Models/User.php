@@ -7,6 +7,8 @@ use App\Notifications\Account\ChooseNewPassword;
 use App\Notifications\Account\ConfirmEmail;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -25,7 +27,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * A login. Joining on your own means confirming your email before anything works; joining with a
  * member's invite gets you straight in, with two weeks to confirm (see isLockedOut).
  */
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** Days someone who joined with an invite can use Backstage before confirming their email. */
     public const int INVITED_DAYS_TO_CONFIRM = 14;
@@ -117,6 +119,12 @@ class User extends Authenticatable implements MustVerifyEmail
             ->orWhere(fn (Builder $invited) => $invited
                 ->whereNotNull('invited_by_user_id')
                 ->where('created_at', '>', now()->subDays(self::INVITED_DAYS_TO_CONFIRM))));
+    }
+
+    /** The back office at /admin is for admins with a confirmed email. */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->is_admin && $this->isConfirmed();
     }
 
     /** Someone who joined with an invite may not have chosen a password yet. */

@@ -52,6 +52,10 @@ are relative to `.ai/rules/`.
   - frontend/design-system.md
   - frontend/copy-and-language.md
 
+- app/Filament/**, app/Providers/Filament/**
+  - frontend/back-office-filament.md
+  - domain/permissions-and-abilities.md
+
 - tests/**
   - workflows/testing-and-validation.md
 
@@ -78,3 +82,6 @@ are relative to `.ai/rules/`.
   - frontend/design-system.md
 - A new feature:
   - core/product-principles.md (feature-fit test first)
+  - frontend/back-office-filament.md (back office or the app?)
+- Admin screens, settings or anything about the app itself:
+  - frontend/back-office-filament.md

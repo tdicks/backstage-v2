@@ -13,5 +13,5 @@ Route::get('email/change/{user}/{hash}', [EmailLinkController::class, 'change'])
  * Every non-API path is handed to the React app, which does its own routing.
  */
 Route::view('/{path?}', 'app')
-    ->where('path', '^(?!api/|sanctum/|build/|email/|up$).*')
+    ->where('path', '^(?!api/|sanctum/|build/|email/|admin(/|$)|filament/|livewire|up$).*')
     ->name('app');
