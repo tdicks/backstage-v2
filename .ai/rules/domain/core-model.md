@@ -41,7 +41,9 @@ core things or links fails the feature-fit test.
   players, slots, songs' usual parts, "I can play this" and clashes move to the kept part; the
   others are retired with `merged_into_part_id`, and writing in an old name finds the kept part),
   promote a written-in part to standard, retire parts, and mark the defaults for new songs
-  (`is_default`). `person_parts` holds what someone plays
+  (`is_default`). Clashes are per pair (arms, voice, where you stand); a written-in part has none
+  until reviewed: "No clashes set" lists those (`Part::clashesToCheck`, cleared by saving, via
+  `clashes_reviewed_at`), and "Copy clashes from…" starts from a part that plays alike. `person_parts` holds what someone plays
   (You › What you play: saved on each tap, Undo on taking one off, no main instrument; it feeds
   "Plays bass" quick picks and isn't shown anywhere else); `part_conflicts` pairs that one person
   can't cover on the same song.

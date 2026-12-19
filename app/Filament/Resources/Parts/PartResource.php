@@ -15,6 +15,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -54,6 +56,30 @@ class PartResource extends Resource
                 Toggle::make('is_default')
                     ->label('Default for new songs')
                     ->helperText('A song new to the songbook starts with these parts.'),
+                Select::make('copy_clashes_from')
+                    ->label('Copy clashes from…')
+                    ->helperText('Adds that part\'s clashes below, e.g. fiddle plays like lead guitar.')
+                    ->placeholder('Pick a part that plays alike')
+                    ->dehydrated(false)
+                    ->live()
+                    ->options(fn (?Part $record): array => Part::query()
+                        ->where('is_active', true)
+                        ->when($record, fn (Builder $query) => $query->whereKeyNot($record->id))
+                        ->orderBy('position')
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->all())
+                    ->afterStateUpdated(function (mixed $state, Get $get, Set $set, ?Part $record): void {
+                        $from = $state ? Part::query()->find($state) : null;
+
+                        if ($from === null) {
+                            return;
+                        }
+
+                        $copied = array_diff($from->clashIds(), [$record?->id]);
+                        $set('clashes', array_values(array_unique([...array_map('intval', $get('clashes') ?? []), ...$copied])));
+                        $set('copy_clashes_from', null);
+                    }),
                 Select::make('clashes')
                     ->label("Can't be played with")
                     ->helperText('One person can\'t play these on the same song, e.g. drums and lead vocals.')
@@ -87,11 +113,13 @@ class PartResource extends Resource
                         $record->is_default ? 'Default' : null,
                         $record->mergedInto ? 'Merged into '.$record->mergedInto->name : null,
                         ! $record->is_active && ! $record->mergedInto ? 'Retired' : null,
+                        $record->is_active && $record->clashes_reviewed_at === null && $record->clashIds() === [] ? 'Clashes to check' : null,
                     ])))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'Standard' => 'primary',
                         'Default' => 'success',
+                        'Clashes to check' => 'warning',
                         default => 'gray',
                     }),
                 TextColumn::make('players_count')
@@ -115,6 +143,7 @@ class PartResource extends Resource
                         ->using(function (Part $record, array $data): Part {
                             $record->update(Arr::only($data, ['name', 'is_standard', 'is_default']));
                             $record->setClashes(array_map('intval', $data['clashes'] ?? []));
+                            $record->forceFill(['clashes_reviewed_at' => now()])->save();
 
                             return $record;
                         }),
@@ -170,6 +199,24 @@ class PartResource extends Resource
                         Notification::make()->title("Merged into {$kept->name}")->success()->send();
                     }),
             ]);
+    }
+
+    /** Written-in parts waiting for someone to set their clashes. */
+    public static function getNavigationBadge(): ?string
+    {
+        $count = Part::query()->clashesToCheck()->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): string
+    {
+        return 'Parts with no clashes set';
     }
 
     public static function getPages(): array

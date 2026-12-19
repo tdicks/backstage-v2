@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\PartFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +34,7 @@ class Part extends Model
             'position' => 'integer',
             'is_standard' => 'boolean',
             'is_default' => 'boolean',
+            'clashes_reviewed_at' => 'datetime',
             'is_active' => 'boolean',
         ];
     }
@@ -50,6 +53,21 @@ class Part extends Model
     public function players(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'person_parts')->withTimestamps();
+    }
+
+    /**
+     * Parts still in use whose clashes nobody has looked at: none set, and never saved in the back
+     * office (a written-in part starts like this).
+     *
+     * @param  Builder<Part>  $query
+     */
+    #[Scope]
+    protected function clashesToCheck(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->whereNull('clashes_reviewed_at')
+            ->whereNotExists(fn ($conflicts) => $conflicts->from('part_conflicts')
+                ->where(fn ($pair) => $pair->whereColumn('part_conflicts.part_id', 'parts.id')->orWhereColumn('part_conflicts.conflicting_part_id', 'parts.id')));
     }
 
     /** @return HasMany<Slot, $this> */

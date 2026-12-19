@@ -24,6 +24,7 @@ class ManageParts extends ManageRecords
                     $part = $parts->writeIn(auth()->user()->person, $data['name']);
                     $part->update(Arr::only($data, ['is_standard', 'is_default']));
                     $part->setClashes(array_map('intval', $data['clashes'] ?? []));
+                    $part->forceFill(['clashes_reviewed_at' => now()])->save();
 
                     return $part;
                 }),
@@ -41,6 +42,7 @@ class ManageParts extends ManageRecords
             'all' => ['All', fn (Builder $query): Builder => $query->where('is_active', true)],
             'standard' => ['Standard', fn (Builder $query): Builder => $query->where('is_active', true)->where('is_standard', true)],
             'written_in' => ['Written in', fn (Builder $query): Builder => $query->where('is_active', true)->where('is_standard', false)],
+            'clashes' => ['No clashes set', fn (Builder $query): Builder => $query->clashesToCheck()],
             'default' => ['Default for new songs', fn (Builder $query): Builder => $query->where('is_active', true)->where('is_default', true)],
             'retired' => ['Retired', fn (Builder $query): Builder => $query->where('is_active', false)],
         ];

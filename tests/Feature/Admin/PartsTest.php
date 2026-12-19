@@ -118,3 +118,33 @@ it('retires a part so it stops being offered, and adds new ones', function (): v
     $names = $this->getJson(route('api.v1.parts.index'))->json('data.*.name');
     expect($names)->not->toContain('Kazoo')->toContain('Fiddle');
 });
+
+it('copies clashes from a part that plays alike', function (): void {
+    namedPart('Lead guitar')->setClashes([namedPart('Drums')->id, namedPart('Rhythm guitar')->id]);
+    $fiddle = Part::factory()->create(['name' => 'Fiddle']);
+
+    Livewire::test(ManageParts::class)
+        ->mountAction(TestAction::make('edit')->table($fiddle))
+        ->fillForm(['copy_clashes_from' => namedPart('Lead guitar')->id])
+        ->assertSchemaStateSet(fn (array $state): bool => collect($state['clashes'])->sort()->values()->all() === collect([namedPart('Drums')->id, namedPart('Rhythm guitar')->id])->sort()->values()->all())
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect($fiddle->clashIds())->toEqualCanonicalizing([namedPart('Drums')->id, namedPart('Rhythm guitar')->id]);
+});
+
+it('lists parts nobody has set clashes for, until someone saves them', function (): void {
+    namedPart('Drums')->setClashes([namedPart('Bass')->id]);
+    $tambourine = Part::factory()->create(['name' => 'Tambourine']);
+    Part::query()->whereNotIn('name', ['Drums', 'Bass', 'Tambourine'])->update(['clashes_reviewed_at' => now()]);
+
+    expect(Part::query()->clashesToCheck()->pluck('name')->all())->toBe(['Tambourine']);
+
+    Livewire::test(ManageParts::class)
+        ->set('activeTab', 'clashes')
+        ->assertCanSeeTableRecords([$tambourine])
+        ->callAction(TestAction::make('edit')->table($tambourine), data: ['name' => 'Tambourine', 'clashes' => []])
+        ->assertHasNoFormErrors();
+
+    expect(Part::query()->clashesToCheck()->count())->toBe(0);
+});
