@@ -30,7 +30,10 @@ Suggesting parts with AI is a later idea that needs dependency approval. Every s
 plain lyrics search (Genius) and tab search (Songsterr), built from title and artist with no key.
 
 A person with an account can add songs. The person who added a song and admins can edit it. Admins
-merge duplicates; a merge re-points every set song and "I can play this" to the surviving Song.
+merge duplicates in the back office (Songs); a merge re-points every set song and "I can play this"
+to the surviving Song, which keeps its own usual parts (or takes a merged song's if it has none),
+becomes a standard if any merged song was one, picks up a missing Deezer link, and takes over v1
+import records. The merged songs are then deleted (`App\Actions\Songbook\MergeSongs`).
 
 ## Matching
 All matching goes through one normaliser in `app/Support/Songbook/`, used by the live lookup and
@@ -60,4 +63,6 @@ rule adds a test for a title it must change and one it must leave alone.
 
 ## Standards
 "Standard" is a flag on a Song with its usual parts. Anyone with an account can suggest a song as
-a standard; this is the only songbook step an admin approves.
+a standard; this is the only songbook step an admin approves. Admins mark standards with
+`App\Actions\Songbook\MarkStandard`, from the back office (Songs) and, once the songbook page is
+built, from the app's songbook with Undo. Suggestions aren't built yet.

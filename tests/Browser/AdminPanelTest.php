@@ -5,6 +5,7 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
+use App\Models\Song;
 use App\Models\User;
 
 it('lets an admin log in to the back office', function (): void {
@@ -97,5 +98,20 @@ it('shows guest names once each, with who they look like', function (): void {
         ->assertSee('Looks like Sam Taylor')
         ->assertSee('Kerry (sax)')
         ->screenshot(filename: 'admin-guest-names')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows songs with how often they were played', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $valerie = Song::factory()->standard()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+    Song::factory()->create(['title' => 'Valerie (Live)', 'artist' => 'Amy Winehouse']);
+    Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder']);
+    SetSong::factory()->count(3)->for(Set::factory()->played())->create(['song_id' => $valerie->id]);
+
+    visit('/admin/songs')
+        ->assertSee('Valerie (Live)')
+        ->assertSee('Possible duplicates')
+        ->assertSee('Standard')
+        ->screenshot(filename: 'admin-songs')
         ->assertNoJavaScriptErrors();
 });
