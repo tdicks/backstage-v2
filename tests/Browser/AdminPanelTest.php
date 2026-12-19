@@ -41,3 +41,24 @@ it('fits the members list on a phone', function (): void {
         ->screenshot(filename: 'admin-members-phone')
         ->assertNoJavaScriptErrors();
 });
+
+it('links admins from You to the back office, and back again', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit('/you')
+        ->on()->mobile()
+        ->assertSee('Members and the back office')
+        ->click('a[href="/admin"]')
+        ->assertPathIs('/admin')
+        ->assertSee('Backstage admin')
+        ->assertNoJavaScriptErrors();
+});
+
+it("doesn't show the admin link to members", function (): void {
+    $this->actingAs(User::factory()->create());
+
+    visit('/you')
+        ->on()->mobile()
+        ->assertSee('Your details')
+        ->assertDontSee('Members and the back office');
+});

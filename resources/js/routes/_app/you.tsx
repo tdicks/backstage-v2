@@ -56,6 +56,19 @@ function YouPage() {
                 Notifications
                 <span aria-hidden="true">›</span>
             </Link>
+            {me?.is_admin && me.email_confirmed ? (
+                /* The back office is a separate (Filament) app, so a full page load, not a router Link. */
+                <a
+                    href="/admin"
+                    className="paper flex min-h-11 items-center justify-between gap-3 rounded-[4px] px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                >
+                    <span>
+                        Admin
+                        <span className="block text-sm font-normal text-muted">Members and the back office, best on a laptop</span>
+                    </span>
+                    <span aria-hidden="true">›</span>
+                </a>
+            ) : null}
             <button
                 type="button"
                 onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}

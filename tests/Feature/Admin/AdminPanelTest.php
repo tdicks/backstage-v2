@@ -26,3 +26,9 @@ it("draws admins' initials itself instead of sending names to an avatar service"
         ->assertSee('data:image/svg+xml;base64,', false)
         ->assertDontSee('ui-avatars.com', false);
 });
+
+it('has a way back to the app from the back office', function (): void {
+    $this->actingAs(User::factory()->admin()->create())
+        ->get('/admin')
+        ->assertSee('Back to Backstage');
+});
