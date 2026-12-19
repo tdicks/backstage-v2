@@ -26,7 +26,13 @@ class SongController extends Controller
      */
     public function store(AddToSongbookRequest $request, AddToSongbook $addToSongbook): SongResource
     {
-        $song = $addToSongbook->handle($request->user(), (string) $request->validated('title'), (string) $request->validated('artist'));
+        $song = $addToSongbook->handle(
+            $request->user(),
+            (string) $request->validated('title'),
+            (string) $request->validated('artist'),
+            $request->filled('deezer_id') ? (string) $request->validated('deezer_id') : null,
+            $request->filled('duration_seconds') ? (int) $request->validated('duration_seconds') : null,
+        );
 
         return new SongResource($song->load('usualParts'));
     }

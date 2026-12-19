@@ -6,14 +6,17 @@ import { messageOf, sheetKeys, type JamSheet, type SheetSet } from './queries';
 export type SongbookSong = components['schemas']['SongResource'];
 export type PartOption = components['schemas']['PartResource'];
 export type Member = components['schemas']['PersonResource'];
+export type DeezerSong = components['schemas']['DeezerSongResource'];
+export type ArtistSuggestion = components['schemas']['ArtistSuggestionResource'];
 
 export const songbookKeys = {
     search: (search: string) => ['songbook', { search }] as const,
+    deezer: (search: string) => ['deezer', { search }] as const,
+    artists: (search: string) => ['artists', { search }] as const,
     parts: () => ['parts'] as const,
     people: (search: string) => ['people', { search }] as const,
 };
 
-/** Songbook songs matching what was typed. Waits for two letters. */
 /**
  * Songs matching what was typed, and, when it held both the song and who it's by ("Megadeth -
  * Symphony of Destruction"), which half is which, for writing a new song in.
@@ -31,6 +34,34 @@ export function songSearchOptions(search: string) {
         enabled: search.trim().length >= 2,
         placeholderData: keepPreviousData,
         staleTime: 30_000,
+    });
+}
+
+/** Songs found on Deezer that aren't in the songbook yet, and whether Deezer could be reached. Waits for three letters. */
+export function deezerSongsOptions(search: string) {
+    return queryOptions({
+        queryKey: songbookKeys.deezer(search),
+        queryFn: async (): Promise<{ songs: DeezerSong[]; isReachable: boolean }> => {
+            const result = unwrap(await api.GET('/songs/deezer', { params: { query: { search } } }));
+
+            return { songs: result.data, isReachable: result.meta.reachable };
+        },
+        enabled: search.trim().length >= 3,
+        placeholderData: keepPreviousData,
+        staleTime: 5 * 60_000,
+        retry: false,
+    });
+}
+
+/** Who a song could be by: songbook artists first, then Deezer's spellings. Waits for two letters. */
+export function artistSuggestionsOptions(search: string) {
+    return queryOptions({
+        queryKey: songbookKeys.artists(search),
+        queryFn: async (): Promise<ArtistSuggestion[]> => unwrap(await api.GET('/artists', { params: { query: { search } } })).data,
+        enabled: search.trim().length >= 2,
+        placeholderData: keepPreviousData,
+        staleTime: 5 * 60_000,
+        retry: false,
     });
 }
 
@@ -209,11 +240,11 @@ export function useSetWrite(jamId: number, onProblem: (message: string) => void)
     });
 }
 
-/** Writes a new song into the songbook (or finds the one already there). */
+/** Writes a new song into the songbook (or finds the one already there), with its Deezer id and length when it came from there. */
 export function useAddToSongbook() {
     return useMutation({
         mutationKey: ['songbook', 'add'],
-        mutationFn: async (song: { title: string; artist: string }): Promise<SongbookSong> => {
+        mutationFn: async (song: { title: string; artist: string; deezer_id?: string; duration_seconds?: number | null }): Promise<SongbookSong> => {
             await ensureCsrfCookie();
 
             return unwrap(await api.POST('/songs', { body: song })).data;

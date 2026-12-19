@@ -9,6 +9,18 @@ Lookup order when someone writes a song on the sheet:
 2. Songs found online (Deezer).
 3. "Write in": adds a new Song to the songbook for everyone.
 
+Deezer (`app/Support/Songbook/Deezer.php`, open search, no key): the server asks, never the phone,
+and keeps answers 10 minutes. `GET songs/deezer` and `GET artists` (throttle `lookups`) say
+`meta.reachable: false` when Deezer can't be reached; the sheet then says so in one quiet line and
+everything else still works. Favour original recordings (user decision): drop live takes, covers,
+karaoke, tribute, remix, acoustic and similar by version tag, the bracketed or dashed end of the
+title, album title or artist (never the title's own words: "Live and Let Die", the band Live);
+keep one recording per song, the most played (`rank`); leave out songs already in the songbook.
+Deezer's search results carry no album type (`record_type` needs an album call each), so this is
+by name. A song added from Deezer stores `source = 'deezer'`, `source_id` and `duration_seconds`;
+an existing song without a source picks them up. "Who's it by" suggests songbook artists, then
+Deezer's spellings (metal names are hard to spell). Tests use `Http::fake`; never call Deezer.
+
 A new song's parts start as the defaults (vocals, lead guitar, bass, drums); whoever runs a set
 changes them on the sheet, and the song's usual parts are what a set starts from next time.
 Suggesting parts with AI is a later idea that needs dependency approval. Every song links out to a

@@ -1,8 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { messageOf } from './queries';
-import { partsOptions, peopleSearchOptions, songSearchOptions, useAddToSongbook, type Member, type SongbookSong, type SongSearchResult } from './setQueries';
+import {
+    artistSuggestionsOptions,
+    deezerSongsOptions,
+    partsOptions,
+    peopleSearchOptions,
+    songSearchOptions,
+    useAddToSongbook,
+    type DeezerSong,
+    type Member,
+    type SongbookSong,
+    type SongSearchResult,
+} from './setQueries';
 
 const lineButton =
     'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 bg-transparent px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -50,6 +62,52 @@ export function LineLink({ href, children }: { href: string; children: ReactNode
 
 type WrittenAs = SongSearchResult['writtenAs'];
 
+/** The little mark beside things that came from Deezer. */
+function DeezerMark() {
+    return (
+        <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-[3px] bg-deezer text-[9px] font-bold text-white">
+            D
+        </span>
+    );
+}
+
+/** A song's length as m:ss. */
+function minutes(seconds: number): string {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Artists the song could be by, as "Who's it by" is typed: songbook artists, then Deezer's
+ * spellings (handy for "Motörhead"). Tap one to fill it in.
+ */
+function ArtistSuggestions({ typed, onPick }: { typed: string; onPick: (name: string) => void }) {
+    const search = useDebouncedValue(typed.trim(), 250);
+    const { data } = useQuery(artistSuggestionsOptions(search));
+    const suggestions = (data ?? []).filter((artist) => artist.name.toLowerCase() !== typed.trim().toLowerCase());
+
+    if (typed.trim().length < 2 || suggestions.length === 0) {
+        return null;
+    }
+
+    return (
+        <ul className="flex w-full flex-wrap gap-1.5" aria-label="Artists">
+            {suggestions.map((artist) => (
+                <li key={`${artist.from}-${artist.name}`}>
+                    <button
+                        type="button"
+                        onClick={() => onPick(artist.name)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] border border-line bg-white/70 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        aria-label={artist.from === 'deezer' ? `${artist.name}, from Deezer` : artist.name}
+                    >
+                        {artist.from === 'deezer' ? <DeezerMark /> : null}
+                        {artist.name}
+                    </button>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 /**
  * Writing a new song into the songbook: the song and who it's by. When the typing held both
  * ("Megadeth - Symphony of Destruction"), they start split into the two fields.
@@ -81,6 +139,7 @@ function NewSong({
                 Who's it by
             </label>
             <input id={artistId} autoFocus={writtenAs === null} value={artist} onChange={(event) => setArtist(event.target.value)} className={field} />
+            <ArtistSuggestions typed={artist} onPick={setArtist} />
             <p className="w-full text-sm text-muted">It starts with vocals, guitar, bass and drums; change the parts on the sheet.</p>
             {addToSongbook.isError ? <p className="w-full text-sm text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</p> : null}
             <button
@@ -98,7 +157,9 @@ function NewSong({
 
 /**
  * "+ Add a song" at the bottom of a set you run: type to search the songbook, tap a song to write
- * it on the set with its usual parts. The line stays open for the next song.
+ * it on the set with its usual parts. Under the songbook's matches come original recordings from
+ * Deezer that the songbook doesn't have yet; one tap writes it in and on the set. The line stays
+ * open for the next song.
  */
 export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) {
     const [isOpen, setIsOpen] = useState(false);
@@ -109,6 +170,11 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
     const writtenAs = isPlaceholderData ? null : (data?.writtenAs ?? null);
     const inputId = useId();
     const hasSearch = search.trim().length >= 2;
+    const deezerSearch = useDebouncedValue(search.trim());
+    const deezer = useQuery(deezerSongsOptions(deezerSearch));
+    const deezerSongs = hasSearch && deezerSearch.length >= 3 ? (deezer.data?.songs ?? []) : [];
+    const isDeezerDown = hasSearch && deezerSearch.length >= 3 && (deezer.isError || deezer.data?.isReachable === false);
+    const addToSongbook = useAddToSongbook();
 
     if (!isOpen) {
         return (
@@ -127,6 +193,12 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
         setSearch('');
         setIsWritingIn(false);
     };
+
+    const addFromDeezer = (song: DeezerSong) =>
+        addToSongbook.mutate(
+            { title: song.title, artist: song.artist, deezer_id: song.deezer_id, duration_seconds: song.duration_seconds },
+            { onSuccess: add },
+        );
 
     if (isWritingIn) {
         return <NewSong typed={search.trim()} writtenAs={writtenAs} onAdded={add} onCancel={() => setIsWritingIn(false)} />;
@@ -159,11 +231,39 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
                             </button>
                         </li>
                     ))}
+                    {deezerSongs.length > 0 ? (
+                        <li className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted">
+                            <DeezerMark />
+                            From Deezer
+                            <span aria-hidden="true" className="flex-1 border-t border-dashed border-muted/35" />
+                        </li>
+                    ) : null}
+                    {deezerSongs.map((song) => (
+                        <li key={`deezer-${song.deezer_id}`}>
+                            <button
+                                type="button"
+                                className={cn(match, 'disabled:opacity-45')}
+                                disabled={addToSongbook.isPending}
+                                onClick={() => addFromDeezer(song)}
+                                aria-label={`Add ${song.title} by ${song.artist}, from Deezer`}
+                            >
+                                <span>
+                                    <span className="font-semibold">{song.title}</span> · {song.artist}
+                                    <span className="block text-xs text-muted">
+                                        {[song.album, song.duration_seconds ? minutes(song.duration_seconds) : null].filter(Boolean).join(' · ')}
+                                    </span>
+                                </span>
+                                <span className="text-muted">Add</span>
+                            </button>
+                        </li>
+                    ))}
+                    {addToSongbook.isError ? <li className="text-sm text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</li> : null}
                     <li>
                         <button type="button" className={cn(match, 'border-dashed font-semibold text-action-ink')} onClick={() => setIsWritingIn(true)}>
                             {writtenAs ? `+ Add “${writtenAs.title}” by ${writtenAs.artist} to the songbook` : `+ Add “${search.trim()}” to the songbook`}
                         </button>
                     </li>
+                    {isDeezerDown ? <li className="text-sm text-muted">Couldn't reach Deezer, so only the songbook is shown.</li> : null}
                 </ul>
             ) : null}
             <LineButton onClick={() => setIsOpen(false)}>Done</LineButton>

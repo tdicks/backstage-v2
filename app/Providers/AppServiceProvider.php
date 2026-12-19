@@ -33,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
         });
 
+        RateLimiter::for('lookups', function (Request $request): Limit {
+            return Limit::perMinute(40)->by($request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('register', function (Request $request): Limit {
             return Limit::perHour(10)->by($request->ip());
         });

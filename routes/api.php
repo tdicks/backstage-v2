@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\SetSongController;
 use App\Http\Controllers\Api\V1\SignUpController;
 use App\Http\Controllers\Api\V1\SlotAskController;
 use App\Http\Controllers\Api\V1\SongController;
+use App\Http\Controllers\Api\V1\SongLookupController;
 use App\Http\Controllers\Api\V1\SongPartController;
 use App\Http\Controllers\Api\V1\SwapAskController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
@@ -58,6 +59,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::get('songs', [SongController::class, 'index'])->name('songs.index');
         Route::post('songs', [SongController::class, 'store'])->name('songs.store');
+        Route::get('songs/deezer', [SongLookupController::class, 'songs'])->middleware('throttle:lookups')->name('songs.deezer');
+        Route::get('artists', [SongLookupController::class, 'artists'])->middleware('throttle:lookups')->name('artists.index');
         Route::get('parts', [PartController::class, 'index'])->name('parts.index');
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');
 

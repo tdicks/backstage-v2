@@ -450,6 +450,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/songs/deezer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Original recordings on Deezer matching what you typed, leaving out songs already in the songbook */
+        get: operations["v1.songs.deezer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who a song could be by: artists in the songbook first, then Deezer's spellings */
+        get: operations["v1.artists.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/set-songs/{setSong}/parts": {
         parameters: {
             query?: never;
@@ -749,11 +783,13 @@ export interface components {
         };
         /**
          * AddToSongbookRequest
-         * @description A song to write into the shared songbook.
+         * @description A song to write into the shared songbook, with its Deezer id and length when it came from there.
          */
         AddToSongbookRequest: {
             title: string;
             artist: string;
+            deezer_id?: string | null;
+            duration_seconds?: number | null;
         };
         /**
          * AddVenueRequest
@@ -763,12 +799,26 @@ export interface components {
             name: string;
             address?: string | null;
         };
+        /** ArtistSuggestionResource */
+        ArtistSuggestionResource: {
+            name: string;
+            /** @enum {string} */
+            from: "songbook" | "deezer";
+        };
         /**
          * AskToPlayRequest
          * @description The member to ask to play a part.
          */
         AskToPlayRequest: {
             person_id: number;
+        };
+        /** DeezerSongResource */
+        DeezerSongResource: {
+            deezer_id: string;
+            title: string;
+            artist: string;
+            album: string;
+            duration_seconds: number | null;
         };
         /** JamResource */
         JamResource: {
@@ -2228,6 +2278,90 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SongResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.songs.deezer": {
+        parameters: {
+            query: {
+                search: string;
+                jam?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `DeezerSongResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeezerSongResource"][];
+                        meta: {
+                            reachable: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.artists.index": {
+        parameters: {
+            query: {
+                search: string;
+                jam?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ArtistSuggestionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArtistSuggestionResource"][];
+                        meta: {
+                            reachable: boolean;
+                        };
                     };
                 };
             };

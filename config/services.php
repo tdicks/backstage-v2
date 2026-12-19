@@ -18,6 +18,10 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'deezer' => [
+        'url' => env('DEEZER_URL', 'https://api.deezer.com'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

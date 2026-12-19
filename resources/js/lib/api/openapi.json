@@ -2014,6 +2014,180 @@
                 }
             }
         },
+        "/songs/deezer": {
+            "get": {
+                "operationId": "v1.songs.deezer",
+                "summary": "Original recordings on Deezer matching what you typed, leaving out songs already in the songbook",
+                "tags": [
+                    "SongLookup"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "jam",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `DeezerSongResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/DeezerSongResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reachable": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "reachable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/artists": {
+            "get": {
+                "operationId": "v1.artists.index",
+                "summary": "Who a song could be by: artists in the songbook first, then Deezer's spellings",
+                "tags": [
+                    "SongLookup"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "jam",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ArtistSuggestionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ArtistSuggestionResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reachable": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "reachable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/set-songs/{setSong}/parts": {
             "post": {
                 "operationId": "v1.set-songs.parts.store",
@@ -3188,7 +3362,7 @@
             },
             "AddToSongbookRequest": {
                 "type": "object",
-                "description": "A song to write into the shared songbook.",
+                "description": "A song to write into the shared songbook, with its Deezer id and length when it came from there.",
                 "properties": {
                     "title": {
                         "type": "string",
@@ -3197,6 +3371,22 @@
                     "artist": {
                         "type": "string",
                         "maxLength": 200
+                    },
+                    "deezer_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^\\d+$",
+                        "maxLength": 30
+                    },
+                    "duration_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 7200
                     }
                 },
                 "required": [
@@ -3226,6 +3416,26 @@
                 ],
                 "title": "AddVenueRequest"
             },
+            "ArtistSuggestionResource": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "from": {
+                        "type": "string",
+                        "enum": [
+                            "songbook",
+                            "deezer"
+                        ]
+                    }
+                },
+                "required": [
+                    "name",
+                    "from"
+                ],
+                "title": "ArtistSuggestionResource"
+            },
             "AskToPlayRequest": {
                 "type": "object",
                 "description": "The member to ask to play a part.",
@@ -3238,6 +3448,37 @@
                     "person_id"
                 ],
                 "title": "AskToPlayRequest"
+            },
+            "DeezerSongResource": {
+                "type": "object",
+                "properties": {
+                    "deezer_id": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "artist": {
+                        "type": "string"
+                    },
+                    "album": {
+                        "type": "string"
+                    },
+                    "duration_seconds": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "deezer_id",
+                    "title",
+                    "artist",
+                    "album",
+                    "duration_seconds"
+                ],
+                "title": "DeezerSongResource"
             },
             "JamResource": {
                 "type": "object",

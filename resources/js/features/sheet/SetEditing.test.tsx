@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -215,11 +215,19 @@ describe('Starting and running a set', () => {
 describe('Adding a song', () => {
     it('splits "Megadeth - Symphony of Destruction" into the song and who it is by', async () => {
         const sheet = sheetWith([yourSet()]);
-        fakeApi((call) =>
-            new URL(call.url).pathname.endsWith('/songs') && call.method === 'GET'
-                ? json(200, { data: [], meta: { written_as: { title: 'Symphony of Destruction', artist: 'Megadeth' } } })
-                : json(200, { data: sheet }),
-        );
+        fakeApi((call) => {
+            const path = new URL(call.url).pathname;
+
+            if (path.endsWith('/songs') && call.method === 'GET') {
+                return json(200, { data: [], meta: { written_as: { title: 'Symphony of Destruction', artist: 'Megadeth' } } });
+            }
+
+            if (path.endsWith('/songs/deezer') || path.endsWith('/artists')) {
+                return json(200, { data: [], meta: { reachable: true } });
+            }
+
+            return json(200, { data: sheet });
+        });
         await renderSheet(sheet);
 
         await userEvent.click(screen.getByRole('button', { name: '+ Add a song' }));
@@ -228,5 +236,110 @@ describe('Adding a song', () => {
 
         expect(screen.getByLabelText('Song')).toHaveValue('Symphony of Destruction');
         expect(screen.getByLabelText("Who's it by")).toHaveValue('Megadeth');
+    });
+
+    it('offers songs from Deezer under the songbook, and adds one in a tap', async () => {
+        const sheet = sheetWith([yourSet()]);
+        const symphony = {
+            id: 77,
+            title: 'Symphony of Destruction',
+            artist: 'Megadeth',
+            is_standard: false,
+            parts: ['Vocals', 'Lead guitar', 'Bass', 'Drums'],
+        };
+        const calls = fakeApi((call) => {
+            const path = new URL(call.url).pathname;
+
+            if (path.endsWith('/songs/deezer')) {
+                return json(200, {
+                    data: [
+                        { deezer_id: '2114406', title: 'Symphony of Destruction', artist: 'Megadeth', album: 'Countdown to Extinction', duration_seconds: 242 },
+                    ],
+                    meta: { reachable: true },
+                });
+            }
+
+            if (path.endsWith('/songs') && call.method === 'GET') {
+                return json(200, { data: [], meta: { written_as: null } });
+            }
+
+            if (path.endsWith('/songs') && call.method === 'POST') {
+                return json(path.includes('/sets/') ? 200 : 201, { data: path.includes('/sets/') ? sheet.sets[0] : symphony });
+            }
+
+            return json(200, { data: sheet });
+        });
+        await renderSheet(sheet);
+
+        const setId = sheet.sets[0]?.id;
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a song' }));
+        await userEvent.type(screen.getByLabelText('Add a song'), 'Megadeth - Symphony');
+
+        expect(await screen.findByText('From Deezer')).toBeInTheDocument();
+        expect(screen.getByText('Countdown to Extinction · 4:02')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Add Symphony of Destruction by Megadeth, from Deezer' }));
+
+        await waitFor(() =>
+            expect(calls.some((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith(`/sets/${setId}/songs`))).toBe(true),
+        );
+        expect(calls.find((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith('/songs'))?.body).toEqual({
+            title: 'Symphony of Destruction',
+            artist: 'Megadeth',
+            deezer_id: '2114406',
+            duration_seconds: 242,
+        });
+        expect(calls.find((call) => new URL(call.url).pathname.endsWith(`/sets/${setId}/songs`))?.body).toEqual({ song_id: 77 });
+    });
+
+    it("says when Deezer couldn't be reached, and still lets you write a song in", async () => {
+        const sheet = sheetWith([yourSet()]);
+        fakeApi((call) => {
+            const path = new URL(call.url).pathname;
+
+            if (path.endsWith('/songs/deezer')) {
+                return json(200, { data: [], meta: { reachable: false } });
+            }
+
+            return path.endsWith('/songs') ? json(200, { data: [], meta: { written_as: null } }) : json(200, { data: sheet });
+        });
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a song' }));
+        await userEvent.type(screen.getByLabelText('Add a song'), 'Raining Blood');
+
+        expect(await screen.findByText("Couldn't reach Deezer, so only the songbook is shown.")).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '+ Add “Raining Blood” to the songbook' })).toBeInTheDocument();
+    });
+
+    it("suggests who it's by when writing a song in", async () => {
+        const sheet = sheetWith([yourSet()]);
+        fakeApi((call) => {
+            const path = new URL(call.url).pathname;
+
+            if (path.endsWith('/artists')) {
+                return json(200, {
+                    data: [
+                        { name: 'Slade', from: 'songbook' },
+                        { name: 'Slayer', from: 'deezer' },
+                    ],
+                    meta: { reachable: true },
+                });
+            }
+
+            if (path.endsWith('/songs/deezer')) {
+                return json(200, { data: [], meta: { reachable: true } });
+            }
+
+            return path.endsWith('/songs') ? json(200, { data: [], meta: { written_as: null } }) : json(200, { data: sheet });
+        });
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a song' }));
+        await userEvent.type(screen.getByLabelText('Add a song'), 'Raining Blood');
+        await userEvent.click(await screen.findByRole('button', { name: '+ Add “Raining Blood” to the songbook' }));
+        await userEvent.type(screen.getByLabelText("Who's it by"), 'Sla');
+        await userEvent.click(await screen.findByRole('button', { name: 'Slayer, from Deezer' }));
+
+        expect(screen.getByLabelText("Who's it by")).toHaveValue('Slayer');
     });
 });
