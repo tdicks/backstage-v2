@@ -1363,7 +1363,7 @@
         "/forgot-password": {
             "post": {
                 "operationId": "v1.password.forgot",
-                "summary": "\"Forgotten your password?\": emails a link to choose a new one. Answers the same whether or\nnot the account exists, so it can't be used to find out who's a member",
+                "summary": "\"Email me a link to log in\": the link logs in on the way to choosing a password, for a\nforgotten one or someone invited who never chose one. Answers the same whether or not the\naccount exists, so it can't be used to find out who's a member",
                 "tags": [
                     "PasswordReset"
                 ],
