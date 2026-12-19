@@ -8,7 +8,7 @@ use App\Models\Jam;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-/** Answers "Are you coming?" for a jam. Checking in at the door is kept as it is. */
+/** Answers "Are you going?" for a jam. Checking in at the door is kept as it is. */
 class SetAttendance
 {
     public function handle(User $user, Jam $jam, AttendanceStatus $status): Attendance

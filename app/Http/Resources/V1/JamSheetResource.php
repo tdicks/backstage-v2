@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A jam's sheet: when and where it is, who's hosting, your answer to "Are you coming?", and its sets.
+ * A jam's sheet: when and where it is, who's hosting, your answer to "Are you going?", and its sets.
  *
  * @mixin Jam
  */

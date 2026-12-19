@@ -60,9 +60,9 @@ describe('Slot', () => {
     });
 
     it('shows why a slot cannot work', () => {
-        render(<Slot part="Drums" state="cant-work" name="Lee" problem="Not coming" />);
+        render(<Slot part="Drums" state="cant-work" name="Lee" problem="Not going" />);
 
-        expect(screen.getByRole('group', { name: 'Drums, Lee, Not coming' })).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Drums, Lee, Not going' })).toBeInTheDocument();
     });
 
     it('marks slots that are new since you last looked', () => {

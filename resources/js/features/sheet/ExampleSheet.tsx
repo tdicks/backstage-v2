@@ -83,7 +83,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                         id: 'sup-drums',
                         part: 'Drums',
                         holder: 'Lee',
-                        problem: 'Not coming',
+                        problem: 'Not going',
                     },
                 ],
             },

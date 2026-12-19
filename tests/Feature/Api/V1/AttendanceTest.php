@@ -5,7 +5,7 @@ use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\User;
 
-it('answers "Are you coming?" and changes the answer', function (): void {
+it('answers "Are you going?" and changes the answer', function (): void {
     $user = User::factory()->create();
     $jam = Jam::factory()->create();
 

@@ -115,7 +115,7 @@ describe('JamSheetView', () => {
         expect(screen.getByRole('heading', { name: 'Friday jam' })).toBeInTheDocument();
         expect(screen.getByText(/hosted by Lee/)).toBeInTheDocument();
         const set = screen.getByRole('article', { name: 'Early doors' });
-        expect(within(set).getByRole('group', { name: 'Vocals, Priya, Not coming' })).toBeInTheDocument();
+        expect(within(set).getByRole('group', { name: 'Vocals, Priya, Not going' })).toBeInTheDocument();
         expect(within(set).getByRole('button', { name: 'Your parts on Valerie: backing vocals and bass' })).toBeInTheDocument();
     });
 
@@ -162,12 +162,12 @@ describe('JamSheetView', () => {
         ).toEqual(['2/sign-up', '3/sign-up']);
     });
 
-    it('answers "Are you coming?"', async () => {
+    it('answers "Are you going?"', async () => {
         await renderSheet();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Coming' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Going' }));
 
-        expect(screen.getByRole('button', { name: 'Coming' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true');
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3/attendance'), method: 'PUT', body: { status: 'coming' } }]);
     });
 });

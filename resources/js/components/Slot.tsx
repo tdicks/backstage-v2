@@ -56,7 +56,7 @@ export type SlotProps = {
      * "asked", and the person who asked for "asked-you".
      */
     name?: string;
-    /** Why the slot can't work, e.g. "Not coming". */
+    /** Why the slot can't work, e.g. "Not going". */
     problem?: string;
     /** The inline line this note opened (e.g. "Take your name off") is showing. */
     isOpen?: boolean;

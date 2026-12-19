@@ -41,7 +41,7 @@ describe('PersonChip', () => {
         );
 
         expect(screen.getByText('Checked in')).toBeInTheDocument();
-        expect(screen.getByText('Not coming')).toBeInTheDocument();
+        expect(screen.getByText('Not going')).toBeInTheDocument();
     });
 
     it('takes up to two initials', () => {

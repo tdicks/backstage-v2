@@ -6,7 +6,7 @@ use App\Enums\AttendanceStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** An answer to "Are you coming?". */
+/** An answer to "Are you going?". */
 class SetAttendanceRequest extends FormRequest
 {
     /**

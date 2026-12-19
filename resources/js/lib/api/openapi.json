@@ -441,7 +441,7 @@
         "/jams/{jam}/attendance": {
             "put": {
                 "operationId": "v1.jams.attendance.update",
-                "summary": "Answers \"Are you coming?\" for this jam",
+                "summary": "Answers \"Are you going?\" for this jam",
                 "tags": [
                     "JamAttendance"
                 ],
@@ -1265,7 +1265,7 @@
             },
             "SetAttendanceRequest": {
                 "type": "object",
-                "description": "An answer to \"Are you coming?\".",
+                "description": "An answer to \"Are you going?\".",
                 "properties": {
                     "status": {
                         "type": "string",

@@ -20,7 +20,7 @@ technical; screens, notifications and error messages may not.
 | Songbook | Jam Standards catalog |
 | I can play this | Capability |
 | Rub out (when it can be undone) | Delete |
-| Coming / checked in | Attendance / sign-in |
+| Going / not going / checked in | Attendance / coming (for your answer) / sign-in |
 
 ## Style
 - Short, direct, friendly. No promotional or technical wording.

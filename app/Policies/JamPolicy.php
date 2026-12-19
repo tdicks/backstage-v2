@@ -32,7 +32,7 @@ class JamPolicy
         return $user->is_admin ? Response::allow() : Response::deny('Only admins delete jams.');
     }
 
-    /** "Are you coming?" can be answered until the jam has finished. */
+    /** "Are you going?" can be answered until the jam has finished. */
     public function setAttendance(User $user, Jam $jam): Response
     {
         return $jam->status === JamStatus::Finished

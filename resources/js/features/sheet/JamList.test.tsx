@@ -41,7 +41,7 @@ describe('JamList', () => {
         expect(within(live).getByText('In session')).toBeInTheDocument();
 
         const upcoming = screen.getByRole('region', { name: 'Coming up' });
-        expect(within(upcoming).getByText("You're on 4 songs · Coming")).toBeInTheDocument();
+        expect(within(upcoming).getByText("You're on 4 songs · Going")).toBeInTheDocument();
 
         const finished = screen.getByRole('region', { name: 'Finished' });
         expect(within(finished).getByText(/you played 5/)).toBeInTheDocument();

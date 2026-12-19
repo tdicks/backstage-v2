@@ -162,7 +162,7 @@ export function useTakeNameOff(jamId: number, onProblem: (message: string) => vo
     return useSlotWrite(jamId, 'take-name-off', onProblem);
 }
 
-/** "Are you coming?" Changes at once; puts the old answer back if it doesn't save. */
+/** "Are you going?" Changes at once; puts the old answer back if it doesn't save. */
 export function useSetAttendance(jamId: number, onProblem: (message: string) => void) {
     const queryClient = useQueryClient();
 

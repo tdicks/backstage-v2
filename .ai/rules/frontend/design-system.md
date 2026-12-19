@@ -47,7 +47,7 @@ words ("Sam got there first").
 
 Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first),
 Finished (latest first, five shown, then "Show all"). Each card says what's in it for you in sky
-("You're on 4 songs · Coming"). A jam's sheet opens with its date and host, "Are you coming?", a
+("You're on 4 songs · Going"). A jam's sheet opens with its date and host, "Are you going?", a
 row of set names to jump to, then the sets in running order. Jams imported from v1 have no venue
 or start time and show the date only until an admin adds them.
 
@@ -66,7 +66,7 @@ and dropped as confusing; it may come back later as a separate, agreed design.
 
 Person chip: you are always a person icon and "You", never your initials. Others show initials and
 name (emerald); guests have a dashed outline and a "guest" tag; people who left show as "Former
-member". Attendance is a word beside the chip ("Coming", "Checked in", "Not coming").
+member". Attendance is a word beside the chip ("Going", "Checked in", "Not going").
 
 Status badge: one per header, plus a second only for a problem. "Needs you" (solid amber, e.g.
 "2 gaps for you") belongs on headers and Home, never inside the sheet.

@@ -16,7 +16,7 @@ built around these and must name which one it belongs to.
 | --- | --- | --- |
 | Set song | Set ↔ Song | Position in the set, notes, who asked for it. |
 | Slot | Set song ↔ part ↔ Person | Free, taken, or not taking names. A person can hold several parts on a song (sing and play guitar) but never the same part twice. Part conflict rules (e.g. can't drum and sing lead) apply. |
-| Attendance | Jam ↔ Person | Coming, then checked in at the door. One record per person per jam. |
+| Attendance | Jam ↔ Person | Going (stored as `coming`), then checked in at the door. One record per person per jam. |
 
 ## Built around them
 Swaps and asks, "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,

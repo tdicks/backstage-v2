@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 class JamAttendanceController extends Controller
 {
     /**
-     * Answers "Are you coming?" for this jam.
+     * Answers "Are you going?" for this jam.
      *
      * @response array{data: array{status: 'coming'|'not_coming'}}
      */

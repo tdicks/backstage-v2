@@ -13,7 +13,7 @@ function songs(count: number): string {
     return count === 1 ? '1 song' : `${count} songs`;
 }
 
-/** What's in a jam for the person looking, e.g. "You're on 4 songs · Coming". */
+/** What's in a jam for the person looking, e.g. "You're on 4 songs · Going". */
 function yourLine(jam: JamSummary): string | null {
     const parts: string[] = [];
 
@@ -22,9 +22,9 @@ function yourLine(jam: JamSummary): string | null {
     }
 
     if (jam.your_attendance === 'coming') {
-        parts.push('Coming');
+        parts.push('Going');
     } else if (jam.your_attendance === 'not_coming') {
-        parts.push('Not coming');
+        parts.push('Not going');
     }
 
     return parts.length > 0 ? parts.join(' · ') : null;

@@ -32,9 +32,9 @@ const avatarStyles: Record<PersonKind, string> = {
 };
 
 const attendanceWords: Record<Attendance, string> = {
-    coming: 'Coming',
+    coming: 'Going',
     'checked-in': 'Checked in',
-    'not-coming': 'Not coming',
+    'not-coming': 'Not going',
 };
 
 /** Up to two initials from a name: "Priya Shah" → "PS". */

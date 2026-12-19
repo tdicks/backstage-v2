@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A person as the sheet shows them. `kind` decides the chip: "you" (never your own name),
  * someone with an account, a guest, or a former member. `attendance` is their answer to
- * "Are you coming?" for this jam, when the sheet loaded it.
+ * "Are you going?" for this jam, when the sheet loaded it.
  *
  * @mixin Person
  */

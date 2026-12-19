@@ -90,7 +90,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Answers "Are you coming?" for this jam */
+        /** Answers "Are you going?" for this jam */
         put: operations["v1.jams.attendance.update"];
         post?: never;
         delete?: never;
@@ -272,7 +272,7 @@ export interface components {
         };
         /**
          * SetAttendanceRequest
-         * @description An answer to "Are you coming?".
+         * @description An answer to "Are you going?".
          */
         SetAttendanceRequest: {
             /**

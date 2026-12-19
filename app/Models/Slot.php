@@ -52,7 +52,7 @@ class Slot extends Model
 
     /**
      * Loads what the sheet and the slot rules need: the part, whose name it is (with their answer
-     * to "Are you coming?" for this jam), and the song's other slots, set and jam.
+     * to "Are you going?" for this jam), and the song's other slots, set and jam.
      */
     public static function loadForSheet(Slot $slot): Slot
     {

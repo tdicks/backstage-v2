@@ -35,13 +35,13 @@ function slotState(slot: SheetSlot, set: SheetSet): SlotState {
 
 function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendance']; onChange: (status: Attendance) => void }) {
     const options: { status: Attendance; label: string }[] = [
-        { status: 'coming', label: 'Coming' },
-        { status: 'not_coming', label: 'Not coming' },
+        { status: 'coming', label: 'Going' },
+        { status: 'not_coming', label: 'Not going' },
     ];
 
     return (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Are you coming?">
-            <span className="text-sm">Are you coming?</span>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Are you going?">
+            <span className="text-sm">Are you going?</span>
             <div className="inline-flex overflow-hidden rounded-[4px] border border-line bg-surface">
                 {options.map((option) => (
                     <button
@@ -158,15 +158,13 @@ function SongOnSheet({ set, song, isOpen, onOpenChange, onSignUp, onTakeOff }: S
                     );
                 }
 
-                return (
-                    <Slot key={slot.id} part={partNames} state={state} name={slot.person?.name} problem={state === 'cant-work' ? 'Not coming' : undefined} />
-                );
+                return <Slot key={slot.id} part={partNames} state={state} name={slot.person?.name} problem={state === 'cant-work' ? 'Not going' : undefined} />;
             })}
         </SetSongRow>
     );
 }
 
-/** One jam's sheet: when and who's hosting, "Are you coming?", and the sets in running order. */
+/** One jam's sheet: when and who's hosting, "Are you going?", and the sets in running order. */
 export function JamSheetView({ jamId }: { jamId: number }) {
     const { data: sheet } = useSuspenseQuery(jamQueryOptions(jamId));
     const { offerUndo, tell } = useUndo();
