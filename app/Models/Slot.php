@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -51,12 +52,23 @@ class Slot extends Model
     }
 
     /**
+     * Members asked to play this part who haven't answered yet. While there are any, the part is
+     * held for them.
+     *
+     * @return HasMany<SlotAsk, $this>
+     */
+    public function asks(): HasMany
+    {
+        return $this->hasMany(SlotAsk::class)->oldest('id');
+    }
+
+    /**
      * Loads what the sheet and the slot rules need: the part, whose name it is (with their answer
      * to "Are you going?" for this jam), and the song's other slots, set and jam.
      */
     public static function loadForSheet(Slot $slot): Slot
     {
-        $slot->loadMissing(['part', 'setSong.set.jam', 'setSong.set.collaborators', 'setSong.slots.part']);
+        $slot->loadMissing(['part', 'asks.person', 'asks.askedBy', 'setSong.set.jam', 'setSong.set.collaborators', 'setSong.slots.part']);
         $jamId = $slot->setSong->set->jam_id;
 
         return $slot->load(['person.attendances' => fn ($query) => $query->where('jam_id', $jamId)]);
@@ -65,5 +77,28 @@ class Slot extends Model
     public function isFree(): bool
     {
         return $this->person_id === null;
+    }
+
+    /** Someone's been asked and the part is held for them. Needs `asks` loaded. */
+    public function isHeld(): bool
+    {
+        return $this->asks->isNotEmpty();
+    }
+
+    /**
+     * Why this person can't take this part on this song, in the sheet's words, or null. `$who` is
+     * how the sentence starts: "You're" or "Jo's". Needs the set song's slots and parts loaded.
+     */
+    public function partProblemFor(Person $person, string $who): ?string
+    {
+        $theirParts = $this->setSong->slots->where('person_id', $person->id)->where('id', '!=', $this->id)->pluck('part');
+
+        if ($theirParts->contains('id', $this->part_id)) {
+            return "{$who} already down for {$this->part->name} on this song.";
+        }
+
+        $clash = $theirParts->first(fn (Part $part): bool => in_array($this->part_id, Part::conflictMap()[$part->id] ?? [], true));
+
+        return $clash === null ? null : "{$who} on {$clash->name} for this song, which doesn't go with {$this->part->name}.";
     }
 }

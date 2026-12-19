@@ -72,6 +72,8 @@ class Set extends Model
             'collaborators',
             'setSongs.song',
             'setSongs.slots.part',
+            'setSongs.slots.asks.person',
+            'setSongs.slots.asks.askedBy',
             'setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $set->jam_id),
         ]);
     }

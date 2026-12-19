@@ -3,15 +3,15 @@
 namespace App\Policies;
 
 use App\Enums\JamStatus;
-use App\Models\Part;
 use App\Models\Person;
 use App\Models\Slot;
+use App\Models\SlotAsk;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Who can put their name in a slot or take it off. Needs the slot's set song (with its slots and
- * their parts), set and jam loaded. Refusals use the sheet's words; the SPA may show them.
+ * Who can put their name in a slot or take it off, or choose who plays it. Needs the slot's set
+ * song (with its slots and their parts), asks, set and jam loaded. Refusals use the sheet's words; the SPA may show them.
  */
 class SlotPolicy
 {
@@ -39,26 +39,22 @@ class SlotPolicy
             return Response::deny('Sign-ups are closed on this set.');
         }
 
-        $yourParts = $slot->setSong->slots->where('person_id', $person->id)->pluck('part');
-
-        if ($yourParts->contains('id', $slot->part_id)) {
-            return Response::deny("You're already down for {$slot->part->name} on this song.");
+        if ($slot->isHeld() && ! $runsTheSet) {
+            return Response::deny('This part is being held for '.$this->askedNames($slot).'.');
         }
 
-        $clash = $yourParts->first(fn (Part $part): bool => in_array($slot->part_id, Part::conflictMap()[$part->id] ?? [], true));
+        $problem = $slot->partProblemFor($person, "You're");
 
-        if ($clash !== null) {
-            return Response::deny("You're on {$clash->name} for this song, which doesn't go with {$slot->part->name}.");
-        }
-
-        return Response::allow();
+        return $problem === null ? Response::allow() : Response::deny($problem);
     }
 
     public function takeNameOff(User $user, Slot $slot): Response
     {
         $person = $this->personOf($user);
 
-        if ($person === null || $slot->person_id !== $person->id) {
+        $runsTheSet = $person !== null && app(SetPolicy::class)->runs($person, $slot->setSong->set);
+
+        if ($person === null || $slot->person_id === null || ($slot->person_id !== $person->id && ! $runsTheSet)) {
             return Response::deny("That's not your name.");
         }
 
@@ -67,6 +63,31 @@ class SlotPolicy
         }
 
         return Response::allow();
+    }
+
+    /**
+     * Putting someone on this part, asking people to play it, and taking someone off: the people
+     * running the set, until the jam finishes.
+     */
+    public function manage(User $user, Slot $slot): Response
+    {
+        $person = $this->personOf($user);
+        $set = $slot->setSong->set;
+
+        if ($person === null || ! app(SetPolicy::class)->runs($person, $set)) {
+            return Response::deny('Only the people running this set can choose who plays.');
+        }
+
+        if ($set->jam?->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished.');
+        }
+
+        return Response::allow();
+    }
+
+    private function askedNames(Slot $slot): string
+    {
+        return $slot->asks->map(fn (SlotAsk $ask): string => $ask->person->displayName())->join(', ', ' and ');
     }
 
     private function personOf(User $user): ?Person

@@ -140,7 +140,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Members (people with an account) whose name matches what you typed */
+        /**
+         * Members (people with an account) whose name matches what you typed. With `jam`, each says
+         *     whether they're going to it
+         */
         get: operations["v1.people.index"];
         put?: never;
         post?: never;
@@ -321,6 +324,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/slot-asks/{slotAsk}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** "Stop asking Jo", by the people running the set */
+        delete: operations["v1.slot-asks.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/slot-asks/{slotAsk}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo for "Stop asking Jo" */
+        post: operations["v1.slot-asks.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/slot-asks/{slotAsk}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "I'm in": puts your name down and withdraws the other asks. 409 with the slot as it is now if
+         *     someone else said yes first
+         */
+        post: operations["v1.slot-asks.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/slot-asks/{slotAsk}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Not this time" */
+        post: operations["v1.slot-asks.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/songs": {
         parameters: {
             query?: never;
@@ -442,6 +516,60 @@ export interface paths {
         patch: operations["v1.venues.update"];
         trace?: never;
     };
+    "/slots/{slot}/picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to four members to suggest for the part, each with a few words on why */
+        get: operations["v1.slots.picks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/slots/{slot}/put-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puts someone straight on the part (already agreed), or writes a guest in by name. 409 with the
+         *     slot as it is now if it changed first
+         */
+        post: operations["v1.slots.put-on"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/slots/{slot}/asks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks a member to play the part. The part is held while anyone's deciding */
+        post: operations["v1.slots.asks.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -495,6 +623,13 @@ export interface components {
         AddVenueRequest: {
             name: string;
             address?: string | null;
+        };
+        /**
+         * AskToPlayRequest
+         * @description The member to ask to play a part.
+         */
+        AskToPlayRequest: {
+            person_id: number;
         };
         /** JamResource */
         JamResource: {
@@ -573,6 +708,21 @@ export interface components {
             attendance: "coming" | "maybe" | "not_coming" | null;
         };
         /**
+         * PutOnRequest
+         * @description Who to put on a part: a member or a guest already on the sheet (`person_id`), or a guest
+         *     written in by name (`guest_name`). Sent with the slot's version the person last saw.
+         */
+        PutOnRequest: {
+            version: number;
+            person_id?: number;
+            guest_name?: string;
+        };
+        /** QuickPickResource */
+        QuickPickResource: {
+            person: components["schemas"]["PersonResource"];
+            reason: string;
+        };
+        /**
          * SetAttendanceRequest
          * @description An answer to "Are you going?".
          */
@@ -618,6 +768,11 @@ export interface components {
                 name: string;
             };
             person: components["schemas"]["PersonResource"] | null;
+            asks: {
+                id: number;
+                person: components["schemas"]["PersonResource"];
+                asked_by: components["schemas"]["PersonResource"] | null;
+            }[];
             abilities: {
                 sign_up: boolean;
                 take_name_off: boolean;
@@ -1129,6 +1284,7 @@ export interface operations {
         parameters: {
             query: {
                 search: string;
+                jam?: number;
             };
             header?: never;
             path?: never;
@@ -1611,10 +1767,167 @@ export interface operations {
             };
         };
     };
+    "v1.slot-asks.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ask ID */
+                slotAsk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slot-asks.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ask ID */
+                slotAsk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slot-asks.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ask ID */
+                slotAsk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slot-asks.decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ask ID */
+                slotAsk: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.songs.index": {
         parameters: {
             query: {
                 search: string;
+                jam?: number;
             };
             header?: never;
             path?: never;
@@ -1951,6 +2264,134 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["VenueResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slots.picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `QuickPickResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuickPickResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slots.put-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutOnRequest"];
+            };
+        };
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.slots.asks.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskToPlayRequest"];
+            };
+        };
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
                     };
                 };
             };

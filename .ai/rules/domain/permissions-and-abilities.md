@@ -19,6 +19,10 @@ The server decides who can do what. The SPA only reads the answer.
   to have sign-ups open (admins can start one any time before it finishes).
 - **Guest:** reads the sheet and puts their own name in or takes it off, for their jam only.
 
+The people running a set choose who plays (`SlotPolicy::manage`): put a member or guest straight
+on, ask members (only accounts can be asked), take anyone off. Only the person asked answers an ask
+(`SlotAskPolicy::answer`). Nobody else can sign up for a held part.
+
 Avoid approval steps for someone who already has authority (an owner never asks themselves).
 
 ## State that affects permissions

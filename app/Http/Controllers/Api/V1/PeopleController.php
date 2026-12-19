@@ -11,7 +11,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class PeopleController extends Controller
 {
     /**
-     * Members (people with an account) whose name matches what you typed.
+     * Members (people with an account) whose name matches what you typed. With `jam`, each says
+     * whether they're going to it.
      */
     public function index(SearchRequest $request): AnonymousResourceCollection
     {
@@ -21,6 +22,7 @@ class PeopleController extends Controller
             ->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $request->search()).'%')
             ->orderBy('name')
             ->limit(8)
+            ->when($request->jamId(), fn ($query, int $jamId) => $query->with(['attendances' => fn ($attendances) => $attendances->where('jam_id', $jamId)]))
             ->get();
 
         return PersonResource::collection($people);

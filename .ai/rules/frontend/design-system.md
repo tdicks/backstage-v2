@@ -37,10 +37,16 @@ Asking to swap: tapping someone else's note opens a line under the song, "Ask Jo
 with one button per part they hold. You ask for one part at a time, with no message: the ask says
 enough. Only you see a small clock on their note until they answer ("Let Sam have it" / "Keep it").
 
-"Who's playing?" on your own set: tapping a free slot opens a line with "Me" first, then quick
-picks, then a box to type a name (members are asked; anything else is written in as a guest).
-Quick picks are an experiment, in this order: people who have played that song before (most
-recent first), people you've recently put on that part in your sets, then people who play the part.
+"Who's playing?" on a set you run (agreed 2026-12-19): tapping a free part opens a line with "Me"
+first, then up to four quick picks, each with a few words on why ("Played it in March", "On bass in
+your last set", "Plays bass"; not-going last, faded), then "Type a name" (members, with whether
+they're going) and "+ Write in “x” as a guest" (straight on, this jam only). Tapping a member offers
+"Ask Jo" or "Put Jo on" (already agreed in person; straight on). You can ask several people for one
+part: it shows "Asked Jo & Priya" ("Asked Jo +2" for more) and is held; the first "I'm in" gets it and
+the other asks go. Tapping a held part: "+ Ask someone else too", "Stop asking Jo", "Rub out bass".
+Tapping a part someone's on: "Take Jo off" (part stays, free), "Swap for someone else" (ask: Jo stays
+on until they say yes; or put on), "Rub out". Asks stay until answered or withdrawn. Quick-pick order
+lives in `app/Support/Sheet/QuickPicks.php` and is an experiment.
 
 Someone got there first: the slot shows the other person straight away and the toast says so in
 words ("Sam got there first").

@@ -19,7 +19,8 @@ built around these and must name which one it belongs to.
 | Attendance | Jam ↔ Person | Going (stored as `coming`), then checked in at the door. One record per person per jam. |
 
 ## Built around them
-Swaps and asks, "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,
+Asks (`slot_asks`: a member asked to play a slot by someone running the set; several per slot,
+first "I'm in" wins, the rest are soft deleted; a slot with asks is held), swaps, "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,
 attachments, activity and notifications, settings, quick sets. A new model that fits none of the
 core things or links fails the feature-fit test.
 

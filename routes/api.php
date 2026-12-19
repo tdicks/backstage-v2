@@ -10,10 +10,12 @@ use App\Http\Controllers\Api\V1\SetController;
 use App\Http\Controllers\Api\V1\SetHelperController;
 use App\Http\Controllers\Api\V1\SetSongController;
 use App\Http\Controllers\Api\V1\SignUpController;
+use App\Http\Controllers\Api\V1\SlotAskController;
 use App\Http\Controllers\Api\V1\SongController;
 use App\Http\Controllers\Api\V1\SongPartController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
 use App\Http\Controllers\Api\V1\VenueController;
+use App\Http\Controllers\Api\V1\WhoPlaysController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function (): void {
@@ -58,5 +60,12 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::post('slots/{slot}/sign-up', SignUpController::class)->name('slots.sign-up');
         Route::post('slots/{slot}/take-name-off', TakeNameOffController::class)->name('slots.take-name-off');
+        Route::get('slots/{slot}/picks', [WhoPlaysController::class, 'picks'])->name('slots.picks');
+        Route::post('slots/{slot}/put-on', [WhoPlaysController::class, 'putOn'])->name('slots.put-on');
+        Route::post('slots/{slot}/asks', [WhoPlaysController::class, 'ask'])->name('slots.asks.store');
+        Route::delete('slot-asks/{slotAsk}', [SlotAskController::class, 'destroy'])->name('slot-asks.destroy');
+        Route::post('slot-asks/{slotAsk}/restore', [SlotAskController::class, 'restore'])->withTrashed()->name('slot-asks.restore');
+        Route::post('slot-asks/{slotAsk}/accept', [SlotAskController::class, 'accept'])->withTrashed()->name('slot-asks.accept');
+        Route::post('slot-asks/{slotAsk}/decline', [SlotAskController::class, 'decline'])->withTrashed()->name('slot-asks.decline');
     });
 });

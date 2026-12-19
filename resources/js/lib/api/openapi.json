@@ -636,7 +636,7 @@
         "/people": {
             "get": {
                 "operationId": "v1.people.index",
-                "summary": "Members (people with an account) whose name matches what you typed",
+                "summary": "Members (people with an account) whose name matches what you typed. With `jam`, each says\nwhether they're going to it",
                 "tags": [
                     "People"
                 ],
@@ -648,6 +648,13 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "jam",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1458,6 +1465,266 @@
                 }
             }
         },
+        "/slot-asks/{slotAsk}": {
+            "delete": {
+                "operationId": "v1.slot-asks.destroy",
+                "summary": "\"Stop asking Jo\", by the people running the set",
+                "tags": [
+                    "SlotAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/slot-asks/{slotAsk}/restore": {
+            "post": {
+                "operationId": "v1.slot-asks.restore",
+                "summary": "Undo for \"Stop asking Jo\"",
+                "tags": [
+                    "SlotAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/slot-asks/{slotAsk}/accept": {
+            "post": {
+                "operationId": "v1.slot-asks.accept",
+                "summary": "\"I'm in\": puts your name down and withdraws the other asks. 409 with the slot as it is now if\nsomeone else said yes first",
+                "tags": [
+                    "SlotAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/slot-asks/{slotAsk}/decline": {
+            "post": {
+                "operationId": "v1.slot-asks.decline",
+                "summary": "\"Not this time\"",
+                "tags": [
+                    "SlotAsk"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotAsk",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ask ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/songs": {
             "get": {
                 "operationId": "v1.songs.index",
@@ -1473,6 +1740,13 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "jam",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
                         }
                     }
                 ],
@@ -2053,6 +2327,233 @@
                     }
                 }
             }
+        },
+        "/slots/{slot}/picks": {
+            "get": {
+                "operationId": "v1.slots.picks",
+                "summary": "Up to four members to suggest for the part, each with a few words on why",
+                "tags": [
+                    "WhoPlays"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `QuickPickResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/QuickPickResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/slots/{slot}/put-on": {
+            "post": {
+                "operationId": "v1.slots.put-on",
+                "summary": "Puts someone straight on the part (already agreed), or writes a guest in by name. 409 with the\nslot as it is now if it changed first",
+                "tags": [
+                    "WhoPlays"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PutOnRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/slots/{slot}/asks": {
+            "post": {
+                "operationId": "v1.slots.asks.store",
+                "summary": "Asks a member to play the part. The part is held while anyone's deciding",
+                "tags": [
+                    "WhoPlays"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AskToPlayRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2182,6 +2683,19 @@
                     "name"
                 ],
                 "title": "AddVenueRequest"
+            },
+            "AskToPlayRequest": {
+                "type": "object",
+                "description": "The member to ask to play a part.",
+                "properties": {
+                    "person_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "person_id"
+                ],
+                "title": "AskToPlayRequest"
             },
             "JamResource": {
                 "type": "object",
@@ -2492,6 +3006,43 @@
                 ],
                 "title": "PersonResource"
             },
+            "PutOnRequest": {
+                "type": "object",
+                "description": "Who to put on a part: a member or a guest already on the sheet (`person_id`), or a guest\nwritten in by name (`guest_name`). Sent with the slot's version the person last saw.",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "person_id": {
+                        "type": "integer"
+                    },
+                    "guest_name": {
+                        "type": "string",
+                        "maxLength": 60
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "PutOnRequest"
+            },
+            "QuickPickResource": {
+                "type": "object",
+                "properties": {
+                    "person": {
+                        "$ref": "#/components/schemas/PersonResource"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "person",
+                    "reason"
+                ],
+                "title": "QuickPickResource"
+            },
             "SetAttendanceRequest": {
                 "type": "object",
                 "description": "An answer to \"Are you going?\".",
@@ -2649,6 +3200,35 @@
                             }
                         ]
                     },
+                    "asks": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "person": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                },
+                                "asked_by": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/PersonResource"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "person",
+                                "asked_by"
+                            ]
+                        }
+                    },
                     "abilities": {
                         "type": "object",
                         "properties": {
@@ -2670,6 +3250,7 @@
                     "version",
                     "part",
                     "person",
+                    "asks",
                     "abilities"
                 ],
                 "title": "SlotResource"

@@ -11,7 +11,7 @@ const you = { id: 7, name: 'Sam', kind: 'you', attendance: null } as const;
 const jo = { id: 8, name: 'Jo', kind: 'someone', attendance: null } as const;
 
 function slot(id: number, part: string, person: SheetSlot['person'] = null): SheetSlot {
-    return { id, version: 1, part: { id, name: part }, person, abilities: { sign_up: person === null, take_name_off: person?.kind === 'you' } };
+    return { id, version: 1, part: { id, name: part }, person, asks: [], abilities: { sign_up: person === null, take_name_off: person?.kind === 'you' } };
 }
 
 function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {

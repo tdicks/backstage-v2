@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Support\Sheet;
+
+use App\Models\Person;
+use App\Models\Slot;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * The few members "Who's playing?" suggests for a part, each with a few words on why, in this
+ * order: people who've played the song before (latest first), people on this part in your other
+ * sets (latest first), then people who play the part. Someone not going to this jam goes last.
+ * An experiment: tune the order here, nowhere else.
+ */
+class QuickPicks
+{
+    public const int LIMIT = 4;
+
+    /**
+     * @return Collection<int, array{person: Person, reason: string}>
+     */
+    public function for(Slot $slot, Person $viewer): Collection
+    {
+        Slot::loadForSheet($slot);
+        $set = $slot->setSong->set;
+        $partName = Str::lower($slot->part->name);
+        /** @var array<int, string> $reasons */
+        $reasons = [];
+
+        $played = $this->otherSlots($slot)
+            ->where('set_songs.song_id', $slot->setSong->song_id)
+            ->where('jams.starts_on', '<', today())
+            ->orderByDesc('jams.starts_on')
+            ->get(['slots.person_id', 'jams.starts_on']);
+
+        foreach ($played as $row) {
+            $reasons[$row->person_id] ??= 'Played it in '.$this->month(Carbon::parse($row->getAttribute('starts_on')));
+        }
+
+        $yours = $this->otherSlots($slot)
+            ->where('slots.part_id', $slot->part_id)
+            ->where('sets.owner_person_id', $viewer->id)
+            ->where('sets.id', '!=', $set->id)
+            ->orderByDesc('jams.starts_on')
+            ->orderByDesc('sets.id')
+            ->get(['slots.person_id', 'sets.id as set_id']);
+        $lastSetId = $yours->first()?->getAttribute('set_id');
+
+        foreach ($yours as $row) {
+            $reasons[$row->person_id] ??= $row->getAttribute('set_id') === $lastSetId
+                ? "On {$partName} in your last set"
+                : "On {$partName} in one of your sets";
+        }
+
+        Person::query()
+            ->whereHas('parts', fn (Builder $query) => $query->whereKey($slot->part_id))
+            ->orderBy('name')
+            ->limit(20)
+            ->pluck('id')
+            ->each(function (int $personId) use (&$reasons, $partName): void {
+                $reasons[$personId] ??= 'Plays '.$partName;
+            });
+
+        $skip = collect([$viewer->id, $slot->person_id])->merge($slot->asks->pluck('person_id'))->filter()->all();
+        $reasons = array_diff_key($reasons, array_flip($skip));
+
+        $people = Person::query()
+            ->whereKey(array_keys($reasons))
+            ->whereNotNull('user_id')
+            ->whereNull('anonymised_at')
+            ->with(['attendances' => fn ($query) => $query->where('jam_id', $set->jam_id)])
+            ->get()
+            ->keyBy('id');
+
+        return collect($reasons)
+            ->map(fn (string $reason, int $personId): ?array => $people->has($personId) ? ['person' => $people[$personId], 'reason' => $reason] : null)
+            ->filter(fn (?array $pick): bool => $pick !== null && $slot->partProblemFor($pick['person'], '') === null)
+            ->values()
+            ->sortBy(fn (array $pick, int $index): array => [$pick['person']->attendances->first()?->status->value === 'not_coming' ? 1 : 0, $index])
+            ->take(self::LIMIT)
+            ->values();
+    }
+
+    /**
+     * Other slots with a name down, on songs, sets and jams that haven't been rubbed out.
+     *
+     * @return Builder<Slot>
+     */
+    private function otherSlots(Slot $slot): Builder
+    {
+        return Slot::query()
+            ->join('set_songs', 'set_songs.id', '=', 'slots.set_song_id')
+            ->join('sets', 'sets.id', '=', 'set_songs.set_id')
+            ->join('jams', 'jams.id', '=', 'sets.jam_id')
+            ->whereNull('set_songs.deleted_at')
+            ->whereNull('sets.deleted_at')
+            ->whereNull('jams.deleted_at')
+            ->whereNotNull('slots.person_id')
+            ->where('slots.id', '!=', $slot->id);
+    }
+
+    private function month(Carbon $date): string
+    {
+        return $date->year === today()->year ? $date->format('F') : $date->format('F Y');
+    }
+}

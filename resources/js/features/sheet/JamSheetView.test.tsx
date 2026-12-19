@@ -11,7 +11,7 @@ const you = { id: 7, name: 'You', kind: 'you', attendance: null } as const;
 function slot(id: number, part: string, person: SheetSlot['person'] = null, version = 1): SheetSlot {
     const isYours = person?.kind === 'you';
 
-    return { id, version, part: { id, name: part }, person, abilities: { sign_up: person === null, take_name_off: isYours } };
+    return { id, version, part: { id, name: part }, person, asks: [], abilities: { sign_up: person === null, take_name_off: isYours } };
 }
 
 const sheet: JamSheet = {

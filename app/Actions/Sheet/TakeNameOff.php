@@ -9,7 +9,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
-/** Takes the person's own name off a slot, leaving it free. */
+/**
+ * Takes a name off a slot, leaving the part free: your own, or anyone's on a set you run ("Take
+ * Jo off").
+ */
 class TakeNameOff
 {
     public function handle(User $user, Slot $slot, int $version): Slot
@@ -19,7 +22,7 @@ class TakeNameOff
 
         $updated = Slot::query()
             ->whereKey($slot->id)
-            ->where('person_id', $user->person->id)
+            ->where('person_id', $slot->person_id)
             ->where('version', $version)
             ->update([
                 'person_id' => null,
@@ -27,7 +30,9 @@ class TakeNameOff
                 'updated_at' => now(),
             ]);
 
-        $slot = Slot::loadForSheet($slot->fresh() ?? $slot);
+        $slot = $slot->fresh() ?? $slot;
+        $slot->unsetRelations();
+        $slot = Slot::loadForSheet($slot);
 
         if ($updated === 0) {
             throw new StaleVersion(new SlotResource($slot), 'This slot changed. Have another look.');

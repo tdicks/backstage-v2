@@ -33,10 +33,12 @@ export function partsOptions() {
 }
 
 /** Members (people with an account) matching what was typed. */
-export function peopleSearchOptions(search: string) {
+/** Members by name. With a jam, each says whether they're going to it. */
+export function peopleSearchOptions(search: string, jamId?: number) {
     return queryOptions({
-        queryKey: songbookKeys.people(search),
-        queryFn: async (): Promise<Member[]> => unwrap(await api.GET('/people', { params: { query: { search } } })).data,
+        queryKey: [...songbookKeys.people(search), jamId ?? null],
+        queryFn: async (): Promise<Member[]> =>
+            unwrap(await api.GET('/people', { params: { query: { search, ...(jamId === undefined ? {} : { jam: jamId }) } } })).data,
         enabled: search.trim().length >= 2,
         placeholderData: keepPreviousData,
         staleTime: 30_000,

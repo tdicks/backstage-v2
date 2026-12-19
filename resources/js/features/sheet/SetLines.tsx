@@ -6,8 +6,9 @@ import { partsOptions, peopleSearchOptions, songSearchOptions, useAddToSongbook,
 
 const lineButton =
     'inline-flex min-h-11 items-center rounded-[3px] border border-line bg-surface px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
-const field = 'min-h-11 w-full rounded-[3px] border border-line bg-surface px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-you-ink';
-const match =
+export const field =
+    'min-h-11 w-full rounded-[3px] border border-line bg-surface px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-you-ink';
+export const match =
     'flex min-h-11 w-full items-center justify-between gap-3 rounded-[3px] border border-line bg-surface px-3 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 /** A line that opens under the thing you tapped, never a pop-up. */

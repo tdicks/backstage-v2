@@ -22,11 +22,18 @@ class SearchRequest extends FormRequest
     {
         return [
             'search' => ['required', 'string', 'max:100'],
+            'jam' => ['sometimes', 'integer'],
         ];
     }
 
     public function search(): string
     {
         return trim((string) $this->validated('search'));
+    }
+
+    /** The jam whose "Are you going?" answers to include, if any. */
+    public function jamId(): ?int
+    {
+        return $this->has('jam') ? (int) $this->validated('jam') : null;
     }
 }

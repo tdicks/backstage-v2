@@ -51,7 +51,7 @@ export function jamQueryOptions(jamId: number) {
 /** The 409 body: what happened in the sheet's words, and the slot as it is now. */
 type SlotConflict = { message: string; data: SheetSlot };
 
-function isSlotConflict(error: unknown): error is ApiError & { body: SlotConflict } {
+export function isSlotConflict(error: unknown): error is ApiError & { body: SlotConflict } {
     return error instanceof ApiError && error.status === 409 && typeof error.body === 'object' && error.body !== null && 'data' in error.body;
 }
 
@@ -70,7 +70,7 @@ export function messageOf(error: unknown, fallback: string): string {
 }
 
 /** Replaces one slot in a cached sheet. */
-function patchSlot(queryClient: QueryClient, jamId: number, slotId: number, change: (slot: SheetSlot) => SheetSlot): void {
+export function patchSlot(queryClient: QueryClient, jamId: number, slotId: number, change: (slot: SheetSlot) => SheetSlot): void {
     queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) =>
         sheet === undefined
             ? sheet

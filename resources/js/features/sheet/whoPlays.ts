@@ -1,0 +1,111 @@
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+import { findSlot, isSlotConflict, messageOf, patchSlot, sheetKeys, type JamSheet, type SheetSlot } from './queries';
+
+export type QuickPick = components['schemas']['QuickPickResource'];
+export type SlotAsk = SheetSlot['asks'][number];
+
+/** Up to four members to suggest for a part, each with a few words on why. */
+export function quickPicksOptions(slotId: number) {
+    return queryOptions({
+        queryKey: ['slots', slotId, 'picks'] as const,
+        queryFn: async (): Promise<QuickPick[]> => unwrap(await api.GET('/slots/{slot}/picks', { params: { path: { slot: slotId } } })).data,
+        staleTime: 60_000,
+    });
+}
+
+/** Who's been asked, in words: "Jo", "Jo & Priya", "Jo +2". */
+export function askedNames(asks: readonly SlotAsk[]): string {
+    const [first, second] = asks;
+
+    if (first === undefined) {
+        return '';
+    }
+
+    if (asks.length === 1) {
+        return first.person.name;
+    }
+
+    return asks.length === 2 && second ? `${first.person.name} & ${second.person.name}` : `${first.person.name} +${asks.length - 1}`;
+}
+
+export type WhoPlaysWrite =
+    | { kind: 'put-on'; slotId: number; personId: number }
+    | { kind: 'write-in'; slotId: number; name: string }
+    | { kind: 'ask'; slotId: number; personId: number }
+    | { kind: 'stop-asking'; slotId: number; askId: number }
+    | { kind: 'ask-again'; slotId: number; askId: number }
+    | { kind: 'accept'; slotId: number; askId: number }
+    | { kind: 'decline'; slotId: number; askId: number }
+    | { kind: 'take-off'; slotId: number };
+
+async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<SheetSlot> {
+    await ensureCsrfCookie();
+    const version = findSlot(sheet, write.slotId)?.version ?? 1;
+    const slot = { params: { path: { slot: write.slotId } } };
+
+    switch (write.kind) {
+        case 'put-on':
+            return unwrap(await api.POST('/slots/{slot}/put-on', { ...slot, body: { version, person_id: write.personId } })).data;
+        case 'write-in':
+            return unwrap(await api.POST('/slots/{slot}/put-on', { ...slot, body: { version, guest_name: write.name } })).data;
+        case 'ask':
+            return unwrap(await api.POST('/slots/{slot}/asks', { ...slot, body: { person_id: write.personId } })).data;
+        case 'take-off':
+            return unwrap(await api.POST('/slots/{slot}/take-name-off', { ...slot, body: { version } })).data;
+        case 'stop-asking':
+            return unwrap(await api.DELETE('/slot-asks/{slotAsk}', { params: { path: { slotAsk: write.askId } } })).data;
+        case 'ask-again':
+            return unwrap(await api.POST('/slot-asks/{slotAsk}/restore', { params: { path: { slotAsk: write.askId } } })).data;
+        case 'accept':
+            return unwrap(await api.POST('/slot-asks/{slotAsk}/accept', { params: { path: { slotAsk: write.askId } } })).data;
+        case 'decline':
+            return unwrap(await api.POST('/slot-asks/{slotAsk}/decline', { params: { path: { slotAsk: write.askId } } })).data;
+    }
+}
+
+/**
+ * Choosing who plays a part (put on, write in, ask, stop asking, take off) and answering an ask.
+ * Withdrawing or declining an ask takes it off the sheet at once; everything settles with the
+ * server's slot. On a 409 the slot shows as it is now and `onProblem` says why ("Priya got there first").
+ */
+export function useWhoPlays(jamId: number, onProblem: (message: string) => void) {
+    const queryClient = useQueryClient();
+    const sheetOf = () => queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
+
+    return useMutation({
+        mutationKey: ['who-plays', jamId],
+        mutationFn: (write: WhoPlaysWrite) => send(sheetOf(), write),
+        onMutate: async (write: WhoPlaysWrite) => {
+            await queryClient.cancelQueries({ queryKey: sheetKeys.jam(jamId) });
+            const before = findSlot(sheetOf(), write.slotId);
+
+            if (write.kind === 'stop-asking' || write.kind === 'decline') {
+                patchSlot(queryClient, jamId, write.slotId, (slot) => ({ ...slot, asks: slot.asks.filter((ask) => ask.id !== write.askId) }));
+            }
+
+            return { before };
+        },
+        onSuccess: (slot) => patchSlot(queryClient, jamId, slot.id, () => slot),
+        onError: (error, write, context) => {
+            if (isSlotConflict(error)) {
+                patchSlot(queryClient, jamId, write.slotId, () => error.body.data);
+                onProblem(error.body.message);
+
+                return;
+            }
+
+            const before = context?.before;
+            if (before) {
+                patchSlot(queryClient, jamId, write.slotId, () => before);
+            }
+            onProblem(messageOf(error, "Couldn't save that."));
+        },
+        onSettled: (_slot, _error, write) => {
+            void queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
+            void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
+            void queryClient.invalidateQueries({ queryKey: ['slots', write.slotId, 'picks'] });
+        },
+    });
+}

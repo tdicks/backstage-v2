@@ -75,6 +75,8 @@ class Jam extends Model
             'sets.collaborators',
             'sets.setSongs.song',
             'sets.setSongs.slots.part',
+            'sets.setSongs.slots.asks.person',
+            'sets.setSongs.slots.asks.askedBy',
             'sets.setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $jam->id),
         ]);
     }

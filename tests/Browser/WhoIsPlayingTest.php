@@ -1,0 +1,40 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\Part;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+
+it("lets a set owner ask a member to play a part, and the member say they're in", function (): void {
+    $sam = User::factory()->create();
+    $sam->person->update(['name' => 'Sam']);
+    $jo = User::factory()->create();
+    $jo->person->update(['name' => 'Jo']);
+    $jo->person->parts()->attach(Part::query()->where('key', 'bass')->sole());
+    $jam = Jam::factory()->create(['name' => 'Friday jam']);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $sam->person->id, 'name' => "Sam's set"]);
+    $song = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Valerie']))->create();
+    $bass = Slot::factory()->for($song)->forPart('bass')->create(['person_id' => null]);
+
+    $this->actingAs($sam);
+    visit("/jams/{$jam->id}")
+        ->click("[aria-label=\"Who's playing bass on Valerie?\"]")
+        ->click('[aria-label="Jo, Plays bass"]')
+        ->click('Ask Jo')
+        ->assertSee('Asked Jo to play bass on Valerie')
+        ->assertSee('Asked Jo')
+        ->screenshot(filename: 'asked-jo')
+        ->assertNoJavaScriptErrors();
+
+    $this->actingAs($jo);
+    visit("/jams/{$jam->id}")
+        ->assertSee('Sam asked you')
+        ->click("I'm in")
+        ->assertSee("You're on bass for Valerie")
+        ->assertNoJavaScriptErrors();
+
+    expect($bass->fresh()->person_id)->toBe($jo->person->id);
+});
