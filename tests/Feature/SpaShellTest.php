@@ -9,3 +9,7 @@ it('serves the app shell for the five places and deeper links', function (string
 it('does not serve the app shell for unknown api paths', function (): void {
     $this->getJson('/api/v1/nothing-here')->assertNotFound();
 });
+
+it('does not serve the app shell for build files that are gone after a deploy', function (): void {
+    $this->withoutVite()->get('/build/assets/you-B2MrA4Kx.js')->assertNotFound();
+});
