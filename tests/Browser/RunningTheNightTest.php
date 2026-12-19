@@ -1,0 +1,66 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+
+/**
+ * Tonight's jam: Heavy hour (Enter Sandman, Paranoid with Jo on drums) then Priya's set (Valerie).
+ *
+ * @return array{jam: Jam, heavy: Set, paranoid: SetSong}
+ */
+function liveJam(): array
+{
+    $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam', 'start_time' => '20:00']);
+    $sam = User::factory()->create();
+    $sam->person->update(['name' => 'Sam']);
+    $jo = User::factory()->create();
+    $jo->person->update(['name' => 'Jo']);
+    $priya = User::factory()->create();
+    $priya->person->update(['name' => 'Priya']);
+    $heavy = Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'position' => 1, 'owner_person_id' => $sam->person->id]);
+    $theirs = Set::factory()->for($jam)->create(['name' => "Priya's set", 'position' => 2, 'owner_person_id' => $priya->person->id]);
+    SetSong::factory()->for($heavy)->create(['position' => 1, 'song_id' => Song::factory()->create(['title' => 'Enter Sandman', 'artist' => 'Metallica'])->id]);
+    $paranoid = SetSong::factory()->for($heavy)->create(['position' => 2, 'song_id' => Song::factory()->create(['title' => 'Paranoid', 'artist' => 'Black Sabbath'])->id]);
+    Slot::factory()->for($paranoid)->forPart('drums')->create(['person_id' => $jo->person->id]);
+    SetSong::factory()->for($theirs)->create(['position' => 1, 'song_id' => Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse'])->id]);
+
+    return ['jam' => $jam, 'heavy' => $heavy, 'paranoid' => $paranoid];
+}
+
+it('runs the night from the Now strip: Next song, Undo, and the running order', function (): void {
+    ['jam' => $jam, 'paranoid' => $paranoid] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Now · Heavy hour')
+        ->assertSee('Enter Sandman')
+        ->click('button:text-is("Next song →")')
+        ->assertSee('Enter Sandman played · Paranoid is on')
+        ->assertSee('Jo on drums')
+        ->screenshot(filename: 'now-strip')
+        ->click('button[aria-label="Running order"]')
+        ->click('button[aria-label="Priya\'s set"]')
+        ->click('button:text-is("Put on now")')
+        ->assertSee("Priya's set is on now")
+        ->assertSee('Now · Priya\'s set')
+        ->screenshot(filename: 'running-order')
+        ->assertNoJavaScriptErrors();
+
+    expect($paranoid->fresh()->played_at)->toBeNull();
+});
+
+it('shows the strip beside the sheet on a wide screen', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->assertSee('Now · Heavy hour')
+        ->assertVisible('ol[aria-label="Coming up"]')
+        ->screenshot(filename: 'now-strip-wide')
+        ->assertNoJavaScriptErrors();
+});

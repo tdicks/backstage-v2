@@ -106,9 +106,17 @@ ticking and the sheet is for corrections. Whoever can tick off (`tick_off`: the 
 admins) gets "✓ Played" after Lyrics and Tab ("Not played after all" once played); either closes the
 line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a long one) and the
 slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
-Still to build with the live view: "Next song" ticks off the song just finished ("Skip this one"
-doesn't), a set counts as played once a song is ticked and the live view has moved past it, and
-"End the jam" opens a line listing unticked songs (none pre-ticked) before ending.
+The live view is the sheet itself (agreed 2026-12-19, mock-up
+https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a dark green Now strip sits at the
+top of the sheet (sticky; on wide screens a left column beside it): "Tonight · goes live at 19:00
+by itself" with Start now, then once live the song on now, who's on it and what's free, "You're on
+keys in 2 songs", Next song → (ticks it off), Skip (doesn't), "End {set} here", and what's next
+(one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
+unfolds the order for everyone; the host and admins get ↑↓ and, on tapping a set, Put on now, Skip
+tonight (Bring back), Mark as played. Each set card wears its place ("On now", "2nd up", "Skipped
+tonight"); the song on now has a NOW tag and a green edge; played and skipped sets fold to one line
+with Show. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
+(none pre-ticked) before finishing, with Undo.
 
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried

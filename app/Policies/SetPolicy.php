@@ -80,7 +80,7 @@ class SetPolicy
     }
 
     /**
-     * Ticking songs off as played: the people running the set and admins, from the day of the jam.
+     * Ticking songs off as played: the people running the set, the jam's host and admins, from the day of the jam.
      * Once the jam has finished only admins can, to put the record straight.
      */
     public function tickOff(User $user, Set $set): Response
@@ -91,7 +91,7 @@ class SetPolicy
             return Response::deny("This set isn't on a jam yet.");
         }
 
-        if (! $user->is_admin && ! $this->runs($user->person, $set)) {
+        if (! app(JamPolicy::class)->hosts($user, $jam) && ! $this->runs($user->person, $set)) {
             return Response::deny('Only the people running this set can tick songs off.');
         }
 

@@ -1055,6 +1055,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams/{jam}/tonight/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start now (the host or an admin, on the day). It also goes live by itself at its start time */
+        post: operations["v1.tonight.start"];
+        /** Undo for Start now */
+        delete: operations["v1.tonight.unstart"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finishes the jam, which locks the sheet (the host or an admin) */
+        post: operations["v1.tonight.finish"];
+        /** Opens a finished jam again (Undo for finishing it) */
+        delete: operations["v1.tonight.reopen"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Next song: ticks off the song on now. 409 with the sheet if the jam has already moved on */
+        post: operations["v1.tonight.next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip: moves on without playing the song on now. 409 if the jam has already moved on */
+        post: operations["v1.tonight.skip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/end-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends the set that's on here; the songs left stay unplayed. 409 if the jam has already moved on */
+        post: operations["v1.tonight.end-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/back/{setSong}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Puts the strip back on a song: Undo for Next song, Skip and ending a set */
+        post: operations["v1.tonight.back"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/running-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The running order (the host or an admin, on the day). Doesn't move anything on the sheet */
+        put: operations["v1.tonight.running-order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/on-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put on now: the set goes on ahead of the one that's on */
+        post: operations["v1.tonight.on-now"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Skip tonight: the set's songs stay unplayed */
+        put: operations["v1.tonight.skip-set"];
+        post?: never;
+        /** Bring back a set skipped tonight */
+        delete: operations["v1.tonight.bring-back"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark as played: ticks off the set's songs still to come. `meta.ticked` lists them, for Undo */
+        put: operations["v1.tonight.set-played"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/not-played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo for Mark as played: unticks the songs it ticked */
+        post: operations["v1.tonight.set-not-played"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/venues": {
         parameters: {
             query?: never;
@@ -1293,7 +1483,24 @@ export interface components {
                 update: boolean;
                 delete: boolean;
                 start_set: boolean;
+                start_jam: boolean;
+                finish_jam: boolean;
+                move_on: boolean;
+                arrange: boolean;
             };
+            tonight: {
+                goes_live_at: string;
+                now: {
+                    set_id: number;
+                    set_song_id: number;
+                } | null;
+                sets: {
+                    set_id: number;
+                    /** @enum {string} */
+                    state: "on_now" | "to_come" | "played" | "skipped";
+                    place: number | null;
+                }[];
+            } | null;
             sets: components["schemas"]["SheetSetResource"][];
         };
         /** LoginRequest */
@@ -1321,6 +1528,13 @@ export interface components {
                 id: number;
                 name: string;
             }[];
+        };
+        /**
+         * MoveOnRequest
+         * @description Next song, Skip or ending a set: `from` is the set song the person saw on now.
+         */
+        MoveOnRequest: {
+            from: number;
         };
         /**
          * MoveSongRequest
@@ -1429,6 +1643,13 @@ export interface components {
             password: string;
         };
         /**
+         * RunningOrderRequest
+         * @description The jam's set ids in the order they play: every set on the jam, once each.
+         */
+        RunningOrderRequest: {
+            set_ids: number[];
+        };
+        /**
          * SetAttendanceRequest
          * @description An answer to "Are you going?".
          */
@@ -1439,6 +1660,13 @@ export interface components {
              */
             status: "coming" | "not_coming";
         };
+        /**
+         * SetNotPlayedRequest
+         * @description Undo for marking a set as played: the set songs that marking ticked off.
+         */
+        SetNotPlayedRequest: {
+            set_song_ids: number[];
+        };
         /** SetSongResource */
         SetSongResource: {
             id: number;
@@ -1447,6 +1675,7 @@ export interface components {
             lyrics_url: string;
             tab_url: string;
             played_at: string | null;
+            is_skipped: boolean;
             slots: components["schemas"]["SlotResource"][];
         };
         /** SheetSetResource */
@@ -4573,6 +4802,594 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SlotResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.unstart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOnRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOnRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.end-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOnRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set song ID */
+                setSong: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.running-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunningOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.on-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.skip-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.bring-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.set-played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                        meta: {
+                            ticked: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.set-not-played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNotPlayedRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
                     };
                 };
             };

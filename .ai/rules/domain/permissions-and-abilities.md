@@ -29,8 +29,20 @@ asker stops asking (`SwapAskPolicy`). Denials for a closed or played set carry t
 the others are sent as `ask_to_swap_refusal` so the sheet can say why.
 
 Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set, agreed
-2026-12-19): the people running the set and admins (on any set), from the day of the jam. There's
-no practical "set host"; that's only ever a delegated role.
+2026-12-19): the people running the set, the jam's host and admins (on any set), from the day of
+the jam. There's no practical "set host"; that's only ever a delegated role.
+
+Running the night (agreed 2026-12-19, abilities on the jam sheet; `JamPolicy::hosts` = admin or
+the jam's host):
+- `start_jam`: host or admin, on the day, before it's in session. Jams also go live by themselves at
+  their start time (19:00 if none) via `jams:go-live`, scheduled every minute.
+- `finish_jam`: host or admin, once in session (or on/after the day). Only manual; it locks the jam.
+- `move_on` (Next song, Skip, End {set} here): host, admins, and whoever is on stage (the current
+  set's owner, helpers and anyone holding a part on it). Every move sends the song it moved from
+  and is refused with 409 if the night has already moved on.
+- `arrange` (running order arrows, Put on now, Skip tonight, Bring back, Mark as played): host or
+  admin, on the day or in session, until finished. The running order never changes the sheet's
+  order, so nobody's ability to manage or add sets depends on it.
 
 Once a jam has finished it is locked: nothing changes except by admins, who can amend things as
 needed to put the record straight (user decision 2026-12-19). On any set at a finished jam an admin

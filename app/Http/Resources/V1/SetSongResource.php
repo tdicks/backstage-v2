@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class SetSongResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, lyrics_url: string, tab_url: string, played_at: string|null, slots: AnonymousResourceCollection<int, SlotResource>}
+     * @return array{id: int, title: string, artist: string, lyrics_url: string, tab_url: string, played_at: string|null, is_skipped: bool, slots: AnonymousResourceCollection<int, SlotResource>}
      */
     public function toArray(Request $request): array
     {
@@ -26,6 +26,7 @@ class SetSongResource extends JsonResource
             'lyrics_url' => $this->song->lyricsUrl(),
             'tab_url' => $this->song->tabUrl(),
             'played_at' => $this->played_at?->toIso8601String(),
+            'is_skipped' => $this->skipped_at !== null,
             'slots' => SlotResource::collection($this->slots),
         ];
     }

@@ -19,12 +19,14 @@ class SetSong extends Model
     use HasFactory, HasVersion, SoftDeletes;
 
     /**
-     * When the song was actually played; null until then, even if its set or jam is over.
+     * When the song was actually played; null until then, even if its set or jam is over. Skipped
+     * means the night moved past it without playing it.
      *
      * @var array<string, mixed>
      */
     protected $attributes = [
         'played_at' => null,
+        'skipped_at' => null,
     ];
 
     /**
@@ -35,7 +37,14 @@ class SetSong extends Model
         return [
             'position' => 'integer',
             'played_at' => 'datetime',
+            'skipped_at' => 'datetime',
         ];
+    }
+
+    /** Still to come on the night: not played and not skipped. */
+    public function isAvailable(): bool
+    {
+        return $this->played_at === null && $this->skipped_at === null;
     }
 
     /** @return BelongsTo<Set, $this> */

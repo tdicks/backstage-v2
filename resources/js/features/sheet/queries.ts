@@ -43,8 +43,8 @@ export function jamQueryOptions(jamId: number) {
     return queryOptions({
         queryKey: sheetKeys.jam(jamId),
         queryFn: async (): Promise<JamSheet> => unwrap(await api.GET('/jams/{jam}', { params: { path: { jam: jamId } } })).data,
-        // Others change the sheet too; keep it fresh until realtime arrives.
-        refetchInterval: 30_000,
+        // Others change the sheet too; keep it fresh until realtime arrives, more often while it's on.
+        refetchInterval: (query) => (query.state.data?.status === 'in_session' ? 10_000 : 30_000),
     });
 }
 

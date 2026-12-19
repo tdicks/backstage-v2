@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\JamStatus;
+use App\Models\Jam;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * The night's running order: a jam's sets in the order they play, which is separate from where
+ * they sit on the sheet, and the song on now. Nothing stores the song on now: it's the first song
+ * still to come (not played, not skipped) in the first set still to come. Needs the jam's sets and
+ * their set songs loaded.
+ */
+final class RunningOrder
+{
+    /** A jam with no start time goes live at this time on the day. */
+    public const string DefaultStartTime = '19:00';
+
+    /**
+     * Sets placed in the running order first, then the rest in sheet order (so a set started
+     * during the night goes to the end).
+     *
+     * @return Collection<int, Set>
+     */
+    public static function sets(Jam $jam): Collection
+    {
+        return $jam->sets->sortBy(fn (Set $set): array => [$set->running_order ?? PHP_INT_MAX, $set->position, $set->id])->values();
+    }
+
+    public static function isStillToCome(Set $set): bool
+    {
+        return $set->played_at === null
+            && $set->skipped_at === null
+            && $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable());
+    }
+
+    /** The song on now, while the jam is in session. */
+    public static function now(Jam $jam): ?SetSong
+    {
+        if ($jam->status !== JamStatus::InSession) {
+            return null;
+        }
+
+        return self::sets($jam)
+            ->first(fn (Set $set): bool => self::isStillToCome($set))
+            ?->setSongs
+            ->first(fn (SetSong $setSong): bool => $setSong->isAvailable());
+    }
+
+    /**
+     * Where each set stands tonight, in running order: on now, still to come (with its place,
+     * counting the one on now as 1st), played or skipped.
+     *
+     * @return list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>
+     */
+    public static function tonight(Jam $jam): array
+    {
+        $now = self::now($jam);
+        $place = 0;
+
+        return self::sets($jam)->map(function (Set $set) use ($now, &$place): array {
+            $state = match (true) {
+                $set->skipped_at !== null => 'skipped',
+                $set->played_at !== null || ! self::isStillToCome($set) && $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->played_at !== null) => 'played',
+                $now !== null && $now->set_id === $set->id => 'on_now',
+                default => 'to_come',
+            };
+
+            return [
+                'set_id' => $set->id,
+                'state' => $state,
+                'place' => in_array($state, ['on_now', 'to_come'], true) ? ++$place : null,
+            ];
+        })->all();
+    }
+
+    /** Whether this person is up there now: running the set that's on, or down for a part in it. */
+    public static function isOnStage(Jam $jam, ?Person $person): bool
+    {
+        $set = self::now($jam)?->set;
+
+        if ($person === null || $set === null) {
+            return false;
+        }
+
+        return $set->owner_person_id === $person->id
+            || $set->collaborators->contains('id', $person->id)
+            || $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->slots->contains('person_id', $person->id));
+    }
+
+    /** When the jam goes live by itself: its start time on the day, in the jam's time zone. */
+    public static function goesLiveAt(Jam $jam): CarbonImmutable
+    {
+        $time = $jam->startTimeForPeople() ?? self::DefaultStartTime;
+
+        return CarbonImmutable::parse($jam->starts_on->toDateString().' '.$time, (string) config('app.jam_timezone'));
+    }
+
+    /** Whether it's the jam's day, in the jam's time zone. */
+    public static function isTheDay(Jam $jam): bool
+    {
+        return $jam->starts_on->toDateString() === CarbonImmutable::now((string) config('app.jam_timezone'))->toDateString();
+    }
+
+    /** Loads what working out the night needs. */
+    public static function load(Jam $jam): Jam
+    {
+        return $jam->loadMissing(['sets.collaborators', 'sets.setSongs.slots']);
+    }
+}

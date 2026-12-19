@@ -8,13 +8,13 @@ built around these and must name which one it belongs to.
 | --- | --- | --- |
 | Person | Someone who plays, hosts or organises | Either an account or a **guest**. |
 | Song | An entry in the one shared songbook | Has usual parts. "Standard" is a flag, not a separate model. |
-| Jam | One night at a venue | Date, optional start time and venue (venues are a saved list with addresses). Sign-ups open or closed; in session or closed; a running order on the night. |
+| Jam | One night at a venue | Date, optional start time and venue (venues are a saved list with addresses). Sign-ups open or closed; in session or closed; a running order on the night (`sets.running_order`, separate from the sheet's `position`; sets with none come after, in sheet order). What's on now is never stored: it's the first song not played or skipped in the first set still to come (`App\Support\RunningOrder`). |
 | Set | A group of songs run by one person | Belongs to a jam, or to no jam yet (planned in advance). Has an owner and collaborators. |
 
 ## Links
 | Link | Joins | Rules that live here |
 | --- | --- | --- |
-| Set song | Set ↔ Song | Position in the set, notes, who asked for it, and when it was played (`played_at`; null until ticked off, even once its set or jam is over, because songs get skipped). The songbook's play counts use this. |
+| Set song | Set ↔ Song | Position in the set, notes, who asked for it, and when it was played (`played_at`; null until ticked off, even once its set or jam is over, because songs get skipped; `skipped_at` when skipped on the night). The songbook's play counts use this. |
 | Slot | Set song ↔ part ↔ Person | Free, taken, or sign-ups closed. A person can hold several parts on a song (sing and play guitar) but never the same part twice. Part conflict rules (e.g. can't drum and sing lead) apply. |
 | Attendance | Jam ↔ Person | Going (stored as `coming`), then checked in at the door. One record per person per jam. |
 

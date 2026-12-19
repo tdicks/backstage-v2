@@ -37,7 +37,7 @@ function set(slots: SheetSlot[], runsSet = true): SheetSet {
         owner: runsSet ? sam : samToOthers,
         helpers: [],
         abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, leave: false, tick_off: false, ask_to_play: runsSet },
-        songs: [{ id: 11, title: 'Valerie', artist: 'Amy Winehouse', lyrics_url: '#', tab_url: '#', played_at: null, slots }],
+        songs: [{ id: 11, title: 'Valerie', artist: 'Amy Winehouse', lyrics_url: '#', tab_url: '#', played_at: null, is_skipped: false, slots }],
     };
 }
 
@@ -54,7 +54,17 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         is_taking_names: true,
         host: priya,
         your_attendance: null,
-        abilities: { set_attendance: true, update: false, delete: false, start_set: false },
+        abilities: {
+            set_attendance: true,
+            update: false,
+            delete: false,
+            start_set: false,
+            start_jam: false,
+            finish_jam: false,
+            move_on: false,
+            arrange: false,
+        },
+        tonight: null,
         sets,
     };
 }

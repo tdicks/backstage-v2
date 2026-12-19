@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { InlinePicker } from '@/components/InlinePicker';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
@@ -14,6 +14,9 @@ import { SetOnSheet } from './SetOnSheet';
 import { askedNames } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { SlotChoicesLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
+import { FinishJam } from './FinishJam';
+import { NowStrip } from './NowStrip';
+import { tonightBySet } from './tonight';
 import {
     jamQueryOptions,
     useSetAttendance,
@@ -87,9 +90,13 @@ type SongProps = {
     onOpen: (line: OpenLine | null) => void;
     onSignUp: (slot: SheetSlot) => void;
     onTakeOff: (slots: SheetSlot[], isAll: boolean) => void;
+    /** The song on now, while the jam is on. */
+    isNow?: boolean;
+    /** The jam is on, so played and skipped songs shrink to their name. */
+    isLive?: boolean;
 };
 
-function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff }: SongProps) {
+function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false }: SongProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
@@ -272,6 +279,9 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
             below={below}
             playedAt={song.played_at}
+            isSkipped={song.is_skipped}
+            isNow={isNow}
+            isPast={isLive && (song.played_at !== null || song.is_skipped)}
         >
             {groups.map((group) => {
                 const [slot] = group;
@@ -412,16 +422,52 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
     );
 }
 
-/** One jam's sheet: when and who's hosting, "Are you going?", and the sets in running order. */
+/** A set the night has moved past, folded to one line while the jam is on. Tap to open it. */
+function FoldedSet({ set, onOpen }: { set: SheetSet; onOpen: () => void }) {
+    const played = set.songs.filter((song) => song.played_at !== null).length;
+
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`Show ${set.name}`}
+            className="paper flex min-h-12 w-full items-center gap-2 rounded-[4px] px-4 text-left opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+        >
+            <b className="font-display font-bold">{set.name}</b>
+            <span className="text-[13px] text-muted">
+                {set.owner.kind === 'you' ? 'You' : set.owner.name} · {played > 0 ? `${played} played` : 'skipped tonight'}
+            </span>
+            <span className="ml-auto text-[13px] font-semibold text-muted">Show</span>
+        </button>
+    );
+}
+
+/**
+ * One jam's sheet: when and who's hosting, "Are you going?", and its sets. On the jam's day the Now
+ * strip sits on top (a column beside the sheet on a wide screen), each set says where it is in the
+ * running order, and while the jam is on, sets it has moved past fold down to a line.
+ */
 export function JamSheetView({ jamId }: { jamId: number }) {
     const { data: sheet } = useSuspenseQuery(jamQueryOptions(jamId));
     const { offerUndo, tell } = useUndo();
     const [open, setOpen] = useState<OpenLine | null>(null);
     const [newSetId, setNewSetId] = useState<number | null>(null);
+    const [unfolded, setUnfolded] = useState<number[]>([]);
     const setWrite = useSetWrite(sheet.id, tell);
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
     const setAttendance = useSetAttendance(sheet.id, tell);
+    const tonight = tonightBySet(sheet);
+    const isLive = sheet.status === 'in_session';
+    const now = sheet.tonight?.now ?? null;
+    const hasScrolled = useRef(false);
+
+    useEffect(() => {
+        if (now && !hasScrolled.current) {
+            hasScrolled.current = true;
+            document.getElementById(`set-${now.set_id}`)?.scrollIntoView?.({ block: 'start' });
+        }
+    }, [now]);
 
     const takeOff = (song: SheetSong, slots: SheetSlot[], isAll: boolean) => {
         slots.forEach((slot) => takeNameOff.mutate({ slotId: slot.id }));
@@ -434,7 +480,13 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         });
     };
 
-    return (
+    const isFolded = (set: SheetSet) => {
+        const state = tonight.get(set.id)?.state;
+
+        return isLive && (state === 'played' || state === 'skipped') && !unfolded.includes(set.id) && set.id !== newSetId;
+    };
+
+    const sheetColumn = (
         <div className="flex flex-col gap-4">
             <header className="paper flex flex-col gap-3 rounded-[4px] px-4 py-4">
                 <JamHeader sheet={sheet} />
@@ -459,21 +511,33 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
             {sheet.sets.map((set) => (
                 <div key={set.id} id={`set-${set.id}`} className="scroll-mt-4">
-                    <SetOnSheet jamId={sheet.id} set={set} isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'} isNew={set.id === newSetId}>
-                        {set.songs.map((song, index) => (
-                            <SongOnSheet
-                                key={song.id}
-                                jamId={sheet.id}
-                                set={set}
-                                song={song}
-                                index={index}
-                                open={open?.songId === song.id ? open : null}
-                                onOpen={setOpen}
-                                onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                                onTakeOff={(slots, isAll) => takeOff(song, slots, isAll)}
-                            />
-                        ))}
-                    </SetOnSheet>
+                    {isFolded(set) ? (
+                        <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
+                    ) : (
+                        <SetOnSheet
+                            jamId={sheet.id}
+                            set={set}
+                            isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
+                            isNew={set.id === newSetId}
+                            tonight={tonight.get(set.id)}
+                        >
+                            {set.songs.map((song, index) => (
+                                <SongOnSheet
+                                    key={song.id}
+                                    jamId={sheet.id}
+                                    set={set}
+                                    song={song}
+                                    index={index}
+                                    open={open?.songId === song.id ? open : null}
+                                    onOpen={setOpen}
+                                    onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                                    onTakeOff={(slots, isAll) => takeOff(song, slots, isAll)}
+                                    isNow={now?.set_song_id === song.id}
+                                    isLive={isLive}
+                                />
+                            ))}
+                        </SetOnSheet>
+                    )}
                 </div>
             ))}
 
@@ -498,7 +562,22 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                 </button>
             ) : null}
 
+            <FinishJam sheet={sheet} />
+
             {sheet.abilities.delete ? <DeleteJam sheet={sheet} /> : null}
+        </div>
+    );
+
+    if (sheet.tonight === null) {
+        return sheetColumn;
+    }
+
+    return (
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+            <div className="sticky top-2 z-20 max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-[4px] lg:top-4">
+                <NowStrip sheet={sheet} />
+            </div>
+            {sheetColumn}
         </div>
     );
 }

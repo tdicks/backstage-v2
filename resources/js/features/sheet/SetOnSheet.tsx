@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PersonChip } from '@/components/PersonChip';
 import { SetCard } from '@/components/SetCard';
+import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { SheetSet } from './queries';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine } from './SetLines';
+import { ordinal, type SetTonight } from './tonight';
 
 const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
@@ -60,6 +62,9 @@ type SetOnSheetProps = {
     isJamTakingNames?: boolean;
     /** Just started: the name is ready to write over. */
     isNew?: boolean;
+    /** Where the set stands tonight, on the jam's day. */
+    tonight?: SetTonight;
+
     /** The set's songs (SetSongRow items). */
     children: ReactNode;
 };
@@ -68,7 +73,7 @@ type SetOnSheetProps = {
  * A set on a jam's sheet. For the people running it, the name can be written over (owner), helpers
  * added or taken off (owner), songs added, sign-ups closed, and the set rubbed out, all with Undo.
  */
-export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false, children }: SetOnSheetProps) {
+export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false, tonight, children }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
@@ -201,8 +206,23 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
             isTakingNames={set.is_taking_names}
             isJamTakingNames={isJamTakingNames}
             footer={footer}
+            badge={tonight ? <TonightBadge tonight={tonight} /> : undefined}
         >
             {children}
         </SetCard>
     );
+}
+
+/** "On now", "2nd up", "Played" or "Skipped tonight" in a set's header. */
+function TonightBadge({ tonight }: { tonight: SetTonight }) {
+    switch (tonight.state) {
+        case 'on_now':
+            return <StatusBadge status="on-now" className="ml-auto" />;
+        case 'played':
+            return <StatusBadge status="played" className="ml-auto" />;
+        case 'skipped':
+            return <StatusBadge status="finished" label="Skipped tonight" className="ml-auto" />;
+        default:
+            return tonight.place === null ? null : <StatusBadge status="taking-names" label={`${ordinal(tonight.place)} up`} className="ml-auto" />;
+    }
 }

@@ -35,7 +35,8 @@ const sheet: JamSheet = {
     is_taking_names: true,
     host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
     your_attendance: null,
-    abilities: { set_attendance: true, update: false, delete: false, start_set: false },
+    abilities: { set_attendance: true, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, move_on: false, arrange: false },
+    tonight: null,
     sets: [
         {
             id: 1,
@@ -54,6 +55,7 @@ const sheet: JamSheet = {
                     lyrics_url: 'https://genius.com/search?q=Valerie',
                     tab_url: 'https://www.songsterr.com/?pattern=Valerie',
                     played_at: null,
+                    is_skipped: false,
                     slots: [
                         slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming' }),
                         slot(2, 'Backing vocals', you, 4),

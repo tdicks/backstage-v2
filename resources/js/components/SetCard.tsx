@@ -19,10 +19,23 @@ export type SetCardProps = {
     children: ReactNode;
     /** Under the songs, e.g. "+ Add a song" and the set's own controls. */
     footer?: ReactNode;
+    /** Where the set stands tonight ("On now", "2nd up"), in place of the sign-ups badge. */
+    badge?: ReactNode;
 };
 
 /** A set on the sheet: its name, who runs it, its songs, and a badge if its sign-ups are closed while the jam's are open. */
-export function SetCard({ title, heading, organiser, isYours = false, helpers, isTakingNames, isJamTakingNames = true, children, footer }: SetCardProps) {
+export function SetCard({
+    title,
+    heading,
+    organiser,
+    isYours = false,
+    helpers,
+    isTakingNames,
+    isJamTakingNames = true,
+    children,
+    footer,
+    badge,
+}: SetCardProps) {
     return (
         <article className="paper rounded-[4px] px-4 py-3" aria-label={title}>
             <header className="mb-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b-[1.5px] border-ink pb-1.5">
@@ -39,7 +52,7 @@ export function SetCard({ title, heading, organiser, isYours = false, helpers, i
                         {helpers}
                     </span>
                 ) : null}
-                {!isTakingNames && isJamTakingNames ? <StatusBadge status="not-taking-names" className="ml-auto" /> : null}
+                {badge ?? (!isTakingNames && isJamTakingNames ? <StatusBadge status="not-taking-names" className="ml-auto" /> : null)}
             </header>
             <ol>{children}</ol>
             {footer}

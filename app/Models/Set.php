@@ -24,12 +24,25 @@ class Set extends Model
     use HasFactory, HasVersion, SoftDeletes;
 
     /**
+     * Where the set plays on the night (null: after the ones placed, in sheet order), and whether
+     * it was skipped tonight.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'running_order' => null,
+        'skipped_at' => null,
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'position' => 'integer',
+            'running_order' => 'integer',
+            'skipped_at' => 'datetime',
             'is_taking_names' => 'boolean',
             'anyone_can_take' => 'boolean',
             'takes_song_asks' => 'boolean',

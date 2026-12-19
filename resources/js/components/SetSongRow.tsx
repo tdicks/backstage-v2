@@ -15,6 +15,12 @@ export type SetSongRowProps = {
     isOpen?: boolean;
     /** When the song was played (ISO time), or null if it hasn't been ticked off. */
     playedAt?: string | null;
+    /** The night moved past it without playing it. */
+    isSkipped?: boolean;
+    /** The song on now, while the jam is on. */
+    isNow?: boolean;
+    /** While the jam is on, played and skipped songs shrink to their name so what's coming stands out. */
+    isPast?: boolean;
 };
 
 const tick = (
@@ -24,22 +30,42 @@ const tick = (
 );
 
 /** One song in a set with its slots underneath. */
-export function SetSongRow({ title, artist, children, below, onTitlePress, isOpen = false, playedAt = null }: SetSongRowProps) {
+export function SetSongRow({
+    title,
+    artist,
+    children,
+    below,
+    onTitlePress,
+    isOpen = false,
+    playedAt = null,
+    isSkipped = false,
+    isNow = false,
+    isPast = false,
+}: SetSongRowProps) {
     const isPlayed = playedAt !== null;
     const name = (
         <>
-            <h3 className="font-semibold">{title}</h3>
+            {isNow ? <span className="self-center rounded-[3px] bg-live px-1.5 text-[11px] font-semibold tracking-wide text-live-ink">NOW</span> : null}
+            <h3 className={cn('font-semibold', isPast && 'font-medium')}>{title}</h3>
             {artist ? <span className="text-sm text-muted">{artist}</span> : null}
             {isPlayed ? (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-others-ink">
                     {tick}Played {clockTime(playedAt)}
                 </span>
+            ) : isSkipped ? (
+                <span className="text-xs font-semibold text-action-ink">Skipped</span>
             ) : null}
         </>
     );
 
     return (
-        <li className="flex flex-col gap-2 border-b border-rule py-3 last:border-b-0">
+        <li
+            className={cn(
+                'flex flex-col gap-2 border-b border-rule py-3 last:border-b-0',
+                isNow && '-mx-4 border-l-[3px] border-l-live bg-live/6 pr-4 pl-[13px]',
+            )}
+            aria-current={isNow ? 'step' : undefined}
+        >
             {onTitlePress ? (
                 <button
                     type="button"
@@ -55,7 +81,7 @@ export function SetSongRow({ title, artist, children, below, onTitlePress, isOpe
             ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2">{name}</div>
             )}
-            <div className={cn('flex flex-wrap items-start gap-2', isPlayed && 'opacity-75')}>{children}</div>
+            {isPast && !isOpen && below === null ? null : <div className={cn('flex flex-wrap items-start gap-2', isPlayed && 'opacity-75')}>{children}</div>}
             {below}
         </li>
     );

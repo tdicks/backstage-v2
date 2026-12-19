@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\SongLookupController;
 use App\Http\Controllers\Api\V1\SongPartController;
 use App\Http\Controllers\Api\V1\SwapAskController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
+use App\Http\Controllers\Api\V1\TonightController;
 use App\Http\Controllers\Api\V1\VenueController;
 use App\Http\Controllers\Api\V1\WhoPlaysController;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +70,23 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::patch('jams/{jam}', [JamController::class, 'update'])->name('jams.update');
         Route::delete('jams/{jam}', [JamController::class, 'destroy'])->name('jams.destroy');
         Route::put('jams/{jam}/attendance', JamAttendanceController::class)->name('jams.attendance.update');
+
+        Route::prefix('jams/{jam}/tonight')->name('tonight.')->controller(TonightController::class)->group(function (): void {
+            Route::post('start', 'start')->name('start');
+            Route::delete('start', 'unstart')->name('unstart');
+            Route::post('finish', 'finish')->name('finish');
+            Route::delete('finish', 'reopen')->name('reopen');
+            Route::post('next', 'next')->name('next');
+            Route::post('skip', 'skip')->name('skip');
+            Route::post('end-set', 'endSet')->name('end-set');
+            Route::post('back/{setSong}', 'back')->name('back');
+            Route::put('running-order', 'arrange')->name('running-order');
+            Route::post('sets/{set}/on-now', 'putOnNow')->name('on-now');
+            Route::put('sets/{set}/skipped', 'skipSet')->name('skip-set');
+            Route::delete('sets/{set}/skipped', 'bringBack')->name('bring-back');
+            Route::put('sets/{set}/played', 'setPlayed')->name('set-played');
+            Route::post('sets/{set}/not-played', 'setNotPlayed')->name('set-not-played');
+        });
 
         Route::post('jams/{jam}/sets', [SetController::class, 'store'])->name('sets.store');
         Route::patch('sets/{set}', [SetController::class, 'update'])->name('sets.update');

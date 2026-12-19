@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\JamStatus;
 use App\Models\Jam;
 use App\Models\User;
+use App\Support\RunningOrder;
 use Illuminate\Auth\Access\Response;
 
 class JamPolicy
@@ -38,5 +39,98 @@ class JamPolicy
         return $jam->status === JamStatus::Finished
             ? Response::deny('This jam has finished.')
             : Response::allow();
+    }
+
+    /**
+     * Starting the jam early ("Start now"): the host or an admin, on the day. It also goes live by
+     * itself at its start time.
+     */
+    public function startJam(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can start the jam.');
+        }
+
+        if ($jam->status !== JamStatus::Upcoming) {
+            return Response::deny($jam->status === JamStatus::InSession ? 'This jam has already started.' : 'This jam has finished.');
+        }
+
+        return RunningOrder::isTheDay($jam) ? Response::allow() : Response::deny("It's not the day of this jam.");
+    }
+
+    /** Taking back a start (Undo): the host or an admin, while it's in session. */
+    public function unstartJam(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can start the jam.');
+        }
+
+        return $jam->status === JamStatus::InSession ? Response::allow() : Response::deny("This jam isn't in session.");
+    }
+
+    /** Finishing the jam, which locks the sheet: only the host or an admin, never by itself. */
+    public function finishJam(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can finish the jam.');
+        }
+
+        if ($jam->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished.');
+        }
+
+        return $jam->status === JamStatus::InSession || $jam->starts_on->isBefore(today()) || RunningOrder::isTheDay($jam)
+            ? Response::allow()
+            : Response::deny("This jam hasn't started yet.");
+    }
+
+    /** Opening a finished jam again (Undo, or a mistake): the host or an admin. */
+    public function reopenJam(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can open the jam again.');
+        }
+
+        return $jam->status === JamStatus::Finished ? Response::allow() : Response::deny("This jam hasn't finished.");
+    }
+
+    /**
+     * Next song, Skip and ending a set: the host, admins, and whoever's on stage (running the set
+     * that's on or down for a part in it). Needs the jam's sets, helpers and slots loaded.
+     */
+    public function moveOn(User $user, Jam $jam): Response
+    {
+        if ($jam->status !== JamStatus::InSession) {
+            return Response::deny("This jam isn't in session.");
+        }
+
+        return $this->hosts($user, $jam) || RunningOrder::isOnStage($jam, $user->person)
+            ? Response::allow()
+            : Response::deny('Only the host, admins and whoever is on stage can move the jam on.');
+    }
+
+    /**
+     * The running order (moving sets, putting one on now, skipping one tonight, marking one as
+     * played): the host or an admin, on the day.
+     */
+    public function arrange(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can change the running order.');
+        }
+
+        if ($jam->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished.');
+        }
+
+        return $jam->status === JamStatus::InSession || RunningOrder::isTheDay($jam)
+            ? Response::allow()
+            : Response::deny('The running order can be changed on the day.');
+    }
+
+    /** The jam's host or an admin. */
+    public function hosts(User $user, Jam $jam): bool
+    {
+        return $user->is_admin || ($jam->host_person_id !== null && $jam->host_person_id === $user->person?->id);
     }
 }

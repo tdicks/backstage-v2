@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Actions\Jams\RunTheNight;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\MoveOnRequest;
+use App\Http\Requests\Api\V1\RunningOrderRequest;
+use App\Http\Requests\Api\V1\SetNotPlayedRequest;
+use App\Http\Resources\V1\JamSheetResource;
+use App\Models\Jam;
+use App\Models\Set;
+use App\Models\SetSong;
+use Illuminate\Http\Request;
+
+/**
+ * Running the night from the jam's sheet. Every answer is the whole sheet as it is now; the song
+ * on now is in `tonight.now`.
+ */
+class TonightController extends Controller
+{
+    public function __construct(private RunTheNight $night) {}
+
+    /** Start now (the host or an admin, on the day). It also goes live by itself at its start time. */
+    public function start(Request $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->start($request->user(), $jam));
+    }
+
+    /** Undo for Start now. */
+    public function unstart(Request $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->unstart($request->user(), $jam));
+    }
+
+    /** Finishes the jam, which locks the sheet (the host or an admin). */
+    public function finish(Request $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->finish($request->user(), $jam));
+    }
+
+    /** Opens a finished jam again (Undo for finishing it). */
+    public function reopen(Request $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->reopen($request->user(), $jam));
+    }
+
+    /**
+     * Next song: ticks off the song on now. 409 with the sheet if the jam has already moved on.
+     */
+    public function next(MoveOnRequest $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->next($request->user(), $jam, $request->integer('from')));
+    }
+
+    /** Skip: moves on without playing the song on now. 409 if the jam has already moved on. */
+    public function skip(MoveOnRequest $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->skip($request->user(), $jam, $request->integer('from')));
+    }
+
+    /** Ends the set that's on here; the songs left stay unplayed. 409 if the jam has already moved on. */
+    public function endSet(MoveOnRequest $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->endSet($request->user(), $jam, $request->integer('from')));
+    }
+
+    /** Puts the strip back on a song: Undo for Next song, Skip and ending a set. */
+    public function back(Request $request, Jam $jam, SetSong $setSong): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->back($request->user(), $jam, $setSong));
+    }
+
+    /** The running order (the host or an admin, on the day). Doesn't move anything on the sheet. */
+    public function arrange(RunningOrderRequest $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->arrange($request->user(), $jam, $request->setIds()));
+    }
+
+    /** Put on now: the set goes on ahead of the one that's on. */
+    public function putOnNow(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->putOnNow($request->user(), $jam, $set));
+    }
+
+    /** Skip tonight: the set's songs stay unplayed. */
+    public function skipSet(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->skipSet($request->user(), $jam, $set, true));
+    }
+
+    /** Bring back a set skipped tonight. */
+    public function bringBack(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->skipSet($request->user(), $jam, $set, false));
+    }
+
+    /**
+     * Mark as played: ticks off the set's songs still to come. `meta.ticked` lists them, for Undo.
+     */
+    public function setPlayed(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        $ticked = $this->night->markSetPlayed($request->user(), $jam, $set);
+
+        return $this->sheet($request, $jam)->additional(['meta' => ['ticked' => $ticked]]);
+    }
+
+    /** Undo for Mark as played: unticks the songs it ticked. */
+    public function setNotPlayed(SetNotPlayedRequest $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->markSetNotPlayed($request->user(), $jam, $set, $request->setSongIds()));
+    }
+
+    private function sheet(Request $request, Jam $jam): JamSheetResource
+    {
+        return new JamSheetResource(Jam::loadForSheet($jam->refresh(), $request->user()->person));
+    }
+}

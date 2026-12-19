@@ -28,13 +28,23 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         is_taking_names: true,
         host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
         your_attendance: null,
-        abilities: { set_attendance: true, update: false, delete: false, start_set: false },
+        abilities: {
+            set_attendance: true,
+            update: false,
+            delete: false,
+            start_set: false,
+            start_jam: false,
+            finish_jam: false,
+            move_on: false,
+            arrange: false,
+        },
+        tonight: null,
         sets: [],
         ...overrides,
     };
 }
 
-const admin = { set_attendance: true, update: true, delete: true, start_set: true };
+const admin = { set_attendance: true, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, move_on: false, arrange: false };
 
 afterEach(() => {
     vi.unstubAllGlobals();

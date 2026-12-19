@@ -41,9 +41,10 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 lyrics_url: 'https://genius.com/search?q=Valerie%20Amy%20Winehouse',
                 tab_url: 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse',
                 played_at: null,
+                is_skipped: false,
                 slots: [slot(1, 'Vocals', jo), slot(2, 'Bass')],
             },
-            { id: 12, title: 'Superstition', artist: 'Stevie Wonder', lyrics_url: '#', tab_url: '#', played_at: null, slots: [] },
+            { id: 12, title: 'Superstition', artist: 'Stevie Wonder', lyrics_url: '#', tab_url: '#', played_at: null, is_skipped: false, slots: [] },
         ],
         ...overrides,
     };
@@ -62,7 +63,17 @@ function sheetWith(sets: SheetSet[], startSet = true): JamSheet {
         is_taking_names: true,
         host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
         your_attendance: null,
-        abilities: { set_attendance: true, update: false, delete: false, start_set: startSet },
+        abilities: {
+            set_attendance: true,
+            update: false,
+            delete: false,
+            start_set: startSet,
+            start_jam: false,
+            finish_jam: false,
+            move_on: false,
+            arrange: false,
+        },
+        tonight: null,
         sets,
     };
 }
