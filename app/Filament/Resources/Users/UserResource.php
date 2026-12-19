@@ -32,6 +32,8 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    protected static ?int $navigationSort = 1;
+
     public static function infolist(Schema $schema): Schema
     {
         return UserInfolist::configure($schema);

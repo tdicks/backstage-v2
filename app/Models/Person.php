@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -86,7 +88,19 @@ class Person extends Model
 
     public function isGuest(): bool
     {
-        return $this->user_id === null && ! $this->isAnonymised();
+        return $this->user_id === null && ! $this->isAnonymised() && $this->merged_into_person_id === null;
+    }
+
+    /**
+     * Written-in guests still on their own: no account, not a former member, not yet matched to a
+     * member or merged into another guest.
+     *
+     * @param  Builder<Person>  $query
+     */
+    #[Scope]
+    protected function guests(Builder $query): void
+    {
+        $query->whereNull('user_id')->whereNull('anonymised_at')->whereNull('merged_into_person_id');
     }
 
     public function isAnonymised(): bool

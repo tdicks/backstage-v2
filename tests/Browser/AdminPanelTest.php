@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\Part;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
 use App\Models\User;
 
 it('lets an admin log in to the back office', function (): void {
@@ -75,5 +79,23 @@ it('shows parts with their clashes and who plays them', function (): void {
         ->assertSee('Saxophone')
         ->assertSee("Can't be played with: Vocals")
         ->screenshot(filename: 'admin-parts')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows guest names once each, with who they look like', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $sam = User::factory()->create(['name' => 'Sam Taylor']);
+    $sam->person->forceFill(['name' => 'Sam Taylor'])->save();
+
+    foreach (['Big Dave', 'Big Dave', 'Sam', 'Kerry (sax)'] as $name) {
+        $guest = Person::factory()->create(['name' => $name, 'user_id' => null]);
+        Slot::factory()->for(SetSong::factory()->for(Set::factory()))->forPart('bass')->takenBy($guest)->create();
+    }
+
+    visit('/admin/guest-names')
+        ->assertSee('Guest names')
+        ->assertSee('Looks like Sam Taylor')
+        ->assertSee('Kerry (sax)')
+        ->screenshot(filename: 'admin-guest-names')
         ->assertNoJavaScriptErrors();
 });

@@ -27,6 +27,7 @@ enum NoticeType: string
     case JamCancelled = 'jam.cancelled';
     case JoinedWithInvite = 'member.joined';
     case MemberLeft = 'member.left';
+    case GuestMatched = 'member.guest-matched';
 
     /**
      * Your parts (anything that changes what you play), sets you run, or jams. Asks for you are
@@ -36,7 +37,7 @@ enum NoticeType: string
     {
         return match ($this) {
             self::SwapLetHave, self::SwapKept, self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
-            self::HelperAdded, self::HelperRemoved => NoticeGroup::Parts,
+            self::HelperAdded, self::HelperRemoved, self::GuestMatched => NoticeGroup::Parts,
             self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::MemberLeft => NoticeGroup::Sets,
             self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite => NoticeGroup::Jams,
         };
@@ -73,6 +74,9 @@ enum NoticeType: string
             self::JamMoved => "{$jam} moved to {$data['date']}",
             self::JamCancelled => "{$jam} was cancelled",
             self::JoinedWithInvite => "{$actor} joined with your invite",
+            self::GuestMatched => ((int) ($data['count'] ?? 1)) === 1
+                ? "{$actor} put a part written in as “{$data['name']}” under your name"
+                : "{$actor} put {$data['count']} parts written in as “{$data['name']}” under your name",
             self::MemberLeft => ((int) ($data['count'] ?? 1)) > 1
                 ? "{$data['name']} left Backstage, so {$data['count']} parts on {$set} are free"
                 : "{$data['name']} left Backstage, so {$part} on {$song} is free",

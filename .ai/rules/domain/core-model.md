@@ -52,8 +52,12 @@ core things or links fails the feature-fit test.
 - A guest is a Person with a name and no account, written in by a host or set owner. Guests never
   log in: self-service guest sessions were dropped (user decision 2026-12-19); someone with a phone
   joins with a member's invite instead (`api/authentication-and-guests.md`).
-- A guest name can later be claimed by an account. Whether a host must approve is an open question
-  in the brief; do not build approval until it is settled.
+- Admins match guest names to members in back office › Guest names (one row per name, ignoring
+  case and punctuation; "This is…" → `App\Actions\People\MatchGuest`, which tells the member) and
+  merge names that were one guest (`MergeGuests`). Both use `MovePersonHistory`: slots,
+  attendance, asks, "I can play this" and parts move; duplicates drop (a duplicate slot is left
+  free); the guest's row stays with `merged_into_person_id`. Members claiming a guest name
+  themselves is a later idea, only if needed (user decision 2026-12-19).
 - Guests can't own sets, propose swaps or add to the songbook.
 
 ## Leaving

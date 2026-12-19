@@ -27,7 +27,8 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   Metal set"); rubbing a set out takes it back out (`Notices::setsAdded`, `setGone`).
 - Four groups (`App\Enums\NoticeGroup`, `NoticeType::group()`), user decision to keep it short:
   **Asks for you** (needs an answer), **Your parts** (anything that changes what you play, incl.
-  answers to your swap asks and being made a helper), **Your sets** (sets you run: sign-ups,
+  answers to your swap asks, being made a helper, and an admin putting parts written in as a guest
+  name under yours), **Your sets** (sets you run: sign-ups,
   answers to asks you sent, swaps, a removed member's parts freed: "Sam left Backstage, so bass on
   Valerie is free"), **Jams** (new jams and sets, moves, cancellations). You ›
   Notifications (`/you/notifications`) has an On/Off phone switch per group, stored in
