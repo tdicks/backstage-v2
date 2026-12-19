@@ -4,11 +4,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { watchForNewVersion } from './lib/newVersion';
 import { createQueryClient } from './lib/query-client';
-import { settleHomeScreenLayout } from './lib/standalone';
 import { routeTree } from './routeTree.gen';
 
 watchForNewVersion();
-settleHomeScreenLayout();
 
 const queryClient = createQueryClient();
 
