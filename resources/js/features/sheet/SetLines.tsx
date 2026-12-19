@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { messageOf } from './queries';
-import { partsOptions, peopleSearchOptions, songSearchOptions, useAddToSongbook, type Member, type SongbookSong } from './setQueries';
+import { partsOptions, peopleSearchOptions, songSearchOptions, useAddToSongbook, type Member, type SongbookSong, type SongSearchResult } from './setQueries';
 
 const lineButton =
     'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 bg-transparent px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -48,10 +48,25 @@ export function LineLink({ href, children }: { href: string; children: ReactNode
     );
 }
 
-/** Writing a new song into the songbook: the song and who it's by. */
-function NewSong({ typed, onAdded, onCancel }: { typed: string; onAdded: (song: SongbookSong) => void; onCancel: () => void }) {
-    const [title, setTitle] = useState(typed);
-    const [artist, setArtist] = useState('');
+type WrittenAs = SongSearchResult['writtenAs'];
+
+/**
+ * Writing a new song into the songbook: the song and who it's by. When the typing held both
+ * ("Megadeth - Symphony of Destruction"), they start split into the two fields.
+ */
+function NewSong({
+    typed,
+    writtenAs,
+    onAdded,
+    onCancel,
+}: {
+    typed: string;
+    writtenAs: WrittenAs;
+    onAdded: (song: SongbookSong) => void;
+    onCancel: () => void;
+}) {
+    const [title, setTitle] = useState(writtenAs?.title ?? typed);
+    const [artist, setArtist] = useState(writtenAs?.artist ?? '');
     const addToSongbook = useAddToSongbook();
     const titleId = useId();
     const artistId = useId();
@@ -65,7 +80,7 @@ function NewSong({ typed, onAdded, onCancel }: { typed: string; onAdded: (song: 
             <label htmlFor={artistId} className="w-full text-xs font-semibold text-muted">
                 Who's it by
             </label>
-            <input id={artistId} autoFocus value={artist} onChange={(event) => setArtist(event.target.value)} className={field} />
+            <input id={artistId} autoFocus={writtenAs === null} value={artist} onChange={(event) => setArtist(event.target.value)} className={field} />
             <p className="w-full text-sm text-muted">It starts with vocals, guitar, bass and drums; change the parts on the sheet.</p>
             {addToSongbook.isError ? <p className="w-full text-sm text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</p> : null}
             <button
@@ -89,7 +104,9 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [isWritingIn, setIsWritingIn] = useState(false);
-    const { data: songs = [], isFetching } = useQuery(songSearchOptions(search));
+    const { data, isFetching, isPlaceholderData } = useQuery(songSearchOptions(search));
+    const songs = data?.songs ?? [];
+    const writtenAs = isPlaceholderData ? null : (data?.writtenAs ?? null);
     const inputId = useId();
     const hasSearch = search.trim().length >= 2;
 
@@ -112,7 +129,7 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
     };
 
     if (isWritingIn) {
-        return <NewSong typed={search.trim()} onAdded={add} onCancel={() => setIsWritingIn(false)} />;
+        return <NewSong typed={search.trim()} writtenAs={writtenAs} onAdded={add} onCancel={() => setIsWritingIn(false)} />;
     }
 
     return (
@@ -144,7 +161,7 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
                     ))}
                     <li>
                         <button type="button" className={cn(match, 'border-dashed font-semibold text-action-ink')} onClick={() => setIsWritingIn(true)}>
-                            + Add “{search.trim()}” to the songbook
+                            {writtenAs ? `+ Add “${writtenAs.title}” by ${writtenAs.artist} to the songbook` : `+ Add “${search.trim()}” to the songbook`}
                         </button>
                     </li>
                 </ul>

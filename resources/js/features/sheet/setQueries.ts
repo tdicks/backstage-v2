@@ -14,10 +14,20 @@ export const songbookKeys = {
 };
 
 /** Songbook songs matching what was typed. Waits for two letters. */
+/**
+ * Songs matching what was typed, and, when it held both the song and who it's by ("Megadeth -
+ * Symphony of Destruction"), which half is which, for writing a new song in.
+ */
+export type SongSearchResult = { songs: SongbookSong[]; writtenAs: { title: string; artist: string } | null };
+
 export function songSearchOptions(search: string) {
     return queryOptions({
         queryKey: songbookKeys.search(search),
-        queryFn: async (): Promise<SongbookSong[]> => unwrap(await api.GET('/songs', { params: { query: { search } } })).data,
+        queryFn: async (): Promise<SongSearchResult> => {
+            const result = unwrap(await api.GET('/songs', { params: { query: { search } } }));
+
+            return { songs: result.data, writtenAs: result.meta.written_as };
+        },
         enabled: search.trim().length >= 2,
         placeholderData: keepPreviousData,
         staleTime: 30_000,

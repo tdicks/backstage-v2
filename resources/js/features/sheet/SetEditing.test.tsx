@@ -211,3 +211,22 @@ describe('Starting and running a set', () => {
         expect(writes(calls)).toEqual(['DELETE /api/v1/sets/1/helpers/7']);
     });
 });
+
+describe('Adding a song', () => {
+    it('splits "Megadeth - Symphony of Destruction" into the song and who it is by', async () => {
+        const sheet = sheetWith([yourSet()]);
+        fakeApi((call) =>
+            new URL(call.url).pathname.endsWith('/songs') && call.method === 'GET'
+                ? json(200, { data: [], meta: { written_as: { title: 'Symphony of Destruction', artist: 'Megadeth' } } })
+                : json(200, { data: sheet }),
+        );
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a song' }));
+        await userEvent.type(screen.getByLabelText('Add a song'), 'Megadeth - Symphony of Destruction');
+        await userEvent.click(await screen.findByRole('button', { name: '+ Add “Symphony of Destruction” by Megadeth to the songbook' }));
+
+        expect(screen.getByLabelText('Song')).toHaveValue('Symphony of Destruction');
+        expect(screen.getByLabelText("Who's it by")).toHaveValue('Megadeth');
+    });
+});

@@ -75,7 +75,9 @@ Confirmation.
 Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet adds
 "{Name}'s set" straight away, with Undo, and puts the name in front of you ready to write over (the
 owner taps the dashed-underlined name to rename it later). Under the songs: "+ Add a song" (search the
-songbook, or "+ Add “x” to the songbook" with "Who's it by"), then text links "+ Run it with someone",
+songbook, or "+ Add “x” to the songbook" with "Who's it by"; typing both, "Megadeth - Symphony of
+Destruction", finds the song either way round, or starts the new song split into the two fields, using
+the songbook's known artists to tell which half is which: `SongSearch::writtenAs`), then text links "+ Run it with someone",
 "Close sign-ups" and "Rub out this set" (helpers see "Leave this set"). Helpers show as chips after
 "with"; the owner taps one to take them off, with Undo. Tapping a song's title opens its line: Lyrics ↗
 and Tab ↗ for everyone; for the people running the set also "+ Add a part", Move up/down and "Rub out

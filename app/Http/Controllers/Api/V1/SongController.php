@@ -17,7 +17,8 @@ class SongController extends Controller
      */
     public function index(SearchRequest $request, SongSearch $songSearch): AnonymousResourceCollection
     {
-        return SongResource::collection($songSearch->find($request->search()));
+        return SongResource::collection($songSearch->find($request->search()))
+            ->additional(['meta' => ['written_as' => $songSearch->writtenAs($request->search())]]);
     }
 
     /**

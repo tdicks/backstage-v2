@@ -291,6 +291,31 @@ describe('the songbook', function (): void {
             ->assertJsonPath('data.*.title', ['Valerie']);
     });
 
+    it('finds a song typed with who it is by, either way round', function (): void {
+        Song::factory()->create(['title' => 'Enter Sandman', 'artist' => 'Metallica']);
+        Song::factory()->create(['title' => 'Sad but True', 'artist' => 'Metallica']);
+        $user = User::factory()->create();
+
+        foreach (['Metallica - Enter Sandman', 'Enter Sandman – Metallica', 'enter sandman by metallica'] as $typed) {
+            $this->actingAs($user)->getJson(route('api.v1.songs.index', ['search' => $typed]))
+                ->assertOk()
+                ->assertJsonPath('data.0.title', 'Enter Sandman');
+        }
+    });
+
+    it('says which half is the song when writing a new one in', function (): void {
+        Song::factory()->create(['title' => 'Peace Sells', 'artist' => 'Megadeth']);
+        $user = User::factory()->create();
+        $writtenAs = fn (string $typed) => $this->actingAs($user)->getJson(route('api.v1.songs.index', ['search' => $typed]))->json('meta.written_as');
+
+        expect($writtenAs('Megadeth - Symphony of Destruction'))->toBe(['title' => 'Symphony of Destruction', 'artist' => 'Megadeth'])
+            ->and($writtenAs('Symphony of Destruction - Megadeth'))->toBe(['title' => 'Symphony of Destruction', 'artist' => 'Megadeth'])
+            ->and($writtenAs('Slayer - Raining Blood'))->toBe(['title' => 'Raining Blood', 'artist' => 'Slayer'])
+            ->and($writtenAs('Hangar 18 by Megadeth'))->toBe(['title' => 'Hangar 18', 'artist' => 'Megadeth'])
+            ->and($writtenAs('Stand by Me'))->toBeNull()
+            ->and($writtenAs('Valerie'))->toBeNull();
+    });
+
     it('writes a new song in with the default parts, and reuses one that is already there', function (): void {
         $user = User::factory()->create();
 

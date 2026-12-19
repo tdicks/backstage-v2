@@ -2182,6 +2182,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SongResource"][];
+                        meta: {
+                            written_as: {
+                                title: string;
+                                artist: string;
+                            } | null;
+                        };
                     };
                 };
             };
