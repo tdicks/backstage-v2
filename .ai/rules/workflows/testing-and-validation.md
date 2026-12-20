@@ -15,7 +15,8 @@ Every change is tested. Run the smallest scope that proves it, then the checks f
 Use factories and their states for test data. Test behaviour people see, not implementation.
 
 ## Commands
-- PHP tests: `php artisan test --compact <file or --filter>`
+- PHP tests: `php artisan test --compact --testsuite=Feature,Unit <file or --filter>` (always pass
+  `--testsuite`, or the browser suite is picked up and the run hangs)
 - PHP style (when PHP changed): `vendor/bin/pint --dirty --format agent`
 - Types (when TS changed): `npm run typecheck`
 - Component tests: `npm test` (or `npx vitest run <path>`)

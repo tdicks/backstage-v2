@@ -7,6 +7,7 @@ are relative to `.ai/rules/`.
 - .ai/rules/core/product-principles.md
 - .ai/rules/core/project-baseline.md
 - .ai/rules/workflows/testing-and-validation.md
+- .ai/rules/workflows/working-agreement.md
 
 ## Path-based map
 - app/Models/**, database/migrations/**, database/factories/**, database/seeders/**
