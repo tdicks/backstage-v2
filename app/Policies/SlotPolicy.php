@@ -15,7 +15,11 @@ use Illuminate\Auth\Access\Response;
  */
 class SlotPolicy
 {
-    public function signUp(User $user, Slot $slot): Response
+    /**
+     * Putting your own name down. With `$swapping`, a clash with your other parts on the song is
+     * fine: they come off as you take this one ("Swap to drums").
+     */
+    public function signUp(User $user, Slot $slot, bool $swapping = false): Response
     {
         $person = $this->personOf($user);
         $set = $slot->setSong->set;
@@ -43,7 +47,7 @@ class SlotPolicy
             return Response::deny('This part is being held for '.$this->askedNames($slot).'.');
         }
 
-        $problem = $slot->partProblemFor($person, "You're");
+        $problem = $slot->partProblemFor($person, "You're", $swapping);
 
         return $problem === null ? Response::allow() : Response::deny($problem);
     }
@@ -96,7 +100,8 @@ class SlotPolicy
     /**
      * "Ask Jo for bass": anyone with an account, for a part someone else with an account holds, on
      * a set with sign-ups open that hasn't been played. Denials for a closed or played set carry the
-     * code "closed"; the others (a guest's name, a clash) are worth showing on the sheet.
+     * code "closed"; the others (a guest's name) are worth showing on the sheet. A clash with the
+     * asker's other parts is fine: they come off if the holder says yes.
      */
     public function askToSwap(User $user, Slot $slot): Response
     {
@@ -127,7 +132,7 @@ class SlotPolicy
             return Response::deny("{$holder->displayName()} was written in as a guest, so can't be asked.".($runner ? " {$runner} runs this set." : ''));
         }
 
-        $problem = $slot->partProblemFor($person, "You're");
+        $problem = $slot->partProblemFor($person, "You're", swapping: true);
 
         return $problem === null ? Response::allow() : Response::deny($problem);
     }

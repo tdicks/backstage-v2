@@ -148,6 +148,7 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                     ) : (
                                         <>
                                             <b>{item.from}</b> asked you to play {lower(item.part)} on <b>{item.song}</b>
+                                            {item.would_free ? <>. Taking it will free up your {item.would_free} on that song.</> : null}
                                         </>
                                     )}
                                 </p>

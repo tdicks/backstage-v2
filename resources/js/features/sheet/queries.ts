@@ -130,9 +130,9 @@ function useSlotWrite(jamId: number, kind: 'sign-up' | 'take-name-off', onProble
                           ...slot,
                           person: { id: 0, name: 'You', kind: 'you', attendance: null, is_here: false },
                           swap_asks: [],
-                          abilities: { sign_up: false, take_name_off: true, ask_to_swap: false },
+                          abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false },
                       }
-                    : { ...slot, person: null, swap_asks: [], abilities: { sign_up: true, take_name_off: false, ask_to_swap: false } },
+                    : { ...slot, person: null, swap_asks: [], abilities: { sign_up: true, swap_to: false, take_name_off: false, ask_to_swap: false } },
             );
 
             return { before };

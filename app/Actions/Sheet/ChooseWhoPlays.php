@@ -10,6 +10,7 @@ use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\User;
 use App\Support\Notices;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,11 +19,19 @@ use Illuminate\Validation\ValidationException;
 /**
  * "Who's playing?" on a set you run: put someone straight on (already agreed in person), write a
  * guest in, or ask a member, who answers with "I'm in" or "Not this time". Several people can be
- * asked for one part; the first to say yes gets it.
+ * asked for one part; the first to say yes gets it. Putting someone on a part that clashes with
+ * one of theirs on the song moves them ("Move Jo to drums"): the clashing parts come off in the
+ * same write, and `SwapBack` is its Undo.
  */
 class ChooseWhoPlays
 {
-    public function __construct(private Notices $notices) {}
+    /** @var Collection<int, Slot> the parts the last `putOn` moved someone off */
+    public Collection $freed;
+
+    public function __construct(private Notices $notices)
+    {
+        $this->freed = new Collection;
+    }
 
     /**
      * Puts someone's name down straight away, replacing whoever was on it, and withdraws any asks.
@@ -43,7 +52,7 @@ class ChooseWhoPlays
 
         $this->ensureCanPlay($slot, $person);
 
-        $updated = DB::transaction(function () use ($slot, $version, $person): int {
+        [$updated, $freed] = DB::transaction(function () use ($slot, $version, $person): array {
             try {
                 $updated = Slot::query()->whereKey($slot->id)->where('version', $version)->update([
                     'person_id' => $person->id,
@@ -59,7 +68,7 @@ class ChooseWhoPlays
                 Slot::dropSwapAsks($slot->id);
             }
 
-            return $updated;
+            return [$updated, $updated > 0 ? $slot->freeClashesFor($person) : new Collection];
         });
 
         $previous = $slot->person;
@@ -69,8 +78,16 @@ class ChooseWhoPlays
             throw $this->stale($slot);
         }
 
+        $this->freed = $freed;
+        $about = Notices::about($slot);
         $this->notices->takenOff($slot, $previous, $user->person);
-        $this->notices->tell($person, NoticeType::PutOn, NoticeType::PutOn->value.':slot:'.$slot->id.':'.$person->id, Notices::about($slot), $user->person);
+        $this->notices->tell(
+            $person,
+            $freed->isEmpty() ? NoticeType::PutOn : NoticeType::Moved,
+            NoticeType::PutOn->value.':slot:'.$slot->id.':'.$person->id,
+            $freed->isEmpty() ? $about : [...$about, 'from' => Slot::partsInWords($freed)],
+            $user->person,
+        );
 
         return $slot;
     }
@@ -174,8 +191,8 @@ class ChooseWhoPlays
     }
 
     /**
-     * Guests and members can play; former members can't. Part rules apply (not the same part
-     * twice, no clashing parts on one song).
+     * Guests and members can play; former members can't. Never the same part twice; a clash with
+     * their other parts on the song is fine, because those come off when they take this one.
      */
     private function ensureCanPlay(Slot $slot, Person $person): void
     {
@@ -183,7 +200,7 @@ class ChooseWhoPlays
             throw ValidationException::withMessages(['person_id' => "That person isn't a member any more."]);
         }
 
-        $problem = $slot->partProblemFor($person, "{$person->displayName()}'s");
+        $problem = $slot->partProblemFor($person, "{$person->displayName()}'s", swapping: true);
 
         if ($problem !== null) {
             throw ValidationException::withMessages(['person_id' => $problem]);

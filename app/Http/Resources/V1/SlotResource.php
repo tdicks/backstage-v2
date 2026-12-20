@@ -6,6 +6,7 @@ use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\SwapAsk;
 use App\Policies\SetPolicy;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
@@ -15,14 +16,16 @@ use Illuminate\Support\Facades\Gate;
  * them until someone says yes). `swap_asks` are members asking the holder for the part: the holder
  * and the set's runners see all of them, everyone else only their own. `abilities` says what the
  * person looking can do; `ask_to_swap_refusal` says why they can't ask for someone else's part when
- * that's worth saying (a guest's name, a clash), and is null otherwise.
+ * that's worth saying (a guest's name), and is null otherwise. `would_free` is the viewer's other
+ * parts on the song that clash with this one: taking it ("Swap to drums", with `abilities.swap_to`),
+ * or being given it, takes them off those.
  *
  * @mixin Slot
  */
 class SlotResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, part: array{id: int, name: string}, person: PersonResource|null, asks: array<int, array{id: int, person: PersonResource, asked_by: PersonResource|null}>, swap_asks: array<int, array{id: int, person: PersonResource}>, abilities: array{sign_up: bool, take_name_off: bool, ask_to_swap: bool}, ask_to_swap_refusal: string|null}
+     * @return array{id: int, version: int, part: array{id: int, name: string}, person: PersonResource|null, asks: array<int, array{id: int, person: PersonResource, asked_by: PersonResource|null}>, swap_asks: array<int, array{id: int, person: PersonResource}>, abilities: array{sign_up: bool, swap_to: bool, take_name_off: bool, ask_to_swap: bool}, ask_to_swap_refusal: string|null, would_free: array<int, array{id: int, part: string}>}
      */
     public function toArray(Request $request): array
     {
@@ -30,6 +33,8 @@ class SlotResource extends JsonResource
         $viewer = $request->user()?->person;
         $seesAllSwapAsks = $viewer !== null && ($this->person_id === $viewer->id || app(SetPolicy::class)->runs($viewer, $this->setSong->set));
         $swap = $gate->inspect('askToSwap', $this->resource);
+        $signUp = $gate->allows('signUp', $this->resource);
+        $wouldFree = $viewer === null || $this->person_id === $viewer->id ? new Collection : $this->clashingSlotsFor($viewer);
 
         return [
             'id' => $this->id,
@@ -47,11 +52,13 @@ class SlotResource extends JsonResource
                 ->values()
                 ->all(),
             'abilities' => [
-                'sign_up' => $gate->allows('signUp', $this->resource),
+                'sign_up' => $signUp,
+                'swap_to' => ! $signUp && $wouldFree->isNotEmpty() && $gate->allows('signUp', [$this->resource, true]),
                 'take_name_off' => $gate->allows('takeNameOff', $this->resource),
                 'ask_to_swap' => $swap->allowed(),
             ],
             'ask_to_swap_refusal' => $swap->denied() && $swap->code() !== 'closed' ? $swap->message() : null,
+            'would_free' => $wouldFree->map(fn (Slot $slot): array => ['id' => (int) $slot->id, 'part' => $slot->part->name])->values()->all(),
         ];
     }
 }

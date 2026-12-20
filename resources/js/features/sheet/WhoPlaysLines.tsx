@@ -3,12 +3,18 @@ import { useId, useState } from 'react';
 import { PersonChip } from '@/components/PersonChip';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
+import { listInWords } from '@/lib/words';
 import type { SheetSlot } from './queries';
 import { field, Line, LineButton, match } from './SetLines';
 import { peopleSearchOptions, type Member } from './setQueries';
-import { quickPicksOptions, useWhoPlays, type WhoPlaysWrite } from './whoPlays';
+import { quickPicksOptions, useWhoPlays, type FreedPart, type WhoPlaysWrite } from './whoPlays';
 
-type Choice = { person: Member; reason: string };
+type Choice = { person: Member; reason: string; frees?: string | null };
+
+/** "lead guitar and keys are free", "lead guitar is free". */
+export function freedInWords(freed: readonly FreedPart[]): string {
+    return `${listInWords(freed.map((part) => part.part.toLowerCase()))} ${freed.length === 1 ? 'is' : 'are'} free`;
+}
 
 /** Writes a change and offers Undo; failures are told by the hook. */
 function useChoose(jamId: number) {
@@ -20,7 +26,21 @@ function useChoose(jamId: number) {
     const putBack = (slot: SheetSlot) => () =>
         void write(slot.person ? { kind: 'put-on', slotId: slot.id, personId: slot.person.id } : { kind: 'take-off', slotId: slot.id });
 
-    return { write, offerUndo, putBack };
+    /**
+     * Undo for a swap or a move: off the new part, back on the freed ones that are still free. Says
+     * which couldn't go back ("lead guitar (Jo has it)").
+     */
+    const swapBack = async (slotId: number, freed: readonly FreedPart[]) => {
+        const result = await write({ kind: 'swap-back', slotId, freed: freed.map((part) => part.id) });
+
+        if (result?.not_back && result.not_back.length > 0) {
+            tell(`Couldn't give back ${listInWords(result.not_back)}`);
+        }
+
+        return result;
+    };
+
+    return { write, offerUndo, putBack, swapBack };
 }
 
 function PickRow({
@@ -37,7 +57,7 @@ function PickRow({
     onAsk?: () => void;
     onPutOn: () => void;
 }) {
-    const { person, reason } = choice;
+    const { person, reason, frees } = choice;
     const isNotGoing = person.attendance === 'not_coming';
 
     return (
@@ -45,17 +65,24 @@ function PickRow({
             <button
                 type="button"
                 aria-expanded={isSelected}
-                aria-label={`${person.name}, ${person.is_here ? 'here, ' : ''}${reason}`}
+                aria-label={`${person.name}, ${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
                 onClick={onSelect}
                 className="flex min-h-12 w-full items-center gap-2.5 px-2.5 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
                 <PersonChip kind={person.kind} name={person.name} />
                 <span className="text-xs leading-tight text-muted">{reason}</span>
-                {person.is_here ? (
-                    <span aria-hidden="true" className="ml-auto rounded-[3px] bg-others-soft px-1.5 text-[0.7rem] font-semibold text-others-ink">
-                        Here
-                    </span>
-                ) : null}
+                <span className="ml-auto flex flex-wrap justify-end gap-1">
+                    {frees ? (
+                        <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-1.5 text-[0.7rem] font-semibold text-action-ink">
+                            Frees {frees}
+                        </span>
+                    ) : null}
+                    {person.is_here ? (
+                        <span aria-hidden="true" className="rounded-[3px] bg-others-soft px-1.5 text-[0.7rem] font-semibold text-others-ink">
+                            Here
+                        </span>
+                    ) : null}
+                </span>
             </button>
             {isSelected ? (
                 <span className="flex flex-wrap gap-2 px-2.5 pb-2.5">
@@ -96,7 +123,7 @@ type WhoPlaysLineProps = {
  * "Put Jo on" (already agreed in person). Taking the part off the song is in the song's line, not here.
  */
 export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, canAsk = true }: WhoPlaysLineProps) {
-    const { write, offerUndo, putBack } = useChoose(jamId);
+    const { write, offerUndo, putBack, swapBack } = useChoose(jamId);
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const inputId = useId();
@@ -123,9 +150,17 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, canAsk = t
         onClose();
     };
 
+    // Someone on a clashing part is moved: the server takes them off it, and Undo puts them back.
     const putOn = ({ person }: Choice) => {
         void write({ kind: 'put-on', slotId: slot.id, personId: person.id }).then((updated) => {
-            if (updated) {
+            const freed = updated?.freed ?? [];
+
+            if (updated && freed.length > 0) {
+                offerUndo({
+                    message: `${person.name}'s on ${part} · ${freedInWords(freed)}`,
+                    onUndo: () => void swapBack(slot.id, freed).then(() => (slot.person ? putBack(slot)() : undefined)),
+                });
+            } else if (updated) {
                 offerUndo({ message: `Put ${person.name} on ${part}`, onUndo: putBack(slot) });
             }
         });
@@ -180,6 +215,57 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, canAsk = t
                 </>
             ) : null}
             <LineButton onClick={onClose}>Cancel</LineButton>
+        </Line>
+    );
+}
+
+/**
+ * Tapping a free part that clashes with yours on this song: says what you're on and what taking it
+ * frees, and offers "Swap to drums". One write does both; Undo puts you back where it can.
+ */
+export function SwapToLine({
+    jamId,
+    slot,
+    yourParts,
+    songTitle,
+    onClose,
+}: {
+    jamId: number;
+    slot: SheetSlot;
+    yourParts: readonly string[];
+    songTitle: string;
+    onClose: () => void;
+}) {
+    const { write, offerUndo, swapBack } = useChoose(jamId);
+    const part = slot.part.name.toLowerCase();
+    const freeing = slot.would_free.map((freed) => freed.part.toLowerCase());
+    const keeping = yourParts.map((name) => name.toLowerCase()).filter((name) => !freeing.includes(name));
+
+    const swap = () => {
+        void write({ kind: 'swap-to', slotId: slot.id }).then((updated) => {
+            const freed = updated?.freed ?? [];
+
+            if (updated) {
+                offerUndo({
+                    message: freed.length > 0 ? `You're on ${part} · ${freedInWords(freed)}` : `You're on ${part} on ${songTitle}`,
+                    onUndo: () => void swapBack(slot.id, freed),
+                });
+            }
+        });
+        onClose();
+    };
+
+    return (
+        <Line label={`Swap to ${part}?`}>
+            <p className="w-full text-sm">
+                You're on <strong className="font-semibold">{listInWords(freeing)}</strong> for this song. Taking {part} will{' '}
+                {freeing.length === 1 ? 'free it up' : 'free up those parts'} for someone else.
+            </p>
+            {keeping.length > 0 ? <p className="-mt-1 w-full text-[13px] text-muted">You'd keep {listInWords(keeping)}.</p> : null}
+            <LineButton tone="you" onClick={swap}>
+                Swap to {part}
+            </LineButton>
+            <LineButton onClick={onClose}>Keep my parts</LineButton>
         </Line>
     );
 }

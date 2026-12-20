@@ -16,7 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Answering "Sam asked you". "I'm in" puts your name down (replacing whoever was on it, for a
- * swap) and withdraws every other ask on the part, so the first yes wins. "Not this time" just
+ * swap), takes you off your parts on the song that clash with it (the ask said so upfront) and
+ * withdraws every other ask on the part, so the first yes wins. "Not this time" just
  * withdraws your ask.
  */
 class AnswerAsk
@@ -31,7 +32,7 @@ class AnswerAsk
             throw $this->gone($user, $slot);
         }
 
-        $problem = $slot->partProblemFor($user->person, "You're");
+        $problem = $slot->partProblemFor($user->person, "You're", swapping: true);
 
         if ($problem !== null) {
             throw ValidationException::withMessages(['ask' => $problem]);
@@ -58,6 +59,7 @@ class AnswerAsk
             if ($updated > 0) {
                 SlotAsk::query()->where('slot_id', $slot->id)->delete();
                 Slot::dropSwapAsks($slot->id);
+                $slot->freeClashesFor($user->person);
             }
 
             return $updated;

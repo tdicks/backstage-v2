@@ -92,13 +92,23 @@ class Notices
         }
     }
 
-    /** "Jo signed up for drums on Valerie", grouped per set while unseen and recent. */
-    public function signedUp(Slot $slot, Person $who): void
+    /**
+     * "Jo signed up for drums on Valerie", grouped per set while unseen and recent. A swap says what
+     * it freed: "Jo swapped to drums on Valerie, so lead guitar is free".
+     *
+     * @param  iterable<int, Slot>  $freed
+     */
+    public function signedUp(Slot $slot, Person $who, iterable $freed = []): void
     {
         $about = self::about($slot);
         $set = $slot->setSong->set;
         $key = NoticeType::SignedUp->value.':set:'.$set->id;
         $signUp = ['name' => $who->displayName(), 'part' => $about['part'], 'song' => $about['song']];
+        $freedParts = Slot::partsInWords($freed);
+
+        if ($freedParts !== '') {
+            $signUp['freed'] = $freedParts;
+        }
 
         foreach ($this->runners($set) as $runner) {
             if (! $this->canTell($runner, $who)) {

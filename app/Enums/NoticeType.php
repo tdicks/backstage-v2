@@ -15,6 +15,7 @@ enum NoticeType: string
     case AskAccepted = 'ask.accepted';
     case AskDeclined = 'ask.declined';
     case PutOn = 'part.put-on';
+    case Moved = 'part.moved';
     case TakenOff = 'part.taken-off';
     case SongRubbedOut = 'song.rubbed-out';
     case SetRubbedOut = 'set.rubbed-out';
@@ -37,7 +38,7 @@ enum NoticeType: string
     public function group(): NoticeGroup
     {
         return match ($this) {
-            self::SwapLetHave, self::SwapKept, self::PutOn, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
+            self::SwapLetHave, self::SwapKept, self::PutOn, self::Moved, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
             self::HelperAdded, self::HelperRemoved, self::GuestMatched => NoticeGroup::Parts,
             self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::MemberLeft => NoticeGroup::Sets,
             self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite, self::StandardAccepted => NoticeGroup::Jams,
@@ -64,6 +65,7 @@ enum NoticeType: string
             self::AskAccepted => "{$actor}'s in for {$part} on {$song}",
             self::AskDeclined => "{$actor} can't play {$part} on {$song} this time",
             self::PutOn => "{$actor} put you on {$part} on {$song}",
+            self::Moved => "{$actor} moved you from {$data['from']} to {$part} on {$song}",
             self::TakenOff => "{$actor} took you off {$part} on {$song}",
             self::SongRubbedOut => "{$actor} rubbed out {$song} from {$set}, where you were on {$data['what']}",
             self::SetRubbedOut => "{$actor} rubbed out {$set}, where you were on {$data['what']}",
@@ -124,8 +126,14 @@ enum NoticeType: string
      */
     private function signUps(array $data): string
     {
-        /** @var list<array{name: string, part: string, song: string}> $signUps */
+        /** @var list<array{name: string, part: string, song: string, freed?: string}> $signUps */
         $signUps = $data['sign_ups'] ?? [];
+
+        if (count($signUps) === 1 && isset($signUps[0]['freed'])) {
+            $freed = $signUps[0]['freed'];
+
+            return "{$signUps[0]['name']} swapped to ".mb_strtolower($signUps[0]['part'])." on {$signUps[0]['song']}, so {$freed} ".(str_contains($freed, ' and ') ? 'are' : 'is').' free';
+        }
 
         if (count($signUps) === 1) {
             return "{$signUps[0]['name']} signed up for ".mb_strtolower($signUps[0]['part'])." on {$signUps[0]['song']}";

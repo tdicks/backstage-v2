@@ -32,12 +32,14 @@ class Home
     /**
      * Asks for your part and asks to play, oldest first, on sets not yet played.
      *
-     * @return list<array{kind: 'swap-ask'|'slot-ask', id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null}>
+     * An ask to play says which of your parts on the song it would free ("keys"), or null.
+     *
+     * @return list<array{kind: 'swap-ask'|'slot-ask', id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}>
      */
     public function needsYou(Person $person): array
     {
         $onSheet = fn (Builder $slot) => $slot->whereHas('setSong.set');
-        $with = ['person', 'slot.part', 'slot.setSong.song', 'slot.setSong.set.jam'];
+        $with = ['person', 'slot.part', 'slot.setSong.song', 'slot.setSong.set.jam', 'slot.setSong.slots.part'];
 
         $swapAsks = SwapAsk::query()
             ->where('holder_person_id', $person->id)
@@ -57,9 +59,10 @@ class Home
         return $swapAsks->concat($slotAsks)
             ->reject(fn (array $item): bool => $item['ask']->slot->setSong->set->isPlayed())
             ->sortBy('at')
-            ->map(function (array $item): array {
+            ->map(function (array $item) use ($person): array {
                 $slot = $item['ask']->slot;
                 $set = $slot->setSong->set;
+                $wouldFree = $item['kind'] === 'slot-ask' ? Slot::partsInWords($slot->clashingSlotsFor($person)) : '';
 
                 return [
                     'kind' => $item['kind'],
@@ -72,6 +75,7 @@ class Home
                     'set' => $set->name,
                     'jam_id' => $set->jam_id,
                     'jam' => $set->jam?->name,
+                    'would_free' => $wouldFree === '' ? null : $wouldFree,
                 ];
             })
             ->values()

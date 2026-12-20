@@ -18,6 +18,7 @@ const swapAsk: NeedsYou = {
     set: "Priya's set",
     jam_id: 4,
     jam: 'Friday jam',
+    would_free: null,
 };
 
 const slotAsk: NeedsYou = { ...swapAsk, kind: 'slot-ask', id: 12, slot_id: 6, from: 'Priya', part: 'Keys', song: 'Superstition' };

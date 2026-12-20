@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\SongController;
 use App\Http\Controllers\Api\V1\SongLookupController;
 use App\Http\Controllers\Api\V1\SongPartController;
 use App\Http\Controllers\Api\V1\SwapAskController;
+use App\Http\Controllers\Api\V1\SwapBackController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
 use App\Http\Controllers\Api\V1\TonightController;
 use App\Http\Controllers\Api\V1\VenueController;
@@ -138,6 +139,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::post('slots/{slot}/sign-up', SignUpController::class)->name('slots.sign-up');
         Route::post('slots/{slot}/take-name-off', TakeNameOffController::class)->name('slots.take-name-off');
+        Route::post('slots/{slot}/swap-back', SwapBackController::class)->name('slots.swap-back');
         Route::get('slots/{slot}/picks', [WhoPlaysController::class, 'picks'])->name('slots.picks');
         Route::post('slots/{slot}/put-on', [WhoPlaysController::class, 'putOn'])->name('slots.put-on');
         Route::post('slots/{slot}/asks', [WhoPlaysController::class, 'ask'])->name('slots.asks.store');

@@ -22,11 +22,18 @@ class SlotWriteRequest extends FormRequest
     {
         return [
             'version' => ['required', 'integer', 'min:1'],
+            'swap' => ['sometimes', 'boolean'],
         ];
     }
 
     public function version(): int
     {
         return (int) $this->validated('version');
+    }
+
+    /** "Swap to drums": also come off your parts on the song that clash with this one. */
+    public function isSwap(): bool
+    {
+        return (bool) $this->validated('swap', false);
     }
 }

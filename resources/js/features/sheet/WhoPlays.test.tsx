@@ -22,8 +22,8 @@ function slot(id: number, part: string, person: Person | null = null, asks: Shee
         person,
         asks,
         swap_asks: [],
-        abilities: { sign_up: person === null, take_name_off: person !== null, ask_to_swap: false },
-        ask_to_swap_refusal: null,
+        abilities: { sign_up: person === null, swap_to: false, take_name_off: person !== null, ask_to_swap: false },
+        ask_to_swap_refusal: null, would_free: [],
     };
 }
 
@@ -226,5 +226,79 @@ describe("Who's playing?", () => {
 
         expect(screen.getByText('Asked Jo')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /bass/i })).not.toBeInTheDocument();
+    });
+});
+
+describe('a part that clashes with yours', () => {
+    const clashing = (): SheetSlot => ({ ...slot(3, 'Drums'), abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false }, would_free: [{ id: 1, part: 'Lead guitar' }, { id: 2, part: 'Keys' }] });
+    const yours = () => [slot(1, 'Lead guitar', sam), slot(2, 'Keys', sam), slot(4, 'Vocals', sam)];
+
+    it('says what taking it frees and swaps with one tap, with Undo', async () => {
+        const sheet = sheetWith([set([...yours(), clashing()], false)]);
+        const calls = fakeApi((call) => {
+            if (call.method === 'GET') {
+                return json(200, { data: sheet });
+            }
+
+            return call.url.endsWith('/swap-back')
+                ? json(200, { data: slot(3, 'Drums'), meta: { not_back: ['lead guitar (Jo has it)'] } })
+                : json(200, { data: slot(3, 'Drums', sam), meta: { freed: [{ id: 1, part: 'Lead guitar' }, { id: 2, part: 'Keys' }] } });
+        });
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Swap to drums on Valerie' }));
+        const line = screen.getByRole('group', { name: 'Swap to drums?' });
+        expect(line).toHaveTextContent("You're on lead guitar and keys for this song. Taking drums will free up those parts for someone else.");
+        expect(line).toHaveTextContent("You'd keep vocals.");
+
+        await userEvent.click(within(line).getByRole('button', { name: 'Swap to drums' }));
+        expect(await screen.findByText("You're on drums · lead guitar and keys are free")).toBeInTheDocument();
+        expect(lastWrite(calls)?.body).toEqual({ version: 1, swap: true });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(await screen.findByText("Couldn't give back lead guitar (Jo has it)")).toBeInTheDocument();
+        expect(writes(calls)).toEqual(['POST /api/v1/slots/3/sign-up', 'POST /api/v1/slots/3/swap-back']);
+        expect(lastWrite(calls)?.body).toEqual({ version: 1, freed: [1, 2] });
+    });
+
+    it('keeps your parts when you say so', async () => {
+        const sheet = sheetWith([set([...yours(), clashing()], false)]);
+        const calls = serve(sheet, () => slot(3, 'Drums'));
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Swap to drums on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Keep my parts' }));
+
+        expect(screen.queryByRole('group', { name: 'Swap to drums?' })).not.toBeInTheDocument();
+        expect(writes(calls)).toEqual([]);
+    });
+
+    it('running a set: suggests someone on a clashing part and moves them, with Undo', async () => {
+        const sheet = sheetWith([set([slot(1, 'Lead guitar', jo), slot(3, 'Drums')])]);
+        const calls = fakeApi((call) => {
+            const url = new URL(call.url);
+
+            if (url.pathname.endsWith('/picks')) {
+                return json(200, { data: [{ person: jo, reason: 'On lead guitar', frees: 'lead guitar' }] });
+            }
+
+            if (call.method === 'GET') {
+                return json(200, { data: sheet });
+            }
+
+            return url.pathname.endsWith('/swap-back')
+                ? json(200, { data: slot(3, 'Drums'), meta: { not_back: [] } })
+                : json(200, { data: slot(3, 'Drums', jo), meta: { freed: [{ id: 1, part: 'Lead guitar' }] } });
+        });
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing drums on Valerie?" }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Jo, On lead guitar, frees lead guitar' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Put Jo on' }));
+
+        expect(await screen.findByText("Jo's on drums · lead guitar is free")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        expect(writes(calls)).toEqual(['POST /api/v1/slots/3/put-on', 'POST /api/v1/slots/3/swap-back']);
     });
 });

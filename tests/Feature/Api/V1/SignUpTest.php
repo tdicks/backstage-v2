@@ -34,7 +34,7 @@ describe('signing up', function (): void {
             ->assertJsonPath('data.person.kind', 'you')
             ->assertJsonPath('data.person.id', $user->person->id)
             ->assertJsonPath('data.version', $slot->version + 1)
-            ->assertJsonPath('data.abilities', ['sign_up' => false, 'take_name_off' => true, 'ask_to_swap' => false]);
+            ->assertJsonPath('data.abilities', ['sign_up' => false, 'swap_to' => false, 'take_name_off' => true, 'ask_to_swap' => false]);
 
         expect($slot->fresh()->person_id)->toBe($user->person->id);
     });
@@ -139,7 +139,7 @@ describe('taking your name off', function (): void {
         test()->actingAs($user)->postJson(route('api.v1.slots.take-name-off', $slot), ['version' => $slot->version])
             ->assertOk()
             ->assertJsonPath('data.person', null)
-            ->assertJsonPath('data.abilities', ['sign_up' => true, 'take_name_off' => false, 'ask_to_swap' => false]);
+            ->assertJsonPath('data.abilities', ['sign_up' => true, 'swap_to' => false, 'take_name_off' => false, 'ask_to_swap' => false]);
 
         expect($slot->fresh()->person_id)->toBeNull();
     });

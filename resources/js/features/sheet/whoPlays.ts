@@ -4,6 +4,10 @@ import type { components } from '@/lib/api/schema';
 import { findSlot, isSlotConflict, messageOf, patchSlot, sheetKeys, type JamSheet, type SheetSlot } from './queries';
 
 export type QuickPick = components['schemas']['QuickPickResource'];
+/** A part a swap or a move took someone off, for Undo. */
+export type FreedPart = { id: number; part: string };
+/** The server's slot, plus what a swap freed (`freed`) or an Undo couldn't give back (`not_back`). */
+export type WhoPlaysResult = SheetSlot & { freed?: FreedPart[]; not_back?: string[] };
 export type SlotAsk = SheetSlot['asks'][number];
 export type SwapAsk = SheetSlot['swap_asks'][number];
 
@@ -45,16 +49,31 @@ export type WhoPlaysWrite =
     | { kind: 'ask-to-swap-again'; slotId: number; swapAskId: number }
     | { kind: 'let-have'; slotId: number; swapAskId: number }
     | { kind: 'keep'; slotId: number; swapAskId: number }
-    | { kind: 'take-back'; slotId: number; swapAskId: number };
+    | { kind: 'take-back'; slotId: number; swapAskId: number }
+    | { kind: 'swap-to'; slotId: number }
+    | { kind: 'swap-back'; slotId: number; freed: number[] };
 
-async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<SheetSlot> {
+async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<WhoPlaysResult> {
     await ensureCsrfCookie();
     const version = findSlot(sheet, write.slotId)?.version ?? 1;
     const slot = { params: { path: { slot: write.slotId } } };
 
     switch (write.kind) {
-        case 'put-on':
-            return unwrap(await api.POST('/slots/{slot}/put-on', { ...slot, body: { version, person_id: write.personId } })).data;
+        case 'put-on': {
+            const { data, meta } = unwrap(await api.POST('/slots/{slot}/put-on', { ...slot, body: { version, person_id: write.personId } }));
+
+            return { ...data, freed: meta?.freed ?? [] };
+        }
+        case 'swap-to': {
+            const { data, meta } = unwrap(await api.POST('/slots/{slot}/sign-up', { ...slot, body: { version, swap: true } }));
+
+            return { ...data, freed: meta?.freed ?? [] };
+        }
+        case 'swap-back': {
+            const { data, meta } = unwrap(await api.POST('/slots/{slot}/swap-back', { ...slot, body: { version, freed: write.freed } }));
+
+            return { ...data, not_back: meta?.not_back ?? [] };
+        }
         case 'write-in':
             return unwrap(await api.POST('/slots/{slot}/put-on', { ...slot, body: { version, guest_name: write.name } })).data;
         case 'ask':
@@ -111,7 +130,7 @@ export function useWhoPlays(jamId: number, onProblem: (message: string) => void)
 
             return { before };
         },
-        onSuccess: (slot) => patchSlot(queryClient, jamId, slot.id, () => slot),
+        onSuccess: ({ freed: _freed, not_back: _notBack, ...slot }) => patchSlot(queryClient, jamId, slot.id, () => slot),
         onError: (error, write, context) => {
             if (isSlotConflict(error)) {
                 patchSlot(queryClient, jamId, write.slotId, () => error.body.data);

@@ -23,7 +23,9 @@ class QuickPicks
     public const int LIMIT = 4;
 
     /**
-     * @return Collection<int, array{person: Person, reason: string}>
+     * Someone on a clashing part on this song is still offered, with what moving them frees.
+     *
+     * @return Collection<int, array{person: Person, reason: string, frees: string|null}>
      */
     public function for(Slot $slot, Person $viewer): Collection
     {
@@ -95,8 +97,18 @@ class QuickPicks
             ->keyBy('id');
 
         return collect($reasons)
-            ->map(fn (string $reason, int $personId): ?array => $people->has($personId) ? ['person' => $people[$personId], 'reason' => $reason] : null)
-            ->filter(fn (?array $pick): bool => $pick !== null && $slot->partProblemFor($pick['person'], '') === null)
+            ->map(function (string $reason, int $personId) use ($people, $slot): ?array {
+                if (! $people->has($personId) || $slot->partProblemFor($people[$personId], '', swapping: true) !== null) {
+                    return null;
+                }
+
+                $frees = Slot::partsInWords($slot->clashingSlotsFor($people[$personId]));
+
+                return $frees === ''
+                    ? ['person' => $people[$personId], 'reason' => $reason, 'frees' => null]
+                    : ['person' => $people[$personId], 'reason' => 'On '.$frees, 'frees' => $frees];
+            })
+            ->filter()
             ->values()
             ->sortBy(fn (array $pick, int $index): array => [
                 $isOn && $pick['person']->attendances->first()?->checked_in_at === null ? 1 : 0,

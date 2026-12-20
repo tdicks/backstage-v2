@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Asking for a part someone else holds, and the holder's answer. Nothing changes on the sheet until
- * the holder says "Let Sam have it", which moves the part and drops every other ask for it. Every
+ * the holder says "Let Sam have it", which moves the part, takes Sam off their parts on the song
+ * that clash with it (the ask said so upfront) and drops every other ask for it. Every
  * step can be undone: stopping asking, keeping it, and letting someone have it (the holder takes it
  * back while it's still theirs to take).
  */
@@ -112,7 +113,7 @@ class AskToSwap
             throw ValidationException::withMessages(['ask' => "That person isn't a member any more."]);
         }
 
-        $problem = $slot->partProblemFor($asker, "{$asker->displayName()}'s");
+        $problem = $slot->partProblemFor($asker, "{$asker->displayName()}'s", swapping: true);
 
         if ($problem !== null) {
             throw ValidationException::withMessages(['ask' => $problem]);
@@ -130,6 +131,7 @@ class AskToSwap
             }
 
             if ($updated > 0) {
+                $slot->freeClashesFor($asker);
                 $ask->forceFill(['accepted_at' => now()])->save();
                 Slot::dropSwapAsks($slot->id);
                 SlotAsk::query()->where('slot_id', $slot->id)->delete();

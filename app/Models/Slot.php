@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One part on one set song, with whoever's name is down (or nobody). A person can hold several
@@ -120,9 +121,10 @@ class Slot extends Model
 
     /**
      * Why this person can't take this part on this song, in the sheet's words, or null. `$who` is
-     * how the sentence starts: "You're" or "Jo's". Needs the set song's slots and parts loaded.
+     * how the sentence starts: "You're" or "Jo's". Clashes don't count when `$swapping`, because
+     * the clashing parts come off as they take this one. Needs the set song's slots and parts loaded.
      */
-    public function partProblemFor(Person $person, string $who): ?string
+    public function partProblemFor(Person $person, string $who, bool $swapping = false): ?string
     {
         $theirParts = $this->setSong->slots->where('person_id', $person->id)->where('id', '!=', $this->id)->pluck('part');
 
@@ -130,8 +132,66 @@ class Slot extends Model
             return "{$who} already down for {$this->part->name} on this song.";
         }
 
+        if ($swapping) {
+            return null;
+        }
+
         $clash = $theirParts->first(fn (Part $part): bool => in_array($this->part_id, Part::conflictMap()[$part->id] ?? [], true));
 
         return $clash === null ? null : "{$who} on {$clash->name} for this song, which doesn't go with {$this->part->name}.";
+    }
+
+    /**
+     * The person's other parts on this song that clash with this one: what they'd come off to take
+     * it. Needs the set song's slots and parts loaded.
+     *
+     * @return Collection<int, Slot>
+     */
+    public function clashingSlotsFor(Person $person): Collection
+    {
+        $clashes = Part::conflictMap()[$this->part_id] ?? [];
+
+        return $this->setSong->slots
+            ->where('person_id', $person->id)
+            ->where('id', '!=', $this->id)
+            ->filter(fn (Slot $slot): bool => in_array($slot->part_id, $clashes, true))
+            ->sortBy([['position', 'asc'], ['id', 'asc']])
+            ->values();
+    }
+
+    /**
+     * Takes the person off their parts on this song that clash with this one, as long as each is
+     * still theirs, dropping any asks for them. Call inside the write's transaction. Returns the
+     * slots they came off.
+     *
+     * @return Collection<int, Slot>
+     */
+    public function freeClashesFor(Person $person): Collection
+    {
+        return $this->clashingSlotsFor($person)
+            ->filter(function (Slot $slot) use ($person): bool {
+                $updated = Slot::query()->whereKey($slot->id)->where('person_id', $person->id)->update([
+                    'person_id' => null,
+                    'version' => DB::raw('version + 1'),
+                    'updated_at' => now(),
+                ]);
+
+                if ($updated > 0) {
+                    Slot::dropSwapAsks($slot->id);
+                }
+
+                return $updated > 0;
+            })
+            ->values();
+    }
+
+    /**
+     * Part names, lower case, for the sheet's sentences: "lead guitar and keys".
+     *
+     * @param  iterable<int, Slot>  $slots
+     */
+    public static function partsInWords(iterable $slots): string
+    {
+        return collect($slots)->map(fn (Slot $slot): string => mb_strtolower($slot->part->name))->join(', ', ' and ');
     }
 }

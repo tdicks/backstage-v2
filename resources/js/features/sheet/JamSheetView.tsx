@@ -13,7 +13,7 @@ import { AddPartLine, Line, LineButton, LineLink } from './SetLines';
 import { SetOnSheet } from './SetOnSheet';
 import { askedNames } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
-import { SlotChoicesLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
+import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip } from './NowStrip';
 import { freePartsOf } from './freeParts';
@@ -83,7 +83,9 @@ function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendanc
 
 /** Which line is open under a song: your take-off picker, the song's own line, adding a part, or a slot (to choose who plays, or ask for it). */
 type OpenLine =
-    { songId: number; line: 'take-off' | 'song' | 'add-part' | 'take-part-off' } | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean };
+    | { songId: number; line: 'take-off' | 'song' | 'add-part' | 'take-part-off' }
+    | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean }
+    | { songId: number; line: 'swap'; slotId: number };
 
 type SongProps = {
     jamId: number;
@@ -259,6 +261,19 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                 }}
             />
         );
+    } else if (open?.line === 'swap') {
+        const slot = song.slots.find((candidate) => candidate.id === open.slotId);
+
+        below = slot ? (
+            <SwapToLine
+                key={slot.id}
+                jamId={jamId}
+                slot={slot}
+                yourParts={song.slots.filter((candidate) => candidate.person?.kind === 'you').map((candidate) => candidate.part.name)}
+                songTitle={song.title}
+                onClose={close}
+            />
+        ) : null;
     } else if (open?.line === 'slot' && !runsSet && openSlots.length > 0) {
         below = <AskForPartLine key={openSlots.map((slot) => slot.id).join('-')} jamId={jamId} slots={openSlots} songTitle={song.title} onClose={close} />;
     } else if (open?.line === 'slot' && openSlots.length === 1 && openSlots[0]) {
@@ -396,6 +411,22 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`Who's playing ${part} on ${song.title}?`}
                             onPress={() => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] })}
+                        />
+                    );
+                }
+
+                // A part that clashes with yours offers a swap instead (agreed 2026-12-20).
+                if (state === 'free' && !slot.abilities.sign_up && slot.abilities.swap_to) {
+                    const isSwapOpen = open?.line === 'swap' && open.slotId === slot.id;
+
+                    return (
+                        <Slot
+                            key={slot.id}
+                            part={slot.part.name}
+                            state={state}
+                            isOpen={isSwapOpen}
+                            actionLabel={`Swap to ${part} on ${song.title}`}
+                            onPress={() => onOpen(isSwapOpen ? null : { songId: song.id, line: 'swap', slotId: slot.id })}
                         />
                     );
                 }

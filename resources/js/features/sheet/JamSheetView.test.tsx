@@ -18,8 +18,8 @@ function slot(id: number, part: string, person: SheetSlot['person'] = null, vers
         person,
         asks: [],
         swap_asks: [],
-        abilities: { sign_up: person === null, take_name_off: isYours, ask_to_swap: false },
-        ask_to_swap_refusal: null,
+        abilities: { sign_up: person === null, swap_to: false, take_name_off: isYours, ask_to_swap: false },
+        ask_to_swap_refusal: null, would_free: [],
     };
 }
 

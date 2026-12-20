@@ -661,7 +661,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Puts your name in a free slot. 409 if someone got there first */
+        /**
+         * Puts your name in a free slot. 409 if someone got there first. With `swap`, also takes you
+         *     off your parts on the song that clash with it; `meta.freed` lists them, for Undo
+         */
         post: operations["v1.slots.sign-up"];
         delete?: never;
         options?: never;
@@ -1094,6 +1097,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/slots/{slot}/swap-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo for a swap or a move: the name comes off this part and goes back on the parts the swap
+         *     freed, where they're still free. `meta.not_back` names any it couldn't ("lead guitar (Jo has
+         *          * it)"). 409 if this part changed first
+         */
+        post: operations["v1.slots.swap-back"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/slots/{slot}/take-name-off": {
         parameters: {
             query?: never;
@@ -1401,7 +1425,8 @@ export interface paths {
         put?: never;
         /**
          * Puts someone straight on the part (already agreed), or writes a guest in by name. 409 with the
-         *     slot as it is now if it changed first
+         *     slot as it is now if it changed first. Someone on a part that clashes with it on this song is
+         *     moved: `meta.freed` lists the parts they came off, for Undo
          */
         post: operations["v1.slots.put-on"];
         delete?: never;
@@ -1665,6 +1690,7 @@ export interface components {
             set: string;
             jam_id: number | null;
             jam: string | null;
+            would_free: string | null;
         };
         /**
          * NoticeGroup
@@ -1735,6 +1761,7 @@ export interface components {
         QuickPickResource: {
             person: components["schemas"]["PersonResource"];
             reason: string;
+            frees: string | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1848,10 +1875,15 @@ export interface components {
             }[];
             abilities: {
                 sign_up: boolean;
+                swap_to: boolean;
                 take_name_off: boolean;
                 ask_to_swap: boolean;
             };
             ask_to_swap_refusal: string | null;
+            would_free: {
+                id: number;
+                part: string;
+            }[];
         };
         /**
          * SlotWriteRequest
@@ -1859,6 +1891,7 @@ export interface components {
          */
         SlotWriteRequest: {
             version: number;
+            swap?: boolean;
         };
         /** SongPageResource */
         SongPageResource: {
@@ -1951,6 +1984,14 @@ export interface components {
                 by_backstage: boolean;
                 reason: string | null;
             } | null;
+        };
+        /**
+         * SwapBackRequest
+         * @description Undo for a swap: the slot's version, and the parts the swap freed (from its `meta.freed`).
+         */
+        SwapBackRequest: {
+            version: number;
+            freed: number[];
         };
         /** UpdateEmailRequest */
         UpdateEmailRequest: {
@@ -3951,6 +3992,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SlotResource"];
+                        meta: {
+                            freed: {
+                                id: number;
+                                part: string;
+                            }[];
+                        };
                     };
                 };
             };
@@ -5124,6 +5171,53 @@ export interface operations {
             };
         };
     };
+    "v1.slots.swap-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapBackRequest"];
+            };
+        };
+        responses: {
+            /** @description `SlotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlotResource"];
+                        meta: {
+                            not_back: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.slots.take-name-off": {
         parameters: {
             query?: never;
@@ -6041,6 +6135,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["SlotResource"];
+                        meta: {
+                            freed: {
+                                id: number;
+                                part: string;
+                            }[];
+                        };
                     };
                 };
             };

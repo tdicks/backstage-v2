@@ -7,20 +7,22 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A member "Who's playing?" suggests, with a few words on why ("Played it in March").
+ * A member "Who's playing?" suggests, with a few words on why ("Played it in March"). `frees` is
+ * the parts on this song they'd move off, because those clash ("lead guitar"), or null.
  *
- * @property array{person: Person, reason: string} $resource
+ * @property array{person: Person, reason: string, frees: string|null} $resource
  */
 class QuickPickResource extends JsonResource
 {
     /**
-     * @return array{person: PersonResource, reason: string}
+     * @return array{person: PersonResource, reason: string, frees: string|null}
      */
     public function toArray(Request $request): array
     {
         return [
             'person' => new PersonResource($this->resource['person']),
             'reason' => $this->resource['reason'],
+            'frees' => $this->resource['frees'] === null ? null : (string) $this->resource['frees'],
         ];
     }
 }

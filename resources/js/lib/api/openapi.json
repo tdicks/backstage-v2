@@ -2990,7 +2990,7 @@
         "/slots/{slot}/sign-up": {
             "post": {
                 "operationId": "v1.slots.sign-up",
-                "summary": "Puts your name in a free slot. 409 if someone got there first",
+                "summary": "Puts your name in a free slot. 409 if someone got there first. With `swap`, also takes you\noff your parts on the song that clash with it; `meta.freed` lists them, for Undo",
                 "tags": [
                     "SignUp"
                 ],
@@ -3025,10 +3025,37 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/SlotResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "freed": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "part": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "part"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "freed"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5167,6 +5194,99 @@
                 }
             }
         },
+        "/slots/{slot}/swap-back": {
+            "post": {
+                "operationId": "v1.slots.swap-back",
+                "summary": "Undo for a swap or a move: the name comes off this part and goes back on the parts the swap\nfreed, where they're still free. `meta.not_back` names any it couldn't (\"lead guitar (Jo has\n     * it)\"). 409 if this part changed first",
+                "tags": [
+                    "SwapBack"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SwapBackRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "not_back": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "not_back"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/slots/{slot}/take-name-off": {
             "post": {
                 "operationId": "v1.slots.take-name-off",
@@ -6786,7 +6906,7 @@
         "/slots/{slot}/put-on": {
             "post": {
                 "operationId": "v1.slots.put-on",
-                "summary": "Puts someone straight on the part (already agreed), or writes a guest in by name. 409 with the\nslot as it is now if it changed first",
+                "summary": "Puts someone straight on the part (already agreed), or writes a guest in by name. 409 with the\nslot as it is now if it changed first. Someone on a part that clashes with it on this song is\nmoved: `meta.freed` lists the parts they came off, for Undo",
                 "tags": [
                     "WhoPlays"
                 ],
@@ -6821,10 +6941,37 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/SlotResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "freed": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "part": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "part"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "freed"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -7805,6 +7952,12 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "would_free": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -7817,7 +7970,8 @@
                     "set_id",
                     "set",
                     "jam_id",
-                    "jam"
+                    "jam",
+                    "would_free"
                 ],
                 "title": "NeedsYouResource"
             },
@@ -8047,11 +8201,18 @@
                     },
                     "reason": {
                         "type": "string"
+                    },
+                    "frees": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
                     "person",
-                    "reason"
+                    "reason",
+                    "frees"
                 ],
                 "title": "QuickPickResource"
             },
@@ -8450,6 +8611,9 @@
                             "sign_up": {
                                 "type": "boolean"
                             },
+                            "swap_to": {
+                                "type": "boolean"
+                            },
                             "take_name_off": {
                                 "type": "boolean"
                             },
@@ -8459,6 +8623,7 @@
                         },
                         "required": [
                             "sign_up",
+                            "swap_to",
                             "take_name_off",
                             "ask_to_swap"
                         ]
@@ -8468,6 +8633,24 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "would_free": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "part": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "part"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -8478,7 +8661,8 @@
                     "asks",
                     "swap_asks",
                     "abilities",
-                    "ask_to_swap_refusal"
+                    "ask_to_swap_refusal",
+                    "would_free"
                 ],
                 "title": "SlotResource"
             },
@@ -8489,6 +8673,9 @@
                     "version": {
                         "type": "integer",
                         "minimum": 1
+                    },
+                    "swap": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -8924,6 +9111,28 @@
                     "suggestion"
                 ],
                 "title": "SongbookSongResource"
+            },
+            "SwapBackRequest": {
+                "type": "object",
+                "description": "Undo for a swap: the slot's version, and the parts the swap freed (from its `meta.freed`).",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "freed": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 20
+                    }
+                },
+                "required": [
+                    "version",
+                    "freed"
+                ],
+                "title": "SwapBackRequest"
             },
             "UpdateEmailRequest": {
                 "type": "object",

@@ -11,10 +11,15 @@ use App\Models\Slot;
 class SignUpController extends Controller
 {
     /**
-     * Puts your name in a free slot. 409 if someone got there first.
+     * Puts your name in a free slot. 409 if someone got there first. With `swap`, also takes you
+     * off your parts on the song that clash with it; `meta.freed` lists them, for Undo.
      */
     public function __invoke(SlotWriteRequest $request, Slot $slot, SignUp $action): SlotResource
     {
-        return new SlotResource($action->handle($request->user(), $slot, $request->version()));
+        $slot = $action->handle($request->user(), $slot, $request->version(), $request->isSwap());
+
+        return (new SlotResource($slot))->additional([
+            'meta' => ['freed' => $action->freed->map(fn (Slot $freed): array => ['id' => $freed->id, 'part' => $freed->part->name])->values()->all()],
+        ]);
     }
 }

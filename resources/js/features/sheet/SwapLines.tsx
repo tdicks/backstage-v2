@@ -1,5 +1,6 @@
 import { useUndo } from '@/components/UndoToast';
 import type { SlotChoice } from '@/components/Slot';
+import { listInWords } from '@/lib/words';
 import type { SheetSlot } from './queries';
 import { Line, LineButton } from './SetLines';
 import { useWhoPlays, type WhoPlaysWrite } from './whoPlays';
@@ -82,6 +83,12 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
                     </LineButton>
                 ) : null}
                 {!isWaiting && only.ask_to_swap_refusal ? <p className="w-full text-sm text-muted">{only.ask_to_swap_refusal}</p> : null}
+                {only.abilities.ask_to_swap && only.would_free.length > 0 ? (
+                    <p className="w-full text-sm text-muted">
+                        You're on {listInWords(only.would_free.map((freed) => freed.part.toLowerCase()))} for this song. If {holder} says yes, you'll come off{' '}
+                        {only.would_free.length === 1 ? 'it' : 'those parts'}.
+                    </p>
+                ) : null}
                 <LineButton onClick={onClose}>Close</LineButton>
             </Line>
         );

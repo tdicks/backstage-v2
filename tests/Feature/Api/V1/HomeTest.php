@@ -45,8 +45,8 @@ describe('needs you', function (): void {
         $this->actingAs($jo)->getJson(route('api.v1.home'))
             ->assertOk()
             ->assertJsonPath('data.needs_you', [
-                ['kind' => 'swap-ask', 'id' => $swap->id, 'slot_id' => $bass->id, 'from' => 'Sam', 'part' => 'Bass', 'song' => 'Valerie', 'set_id' => $set->id, 'set' => "Priya's set", 'jam_id' => $set->jam_id, 'jam' => 'Friday jam'],
-                ['kind' => 'slot-ask', 'id' => $ask->id, 'slot_id' => $keys->id, 'from' => 'Priya', 'part' => 'Keys', 'song' => 'Superstition', 'set_id' => $set->id, 'set' => "Priya's set", 'jam_id' => $set->jam_id, 'jam' => 'Friday jam'],
+                ['kind' => 'swap-ask', 'id' => $swap->id, 'slot_id' => $bass->id, 'from' => 'Sam', 'part' => 'Bass', 'song' => 'Valerie', 'set_id' => $set->id, 'set' => "Priya's set", 'jam_id' => $set->jam_id, 'jam' => 'Friday jam', 'would_free' => null],
+                ['kind' => 'slot-ask', 'id' => $ask->id, 'slot_id' => $keys->id, 'from' => 'Priya', 'part' => 'Keys', 'song' => 'Superstition', 'set_id' => $set->id, 'set' => "Priya's set", 'jam_id' => $set->jam_id, 'jam' => 'Friday jam', 'would_free' => null],
             ]);
     });
 

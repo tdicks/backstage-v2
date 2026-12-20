@@ -29,7 +29,8 @@ class WhoPlaysController extends Controller
 
     /**
      * Puts someone straight on the part (already agreed), or writes a guest in by name. 409 with the
-     * slot as it is now if it changed first.
+     * slot as it is now if it changed first. Someone on a part that clashes with it on this song is
+     * moved: `meta.freed` lists the parts they came off, for Undo.
      */
     public function putOn(PutOnRequest $request, Slot $slot, ChooseWhoPlays $action): SlotResource
     {
@@ -39,7 +40,9 @@ class WhoPlaysController extends Controller
             ? $action->putOn($request->user(), $slot, $request->version(), Person::query()->findOrFail($request->integer('person_id')))
             : $action->writeInGuest($request->user(), $slot, $request->version(), $guestName);
 
-        return new SlotResource($slot);
+        return (new SlotResource($slot))->additional([
+            'meta' => ['freed' => $action->freed->map(fn (Slot $freed): array => ['id' => $freed->id, 'part' => $freed->part->name])->values()->all()],
+        ]);
     }
 
     /**
