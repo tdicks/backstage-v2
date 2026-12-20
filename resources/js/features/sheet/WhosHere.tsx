@@ -131,7 +131,13 @@ function hereInWords(door: Door): string {
         return 'Just you so far';
     }
 
-    return `${count} here${isYouHere ? ', you too' : ''}`;
+    if (isYouHere) {
+        const others = count - 1;
+
+        return `You and ${others} ${others === 1 ? 'other' : 'others'}`;
+    }
+
+    return `${count} here`;
 }
 
 /**

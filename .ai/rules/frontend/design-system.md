@@ -130,7 +130,7 @@ jam again" in the same place (back in session, with Undo).
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
 "Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here
-after all". Under it, "12 here, you too · Who's here ▾" ("Just you so far" when you're the only one) opens chips for who's here and, faded, who's
+after all". Under it, "You and 11 others · Who's here ▾" ("Just you so far" when you're alone, "12 here" when you're not in) opens chips for who's here and, faded, who's
 "Going, not here yet". The host and admins tap a chip to check someone in or out (Undo) and get "+
 Check someone in" (member search) and "+ Write in a guest". Home's next-jam card gets the same "I'm
 here" on the day. Once the jam is on, a member's name on a song still to come gets a small amber "Not

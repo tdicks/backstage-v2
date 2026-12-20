@@ -153,7 +153,7 @@ describe('Checking in on the night', () => {
         fakeApi(() => json(200, { data: checkedIn() }));
         await renderSheet(checkedIn());
 
-        await userEvent.click(screen.getByRole('button', { name: /2 here, you too/ }));
+        await userEvent.click(screen.getByRole('button', { name: /You and 1 other/ }));
 
         const list = screen.getByRole('group', { name: "Who's here" });
         const here = within(within(list).getByRole('list', { name: 'Here' })).getAllByRole('listitem');
@@ -170,7 +170,7 @@ describe('Checking in on the night', () => {
         const calls = fakeApi((call) => json(200, { data: host, ...(call.url.endsWith('/guests') ? { meta: { person_id: 40 } } : {}) }));
         await renderSheet(host);
 
-        await userEvent.click(screen.getByRole('button', { name: /2 here, you too/ }));
+        await userEvent.click(screen.getByRole('button', { name: /You and 1 other/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Check Marcus in' }));
         expect(await screen.findByText('Checked Marcus in')).toBeInTheDocument();
 
@@ -198,6 +198,40 @@ describe('Checking in on the night', () => {
         await renderSheet(alone);
 
         expect(screen.getByRole('button', { name: /Just you so far/ })).toBeInTheDocument();
+    });
+
+    it('counts the others when you are here', async () => {
+        const withYou = sheet({
+            your_check_in: '19:46',
+            door: {
+                here: [
+                    { person: { ...you, is_here: true }, at: '19:46' },
+                    { person: jo, at: '19:40' },
+                    { person: { ...marcus, is_here: true }, at: '19:50' },
+                ],
+                going: [],
+            },
+        });
+        fakeApi(() => json(200, { data: withYou }));
+        await renderSheet(withYou);
+
+        expect(screen.getByRole('button', { name: /You and 2 others/ })).toBeInTheDocument();
+    });
+
+    it('counts everyone when you are not here', async () => {
+        const withoutYou = sheet({
+            door: {
+                here: [
+                    { person: jo, at: '19:40' },
+                    { person: { ...marcus, is_here: true }, at: '19:50' },
+                ],
+                going: [you],
+            },
+        });
+        fakeApi(() => json(200, { data: withoutYou }));
+        await renderSheet(withoutYou);
+
+        expect(screen.getByRole('button', { name: /^2 here/ })).toBeInTheDocument();
     });
 
     it('keeps "Are you going?" before check-in opens', async () => {
