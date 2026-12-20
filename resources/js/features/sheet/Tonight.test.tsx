@@ -88,6 +88,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    window.localStorage.clear();
 });
 
 async function renderSheet(sheet: JamSheet) {
@@ -166,5 +167,33 @@ describe('The Now strip', () => {
 
         expect(await screen.findByText('Friday jam finished · the sheet is locked')).toBeInTheDocument();
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/finish']);
+    });
+
+    it('shrinks to a slim bar that keeps Next, and remembers that on this device', async () => {
+        const calls = fakeApi(() => json(200, { data: liveSheet() }));
+        await renderSheet(liveSheet());
+
+        await userEvent.click(screen.getByRole('button', { name: 'Hide the Now strip' }));
+        expect(screen.queryByRole('region', { name: 'Now' })).not.toBeInTheDocument();
+        const bar = screen.getByRole('region', { name: 'Now bar' });
+        expect(within(bar).getByText('Paranoid')).toBeInTheDocument();
+        expect(window.localStorage.getItem('backstage:now-strip-hidden')).toBe('1');
+
+        await userEvent.click(within(bar).getByRole('button', { name: 'Next →' }));
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/next']);
+
+        await userEvent.click(within(bar).getByRole('button', { name: 'Show the Now strip' }));
+        expect(screen.getByRole('region', { name: 'Now' })).toBeInTheDocument();
+        expect(window.localStorage.getItem('backstage:now-strip-hidden')).toBeNull();
+    });
+
+    it("shows when you're up on the slim bar for anyone not on stage", async () => {
+        window.localStorage.setItem('backstage:now-strip-hidden', '1');
+        fakeApi(() => json(200, { data: liveSheet({ move_on: false }) }));
+        await renderSheet(liveSheet({ move_on: false }));
+
+        const bar = screen.getByRole('region', { name: 'Now bar' });
+        expect(within(bar).getByText('You: next')).toBeInTheDocument();
+        expect(within(bar).queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
     });
 });

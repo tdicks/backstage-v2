@@ -15,7 +15,7 @@ import { askedNames } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { SlotChoicesLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
-import { NowStrip } from './NowStrip';
+import { SheetWithNowStrip } from './NowStrip';
 import { tonightBySet } from './tonight';
 import {
     jamQueryOptions,
@@ -572,12 +572,5 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         return sheetColumn;
     }
 
-    return (
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-            <div className="sticky top-2 z-20 max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-[4px] lg:top-4">
-                <NowStrip sheet={sheet} />
-            </div>
-            {sheetColumn}
-        </div>
-    );
+    return <SheetWithNowStrip sheet={sheet}>{sheetColumn}</SheetWithNowStrip>;
 }

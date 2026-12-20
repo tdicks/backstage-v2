@@ -108,7 +108,7 @@ line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a 
 slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
 The live view is the sheet itself (agreed 2026-12-19, mock-up
 https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a dark green Now strip sits at the
-top of the sheet (sticky; on wide screens a left column beside it): "Tonight · goes live at 19:00
+top of the sheet (on wide screens a sticky left column beside it): "Tonight · goes live at 19:00
 by itself" with Start now, then once live the song on now, who's on it and what's free, "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), "End {set} here", and what's next
 (one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
@@ -117,6 +117,13 @@ tonight (Bring back), Mark as played. Each set card wears its place ("On now", "
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets fold to one line
 with Show. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo.
+
+The strip gets out of the way (agreed 2026-12-20, mock-up
+https://claude.ai/artifact/Pj7QQCF9MVicp4Xjm9Yanz): on phones the full strip scrolls away with the
+page and a one-line bar (song, set, Next → for whoever can move on, otherwise "You: in 2") stays
+pinned instead, without shifting the sheet. Tapping the bar opens the full strip pinned until you
+scroll on (not while the running order is open). Hide ▴ shrinks it to the bar on any screen and is
+remembered per device in localStorage (`backstage:now-strip-hidden`) until the bar is opened again.
 
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried

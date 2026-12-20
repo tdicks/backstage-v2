@@ -64,3 +64,24 @@ it('shows the strip beside the sheet on a wide screen', function (): void {
         ->screenshot(filename: 'now-strip-wide')
         ->assertNoJavaScriptErrors();
 });
+
+it('shrinks the strip to a slim bar pinned to the top once you scroll past it on a phone', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Now · Heavy hour')
+        ->assertNotPresent('section[aria-label="Now bar"]');
+
+    $page->script('window.scrollTo(0, document.body.scrollHeight)');
+
+    $page->assertVisible('section[aria-label="Now bar"]')
+        ->assertVisible('button:text-is("Next →")')
+        ->screenshot(filename: 'now-bar')
+        ->click('button[aria-label="Show the Now strip"]')
+        ->assertVisible('div.sticky button:text-is("Next song →")')
+        ->click('div.sticky button[aria-label="Hide the Now strip"]')
+        ->assertVisible('section[aria-label="Now bar"]')
+        ->assertNoJavaScriptErrors();
+});

@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/20/solid';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet } from './queries';
@@ -19,22 +19,10 @@ function Dot() {
     return <span className="size-2 rounded-full bg-emerald-400 ring-3 ring-emerald-400/25 motion-safe:animate-pulse" aria-hidden="true" />;
 }
 
-/**
- * The Now strip, pinned to the top of the sheet on the jam's day. Before it goes live: when it
- * will, and Start now for the host. While it's on: the song on now and who's on it, when you're up,
- * Next song, Skip and ending the set for whoever's on stage, and the running order for everyone.
- * On a wide screen it's a column beside the sheet, with the next few songs.
- */
-export function NowStrip({ sheet }: { sheet: JamSheet }) {
+/** Everything the Now strip and the slim bar share: what's on, what's next, your turn and moving on. */
+function useNight(sheet: JamSheet) {
     const { offerUndo, tell } = useUndo();
     const night = useTonight(sheet.id, tell);
-    const [isShowingOrder, setIsShowingOrder] = useState(false);
-    const tonight = sheet.tonight;
-
-    if (tonight === null) {
-        return null;
-    }
-
     const write = (change: TonightWrite) => night.mutateAsync(change).catch(() => null);
     const isLive = sheet.status === 'in_session';
     const list = upcoming(sheet);
@@ -62,6 +50,202 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
         });
     };
 
+    return { write, offerUndo, isLive, list, now, after, turn, moveOn };
+}
+
+const hiddenKey = 'backstage:now-strip-hidden';
+
+function readHidden(): boolean {
+    try {
+        return window.localStorage.getItem(hiddenKey) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function saveHidden(isHidden: boolean) {
+    try {
+        if (isHidden) {
+            window.localStorage.setItem(hiddenKey, '1');
+        } else {
+            window.localStorage.removeItem(hiddenKey);
+        }
+    } catch {
+        // Private browsing or blocked storage: it just won't be remembered.
+    }
+}
+
+/**
+ * The sheet on the jam's day, with the Now strip. On a phone the full strip sits at the top of the
+ * sheet and scrolls away with it; once it's off screen a one-line bar stays pinned instead, and
+ * tapping that opens the full strip pinned until you scroll on. On a wide screen the strip is a
+ * column beside the sheet. Hide shrinks it to the bar everywhere, remembered on this device.
+ */
+export function SheetWithNowStrip({ sheet, children }: { sheet: JamSheet; children: ReactNode }) {
+    const [isHidden, setIsHidden] = useState(readHidden);
+    const [isPast, setIsPast] = useState(false);
+    const [isOpened, setIsOpened] = useState(false);
+    const [isShowingOrder, setIsShowingOrder] = useState(false);
+    const fullRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const full = fullRef.current;
+
+        if (isHidden || !full || typeof IntersectionObserver === 'undefined') {
+            setIsPast(false);
+
+            return;
+        }
+
+        const observer = new IntersectionObserver(([entry]) => {
+            const past = entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            setIsPast(past);
+
+            if (!past) {
+                setIsOpened(false);
+            }
+        });
+        observer.observe(full);
+
+        return () => observer.disconnect();
+    }, [isHidden]);
+
+    useEffect(() => {
+        if (!isOpened || isShowingOrder) {
+            return;
+        }
+
+        const openedAt = window.scrollY;
+        const shrink = () => Math.abs(window.scrollY - openedAt) > 48 && setIsOpened(false);
+        window.addEventListener('scroll', shrink, { passive: true });
+
+        return () => window.removeEventListener('scroll', shrink);
+    }, [isOpened, isShowingOrder]);
+
+    const hide = (hidden: boolean) => {
+        saveHidden(hidden);
+        setIsHidden(hidden);
+    };
+
+    const open = () => {
+        hide(false);
+        setIsOpened(true);
+    };
+
+    if (isHidden) {
+        return (
+            <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-4">
+                <div className="sticky top-2 z-20 lg:top-4">
+                    <SlimNowBar sheet={sheet} onOpen={open} />
+                </div>
+                {children}
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+            <div ref={fullRef} inert={isPast && isOpened} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+                <NowStrip sheet={sheet} onHide={() => hide(true)} onShowingOrderChange={setIsShowingOrder} />
+            </div>
+            {isPast ? (
+                // Takes no room on the page, so the sheet doesn't jump when it appears.
+                <div className="sticky top-2 z-20 -mb-4 h-0 lg:hidden">
+                    {isOpened ? (
+                        <div className="max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-[4px]">
+                            <NowStrip sheet={sheet} onHide={() => setIsOpened(false)} onShowingOrderChange={setIsShowingOrder} />
+                        </div>
+                    ) : (
+                        <SlimNowBar sheet={sheet} onOpen={() => setIsOpened(true)} />
+                    )}
+                </div>
+            ) : null}
+            {children}
+        </div>
+    );
+}
+
+/** "You: in 2" */
+function yourTurnShort(songsAway: number): string {
+    return songsAway === 0 ? 'You: now' : songsAway === 1 ? 'You: next' : `You: in ${songsAway}`;
+}
+
+/** The Now strip shrunk to one line: what's on, Next → for whoever can move it on, and ▾ to open it. */
+function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) {
+    const { isLive, now, turn, moveOn } = useNight(sheet);
+    const canMoveOn = now !== null && sheet.abilities.move_on;
+    const title = now ? now.song.title : isLive ? "That's everything on the sheet" : `Goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
+    const note = now ? `Now · ${now.set.name}` : isLive ? 'Now' : 'Tonight';
+
+    return (
+        <section
+            aria-label="Now bar"
+            className="flex min-h-13 items-center gap-2.5 rounded-[4px] bg-live py-1.5 pr-1.5 pl-3 text-live-ink shadow-[0_10px_24px_-10px_rgba(0,0,0,0.7)]"
+        >
+            <Dot />
+            {/* Tapping the words opens the strip too; the ▾ button is the keyboard way in. */}
+            <div className="flex min-w-0 flex-1 cursor-pointer flex-col leading-tight" onClick={onOpen}>
+                <b className="truncate font-display text-base font-bold">{title}</b>
+                <span className="truncate text-xs opacity-80">{note}</span>
+            </div>
+            {canMoveOn ? (
+                <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-sm')} onClick={() => moveOn('next')}>
+                    Next →
+                </button>
+            ) : turn ? (
+                <span className="shrink-0 rounded-[3px] bg-you-soft px-1.5 py-0.5 text-xs font-semibold text-you-ink">{yourTurnShort(turn.songsAway)}</span>
+            ) : null}
+            <button
+                type="button"
+                aria-label="Show the Now strip"
+                onClick={onOpen}
+                className="inline-grid size-10 shrink-0 place-items-center rounded-[3px] font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
+            >
+                ▾
+            </button>
+        </section>
+    );
+}
+
+/**
+ * The Now strip on the jam's day. Before it goes live: when it will, and Start now for the host.
+ * While it's on: the song on now and who's on it, when you're up, Next song, Skip and ending the
+ * set for whoever's on stage, and the running order for everyone. On a wide screen it's a column
+ * beside the sheet, with the next few songs.
+ */
+export function NowStrip({
+    sheet,
+    onHide,
+    onShowingOrderChange,
+}: {
+    sheet: JamSheet;
+    onHide?: () => void;
+    onShowingOrderChange?: (isShowing: boolean) => void;
+}) {
+    const { write, offerUndo, isLive, list, now, after, turn, moveOn } = useNight(sheet);
+    const [isShowingOrder, setIsShowingOrder] = useState(false);
+    const tonight = sheet.tonight;
+
+    if (tonight === null) {
+        return null;
+    }
+
+    const showOrder = (isShowing: boolean) => {
+        setIsShowingOrder(isShowing);
+        onShowingOrderChange?.(isShowing);
+    };
+
+    const hideButton = onHide ? (
+        <button
+            type="button"
+            aria-label="Hide the Now strip"
+            onClick={onHide}
+            className="-my-1 ml-auto min-h-9 shrink-0 px-1 text-[13px] font-semibold opacity-90 focus-visible:outline-2 focus-visible:outline-live-ink"
+        >
+            Hide ▴
+        </button>
+    ) : null;
+
     return (
         <section
             aria-label={isLive ? 'Now' : 'Tonight'}
@@ -73,6 +257,7 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
                         <p className="flex items-center gap-1.5 text-xs font-semibold opacity-85">
                             <Dot />
                             Now · {now.set.name}
+                            {hideButton}
                         </p>
                         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 font-display text-[22px] leading-tight font-bold lg:text-3xl">
                             {now.song.title}
@@ -84,11 +269,15 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
                     <p className="flex items-center gap-1.5 py-1 text-sm font-semibold">
                         <Dot />
                         That's everything on the sheet.
+                        {hideButton}
                     </p>
                 )
             ) : (
                 <div className="flex flex-col gap-2 py-1">
-                    <p className="text-sm font-semibold">Tonight · goes live at {tonight.goes_live_at} by itself</p>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                        Tonight · goes live at {tonight.goes_live_at} by itself
+                        {hideButton}
+                    </p>
                     {sheet.abilities.start_jam ? (
                         <button
                             type="button"
@@ -156,7 +345,7 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
                     type="button"
                     aria-expanded={isShowingOrder}
                     aria-label="Running order"
-                    onClick={() => setIsShowingOrder(!isShowingOrder)}
+                    onClick={() => showOrder(!isShowingOrder)}
                     className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
                 >
                     <span>Running order</span>
