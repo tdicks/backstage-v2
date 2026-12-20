@@ -220,3 +220,60 @@ describe('the running order', function (): void {
             ->assertJsonPath('data.tonight', null);
     });
 });
+
+describe('not played after all', function (): void {
+    it('puts a played set back in line after the set on now, and Undo puts everything back', function (): void {
+        ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy, 'first' => $first, 'second' => $second, 'third' => $third] = tonightJam();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.next', $jam), ['from' => $first->id])->assertOk();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.skip', $jam), ['from' => $second->id])
+            ->assertJsonPath('data.tonight.now.set_song_id', $third->id);
+
+        $was = $this->actingAs($host)->postJson(route('api.v1.tonight.reset-set', [$jam, $early]))
+            ->assertOk()
+            ->assertJsonPath('data.tonight.now.set_song_id', $third->id)
+            ->assertJsonPath('data.tonight.sets.0', ['set_id' => $heavy->id, 'state' => 'on_now', 'place' => 1])
+            ->assertJsonPath('data.tonight.sets.1', ['set_id' => $early->id, 'state' => 'to_come', 'place' => 2])
+            ->assertJsonPath('meta.was.running_order', [$early->id, $heavy->id])
+            ->json('meta.was');
+
+        expect($first->fresh()->played_at)->toBeNull()
+            ->and($second->fresh()->skipped_at)->toBeNull()
+            ->and($early->fresh()->played_at)->toBeNull();
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.restore-set', [$jam, $early]), $was)
+            ->assertOk()
+            ->assertJsonPath('data.tonight.sets.0', ['set_id' => $early->id, 'state' => 'played', 'place' => null])
+            ->assertJsonPath('data.tonight.now.set_song_id', $third->id);
+
+        expect($first->fresh()->played_at)->not->toBeNull()
+            ->and($second->fresh()->skipped_at)->not->toBeNull()
+            ->and($early->fresh()->played_at)->not->toBeNull();
+    });
+
+    it('lets only admins reset a set once the jam has finished', function (): void {
+        ['jam' => $jam, 'host' => $host, 'early' => $early, 'first' => $first] = tonightJam(JamStatus::Finished);
+        $first->forceFill(['played_at' => now()])->save();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.0.abilities.reset_played', false);
+        $this->actingAs($host)->postJson(route('api.v1.tonight.reset-set', [$jam, $early]))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This jam has finished.');
+
+        $this->actingAs($admin)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.0.abilities.reset_played', true);
+        $this->actingAs($admin)->postJson(route('api.v1.tonight.reset-set', [$jam, $early]))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'finished')
+            ->assertJsonPath('meta.was.songs.0.id', $first->id);
+
+        expect($first->fresh()->played_at)->toBeNull();
+    });
+
+    it("won't reset a set for someone who can't change the running order", function (): void {
+        ['jam' => $jam, 'jo' => $jo, 'early' => $early] = tonightJam();
+
+        $this->actingAs($jo)->postJson(route('api.v1.tonight.reset-set', [$jam, $early]))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only the host or an admin can change the running order.');
+    });
+});

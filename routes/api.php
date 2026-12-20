@@ -86,6 +86,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::delete('sets/{set}/skipped', 'bringBack')->name('bring-back');
             Route::put('sets/{set}/played', 'setPlayed')->name('set-played');
             Route::post('sets/{set}/not-played', 'setNotPlayed')->name('set-not-played');
+            Route::post('sets/{set}/reset', 'resetSet')->name('reset-set');
+            Route::post('sets/{set}/restore', 'restoreSet')->name('restore-set');
         });
 
         Route::post('jams/{jam}/sets', [SetController::class, 'store'])->name('sets.store');

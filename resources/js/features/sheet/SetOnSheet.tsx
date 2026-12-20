@@ -8,6 +8,7 @@ import type { SheetSet } from './queries';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine } from './SetLines';
 import { ordinal, type SetTonight } from './tonight';
+import { useNotPlayedAfterAll } from './tonightQueries';
 
 const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
@@ -78,6 +79,9 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
     const { abilities } = set;
+    const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
+    // On the day this lives in the running order; afterwards admins put the record straight here.
+    const canResetPlayed = !tonight && abilities.reset_played && set.songs.some((song) => song.played_at !== null || song.is_skipped);
 
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
 
@@ -107,7 +111,7 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
             : null;
 
     const footer =
-        abilities.manage || abilities.leave ? (
+        abilities.manage || abilities.leave || canResetPlayed ? (
             <div className="flex flex-col">
                 {abilities.manage ? (
                     <AddSongLine
@@ -170,6 +174,11 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
                             }}
                         >
                             Rub out this set
+                        </button>
+                    ) : null}
+                    {canResetPlayed ? (
+                        <button type="button" className={cn(textButton, 'text-muted')} onClick={() => notPlayedAfterAll(set)}>
+                            Not played after all
                         </button>
                     ) : null}
                     {abilities.leave ? (

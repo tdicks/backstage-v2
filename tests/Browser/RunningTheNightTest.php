@@ -44,7 +44,7 @@ it('runs the night from the Now strip: Next song, Undo, and the running order', 
         ->assertSee('Jo on drums')
         ->screenshot(filename: 'now-strip')
         ->click('button[aria-label="Running order"]')
-        ->click('button[aria-label="Priya\'s set"]')
+        ->click('button[aria-label="Priya\'s set options"]')
         ->click('button:text-is("Put on now")')
         ->assertSee("Priya's set is on now")
         ->assertSee('Now · Priya\'s set')

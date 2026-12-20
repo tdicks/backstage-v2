@@ -1,10 +1,10 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet } from './queries';
 import { firstFree, isStillToCome, ordinal, setsInRunningOrder, upcoming, whosOn, yourNextTurn, yourTurnInWords, type SetTonight } from './tonight';
-import { useTonight, type TonightWrite } from './tonightQueries';
+import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
 const primary =
     'inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-live-ink px-4 font-semibold text-live focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:opacity-60';
@@ -81,7 +81,7 @@ function saveHidden(isHidden: boolean) {
  * tapping that opens the full strip pinned until you scroll on. On a wide screen the strip is a
  * column beside the sheet. Hide shrinks it to the bar everywhere, remembered on this device.
  */
-export function SheetWithNowStrip({ sheet, children }: { sheet: JamSheet; children: ReactNode }) {
+export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSheet; onGoToSet: (setId: number) => void; children: ReactNode }) {
     const [isHidden, setIsHidden] = useState(readHidden);
     const [isPast, setIsPast] = useState(false);
     const [isOpened, setIsOpened] = useState(false);
@@ -132,6 +132,12 @@ export function SheetWithNowStrip({ sheet, children }: { sheet: JamSheet; childr
         setIsOpened(true);
     };
 
+    // A pinned strip would cover the set you asked for, so it shrinks back to the bar.
+    const goToSet = (setId: number) => {
+        setIsOpened(false);
+        onGoToSet(setId);
+    };
+
     if (isHidden) {
         return (
             <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-4">
@@ -146,14 +152,14 @@ export function SheetWithNowStrip({ sheet, children }: { sheet: JamSheet; childr
     return (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
             <div ref={fullRef} inert={isPast && isOpened} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-                <NowStrip sheet={sheet} onHide={() => hide(true)} onShowingOrderChange={setIsShowingOrder} />
+                <NowStrip sheet={sheet} onHide={() => hide(true)} onShowingOrderChange={setIsShowingOrder} onGoToSet={goToSet} />
             </div>
             {isPast ? (
                 // Takes no room on the page, so the sheet doesn't jump when it appears.
                 <div className="sticky top-2 z-20 -mb-4 h-0 lg:hidden">
                     {isOpened ? (
                         <div className="max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-[4px]">
-                            <NowStrip sheet={sheet} onHide={() => setIsOpened(false)} onShowingOrderChange={setIsShowingOrder} />
+                            <NowStrip sheet={sheet} onHide={() => setIsOpened(false)} onShowingOrderChange={setIsShowingOrder} onGoToSet={goToSet} />
                         </div>
                     ) : (
                         <SlimNowBar sheet={sheet} onOpen={() => setIsOpened(true)} />
@@ -217,10 +223,12 @@ export function NowStrip({
     sheet,
     onHide,
     onShowingOrderChange,
+    onGoToSet,
 }: {
     sheet: JamSheet;
     onHide?: () => void;
     onShowingOrderChange?: (isShowing: boolean) => void;
+    onGoToSet?: (setId: number) => void;
 }) {
     const { write, offerUndo, isLive, list, now, after, turn, moveOn } = useNight(sheet);
     const [isShowingOrder, setIsShowingOrder] = useState(false);
@@ -352,7 +360,7 @@ export function NowStrip({
                     <span>{isShowingOrder ? 'Hide ▴' : 'Show ▾'}</span>
                 </button>
             ) : null}
-            {isShowingOrder ? <RunningOrderList sheet={sheet} write={write} /> : null}
+            {isShowingOrder ? <RunningOrderList sheet={sheet} write={write} onGoToSet={onGoToSet} /> : null}
         </section>
     );
 }
@@ -376,12 +384,13 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
 type Write = (change: TonightWrite) => Promise<{ sheet: JamSheet; ticked: number[] } | null>;
 
 /**
- * The running order, for everyone to see. The host and admins move sets with the arrows and tap
- * one for Put on now, Skip tonight and Mark as played, each with Undo. Nothing here moves sets
- * on the sheet.
+ * The running order, for everyone to see. Tapping a set takes you to it on the sheet. The host
+ * and admins move sets with the arrows, and ⋯ gives Put on now, Skip tonight and Mark as played
+ * (Not played after all on a played set), each with Undo. Nothing here moves sets on the sheet.
  */
-function RunningOrderList({ sheet, write }: { sheet: JamSheet; write: Write }) {
+function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write: Write; onGoToSet?: (setId: number) => void }) {
     const { offerUndo } = useUndo();
+    const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     const [openSetId, setOpenSetId] = useState<number | null>(null);
     const canArrange = sheet.abilities.arrange;
     const all = setsInRunningOrder(sheet);
@@ -459,7 +468,7 @@ function RunningOrderList({ sheet, write }: { sheet: JamSheet; write: Write }) {
                 const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
                 const index = active.findIndex((row) => row.set.id === set.id);
                 const isOpen = openSetId === set.id;
-                const canTap = canArrange && isActive;
+                const hasOptions = canArrange && (isActive || (tonight.state === 'played' && set.abilities.reset_played));
                 const label = (
                     <span className="flex min-w-0 flex-col leading-tight">
                         <b className="font-semibold">{set.name}</b>
@@ -480,19 +489,25 @@ function RunningOrderList({ sheet, write }: { sheet: JamSheet; write: Write }) {
                             <span className="w-5 shrink-0 font-display text-[13px] font-bold opacity-70" aria-hidden="true">
                                 {tonight.state === 'on_now' ? '▶' : tonight.state === 'played' ? '✓' : tonight.state === 'skipped' ? '–' : tonight.place}
                             </span>
-                            {canTap ? (
+                            <button
+                                type="button"
+                                aria-label={`Go to ${set.name}`}
+                                onClick={() => onGoToSet?.(set.id)}
+                                className="flex min-h-11 min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-live-ink"
+                            >
+                                {label}
+                            </button>
+                            {hasOptions ? (
                                 <button
                                     type="button"
                                     aria-expanded={isOpen}
-                                    aria-label={set.name}
+                                    aria-label={`${set.name} options`}
                                     onClick={() => setOpenSetId(isOpen ? null : set.id)}
-                                    className="flex min-h-11 min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-live-ink"
+                                    className={arrow}
                                 >
-                                    {label}
+                                    <EllipsisHorizontalIcon className="size-4" aria-hidden="true" />
                                 </button>
-                            ) : (
-                                <span className="flex min-w-0 flex-1 items-center">{label}</span>
-                            )}
+                            ) : null}
                             {canArrange && tonight.state === 'to_come' ? (
                                 <span className="ml-auto flex shrink-0 gap-1">
                                     {index > 0 && active[index - 1]?.tonight.state === 'to_come' ? (
@@ -528,15 +543,29 @@ function RunningOrderList({ sheet, write }: { sheet: JamSheet; write: Write }) {
                         </div>
                         {isOpen ? (
                             <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
+                                {tonight.state === 'played' ? (
+                                    <button
+                                        type="button"
+                                        className={small}
+                                        onClick={() => {
+                                            setOpenSetId(null);
+                                            notPlayedAfterAll(set);
+                                        }}
+                                    >
+                                        Not played after all
+                                    </button>
+                                ) : null}
                                 {tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
                                     <button type="button" className={small} onClick={() => putOnNow(set)}>
                                         Put on now
                                     </button>
                                 ) : null}
-                                <button type="button" className={small} onClick={() => skipTonight(set)}>
-                                    Skip tonight
-                                </button>
-                                {sheet.status === 'in_session' ? (
+                                {isActive ? (
+                                    <button type="button" className={small} onClick={() => skipTonight(set)}>
+                                        Skip tonight
+                                    </button>
+                                ) : null}
+                                {isActive && sheet.status === 'in_session' ? (
                                     <button type="button" className={small} onClick={() => markPlayed(set)}>
                                         Mark as played
                                     </button>

@@ -43,6 +43,11 @@ the jam's host):
 - `arrange` (running order arrows, Put on now, Skip tonight, Bring back, Mark as played): host or
   admin, on the day or in session, until finished. The running order never changes the sheet's
   order, so nobody's ability to manage or add sets depends on it.
+- `reset_played` on the set (`SetPolicy::resetPlayed`, agreed 2026-12-20): "Not played after all"
+  clears played and skipped on the set and every song on it. Whoever has `arrange` until the jam
+  finishes; afterwards admins only. While the jam is on, the set goes back in line right after the
+  set on now, so it never takes over. The reset answers with `meta.was`; sending that back to
+  `restore` is its Undo.
 
 Once a jam has finished it is locked: nothing changes except by admins, who can amend things as
 needed to put the record straight (user decision 2026-12-19). On any set at a finished jam an admin

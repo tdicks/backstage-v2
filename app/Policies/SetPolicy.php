@@ -106,6 +106,25 @@ class SetPolicy
         return Response::allow();
     }
 
+    /**
+     * Not played after all: the set and every song on it go back to not played. On the day, whoever
+     * can change the running order; once the jam has finished, admins putting the record straight.
+     */
+    public function resetPlayed(User $user, Set $set): Response
+    {
+        $jam = $set->jam;
+
+        if ($jam === null) {
+            return Response::deny("This set isn't on a jam yet.");
+        }
+
+        if ($jam->status === JamStatus::Finished) {
+            return $user->is_admin ? Response::allow() : Response::deny('This jam has finished.');
+        }
+
+        return app(JamPolicy::class)->arrange($user, $jam);
+    }
+
     /** A helper can stop helping. */
     public function leave(User $user, Set $set): Response
     {

@@ -1245,6 +1245,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams/{jam}/tonight/sets/{set}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not played after all: the set and every song on it go back to not played (while the jam is on,
+         *     it comes up next). `meta.was` is how it was, to send back to restore for Undo
+         */
+        post: operations["v1.tonight.reset-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo for Not played after all: send back the reset's `meta.was` */
+        post: operations["v1.tonight.restore-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/venues": {
         parameters: {
             query?: never;
@@ -1643,6 +1680,26 @@ export interface components {
             password: string;
         };
         /**
+         * RestoreSetRequest
+         * @description Undo for Not played after all: how the set, its songs and the running order were, as the reset said.
+         */
+        RestoreSetRequest: {
+            set: {
+                /** Format: date-time */
+                played_at?: string | null;
+                /** Format: date-time */
+                skipped_at?: string | null;
+            };
+            songs: {
+                id: number;
+                /** Format: date-time */
+                played_at?: string | null;
+                /** Format: date-time */
+                skipped_at?: string | null;
+            }[];
+            running_order: number[];
+        };
+        /**
          * RunningOrderRequest
          * @description The jam's set ids in the order they play: every set on the jam, once each.
          */
@@ -1694,6 +1751,7 @@ export interface components {
                 leave: boolean;
                 tick_off: boolean;
                 ask_to_play: boolean;
+                reset_played: boolean;
             };
             songs: components["schemas"]["SetSongResource"][];
         };
@@ -5379,6 +5437,107 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetNotPlayedRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.reset-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                        meta: {
+                            was: {
+                                set: {
+                                    played_at: string | null;
+                                    skipped_at: string | null;
+                                };
+                                songs: {
+                                    id: number;
+                                    played_at: string | null;
+                                    skipped_at: string | null;
+                                }[];
+                                running_order: number[];
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.restore-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreSetRequest"];
             };
         };
         responses: {

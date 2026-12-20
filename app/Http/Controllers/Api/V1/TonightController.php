@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Jams\RunTheNight;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MoveOnRequest;
+use App\Http\Requests\Api\V1\RestoreSetRequest;
 use App\Http\Requests\Api\V1\RunningOrderRequest;
 use App\Http\Requests\Api\V1\SetNotPlayedRequest;
 use App\Http\Resources\V1\JamSheetResource;
@@ -109,6 +110,23 @@ class TonightController extends Controller
     public function setNotPlayed(SetNotPlayedRequest $request, Jam $jam, Set $set): JamSheetResource
     {
         return $this->sheet($request, $this->night->markSetNotPlayed($request->user(), $jam, $set, $request->setSongIds()));
+    }
+
+    /**
+     * Not played after all: the set and every song on it go back to not played (while the jam is on,
+     * it comes up next). `meta.was` is how it was, to send back to restore for Undo.
+     */
+    public function resetSet(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        $was = $this->night->resetSet($request->user(), $jam, $set);
+
+        return $this->sheet($request, $jam)->additional(['meta' => ['was' => $was]]);
+    }
+
+    /** Undo for Not played after all: send back the reset's `meta.was`. */
+    public function restoreSet(RestoreSetRequest $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->restoreSet($request->user(), $jam, $set, $request->was()));
     }
 
     private function sheet(Request $request, Jam $jam): JamSheetResource

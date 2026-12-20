@@ -480,6 +480,12 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         });
     };
 
+    // From the running order: unfold the set if the night has moved past it, then jump to it.
+    const goToSet = (setId: number) => {
+        setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
+        requestAnimationFrame(() => document.getElementById(`set-${setId}`)?.scrollIntoView?.({ block: 'start' }));
+    };
+
     const isFolded = (set: SheetSet) => {
         const state = tonight.get(set.id)?.state;
 
@@ -510,7 +516,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
             {sheet.sets.length === 0 ? <p className="text-sm text-desk-muted">No sets on this sheet yet.</p> : null}
 
             {sheet.sets.map((set) => (
-                <div key={set.id} id={`set-${set.id}`} className="scroll-mt-4">
+                <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
                     {isFolded(set) ? (
                         <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
                     ) : (
@@ -572,5 +578,9 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         return sheetColumn;
     }
 
-    return <SheetWithNowStrip sheet={sheet}>{sheetColumn}</SheetWithNowStrip>;
+    return (
+        <SheetWithNowStrip sheet={sheet} onGoToSet={goToSet}>
+            {sheetColumn}
+        </SheetWithNowStrip>
+    );
 }

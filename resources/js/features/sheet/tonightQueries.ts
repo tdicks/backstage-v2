@@ -1,17 +1,30 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUndo } from '@/components/UndoToast';
 import { api, ApiError, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { messageOf, sheetKeys, type JamSheet } from './queries';
 
-/** One change to the night. Each answer is the whole sheet; Mark as played also says what it ticked. */
+/** How a set was before Not played after all, as the server said: send it back to undo. */
+export type HowItWas = {
+    set: { played_at: string | null; skipped_at: string | null };
+    songs: { id: number; played_at: string | null; skipped_at: string | null }[];
+    running_order: number[];
+};
+
+/**
+ * One change to the night. Each answer is the whole sheet; Mark as played also says what it
+ * ticked, and Not played after all how the set was.
+ */
 export type TonightWrite =
     | { kind: 'start' | 'unstart' | 'finish' | 'reopen' }
     | { kind: 'next' | 'skip' | 'end-set'; from: number }
     | { kind: 'back'; setSongId: number }
     | { kind: 'order'; setIds: number[] }
     | { kind: 'on-now' | 'skip-set' | 'bring-back' | 'set-played'; setId: number }
-    | { kind: 'set-not-played'; setId: number; setSongIds: number[] };
+    | { kind: 'set-not-played'; setId: number; setSongIds: number[] }
+    | { kind: 'reset-set'; setId: number }
+    | { kind: 'restore-set'; setId: number; was: HowItWas };
 
-type Answer = { sheet: JamSheet; ticked: number[] };
+type Answer = { sheet: JamSheet; ticked: number[]; was?: HowItWas };
 
 async function send(jamId: number, write: TonightWrite): Promise<Answer> {
     await ensureCsrfCookie();
@@ -56,6 +69,16 @@ async function send(jamId: number, write: TonightWrite): Promise<Answer> {
             return sheetOnly(
                 unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/not-played', { ...onSet(write.setId), body: { set_song_ids: write.setSongIds } })),
             );
+        case 'reset-set': {
+            const body = unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/reset', onSet(write.setId))) as unknown as {
+                data: JamSheet;
+                meta?: { was?: HowItWas };
+            };
+
+            return { sheet: body.data, ticked: [], was: body.meta?.was };
+        }
+        case 'restore-set':
+            return sheetOnly(unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/restore', { ...onSet(write.setId), body: write.was })));
     }
 }
 
@@ -83,4 +106,26 @@ export function useTonight(jamId: number, onProblem: (message: string) => void) 
         },
         onSettled: () => void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() }),
     });
+}
+
+/**
+ * Not played after all, for a set: it and every song on it go back to not played (while the jam is
+ * on it comes up next), with Undo putting it all back as it was.
+ */
+export function useNotPlayedAfterAll(jamId: number) {
+    const { offerUndo, tell } = useUndo();
+    const night = useTonight(jamId, tell);
+
+    return (set: { id: number; name: string }) =>
+        void night
+            .mutateAsync({ kind: 'reset-set', setId: set.id })
+            .then(({ was }) => {
+                if (was) {
+                    offerUndo({
+                        message: `${set.name} not played after all`,
+                        onUndo: () => void night.mutateAsync({ kind: 'restore-set', setId: set.id, was }).catch(() => null),
+                    });
+                }
+            })
+            .catch(() => null);
 }

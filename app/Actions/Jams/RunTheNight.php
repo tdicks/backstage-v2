@@ -206,6 +206,74 @@ class RunTheNight
         return $jam;
     }
 
+    /**
+     * Not played after all: the set and every song on it are neither played nor skipped. While the
+     * jam is on, the set comes up next, after the set on now, rather than taking over from it.
+     * Returns how it was, for Undo.
+     *
+     * @return array{set: array{played_at: ?string, skipped_at: ?string}, songs: list<array{id: int, played_at: ?string, skipped_at: ?string}>, running_order: list<int>}
+     */
+    public function resetSet(User $user, Jam $jam, Set $set): array
+    {
+        $set = $this->setOn($jam, $set->id);
+        Gate::forUser($user)->authorize('resetPlayed', $set->setRelation('jam', $jam));
+        $was = $this->howItWas($jam, $set);
+        $now = $jam->status === JamStatus::InSession ? RunningOrder::now($jam) : null;
+
+        DB::transaction(function () use ($jam, $set, $now): void {
+            $set->setSongs()->update(['played_at' => null, 'skipped_at' => null]);
+            $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
+
+            if ($now !== null && $now->set_id !== $set->id) {
+                $order = RunningOrder::sets($jam)->pluck('id')->reject(fn (int $id): bool => $id === $set->id)->values();
+                $order->splice((int) $order->search($now->set_id) + 1, 0, [$set->id]);
+                $this->saveOrder($jam, $order->all());
+            }
+        });
+
+        return $was;
+    }
+
+    /**
+     * Undo for Not played after all: the set, its songs and the running order as they were.
+     *
+     * @param  array{set: array{played_at: ?string, skipped_at: ?string}, songs: list<array{id: int, played_at: ?string, skipped_at: ?string}>, running_order: list<int>}  $was
+     */
+    public function restoreSet(User $user, Jam $jam, Set $set, array $was): Jam
+    {
+        $set = $this->setOn($jam, $set->id);
+        Gate::forUser($user)->authorize('resetPlayed', $set->setRelation('jam', $jam));
+        $songs = $set->setSongs->keyBy('id');
+
+        DB::transaction(function () use ($jam, $set, $songs, $was): void {
+            foreach ($was['songs'] as $song) {
+                $songs->get($song['id'])?->forceFill(['played_at' => $song['played_at'], 'skipped_at' => $song['skipped_at']])->save();
+            }
+
+            $set->forceFill(['played_at' => $was['set']['played_at'], 'skipped_at' => $was['set']['skipped_at']])->save();
+
+            if ($jam->status !== JamStatus::Finished && $was['running_order'] !== []) {
+                $this->saveOrder($jam, $was['running_order']);
+            }
+        });
+
+        return $jam;
+    }
+
+    /** @return array{set: array{played_at: ?string, skipped_at: ?string}, songs: list<array{id: int, played_at: ?string, skipped_at: ?string}>, running_order: list<int>} */
+    private function howItWas(Jam $jam, Set $set): array
+    {
+        return [
+            'set' => ['played_at' => $set->played_at?->toIso8601String(), 'skipped_at' => $set->skipped_at?->toIso8601String()],
+            'songs' => $set->setSongs->map(fn (SetSong $setSong): array => [
+                'id' => $setSong->id,
+                'played_at' => $setSong->played_at?->toIso8601String(),
+                'skipped_at' => $setSong->skipped_at?->toIso8601String(),
+            ])->values()->all(),
+            'running_order' => RunningOrder::sets($jam)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all(),
+        ];
+    }
+
     /** The song on now, checked against the one the person saw: two people may tap at once. */
     private function nowFor(User $user, Jam $jam, int $from): SetSong
     {

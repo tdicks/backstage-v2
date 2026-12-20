@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -38,7 +38,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         is_taking_names_on_set: true,
         owner: jo,
         helpers: [],
-        abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: true, ask_to_play: false },
+        abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false },
         songs,
     };
 }
@@ -147,7 +147,7 @@ describe('The Now strip', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const order = screen.getByRole('list', { name: 'Running order' });
         expect(within(order).queryByRole('button', { name: "Move Priya's set up" })).not.toBeInTheDocument();
-        await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
+        await userEvent.click(within(order).getByRole('button', { name: "Priya's set options" }));
         await userEvent.click(screen.getByRole('button', { name: 'Skip tonight' }));
 
         expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/sets/2/skipped']);
@@ -196,4 +196,72 @@ describe('The Now strip', () => {
         expect(within(bar).getByText('You: next')).toBeInTheDocument();
         expect(within(bar).queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
     });
+
+    it('jumps to a set on the sheet from the running order, unfolding it if the night has moved past it', async () => {
+        const scrolled = vi.fn();
+        Element.prototype.scrollIntoView = scrolled;
+        fakeApi(() => json(200, { data: heavyHourPlayed() }));
+        await renderSheet(heavyHourPlayed());
+
+        expect(screen.getByRole('button', { name: 'Show Heavy hour' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Go to Heavy hour' }));
+
+        await waitFor(() => expect((scrolled.mock.contexts.at(-1) as HTMLElement | undefined)?.id).toBe('set-1'));
+        expect(screen.getByRole('article', { name: 'Heavy hour' })).toBeInTheDocument();
+    });
+
+    it('lets the host say a played set was not played after all, and Undo puts it back as it was', async () => {
+        const was = {
+            set: { played_at: '2027-01-15T21:50:00Z', skipped_at: null },
+            songs: [{ id: 11, played_at: '2027-01-15T21:40:00Z', skipped_at: null }],
+            running_order: [1, 2],
+        };
+        const calls = fakeApi((call) =>
+            call.url.endsWith('/reset') ? json(200, { data: heavyHourPlayed(), meta: { was } }) : json(200, { data: heavyHourPlayed() }),
+        );
+        await renderSheet(heavyHourPlayed());
+
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Heavy hour options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Not played after all' }));
+        expect(await screen.findByText('Heavy hour not played after all')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset', 'POST /api/v1/jams/3/tonight/sets/1/restore']));
+        expect(calls.find((call) => call.url.endsWith('/restore'))?.body).toEqual(was);
+    });
+
+    it('lets an admin say a set was not played after all on a finished jam', async () => {
+        const finished: JamSheet = { ...heavyHourPlayed(), status: 'finished', tonight: null };
+        const calls = fakeApi(() => json(200, { data: finished, meta: { was: { set: { played_at: null, skipped_at: null }, songs: [], running_order: [] } } }));
+        await renderSheet(finished);
+
+        const heavy = screen.getByRole('article', { name: 'Heavy hour' });
+        await userEvent.click(within(heavy).getByRole('button', { name: 'Not played after all' }));
+        expect(within(screen.getByRole('article', { name: "Priya's set" })).queryByRole('button', { name: 'Not played after all' })).not.toBeInTheDocument();
+
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset']);
+    });
 });
+
+/** Heavy hour has been played; Priya's set is on now. The host can reset Heavy hour. */
+function heavyHourPlayed(): JamSheet {
+    const sheet = liveSheet({ arrange: true });
+    const [heavy, priyas] = sheet.sets as [SheetSet, SheetSet];
+    heavy.abilities = { ...heavy.abilities, reset_played: true };
+    heavy.songs = heavy.songs.map((played) => ({ ...played, played_at: '2027-01-15T21:40:00Z' }));
+    priyas.abilities = { ...priyas.abilities, reset_played: true };
+
+    return {
+        ...sheet,
+        tonight: {
+            goes_live_at: '20:00',
+            now: { set_id: 2, set_song_id: 21 },
+            sets: [
+                { set_id: 2, state: 'on_now', place: 1 },
+                { set_id: 1, state: 'played', place: null },
+            ],
+        },
+    };
+}

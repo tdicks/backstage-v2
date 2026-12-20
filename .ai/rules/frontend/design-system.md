@@ -112,8 +112,11 @@ top of the sheet (on wide screens a sticky left column beside it): "Tonight · g
 by itself" with Start now, then once live the song on now, who's on it and what's free, "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), "End {set} here", and what's next
 (one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
-unfolds the order for everyone; the host and admins get ↑↓ and, on tapping a set, Put on now, Skip
-tonight (Bring back), Mark as played. Each set card wears its place ("On now", "2nd up", "Skipped
+unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if
+it's folded, and shrinking a pinned strip so it isn't covered). The host and admins also get ↑↓ and
+a ⋯ button per set: Put on now, Skip tonight (Bring back), Mark as played, or on a played set Not
+played after all. Once a jam has finished, admins find Not played after all at the foot of a
+played set's card instead. Each set card wears its place ("On now", "2nd up", "Skipped
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets fold to one line
 with Show. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo.

@@ -5917,6 +5917,241 @@
                 }
             }
         },
+        "/jams/{jam}/tonight/sets/{set}/reset": {
+            "post": {
+                "operationId": "v1.tonight.reset-set",
+                "summary": "Not played after all: the set and every song on it go back to not played (while the jam is on,\nit comes up next). `meta.was` is how it was, to send back to restore for Undo",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "was": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "set": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "played_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "skipped_at": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "played_at",
+                                                                "skipped_at"
+                                                            ]
+                                                        },
+                                                        "songs": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "played_at": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "skipped_at": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "played_at",
+                                                                    "skipped_at"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "running_order": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "set",
+                                                        "songs",
+                                                        "running_order"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "was"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}/tonight/sets/{set}/restore": {
+            "post": {
+                "operationId": "v1.tonight.restore-set",
+                "summary": "Undo for Not played after all: send back the reset's `meta.was`",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RestoreSetRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/venues": {
             "get": {
                 "operationId": "v1.venues.index",
@@ -7435,6 +7670,73 @@
                 ],
                 "title": "ResetPasswordRequest"
             },
+            "RestoreSetRequest": {
+                "type": "object",
+                "description": "Undo for Not played after all: how the set, its songs and the running order were, as the reset said.",
+                "properties": {
+                    "set": {
+                        "type": "object",
+                        "properties": {
+                            "played_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "skipped_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            }
+                        }
+                    },
+                    "songs": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "played_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "skipped_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                }
+                            },
+                            "required": [
+                                "id"
+                            ]
+                        },
+                        "maxItems": 200
+                    },
+                    "running_order": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "set",
+                    "songs",
+                    "running_order"
+                ],
+                "title": "RestoreSetRequest"
+            },
             "RunningOrderRequest": {
                 "type": "object",
                 "description": "The jam's set ids in the order they play: every set on the jam, once each.",
@@ -7582,6 +7884,9 @@
                             },
                             "ask_to_play": {
                                 "type": "boolean"
+                            },
+                            "reset_played": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -7590,7 +7895,8 @@
                             "manage_helpers",
                             "leave",
                             "tick_off",
-                            "ask_to_play"
+                            "ask_to_play",
+                            "reset_played"
                         ]
                     },
                     "songs": {
