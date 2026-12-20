@@ -339,6 +339,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/my-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My sets: every set at a jam you run, help with or play in, as `tonight`, `coming_up` or
+         *     `past`. Tonight's come in running order, coming up soonest first, past latest first (the
+         *     last 50)
+         */
+        get: operations["v1.my-sets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/notifications": {
         parameters: {
             query?: never;
@@ -1676,6 +1697,36 @@ export interface components {
         MoveSongRequest: {
             /** @enum {string} */
             direction: "up" | "down";
+        };
+        /** MySetResource */
+        MySetResource: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            when: "tonight" | "coming_up" | "past";
+            /** @enum {string} */
+            role: "runs" | "helps" | "plays";
+            jam: {
+                id: number;
+                name: string;
+                starts_on: string;
+            };
+            place: {
+                /** @enum {string} */
+                state: "on_now" | "played" | "skipped" | "to_come";
+                place: number | null;
+            } | null;
+            run_by: string | null;
+            helpers: string[];
+            song_count: number;
+            played_count: number;
+            songs: {
+                id: number;
+                title: string;
+                part_count: number;
+                free_parts: string[];
+                your_parts: string[];
+            }[];
         };
         /** NeedsYouResource */
         NeedsYouResource: {
@@ -3143,6 +3194,44 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.my-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MySetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MySetResource"][];
+                        meta: {
+                            past_count: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

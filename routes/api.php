@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyPartsController;
+use App\Http\Controllers\Api\V1\MySetsController;
 use App\Http\Controllers\Api\V1\NotificationSettingsController;
 use App\Http\Controllers\Api\V1\PartController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
@@ -66,6 +67,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('me/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('me.push-subscriptions.store');
         Route::delete('me/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('me.push-subscriptions.destroy');
 
+        Route::get('my-sets', MySetsController::class)->name('my-sets');
         Route::get('jams', [JamController::class, 'index'])->name('jams.index');
         Route::post('jams', [JamController::class, 'store'])->name('jams.store');
         Route::get('jams/{jam}', [JamController::class, 'show'])->name('jams.show');

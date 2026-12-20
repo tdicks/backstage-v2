@@ -112,40 +112,43 @@ export function SongbookView() {
                         </button>
                     ))}
             </div>
-            <div className="paper rounded-[4px] px-4 py-1">
-                {list.isPending ? <p className="py-4 text-sm text-muted">Opening the songbook…</p> : null}
-                {list.isSuccess && songs.length === 0 ? (
-                    <p className="py-4 text-sm text-muted">
-                        {search !== ''
-                            ? 'Nothing in the songbook matches.'
-                            : tab === 'yours'
-                              ? "Say what you can play on a song's page and it shows here."
-                              : 'Nothing here yet.'}
-                    </p>
-                ) : null}
-                {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
-                    <p className="pt-2 pb-1 text-[13px] text-muted">
-                        Songs the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'} tonight
-                        can play, most first. Counts are people {tonight.counting === 'here' ? 'here' : 'going'}.
-                    </p>
-                ) : null}
-                <ul aria-label="Songs">
-                    {songs.map((song) => (
-                        <SongRow key={song.id} song={song} isSuggestedTab={tab === 'suggested'} tonight={tab === 'tonight' ? tonight : null} />
-                    ))}
-                </ul>
-                {list.hasNextPage ? (
-                    <button
-                        type="button"
-                        onClick={() => void list.fetchNextPage()}
-                        disabled={list.isFetchingNextPage}
-                        className={cn(lineButton, 'my-2 border-muted/45')}
-                    >
-                        Show more
-                    </button>
-                ) : null}
-                {search.length >= 2 && tab === 'all' ? <AddToSongbook typed={search} /> : null}
-            </div>
+            {/* A card per song, with a gap between (agreed 2026-12-20). */}
+            {list.isPending ? <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">Opening the songbook…</p> : null}
+            {list.isSuccess && songs.length === 0 ? (
+                <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">
+                    {search !== ''
+                        ? 'Nothing in the songbook matches.'
+                        : tab === 'yours'
+                          ? "Say what you can play on a song's page and it shows here."
+                          : 'Nothing here yet.'}
+                </p>
+            ) : null}
+            {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
+                <p className="text-[13px] text-desk-muted">
+                    Songs the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'} tonight can
+                    play, most first. Counts are people {tonight.counting === 'here' ? 'here' : 'going'}.
+                </p>
+            ) : null}
+            <ul aria-label="Songs" className="flex flex-col gap-2">
+                {songs.map((song) => (
+                    <SongRow key={song.id} song={song} isSuggestedTab={tab === 'suggested'} tonight={tab === 'tonight' ? tonight : null} />
+                ))}
+            </ul>
+            {list.hasNextPage ? (
+                <button
+                    type="button"
+                    onClick={() => void list.fetchNextPage()}
+                    disabled={list.isFetchingNextPage}
+                    className={cn(lineButton, 'self-start border-desk-muted/45 text-desk-ink')}
+                >
+                    Show more
+                </button>
+            ) : null}
+            {search.length >= 2 && tab === 'all' ? (
+                <div className="paper rounded-[4px] px-4 py-1">
+                    <AddToSongbook typed={search} />
+                </div>
+            ) : null}
         </section>
     );
 }
@@ -185,7 +188,7 @@ function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSugg
     const gaps = song.parts.filter((part) => part.can_play === 0).map((part) => part.name.toLowerCase());
 
     return (
-        <li className="border-t border-rule py-2.5 first:border-t-0">
+        <li className="paper rounded-[4px] px-4 py-3 shadow-(--note-shadow)">
             <Link to="/songbook/$songId" params={{ songId: song.id }} className="block leading-snug focus-visible:outline-2 focus-visible:outline-ink">
                 <span className="flex items-start gap-2">
                     <span className="min-w-0 flex-1 font-semibold">{song.title}</span>

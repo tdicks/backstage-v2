@@ -487,10 +487,30 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     const now = sheet.tonight?.now ?? null;
     const hasScrolled = useRef(false);
 
+    // Opened from a link to one set (e.g. My sets): go to it, unfolding it if the night has moved past
+    // it. Otherwise, while the jam is on, go to the set that's on now.
     useEffect(() => {
-        if (now && !hasScrolled.current) {
-            hasScrolled.current = true;
-            document.getElementById(`set-${now.set_id}`)?.scrollIntoView?.({ block: 'start' });
+        if (hasScrolled.current) {
+            return;
+        }
+
+        const linked = /^#set-(\d+)$/.exec(window.location.hash);
+        const setId = linked ? Number(linked[1]) : now?.set_id;
+
+        if (setId === undefined) {
+            return;
+        }
+
+        hasScrolled.current = true;
+
+        const scroll = () => document.getElementById(`set-${setId}`)?.scrollIntoView?.({ block: 'start' });
+
+        if (linked) {
+            // Once it has unfolded.
+            setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
+            window.requestAnimationFrame(scroll);
+        } else {
+            scroll();
         }
     }, [now]);
 

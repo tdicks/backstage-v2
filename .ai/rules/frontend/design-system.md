@@ -220,6 +220,17 @@ carries meaning has an accessible label.
 - Colour is never the only signal: slots also carry a word or icon.
 - Text contrast meets WCAG AA in both themes.
 
+## My sets
+
+Agreed 2026-12-20, mock-up https://claude.ai/artifact/WLf6bbf2xn4JkXeZrCSueA. Every set at a jam you
+run, help with or play in (`GET my-sets`): Tonight (yours first, then ones you play in, in running
+order, with "2nd up" or "on now"), Coming up (soonest first), then Past sets folded to three lines
+with "Show all" ("4 of 6 played"). Cards for sets you run or help with list each song's free parts
+("drums free", "3 parts free", "full"); sets you only play in list just the songs you're on, with
+your parts in blue. A card opens the jam's sheet at `#set-{id}`, which scrolls to the set and
+unfolds it if the night has moved past it. Editing stays on the sheet. Planned sets (no jam yet)
+are left out until they get their own page.
+
 ## Home
 Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
 in `text-desk-action`). Needs you: "Needs you" + amber count badge, each ask as a sentence with

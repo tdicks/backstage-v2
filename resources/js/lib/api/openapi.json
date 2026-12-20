@@ -1583,6 +1583,73 @@
                 }
             }
         },
+        "/my-sets": {
+            "get": {
+                "operationId": "v1.my-sets",
+                "summary": "My sets: every set at a jam you run, help with or play in, as `tonight`, `coming_up` or\n`past`. Tonight's come in running order, coming up soonest first, past latest first (the\nlast 50)",
+                "tags": [
+                    "MySets"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `MySetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MySetResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "past_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "past_count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me/notifications": {
             "get": {
                 "operationId": "v1.me.notifications.show",
@@ -7956,6 +8023,150 @@
                     "direction"
                 ],
                 "title": "MoveSongRequest"
+            },
+            "MySetResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "when": {
+                        "type": "string",
+                        "enum": [
+                            "tonight",
+                            "coming_up",
+                            "past"
+                        ]
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "runs",
+                            "helps",
+                            "plays"
+                        ]
+                    },
+                    "jam": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "starts_on": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "starts_on"
+                        ]
+                    },
+                    "place": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "on_now",
+                                    "played",
+                                    "skipped",
+                                    "to_come"
+                                ]
+                            },
+                            "place": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "state",
+                            "place"
+                        ]
+                    },
+                    "run_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "helpers": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "song_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "played_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "songs": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "part_count": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                },
+                                "free_parts": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "your_parts": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "title",
+                                "part_count",
+                                "free_parts",
+                                "your_parts"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "when",
+                    "role",
+                    "jam",
+                    "place",
+                    "run_by",
+                    "helpers",
+                    "song_count",
+                    "played_count",
+                    "songs"
+                ],
+                "title": "MySetResource"
             },
             "NeedsYouResource": {
                 "type": "object",

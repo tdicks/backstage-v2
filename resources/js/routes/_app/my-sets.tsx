@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PlacePlaceholder } from '@/components/PlacePlaceholder';
+import { MySetsView } from '@/features/mysets/MySetsView';
 
 export const Route = createFileRoute('/_app/my-sets')({
-    component: () => <PlacePlaceholder title="My sets" intro="Sets you run or are planning will show here." />,
+    component: () => (
+        <div className="mx-auto w-full max-w-[45rem]">
+            <MySetsView />
+        </div>
+    ),
 });

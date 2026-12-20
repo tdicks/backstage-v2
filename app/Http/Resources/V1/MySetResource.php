@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A set on My sets: when it is, whether you run it, help with it or play in it, its place in
+ * tonight's running order, and per song the parts still free and the parts you're on.
+ *
+ * @mixin Set
+ */
+class MySetResource extends JsonResource
+{
+    /**
+     * @return array{id: int, name: string, when: 'tonight'|'coming_up'|'past', role: 'runs'|'helps'|'plays', jam: array{id: int, name: string, starts_on: string}, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
+     */
+    public function toArray(Request $request): array
+    {
+        $personId = $request->user()?->person?->id;
+        $role = match (true) {
+            $this->owner_person_id === $personId => 'runs',
+            $this->collaborators->contains('id', $personId) => 'helps',
+            default => 'plays',
+        };
+        $place = $this->my_sets_place;
+
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'when' => match ($this->my_sets_when) {
+                'tonight' => 'tonight',
+                'coming_up' => 'coming_up',
+                default => 'past',
+            },
+            'role' => $role,
+            'jam' => ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString()],
+            'place' => $place === null ? null : [
+                'state' => match ($place['state']) {
+                    'on_now' => 'on_now',
+                    'played' => 'played',
+                    'skipped' => 'skipped',
+                    default => 'to_come',
+                },
+                'place' => $place['place'] === null ? null : (int) $place['place'],
+            ],
+            'run_by' => $role === 'runs' ? null : $this->owner?->displayName(),
+            'helpers' => $this->collaborators->reject(fn (Person $helper): bool => $helper->id === $personId)->map(fn (Person $helper): string => $helper->displayName())->values()->all(),
+            'song_count' => $this->setSongs->count(),
+            'played_count' => $this->setSongs->whereNotNull('played_at')->count(),
+            'songs' => $this->setSongs->map(fn (SetSong $setSong): array => [
+                'id' => $setSong->id,
+                'title' => $setSong->song->title,
+                'part_count' => $setSong->slots->count(),
+                'free_parts' => $setSong->slots
+                    ->filter(fn (Slot $slot): bool => $slot->person_id === null && $slot->asks->isEmpty())
+                    ->map(fn (Slot $slot): string => $slot->part->name)
+                    ->values()
+                    ->all(),
+                'your_parts' => $setSong->slots
+                    ->filter(fn (Slot $slot): bool => $personId !== null && $slot->person_id === $personId)
+                    ->map(fn (Slot $slot): string => $slot->part->name)
+                    ->values()
+                    ->all(),
+            ])->values()->all(),
+        ];
+    }
+}

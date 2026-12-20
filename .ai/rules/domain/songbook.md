@@ -81,7 +81,8 @@ office.
   first then A to Z. Search matches normalised title or artist; under the matches come Deezer's
   and "+ Add “x” to the songbook".
 - Rows and part badges (agreed 2026-12-20, mock-up https://claude.ai/artifact/7QddUfbgHp4Wh9ghcD5cez):
-  the title takes the width with Standard on the right, then artist · plays, then a badge per part
+  each song is its own card with a gap between (agreed 2026-12-20, so the list doesn't read as
+  one block); the title takes the width with Standard on the right, then artist · plays, then a badge per part
   (the usual parts, or the default parts when it has none, then any other part you play on it) with
   how many people can play it: amber for nobody, green for someone, blue with a tick when you can
   (the count includes you). Tapping a badge says you can, or can't, play that part, with Undo; it
