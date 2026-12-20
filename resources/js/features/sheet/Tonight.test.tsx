@@ -238,8 +238,10 @@ describe('The Now strip', () => {
         await renderSheet(finished);
 
         const heavy = screen.getByRole('article', { name: 'Heavy hour' });
+        await userEvent.click(within(heavy).getByRole('button', { name: 'Set options' }));
         await userEvent.click(within(heavy).getByRole('button', { name: 'Not played after all' }));
-        expect(within(screen.getByRole('article', { name: "Priya's set" })).queryByRole('button', { name: 'Not played after all' })).not.toBeInTheDocument();
+        const priyas = screen.getByRole('article', { name: "Priya's set" });
+        expect(within(priyas).queryByRole('button', { name: 'Set options' })).not.toBeInTheDocument();
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset']);
     });

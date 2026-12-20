@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { FreeParts } from './FreeParts';
 import { PersonChip } from './PersonChip';
 import { StatusBadge } from './StatusBadge';
 
@@ -19,11 +20,13 @@ export type SetCardProps = {
     children: ReactNode;
     /** Under the songs, e.g. "+ Add a song" and the set's own controls. */
     footer?: ReactNode;
-    /** Where the set stands tonight ("On now", "2nd up"), in place of the sign-ups badge. */
+    /** Where the set stands tonight ("On now", "2nd up"), in place of the free count or "Closed". */
     badge?: ReactNode;
+    /** Its free parts out of all of them, shown as "5 free" while it's taking names. */
+    freeParts?: { free: number; total: number };
 };
 
-/** A set on the sheet: its name, who runs it, its songs, and a badge if its sign-ups are closed while the jam's are open. */
+/** A set on the sheet: its name with how many parts are free (or "Closed"), who runs it, and its songs. */
 export function SetCard({
     title,
     heading,
@@ -35,24 +38,38 @@ export function SetCard({
     children,
     footer,
     badge,
+    freeParts,
 }: SetCardProps) {
+    const isClosed = !isTakingNames && isJamTakingNames;
+    const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
+
     return (
         <article className="paper rounded-[4px] px-4 py-3" aria-label={title}>
-            <header className="mb-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b-[1.5px] border-ink pb-1.5">
+            {/* The name and how it's doing on the left, who runs it on the right (agreed 2026-12-20). */}
+            <header className="mb-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b-[1.5px] border-ink pb-1.5">
                 {heading ?? <h2 className="font-display text-lg font-bold">{title}</h2>}
-                {isYours || organiser ? (
-                    <span className="inline-flex items-center">
-                        <span className="sr-only">Run by</span>
-                        {isYours ? <PersonChip kind="you" /> : <PersonChip kind="someone" name={organiser} />}
+                {badge ??
+                    (isClosed ? (
+                        <StatusBadge status="not-taking-names" label="Closed" />
+                    ) : showsFreeParts ? (
+                        <FreeParts free={freeParts.free} total={freeParts.total} />
+                    ) : null)}
+                {isYours || organiser || helpers ? (
+                    <span className="ml-auto inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {isYours || organiser ? (
+                            <span className="inline-flex items-center">
+                                <span className="sr-only">Run by</span>
+                                {isYours ? <PersonChip kind="you" /> : <PersonChip kind="someone" name={organiser} />}
+                            </span>
+                        ) : null}
+                        {helpers ? (
+                            <>
+                                <span className="text-sm text-muted">with</span>
+                                {helpers}
+                            </>
+                        ) : null}
                     </span>
                 ) : null}
-                {helpers ? (
-                    <span className="inline-flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm text-muted">with</span>
-                        {helpers}
-                    </span>
-                ) : null}
-                {badge ?? (!isTakingNames && isJamTakingNames ? <StatusBadge status="not-taking-names" className="ml-auto" /> : null)}
             </header>
             <ol>{children}</ol>
             {footer}

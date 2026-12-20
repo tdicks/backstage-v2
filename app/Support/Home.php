@@ -87,6 +87,7 @@ class Home
     public function nextJam(Person $person): ?array
     {
         $upcoming = Jam::query()
+            ->withListCounts()
             ->where('status', '!=', JamStatus::Finished)
             ->where('starts_on', '>=', today()->toDateString())
             ->orderBy('starts_on')

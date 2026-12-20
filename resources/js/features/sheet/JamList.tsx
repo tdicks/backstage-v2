@@ -56,11 +56,14 @@ function JamCard({ jam }: { jam: JamSummary }) {
                     isLive ? 'Tonight' : jamDate(jam.starts_on),
                     jam.start_time ? startTime(jam.start_time) : null,
                     jam.venue_name,
-                    jam.sets_count === 1 ? '1 set' : `${jam.sets_count} sets`,
+                    jam.sets_count === 0 ? 'No sets yet' : jam.sets_count === 1 ? '1 set' : `${jam.sets_count} sets`,
                 ]
                     .filter(Boolean)
                     .join(' · ')}
             </p>
+            {!isLive && jam.is_taking_names && jam.free_parts_count > 0 ? (
+                <p className="text-sm font-semibold text-action-ink">{jam.free_parts_count === 1 ? '1 part free' : `${jam.free_parts_count} parts free`}</p>
+            ) : null}
             {line ? <p className={cn('mt-1 text-sm font-semibold', isLive ? '' : 'text-you-ink')}>{line}</p> : null}
         </Link>
     );
@@ -130,8 +133,13 @@ export function JamList({ jams, canAddJam = false }: { jams: readonly JamSummary
                                 >
                                     <span className="font-semibold">{jam.name}</span>
                                     <span className="text-muted">
-                                        {jamDate(jam.starts_on)}
-                                        {jam.your_song_count > 0 ? ` · you played ${jam.your_song_count}` : ''}
+                                        {[
+                                            jamDate(jam.starts_on),
+                                            jam.played_songs_count > 0 ? `${songs(jam.played_songs_count)} played` : null,
+                                            jam.your_song_count > 0 ? `you were on ${jam.your_song_count}` : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </span>
                                 </Link>
                             </li>

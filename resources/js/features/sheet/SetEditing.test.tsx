@@ -206,10 +206,49 @@ describe('Starting and running a set', () => {
         expect(writes(calls)).toEqual(['POST /api/v1/slots/2/sign-up']);
     });
 
+    it('takes a part off a song from its line, not from Who is playing', async () => {
+        const calls = fakeApi((call) => (call.method === 'DELETE' ? new Response(null, { status: 204 }) : json(200, { data: sheetWith([yourSet()]) })));
+        await renderSheet(sheetWith([yourSet()]));
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        expect(within(screen.getByRole('group', { name: "Who's playing bass?" })).queryByRole('button', { name: /Rub out/ })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        await userEvent.click(screen.getByRole('button', { name: '− Take a part off' }));
+        const line = screen.getByRole('group', { name: 'Take which part off Valerie?' });
+        expect(within(line).getByRole('button', { name: 'Rub out vocals' })).toHaveTextContent('Vocals(Jo)');
+        await userEvent.click(within(line).getByRole('button', { name: 'Rub out bass' }));
+
+        expect(await screen.findByText('Rubbed out bass on Valerie')).toBeInTheDocument();
+        expect(writes(calls)).toEqual(['DELETE /api/v1/slots/2']);
+    });
+
+    it('counts free parts beside each set, in the header and the row of sets', async () => {
+        fakeApi(() => json(200, { data: sheetWith([yourSet(), yourSet({ id: 2, name: 'Closing set', is_taking_names: false })]) }));
+        await renderSheet(sheetWith([yourSet(), yourSet({ id: 2, name: 'Closing set', is_taking_names: false })]));
+
+        const row = screen.getByRole('navigation', { name: 'Sets' });
+        expect(within(row).getByRole('link', { name: "Sam's set, 1 free" })).toBeInTheDocument();
+        expect(within(row).getByRole('link', { name: 'Closing set, closed' })).toBeInTheDocument();
+        expect(within(screen.getByRole('article', { name: "Sam's set" })).getByText('1 of 2 parts free')).toBeInTheDocument();
+        expect(within(screen.getByRole('article', { name: 'Closing set' })).getByText('Closed')).toBeInTheDocument();
+    });
+
+    it("says nothing was written on a finished jam's empty sheet, with no prompt to start a set", async () => {
+        const finished: JamSheet = { ...sheetWith([]), status: 'finished', is_taking_names: false };
+        fakeApi(() => json(200, { data: finished }));
+        await renderSheet(finished);
+
+        expect(screen.getByText('Nothing was written on this sheet.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '+ Start a new set' })).not.toBeInTheDocument();
+    });
+
     it('closes sign-ups on the set, with Undo', async () => {
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet()]) : yourSet({ is_taking_names_on_set: false }) }));
         await renderSheet(sheetWith([yourSet()]));
 
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: 'Close sign-ups' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
 
@@ -232,6 +271,8 @@ describe('Starting and running a set', () => {
         expect(screen.queryByRole('button', { name: '+ Run it with someone' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Add a song' })).toBeInTheDocument();
 
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        expect(screen.queryByRole('button', { name: '+ Run it with someone' })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Leave this set' }));
 
         expect(writes(calls)).toEqual(['DELETE /api/v1/sets/1/helpers/7']);

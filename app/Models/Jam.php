@@ -6,11 +6,15 @@ use App\Enums\JamStatus;
 use App\Models\Concerns\HasVersion;
 use Database\Factories\JamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /** One night at a venue. A jam has one sheet: its sets, their songs and slots. */
 #[Fillable(['name', 'starts_on', 'start_time', 'description', 'status', 'is_taking_names'])]
@@ -59,6 +63,33 @@ class Jam extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    /**
+     * Adds `free_parts_count` (parts nobody's on or asked for, on sets taking names) and
+     * `played_songs_count`, for the Jams list and Home.
+     *
+     * @param  Builder<Jam>  $query
+     */
+    #[Scope]
+    protected function withListCounts(Builder $query): void
+    {
+        $query->addSelect([
+            'free_parts_count' => DB::table('slots')
+                ->join('set_songs', 'set_songs.id', '=', 'slots.set_song_id')
+                ->join('sets', 'sets.id', '=', 'set_songs.set_id')
+                ->whereColumn('sets.jam_id', 'jams.id')
+                ->where('sets.is_taking_names', true)
+                ->whereNull(['slots.person_id', 'slots.deleted_at', 'set_songs.deleted_at', 'sets.deleted_at'])
+                ->whereNotExists(fn (QueryBuilder $asks) => $asks->from('slot_asks')->whereColumn('slot_asks.slot_id', 'slots.id')->whereNull('slot_asks.deleted_at'))
+                ->selectRaw('count(*)'),
+            'played_songs_count' => DB::table('set_songs')
+                ->join('sets', 'sets.id', '=', 'set_songs.set_id')
+                ->whereColumn('sets.jam_id', 'jams.id')
+                ->whereNotNull('set_songs.played_at')
+                ->whereNull(['set_songs.deleted_at', 'sets.deleted_at'])
+                ->selectRaw('count(*)'),
+        ]);
     }
 
     /**

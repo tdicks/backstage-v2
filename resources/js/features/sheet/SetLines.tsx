@@ -34,7 +34,20 @@ export function Line({ label, children, className }: { label?: string; children:
     );
 }
 
-export function LineButton({ children, onClick, tone, label }: { children: ReactNode; onClick: () => void; tone?: 'you' | 'problem' | 'go'; label?: string }) {
+/** `isQuiet` is for the rarer tools under a line's main choices: smaller, with a dashed edge. */
+export function LineButton({
+    children,
+    onClick,
+    tone,
+    label,
+    isQuiet = false,
+}: {
+    children: ReactNode;
+    onClick: () => void;
+    tone?: 'you' | 'problem' | 'go';
+    label?: string;
+    isQuiet?: boolean;
+}) {
     return (
         <button
             type="button"
@@ -42,6 +55,7 @@ export function LineButton({ children, onClick, tone, label }: { children: React
             onClick={onClick}
             className={cn(
                 lineButton,
+                isQuiet && 'min-h-10 border-dashed px-2.5 text-[13px]',
                 tone === 'you' && 'border-you-ink text-you-ink',
                 tone === 'problem' && 'text-problem',
                 tone === 'go' && 'border-action bg-action text-white',

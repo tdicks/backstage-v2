@@ -99,6 +99,8 @@ describe('Needs you', () => {
                     status: 'upcoming',
                     is_taking_names: true,
                     sets_count: 3,
+                    free_parts_count: 0,
+                    played_songs_count: 0,
                     your_song_count: 2,
                     your_attendance: 'coming',
                 },

@@ -31,7 +31,32 @@ describe('SetCard', () => {
         );
 
         expect(screen.getByText('You')).toBeInTheDocument();
-        expect(screen.getByText('Sign-ups closed')).toBeInTheDocument();
+        expect(screen.getByText('Closed')).toBeInTheDocument();
+    });
+
+    it('shows how many parts are free beside the name, coloured by how many are left', () => {
+        const { rerender } = render(
+            <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 5, total: 8 }}>
+                {null}
+            </SetCard>,
+        );
+
+        expect(screen.getByText('5 free').parentElement).toHaveClass('text-problem-ink');
+        expect(screen.getByText('5 of 8 parts free')).toBeInTheDocument();
+
+        rerender(
+            <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 1, total: 8 }}>
+                {null}
+            </SetCard>,
+        );
+        expect(screen.getByText('1 free').parentElement).toHaveClass('text-others-ink');
+
+        rerender(
+            <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 0, total: 8 }}>
+                {null}
+            </SetCard>,
+        );
+        expect(screen.getByText('Full')).toBeInTheDocument();
     });
 
     it("doesn't repeat that sign-ups are closed when the whole jam is closed", () => {
@@ -41,6 +66,6 @@ describe('SetCard', () => {
             </SetCard>,
         );
 
-        expect(screen.queryByText('Sign-ups closed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Closed')).not.toBeInTheDocument();
     });
 });

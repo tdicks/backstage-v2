@@ -93,12 +93,16 @@ Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end o
 owner taps the dashed-underlined name to rename it later). Under the songs: "+ Add a song" (search the
 songbook, or "+ Add “x” to the songbook" with "Who's it by"; typing both, "Megadeth - Symphony of
 Destruction", finds the song either way round, or starts the new song split into the two fields, using
-the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Who's it by" shows artist chips, Deezer ones marked), then text links "+ Run it with someone",
-"Close sign-ups" and "Rub out this set" (helpers see "Leave this set"). Helpers show as chips after
-"with"; the owner taps one to take them off, with Undo. Tapping a song's title opens its line: Lyrics ↗
-and Tab ↗ for everyone; for the people running the set also "+ Add a part", Move up/down and "Rub out
-song". On a set you run, tapping a slot opens "Who's playing {part}?" (Me, Rub out {part}) or
-"{Name}'s on {part}" (Rub out {part}). Every rub-out offers Undo; nothing asks first.
+the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Who's it by" shows artist chips, Deezer ones marked), then a quiet "Set options ▾" that opens a
+line with "+ Run it with someone", "Close sign-ups", "Not played after all" (finished jams, admins),
+"Leave this set" (helpers) and "Rub out this set", and Close (agreed 2026-12-20: the set's controls
+aren't on show all the time). Helpers show as chips after "with"; the owner taps one to take them off,
+with Undo. Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
+with Close; for the people running the set, quieter dashed tools underneath (`LineButton isQuiet`):
+"✓ Played", "+ Add a part", "− Take a part off" (picks which part, with who's on it), ↑ Move up / ↓ Move
+down and "Rub out song". On a set you run, tapping a free slot opens "Who's playing {part}?" with only
+Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (Rub out {part}). Every rub-out
+offers Undo; nothing asks first.
 
 Ticking songs off (agreed 2026-12-19, mock-up https://claude.ai/artifact/WQMopV6zEhkorh1ebMQiKJ):
 lives in the song's line (tap the title), not on the row, because the live view will do most of the
@@ -156,8 +160,21 @@ without going further than that (no handwriting, no torn edges).
   cards, the finished jams list, the login form, "Delete this jam". `paper` sets ink as the text
   colour, so paper inside the desk needs nothing else.
 - Set cards use the `paper` utility: warm stock, fine grain, faint mottling, a lift off the desk.
-- A set only shows a "Sign-ups closed" badge when that differs from the jam (the jam is open but
-  the set isn't); the jam header carries the jam's own state.
+- Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE): the name,
+  then beside it how many parts are free ("5 free", `FreeParts`), then the runner and helpers on the
+  right. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
+  half or more red (`problem-soft`), a quarter or more amber (`action-soft`), less green
+  (`others-soft`); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
+  finished one. A closed set shows "🔒 Closed" in that place, but only when that differs from the jam
+  (the jam header carries the jam's own state). On the day the night badge ("On now", "2nd up") takes
+  the place instead. The row of set names repeats it small underneath ("4 free", "closed").
+- On phones a song's slots sit three to a row (a grid); wider screens wrap them at a minimum width.
+  Long part names wrap. A gap in a closed set is a plain dash (its header already says closed).
+- Finished jams show no blank prompts ("+ Add a venue", "+ Start a new set"); an empty one reads
+  "Nothing was written on this sheet."
+- Jams list cards: "N parts free" (amber) on upcoming jams taking names, "No sets yet" rather than
+  "0 sets"; finished jams say "N songs played · you were on N" (`free_parts_count`,
+  `played_songs_count` from `Jam::withListCounts`).
 - Buttons on paper are outlined (1.5px `border-muted/45`, transparent); inputs are `bg-white/70`.
 - The jam page and the Jams list are capped at about 720px wide, centred on the desk.
 - Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part

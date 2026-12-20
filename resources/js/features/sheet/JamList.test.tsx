@@ -18,6 +18,8 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         status: 'upcoming',
         is_taking_names: true,
         sets_count: 3,
+        free_parts_count: 0,
+        played_songs_count: 0,
         your_song_count: 0,
         your_attendance: null,
         ...overrides,
@@ -30,8 +32,8 @@ describe('JamList', () => {
             <JamList
                 jams={[
                     jam({ id: 1, name: 'Thursday jam', status: 'in_session', your_song_count: 2 }),
-                    jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming' }),
-                    jam({ id: 3, name: 'Christmas special', status: 'finished', starts_on: '2026-12-05', your_song_count: 5 }),
+                    jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming', free_parts_count: 6 }),
+                    jam({ id: 3, name: 'Christmas special', status: 'finished', starts_on: '2026-12-05', your_song_count: 5, played_songs_count: 14 }),
                 ]}
             />,
         );
@@ -42,9 +44,10 @@ describe('JamList', () => {
 
         const upcoming = screen.getByRole('region', { name: 'Coming up' });
         expect(within(upcoming).getByText("You're on 4 songs · Going")).toBeInTheDocument();
+        expect(within(upcoming).getByText('6 parts free')).toBeInTheDocument();
 
         const finished = screen.getByRole('region', { name: 'Finished' });
-        expect(within(finished).getByText(/you played 5/)).toBeInTheDocument();
+        expect(within(finished).getByText(/14 songs played · you were on 5/)).toBeInTheDocument();
     });
 
     it('shows five finished jams, then all of them on request', async () => {

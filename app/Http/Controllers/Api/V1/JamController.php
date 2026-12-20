@@ -23,8 +23,8 @@ class JamController extends Controller
 {
     /**
      * Every jam: in session first, then upcoming (soonest first), then finished (latest first).
-     * Each says how many songs the person looking is down for. `abilities.add_jam` says whether
-     * they may add one.
+     * Each says how many songs the person looking is down for, how many parts are still free on
+     * sets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -32,6 +32,7 @@ class JamController extends Controller
 
         $jams = Jam::query()
             ->withCount('sets')
+            ->withListCounts()
             ->addSelect(['your_song_count' => DB::table('slots')
                 ->join('set_songs', 'set_songs.id', '=', 'slots.set_song_id')
                 ->join('sets', 'sets.id', '=', 'set_songs.set_id')

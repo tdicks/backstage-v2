@@ -77,8 +77,6 @@ type WhoPlaysLineProps = {
     onClose: () => void;
     /** Shown first as "Me" when you can put your own name down. */
     onMe?: () => void;
-    /** Shown as "Rub out {part}" when picking for a free part. */
-    onRubOut?: () => void;
     /** Whether members can be asked (they answer), or only put straight on: the set's `ask_to_play`. */
     canAsk?: boolean;
 };
@@ -86,9 +84,9 @@ type WhoPlaysLineProps = {
 /**
  * "Who's playing bass?" on a set you run: Me, quick picks with a few words on why, then a name box
  * that finds members or writes a guest in. Tapping a member offers "Ask Jo" (they answer) or
- * "Put Jo on" (already agreed in person).
+ * "Put Jo on" (already agreed in person). Taking the part off the song is in the song's line, not here.
  */
-export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onRubOut, canAsk = true }: WhoPlaysLineProps) {
+export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, canAsk = true }: WhoPlaysLineProps) {
     const { write, offerUndo, putBack } = useChoose(jamId);
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -171,11 +169,6 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onRubOut, 
                         + Write in “{search.trim()}” as a guest
                     </button>
                 </>
-            ) : null}
-            {onRubOut ? (
-                <LineButton tone="problem" onClick={onRubOut}>
-                    Rub out {part}
-                </LineButton>
             ) : null}
             <LineButton onClick={onClose}>Cancel</LineButton>
         </Line>

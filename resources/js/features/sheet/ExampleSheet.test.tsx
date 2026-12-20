@@ -179,6 +179,6 @@ describe('ExampleSheet', () => {
         renderSheet();
 
         expect(screen.queryByRole('button', { name: /Mr Brightside/ })).not.toBeInTheDocument();
-        expect(screen.getAllByText('Sign-ups closed').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
     });
 });

@@ -1,4 +1,4 @@
-import { CheckIcon, ClockIcon, ExclamationTriangleIcon, LockClosedIcon, PlusIcon } from '@heroicons/react/20/solid';
+import { CheckIcon, ClockIcon, ExclamationTriangleIcon, PlusIcon } from '@heroicons/react/20/solid';
 import { cva } from 'class-variance-authority';
 import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
@@ -10,12 +10,13 @@ import { listInWords } from '@/lib/words';
  * - asked: the set's owner asked someone, who hasn't answered yet; the slot is held
  * - asked-you: you've been asked (name = who asked) and can answer
  * - asked-for: someone asked for your part (name = who's asking) and you can answer
- * - not-taking-names / cant-work: as labelled
+ * - not-taking-names: a dash (the set's header says it's closed)
+ * - cant-work: as labelled
  */
 export type SlotState = 'free' | 'you' | 'someone' | 'asked' | 'asked-you' | 'asked-for' | 'not-taking-names' | 'cant-work';
 
 const slotStyles = cva(
-    'relative flex min-h-11 min-w-28 flex-col justify-center rounded-[3px] border-[1.5px] border-transparent px-3 py-1.5 text-left leading-tight',
+    'relative flex min-h-11 min-w-0 flex-col justify-center rounded-[3px] border-[1.5px] border-transparent px-2 py-1.5 sm:px-3 text-left leading-tight',
     {
         variants: {
             state: {
@@ -25,7 +26,7 @@ const slotStyles = cva(
                 asked: 'border-dashed border-others bg-transparent text-others-ink',
                 'asked-you': 'note bg-action-soft text-action-ink',
                 'asked-for': 'note bg-action-soft text-action-ink',
-                'not-taking-names': 'border-dotted border-muted/70 bg-transparent text-muted',
+                'not-taking-names': 'border-dashed border-rule bg-transparent text-muted opacity-80',
                 'cant-work': 'note bg-problem-soft text-problem-ink',
             },
             interactive: {
@@ -40,7 +41,6 @@ const icons: Partial<Record<SlotState, ComponentType<SVGProps<SVGSVGElement>>>> 
     free: PlusIcon,
     you: CheckIcon,
     asked: ClockIcon,
-    'not-taking-names': LockClosedIcon,
     'cant-work': ExclamationTriangleIcon,
 };
 
@@ -122,7 +122,15 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
             </span>
             <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
                 {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
-                <span className="truncate">{text}</span>
+                {state === 'not-taking-names' ? (
+                    // The set's header already says it's closed, so a closed gap is just a dash.
+                    <span>
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">{text}</span>
+                    </span>
+                ) : (
+                    <span className="truncate">{text}</span>
+                )}
             </span>
             {problem ? <span className="text-xs">{problem}</span> : null}
             {isWaiting ? (
@@ -141,7 +149,7 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
 
     if (state === 'asked-you' && onAnswer) {
         return (
-            <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), className)}>
+            <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), 'col-span-full', className)}>
                 {body}
                 <span className="mt-1.5 flex gap-1.5">
                     <button
@@ -166,7 +174,7 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
 
     if (state === 'asked-for' && choices) {
         return (
-            <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), className)}>
+            <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), 'col-span-full', className)}>
                 {body}
                 <span className="mt-1.5 flex flex-wrap gap-1.5">
                     {choices.map((choice) => (

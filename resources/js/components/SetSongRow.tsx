@@ -65,7 +65,7 @@ export function SetSongRow({
     return (
         <li
             className={cn(
-                'flex flex-col gap-2 border-b border-rule py-3 last:border-b-0',
+                'flex flex-col gap-1.5 border-b border-rule py-2.5 last:border-b-0',
                 isNow && '-mx-4 border-l-[3px] border-l-live bg-live/6 pr-4 pl-[13px]',
             )}
             aria-current={isNow ? 'step' : undefined}
@@ -75,17 +75,20 @@ export function SetSongRow({
                     type="button"
                     aria-expanded={isOpen}
                     onClick={onTitlePress}
-                    className={cn(
-                        '-mx-1 flex min-h-11 flex-wrap items-baseline gap-x-2 self-start rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink',
-                        isOpen && 'outline-2 outline-offset-2 outline-you-ink',
-                    )}
+                    // A full-height tap target that doesn't push the notes down.
+                    className="-mx-1 -my-1.5 flex min-h-11 flex-wrap content-center items-baseline gap-x-2 self-start rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
                 >
                     {name}
                 </button>
             ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2">{name}</div>
             )}
-            {isPast && !isOpen && below === null ? null : <div className={cn('flex flex-wrap items-start gap-2', isPlayed && 'opacity-75')}>{children}</div>}
+            {isPast && !isOpen && below === null ? null : (
+                // Three notes to a row on a phone (long part names wrap); on wider screens they sit side by side.
+                <div className={cn('grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}>
+                    {children}
+                </div>
+            )}
             {below}
         </li>
     );

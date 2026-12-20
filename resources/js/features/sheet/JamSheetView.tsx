@@ -16,6 +16,7 @@ import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { SlotChoicesLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip } from './NowStrip';
+import { freePartsOf } from './freeParts';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
 import {
@@ -80,7 +81,8 @@ function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendanc
 }
 
 /** Which line is open under a song: your take-off picker, the song's own line, adding a part, or a slot (to choose who plays, or ask for it). */
-type OpenLine = { songId: number; line: 'take-off' | 'song' | 'add-part' } | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean };
+type OpenLine =
+    { songId: number; line: 'take-off' | 'song' | 'add-part' | 'take-part-off' } | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean };
 
 type SongProps = {
     jamId: number;
@@ -152,48 +154,87 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             />
         );
     } else if (open?.line === 'song') {
+        // Lyrics and tab first, everyone's; the rarer tools quieter underneath (agreed 2026-12-20).
         below = (
             <Line label={runsSet ? `${song.title}: lyrics, tab and changes` : `${song.title}: lyrics and tab`}>
                 <LineLink href={song.lyrics_url}>Lyrics</LineLink>
                 <LineLink href={song.tab_url}>Tab</LineLink>
-                {set.abilities.tick_off ? (
-                    <LineButton
-                        tone={song.played_at === null ? 'you' : undefined}
-                        onClick={() => {
-                            const played = song.played_at === null;
-                            void write({ kind: 'tick-off', setSongId: song.id, played });
-                            offerUndo({
-                                message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
-                                onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
-                            });
-                            close();
-                        }}
-                    >
-                        {song.played_at === null ? '✓ Played' : 'Not played after all'}
+                <span className="ml-auto">
+                    <LineButton onClick={close}>Close</LineButton>
+                </span>
+                {set.abilities.tick_off || runsSet ? (
+                    <div className="flex w-full flex-wrap gap-1.5">
+                        {set.abilities.tick_off ? (
+                            <LineButton
+                                isQuiet
+                                tone={song.played_at === null ? 'you' : undefined}
+                                onClick={() => {
+                                    const played = song.played_at === null;
+                                    void write({ kind: 'tick-off', setSongId: song.id, played });
+                                    offerUndo({
+                                        message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
+                                        onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
+                                    });
+                                    close();
+                                }}
+                            >
+                                {song.played_at === null ? '✓ Played' : 'Not played after all'}
+                            </LineButton>
+                        ) : null}
+                        {runsSet ? (
+                            <>
+                                <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>
+                                    + Add a part
+                                </LineButton>
+                                {song.slots.length > 0 ? (
+                                    <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>
+                                        − Take a part off
+                                    </LineButton>
+                                ) : null}
+                                {index > 0 ? (
+                                    <LineButton isQuiet label="Move up" onClick={() => void write({ kind: 'move-song', setSongId: song.id, direction: 'up' })}>
+                                        ↑ Move up
+                                    </LineButton>
+                                ) : null}
+                                {index < set.songs.length - 1 ? (
+                                    <LineButton
+                                        isQuiet
+                                        label="Move down"
+                                        onClick={() => void write({ kind: 'move-song', setSongId: song.id, direction: 'down' })}
+                                    >
+                                        ↓ Move down
+                                    </LineButton>
+                                ) : null}
+                                <LineButton
+                                    isQuiet
+                                    tone="problem"
+                                    onClick={() => {
+                                        void write({ kind: 'rub-out-song', setSongId: song.id });
+                                        offerUndo({
+                                            message: `Rubbed out ${song.title}`,
+                                            onUndo: () => void write({ kind: 'restore-song', setSongId: song.id }),
+                                        });
+                                        close();
+                                    }}
+                                >
+                                    Rub out song
+                                </LineButton>
+                            </>
+                        ) : null}
+                    </div>
+                ) : null}
+            </Line>
+        );
+    } else if (open?.line === 'take-part-off') {
+        below = (
+            <Line label={`Take which part off ${song.title}?`}>
+                {song.slots.map((slot) => (
+                    <LineButton key={slot.id} tone="problem" label={`Rub out ${slot.part.name.toLowerCase()}`} onClick={() => rubOutPart(slot)}>
+                        {slot.part.name}
+                        {slot.person ? <span className="ml-1 font-normal text-muted">({slot.person.kind === 'you' ? 'you' : slot.person.name})</span> : null}
                     </LineButton>
-                ) : null}
-                {runsSet ? (
-                    <>
-                        <LineButton onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>+ Add a part</LineButton>
-                        {index > 0 ? (
-                            <LineButton onClick={() => void write({ kind: 'move-song', setSongId: song.id, direction: 'up' })}>Move up</LineButton>
-                        ) : null}
-                        {index < set.songs.length - 1 ? (
-                            <LineButton onClick={() => void write({ kind: 'move-song', setSongId: song.id, direction: 'down' })}>Move down</LineButton>
-                        ) : null}
-                        <LineButton
-                            tone="problem"
-                            onClick={() => {
-                                void write({ kind: 'rub-out-song', setSongId: song.id });
-                                offerUndo({ message: `Rubbed out ${song.title}`, onUndo: () => void write({ kind: 'restore-song', setSongId: song.id }) });
-                                close();
-                            }}
-                        >
-                            Rub out song
-                        </LineButton>
-                    </>
-                ) : null}
-                <LineButton onClick={close}>Close</LineButton>
+                ))}
+                <LineButton onClick={() => onOpen({ songId: song.id, line: 'song' })}>Cancel</LineButton>
             </Line>
         );
     } else if (open?.line === 'add-part') {
@@ -239,7 +280,6 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                           }
                         : undefined
                 }
-                onRubOut={slot.person === null && slot.asks.length === 0 ? () => rubOutPart(slot) : undefined}
                 canAsk={set.abilities.ask_to_play}
             />
         ) : (
@@ -278,7 +318,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
         <SetSongRow
             title={song.title}
             artist={song.artist}
-            isOpen={open?.line === 'song' || open?.line === 'add-part'}
+            isOpen={open?.line === 'song' || open?.line === 'add-part' || open?.line === 'take-part-off'}
             onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
             below={below}
             playedAt={song.played_at}
@@ -509,19 +549,27 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
             {sheet.sets.length > 1 ? (
                 <nav aria-label="Sets" className="-mx-1 flex gap-2 overflow-x-auto px-1 text-sm font-semibold">
-                    {sheet.sets.map((set) => (
-                        <a
-                            key={set.id}
-                            href={`#set-${set.id}`}
-                            className="flex min-h-11 shrink-0 items-center border-b-[1.5px] border-desk-action/70 px-0.5 focus-visible:outline-2 focus-visible:outline-desk-ink"
-                        >
-                            {set.name}
-                        </a>
-                    ))}
+                    {sheet.sets.map((set) => {
+                        const count = setCountText(set, sheet.is_taking_names && sheet.status !== 'finished');
+
+                        return (
+                            <a
+                                key={set.id}
+                                href={`#set-${set.id}`}
+                                aria-label={count ? `${set.name}, ${count}` : undefined}
+                                className="flex min-h-11 shrink-0 flex-col justify-center border-b-[1.5px] border-desk-action/70 px-0.5 leading-tight focus-visible:outline-2 focus-visible:outline-desk-ink"
+                            >
+                                {set.name}
+                                {count ? <span className="text-xs font-normal text-desk-muted">{count}</span> : null}
+                            </a>
+                        );
+                    })}
                 </nav>
             ) : null}
 
-            {sheet.sets.length === 0 ? <p className="text-sm text-desk-muted">No sets on this sheet yet.</p> : null}
+            {sheet.sets.length === 0 ? (
+                <p className="text-sm text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
+            ) : null}
 
             {sheet.sets.map((set) => (
                 <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
@@ -556,7 +604,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                 </div>
             ))}
 
-            {sheet.abilities.start_set ? (
+            {sheet.abilities.start_set && sheet.status !== 'finished' ? (
                 <button
                     type="button"
                     disabled={setWrite.isPending}
@@ -592,4 +640,19 @@ export function JamSheetView({ jamId }: { jamId: number }) {
             {sheetColumn}
         </SheetWithNowStrip>
     );
+}
+
+/** Under a set's name in the row of sets: how many parts are free, or that it's closed. */
+function setCountText(set: SheetSet, isJamTakingNames: boolean): string | null {
+    if (!isJamTakingNames) {
+        return null;
+    }
+
+    if (!set.is_taking_names) {
+        return 'closed';
+    }
+
+    const { free, total } = freePartsOf(set);
+
+    return total === 0 ? null : free === 0 ? 'full' : `${free} free`;
 }

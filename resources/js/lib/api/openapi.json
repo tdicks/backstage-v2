@@ -675,7 +675,7 @@
         "/jams": {
             "get": {
                 "operationId": "v1.jams.index",
-                "summary": "Every jam: in session first, then upcoming (soonest first), then finished (latest first).\nEach says how many songs the person looking is down for. `abilities.add_jam` says whether\nthey may add one",
+                "summary": "Every jam: in session first, then upcoming (soonest first), then finished (latest first).\nEach says how many songs the person looking is down for, how many parts are still free on\nsets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one",
                 "tags": [
                     "Jam"
                 ],
@@ -6967,6 +6967,12 @@
                     "sets_count": {
                         "type": "integer"
                     },
+                    "free_parts_count": {
+                        "type": "integer"
+                    },
+                    "played_songs_count": {
+                        "type": "integer"
+                    },
                     "your_song_count": {
                         "type": "integer"
                     },
@@ -6992,6 +6998,8 @@
                     "status",
                     "is_taking_names",
                     "sets_count",
+                    "free_parts_count",
+                    "played_songs_count",
                     "your_song_count",
                     "your_attendance"
                 ],

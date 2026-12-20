@@ -210,8 +210,8 @@ export interface paths {
         };
         /**
          * Every jam: in session first, then upcoming (soonest first), then finished (latest first).
-         *     Each says how many songs the person looking is down for. `abilities.add_jam` says whether
-         *     they may add one
+         *     Each says how many songs the person looking is down for, how many parts are still free on
+         *     sets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one
          */
         get: operations["v1.jams.index"];
         put?: never;
@@ -1496,6 +1496,8 @@ export interface components {
             status: "upcoming" | "in_session" | "finished";
             is_taking_names: boolean;
             sets_count: number;
+            free_parts_count: number;
+            played_songs_count: number;
             your_song_count: number;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;

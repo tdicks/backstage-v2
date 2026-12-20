@@ -76,11 +76,13 @@ describe('your next jam', function (): void {
         $priyas = Set::factory()->for($jam)->create(['name' => "Priya's set", 'position' => 1]);
         Slot::factory()->for(songOnSet($yours, 'Black Dog'))->forPart('lead_guitar')->takenBy($jo->person)->create();
         Slot::factory()->for(songOnSet($priyas, 'Valerie'))->forPart('bass')->takenBy($jo->person)->create();
+        Slot::factory()->for(songOnSet($priyas, 'Valerie'))->forPart('drums')->free()->create();
 
         $this->actingAs($jo)->getJson(route('api.v1.home'))
             ->assertJsonPath('data.next_jam.name', 'Friday jam')
             ->assertJsonPath('data.next_jam.your_attendance', 'coming')
             ->assertJsonPath('data.next_jam.your_song_count', 2)
+            ->assertJsonPath('data.next_jam.free_parts_count', 1)
             ->assertJsonPath('data.your_parts.*.song', ['Valerie', 'Black Dog'])
             ->assertJsonPath('data.your_parts.*.is_your_set', [false, true]);
     });

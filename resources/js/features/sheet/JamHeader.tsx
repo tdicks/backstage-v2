@@ -52,6 +52,8 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
     const [editing, setEditing] = useState<JamField | null>(null);
     const updateJam = useUpdateJam(sheet.id, tell);
     const canChange = sheet.abilities.update;
+    // A finished jam is a record: what's written can still be put right, but no blank prompts (agreed 2026-12-20).
+    const canAdd = canChange && sheet.status !== 'finished';
     const badge = jamStatus(sheet);
 
     if (editing) {
@@ -121,7 +123,7 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
                         Open in Maps
                     </a>
                 </div>
-            ) : canChange ? (
+            ) : canAdd ? (
                 <button type="button" onClick={() => setEditing('venue')} className="min-h-11 self-start text-sm font-semibold text-action-ink">
                     + Add a venue
                 </button>
@@ -132,7 +134,7 @@ export function JamHeader({ sheet }: { sheet: JamSheet }) {
                         {sheet.description}
                     </Changeable>
                 </p>
-            ) : canChange ? (
+            ) : canAdd ? (
                 <button type="button" onClick={() => setEditing('description')} className="min-h-11 self-start text-sm font-semibold text-action-ink">
                     + Say what this jam is about
                 </button>
