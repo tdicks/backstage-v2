@@ -54,7 +54,8 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
    noise does not get a type.
 3. Add a case to `NoticeType` with its group and words, and send it from the action through
    `Notices` with a key an Undo can retract.
-4. Never notify a person about something they just did themselves (`Notices` enforces it).
+4. Never notify a person about something they just did themselves (`Notices` enforces it). This
+   holds for every notice, swaps and back-office changes included (agreed 2026-12-20).
 5. If it should appear live, it also goes out on the person's private channel
    (`api/concurrency-realtime-offline.md`).
 

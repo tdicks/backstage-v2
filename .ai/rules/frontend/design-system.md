@@ -54,21 +54,23 @@ Tapping a part someone's on: "Take Jo off" (part stays, free), "Swap for someone
 on until they say yes; or put on), "Rub out". Asks stay until answered or withdrawn. Quick-pick order
 lives in `app/Support/Sheet/QuickPicks.php` and is an experiment.
 
-**Taking a part that clashes** (agreed 2026-12-19, **not built yet**; mock up on the sheet first).
-Clashes are fixed pairs about arms, voice and where you stand (drums + vocals fine; drums + any
-guitar, bass or keys not; lead + rhythm guitar not; guitar + keys fine, you switch), so there's
-never a choice of what to drop: exactly the parts that clash with the new one go, the rest stay.
-Instead of the blocking reason, the line says what would happen and offers it: "Drums doesn't go
-with lead guitar, so you'd come off it. You'd keep vocals." **[Swap lead guitar for drums]** [Keep
-lead guitar]. One write does both; the toast offers Undo (back on whatever is still free).
-- Running a set: clashing people still show in quick picks ("On lead guitar, would move"); "Move
-  Jo to drums" needs no ask: the conversation happened elsewhere and the app records it. Jo gets
-  one notice: "Priya moved you from lead guitar to drums on Superstition".
-- Asks and swaps say it upfront ("…drums instead of lead guitar", "You'd come off lead guitar")
-  and the drop happens on yes.
-- Keep people informed: whoever runs the set is told the dropped part is free (grouped like
-  sign-ups). Coming off a part is always allowed, even if it's held for an ask or sign-ups are
-  shut; the line says what happens to the ask.
+**Taking a part that clashes** (agreed 2026-12-20, built; mock-up
+https://claude.ai/artifact/42rVn6CRVFarxRHZvggDpW). Clashes are fixed pairs and only count on the
+same song, so there's never a choice of what to drop: exactly the parts that clash with the new one
+go, the rest stay. A free part that clashes with yours (`abilities.swap_to`, `would_free`) opens a
+line: "You're on **lead guitar and keys** for this song. Taking drums will free up those parts for
+someone else." / "You'd keep vocals." **[Swap to drums]** [Keep my parts]. Say "Swap to", never
+"Take": taking implies "as well". One write does both (`sign-up` with `swap`); the toast "You're on
+drums · lead guitar and keys are free" offers Undo (`swap-back`), which gives back what's still free
+and says what it couldn't ("Couldn't give back lead guitar (Jo has it)").
+- Running a set: people on a clashing part still show in quick picks ("On lead guitar", tag
+  "Frees lead guitar"); "Put Jo on" moves them with no ask. Jo gets one notice: "Priya moved you
+  from lead guitar to drums on Superstition"; Undo takes it back.
+- Asks and swaps say it upfront (Home: "Taking it will free up your keys on that song."; asking for
+  a part: "If Jo says yes, you'll come off it") and the parts come off on yes.
+- Whoever runs the set is told what a swap freed, in the sign-up notice ("Sam swapped to drums on
+  Superstition, so lead guitar and keys are free"), unless they did it themselves.
+- Admins in the app follow the same rules; the back office can override (see back-office-filament.md).
 
 Someone got there first: the slot shows the other person straight away and the toast says so in
 words ("Sam got there first").

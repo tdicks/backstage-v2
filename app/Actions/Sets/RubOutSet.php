@@ -14,9 +14,10 @@ class RubOutSet
 {
     public function __construct(private Notices $notices) {}
 
-    public function handle(User $user, Set $set): void
+    /** `$correcting`: an admin in the back office, at any time. */
+    public function handle(User $user, Set $set, bool $correcting = false): void
     {
-        Gate::forUser($user)->authorize('manage', $set->loadMissing(['jam', 'collaborators']));
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $set->loadMissing(['jam', 'collaborators']));
 
         $set->delete();
         $this->notices->setGone($set);

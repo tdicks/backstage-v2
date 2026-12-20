@@ -9,6 +9,7 @@ use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 it('lets an admin log in to the back office', function (): void {
     User::factory()->admin()->create(['email' => 'admin@example.com']);
@@ -135,5 +136,25 @@ it('shows a jam in the back office with who was there, its sets and its songs', 
         ->assertSee('Who was there')
         ->assertSee('Jo Bloggs')
         ->screenshot(filename: 'admin-jam')
+        ->assertNoJavaScriptErrors();
+});
+
+it('notes a clash in who plays, and lets an admin keep it', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $drums = Part::query()->where('key', 'drums')->valueOrFail('id');
+    DB::table('part_conflicts')->insert(['part_id' => $drums, 'conflicting_part_id' => Part::query()->where('key', 'vocals')->valueOrFail('id')]);
+    $jam = Jam::factory()->create(['name' => 'Friday jam']);
+    $setSong = SetSong::factory()->for(Set::factory()->for($jam)->create(['name' => "Priya's set"]))
+        ->create(['song_id' => Song::factory()->create(['title' => 'Superstition'])->id]);
+    $jo = Person::factory()->account()->create(['name' => 'Jo Bloggs']);
+    Slot::factory()->for($setSong)->forPart('drums')->create(['person_id' => $jo->id, 'position' => 1]);
+    Slot::factory()->for($setSong)->forPart('vocals')->create(['person_id' => $jo->id, 'position' => 2]);
+
+    visit("/admin/jams/{$jam->id}/edit?relation=2")
+        ->assertSee('Superstition')
+        ->click('.fi-ta-row .fi-icon-btn')
+        ->click('.fi-dropdown-list-item:has-text("Who plays")')
+        ->assertSee('Jo Bloggs is on vocals for this song, which clashes with drums. Saving keeps them on both.')
+        ->screenshot(filename: 'admin-who-plays')
         ->assertNoJavaScriptErrors();
 });

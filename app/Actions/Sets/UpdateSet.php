@@ -11,23 +11,28 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Renames a set (its owner) or opens and closes its sign-ups (anyone running it). The write only
- * lands on the version the person saw.
+ * lands on the version the person saw. From the back office (`$correcting`) an admin can change
+ * any of it, and who runs the set, at any time.
  */
 class UpdateSet
 {
     /**
-     * @param  array{name?: string, is_taking_names?: bool}  $changes
+     * @param  array{name?: string, is_taking_names?: bool, owner_person_id?: int}  $changes
      */
-    public function handle(User $user, Set $set, int $version, array $changes): Set
+    public function handle(User $user, Set $set, int $version, array $changes, bool $correcting = false): Set
     {
         $set->loadMissing(['jam', 'collaborators']);
         $gate = Gate::forUser($user);
 
-        if (array_key_exists('name', $changes)) {
+        if ($correcting || array_key_exists('owner_person_id', $changes)) {
+            $gate->authorize('correct', $set);
+        }
+
+        if (! $correcting && array_key_exists('name', $changes)) {
             $gate->authorize('rename', $set);
         }
 
-        if (array_key_exists('is_taking_names', $changes)) {
+        if (! $correcting && array_key_exists('is_taking_names', $changes)) {
             $gate->authorize('manage', $set);
         }
 

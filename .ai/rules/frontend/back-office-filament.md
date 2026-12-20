@@ -21,8 +21,14 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - Jams (2026-12-20): tabs All / Upcoming / Finished / Deleted. Edit goes through `UpdateJam`; state
   actions are Open again (to in session or upcoming, optionally taking names again), Finish, Back to
   upcoming, Delete and Bring back (`RestoreJam`, which also brings back the sets deleted with it).
-  Relation managers: Who was there (check in/out, write in a guest), Sets and Songs (bring back
-  rubbed-out ones through the actions' `undo`).
+  Relation managers: Who was there (check in/out, write in a guest), Sets (new set for anyone,
+  edit name / who runs it / taking names, add a song, rub out, bring back) and Songs (add a song,
+  Who plays, add or take off a part, rub out, bring back), so admins needn't flip to the app.
+- The back office is where admins correct and override the sheet on purpose; in the app they follow
+  the same rules as everyone (agreed 2026-12-20). The sheet's actions take `correcting: true` and
+  authorize `SetPolicy::correct` (admins, any time). Part rules are a note there, not a block: Who
+  plays warns "Jo is on vocals for this song, which clashes with drums. Saving keeps them on both."
+  (`SheetPickers::clashNote`, `ChooseWhoPlays::correct`).
 - Venues: new, edit, merge ("Same venue as…" and bulk "Merge into one", `MergeVenues` moves every
   jam, deleted ones too) and delete only when no jam uses it (`DeleteVenue`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

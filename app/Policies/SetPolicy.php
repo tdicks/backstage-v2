@@ -142,6 +142,16 @@ class SetPolicy
             : Response::deny("You're not helping run this set.");
     }
 
+    /**
+     * The back office: an admin changing any set at any time, on purpose, to correct or override
+     * what the sheet's rules allow (agreed 2026-12-20). In the app admins follow the same rules as
+     * everyone else.
+     */
+    public function correct(User $user, ?Set $set = null): Response
+    {
+        return $user->is_admin ? Response::allow() : Response::deny('Only admins can change sets in the back office.');
+    }
+
     /** The set's owner or one of its helpers. */
     public function runs(?Person $person, Set $set): bool
     {

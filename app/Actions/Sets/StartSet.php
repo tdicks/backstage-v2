@@ -3,23 +3,27 @@
 namespace App\Actions\Sets;
 
 use App\Models\Jam;
+use App\Models\Person;
 use App\Models\Set;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-/** Starts a set at the end of a jam's running order, named after the person ("Sam's set"). */
+/**
+ * Starts a set at the end of a jam's running order, named after the person ("Sam's set"). In the
+ * back office an admin can start one for someone else (`$runBy`), at any time.
+ */
 class StartSet
 {
-    public function handle(User $user, Jam $jam): Set
+    public function handle(User $user, Jam $jam, ?Person $runBy = null, ?string $name = null): Set
     {
-        Gate::forUser($user)->authorize('start', [Set::class, $jam]);
+        Gate::forUser($user)->authorize(...($runBy === null ? ['start', [Set::class, $jam]] : ['correct', Set::class]));
 
-        $person = $user->person;
+        $person = $runBy ?? $user->person;
         $set = new Set;
         $set->forceFill([
             'jam_id' => $jam->id,
             'owner_person_id' => $person->id,
-            'name' => $person->displayName()."'s set",
+            'name' => $name ?? $person->displayName()."'s set",
             'position' => (int) $jam->sets()->max('position') + 1,
             'is_taking_names' => true,
             'anyone_can_take' => true,

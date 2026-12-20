@@ -13,9 +13,10 @@ class RubOutSong
 {
     public function __construct(private Notices $notices) {}
 
-    public function handle(User $user, SetSong $setSong): void
+    /** `$correcting`: an admin in the back office, at any time. */
+    public function handle(User $user, SetSong $setSong, bool $correcting = false): void
     {
-        Gate::forUser($user)->authorize('manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
 
         $setSong->delete();
         $this->notices->rubbedOut(

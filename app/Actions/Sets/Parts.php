@@ -21,9 +21,10 @@ class Parts
 {
     public function __construct(private Notices $notices) {}
 
-    public function add(User $user, SetSong $setSong, Part $part): Slot
+    /** `$correcting`: an admin in the back office, at any time. */
+    public function add(User $user, SetSong $setSong, Part $part, bool $correcting = false): Slot
     {
-        Gate::forUser($user)->authorize('manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
 
         $slot = new Slot;
         $slot->forceFill([
@@ -74,9 +75,9 @@ class Parts
         return $part;
     }
 
-    public function rubOut(User $user, Slot $slot): void
+    public function rubOut(User $user, Slot $slot, bool $correcting = false): void
     {
-        Gate::forUser($user)->authorize('manage', $slot->loadMissing(['setSong.set.jam', 'setSong.set.collaborators'])->setSong->set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $slot->loadMissing(['setSong.set.jam', 'setSong.set.collaborators'])->setSong->set);
 
         $slot->delete();
         $this->notices->takenOff($slot, $slot->loadMissing('person')->person, $user->person);

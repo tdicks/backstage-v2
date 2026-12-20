@@ -19,9 +19,9 @@ class AddSong
     public function __construct(private Notices $notices) {}
 
     /** The set's first song tells everyone a new set is up (see Notices::setsAdded). */
-    public function handle(User $user, Set $set, Song $song): SetSong
+    public function handle(User $user, Set $set, Song $song, bool $correcting = false): SetSong
     {
-        Gate::forUser($user)->authorize('manage', $set->loadMissing(['jam', 'collaborators']));
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $set->loadMissing(['jam', 'collaborators']));
 
         $setSong = DB::transaction(function () use ($set, $song): SetSong {
             $setSong = new SetSong;

@@ -60,7 +60,13 @@ Admins can still do that after the jam finishes (the back office's Who was there
 
 Back office (agreed 2026-12-20): `JamPolicy::restore` (bring back a deleted jam) and
 `VenuePolicy::delete` are admins only. `SetPolicy::restore` (bringing back a rubbed-out set or song,
-the Undo of rubbing out) is admins, or whoever can `manage` the set.
+the Undo of rubbing out) is admins, or whoever can `manage` the set. `SetPolicy::correct` is the
+back office's override (admins, any time, on any set); the app never uses it.
+
+Clashing parts (agreed 2026-12-20): `signUp` with swapping (`abilities.swap_to`) allows a clash, and
+the clashing parts come off in the same write. Putting someone on, asking them, and asking for a
+part allow a clash too; the clashing parts come off when it lands. `SwapBack` (Undo) is the person
+themselves, or whoever can `manage` the slot; it only puts names back on free parts of the same song.
 Former members can't be checked in.
 
 Once a jam has finished it is locked: nothing changes except by admins, who can amend things as

@@ -8,12 +8,16 @@ use App\Filament\Resources\Jams\RelationManagers\SetSongsRelationManager;
 use App\Filament\Resources\Jams\RelationManagers\SetsRelationManager;
 use App\Models\Attendance;
 use App\Models\Jam;
+use App\Models\Part;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
 use App\Models\User;
 use App\Models\Venue;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -125,6 +129,84 @@ it('brings back rubbed-out sets and songs', function (): void {
 
     expect($set->fresh()->trashed())->toBeFalse()
         ->and($song->fresh()->trashed())->toBeFalse();
+});
+
+it('starts, edits and rubs out sets for anyone, at any time', function (): void {
+    $jam = Jam::factory()->finished()->create();
+    $jo = User::factory()->create();
+    $jo->person->update(['name' => 'Jo']);
+    $priya = User::factory()->create();
+    $song = Song::factory()->create(['title' => 'Valerie']);
+    $page = ['ownerRecord' => $jam, 'pageClass' => EditJam::class];
+
+    Livewire::test(SetsRelationManager::class, $page)
+        ->callAction(TestAction::make('newSet')->table(), data: ['owner_person_id' => $jo->person->id, 'name' => ''])
+        ->assertHasNoFormErrors();
+
+    $set = Set::query()->where('jam_id', $jam->id)->sole();
+    expect($set->name)->toBe("Jo's set")->and($set->owner_person_id)->toBe($jo->person->id);
+
+    Livewire::test(SetsRelationManager::class, $page)
+        ->callAction(TestAction::make('edit')->table($set), data: ['name' => 'Late set', 'owner_person_id' => $priya->person->id, 'is_taking_names' => false])
+        ->callAction(TestAction::make('addSong')->table($set), data: ['song_id' => $song->id]);
+
+    $set->refresh();
+    expect($set->name)->toBe('Late set')
+        ->and($set->owner_person_id)->toBe($priya->person->id)
+        ->and($set->is_taking_names)->toBeFalse()
+        ->and($set->setSongs()->sole()->song_id)->toBe($song->id);
+
+    Livewire::test(SetsRelationManager::class, $page)->callAction(TestAction::make('rubOut')->table($set));
+    expect($set->fresh()->trashed())->toBeTrue();
+});
+
+it('chooses who plays, keeping someone on clashing parts with a note', function (): void {
+    $drums = Part::query()->where('key', 'drums')->valueOrFail('id');
+    $vocals = Part::query()->where('key', 'vocals')->valueOrFail('id');
+    DB::table('part_conflicts')->insert(['part_id' => $drums, 'conflicting_part_id' => $vocals]);
+    $jam = Jam::factory()->create();
+    $setSong = SetSong::factory()->for(Set::factory()->for($jam))->create();
+    $drumsSlot = Slot::factory()->for($setSong)->forPart('drums')->free()->create(['position' => 1]);
+    $vocalsSlot = Slot::factory()->for($setSong)->forPart('vocals')->free()->create(['position' => 2]);
+    $jo = User::factory()->create();
+    $jo->person->update(['name' => 'Jo']);
+
+    Livewire::test(SetSongsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('whoPlays')->table($setSong), data: ["slot_{$drumsSlot->id}" => $jo->person->id, "slot_{$vocalsSlot->id}" => $jo->person->id])
+        ->assertHasNoFormErrors();
+
+    expect($drumsSlot->fresh()->person_id)->toBe($jo->person->id)
+        ->and($vocalsSlot->fresh()->person_id)->toBe($jo->person->id);
+
+    Livewire::test(SetSongsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('whoPlays')->table($setSong), data: ["slot_{$drumsSlot->id}" => null, "slot_{$vocalsSlot->id}" => $jo->person->id]);
+
+    expect($drumsSlot->fresh()->person_id)->toBeNull();
+});
+
+it('adds songs and parts, and takes parts and songs off', function (): void {
+    $jam = Jam::factory()->create();
+    $set = Set::factory()->for($jam)->create();
+    $song = Song::factory()->create();
+    $page = ['ownerRecord' => $jam, 'pageClass' => EditJam::class];
+
+    Livewire::test(SetSongsRelationManager::class, $page)
+        ->callAction(TestAction::make('addSong')->table(), data: ['set_id' => $set->id, 'song_id' => $song->id]);
+    $setSong = SetSong::query()->where('set_id', $set->id)->sole();
+    $before = $setSong->slots()->count();
+    $keys = Part::query()->where('key', 'keys')->sole();
+
+    Livewire::test(SetSongsRelationManager::class, $page)
+        ->callAction(TestAction::make('addPart')->table($setSong), data: ['part_id' => $keys->id]);
+    $added = $setSong->slots()->where('part_id', $keys->id)->latest('id')->firstOrFail();
+    expect($setSong->slots()->count())->toBe($before + 1);
+
+    Livewire::test(SetSongsRelationManager::class, $page)
+        ->callAction(TestAction::make('takePartOff')->table($setSong), data: ['slot_id' => $added->id])
+        ->callAction(TestAction::make('rubOut')->table($setSong));
+
+    expect($added->fresh()->trashed())->toBeTrue()
+        ->and($setSong->fresh()->trashed())->toBeTrue();
 });
 
 it('keeps the back office to admins', function (): void {

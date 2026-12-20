@@ -112,6 +112,47 @@ class ChooseWhoPlays
         return $this->putOn($user, $slot, $version, $guest);
     }
 
+    /**
+     * The back office: an admin puts someone on the part, or takes whoever's on it off (`null`),
+     * at any time. Part rules are a note there, not a block: a clash keeps them on both. Asks for
+     * the part go, and the usual notices are sent.
+     */
+    public function correct(User $user, Slot $slot, ?Person $person): Slot
+    {
+        Slot::loadForSheet($slot);
+        Gate::forUser($user)->authorize('correct', $slot->setSong->set);
+
+        if ($slot->person_id === $person?->id) {
+            return $slot;
+        }
+
+        $previous = $slot->person;
+
+        DB::transaction(function () use ($slot, $person): void {
+            try {
+                Slot::query()->whereKey($slot->id)->update([
+                    'person_id' => $person?->id,
+                    'version' => DB::raw('version + 1'),
+                    'updated_at' => now(),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['person_id' => "{$person?->displayName()}'s already down for {$slot->part->name} on this song."]);
+            }
+
+            SlotAsk::query()->where('slot_id', $slot->id)->delete();
+            Slot::dropSwapAsks($slot->id);
+        });
+
+        $slot = $this->fresh($slot);
+        $this->notices->takenOff($slot, $previous, $user->person);
+
+        if ($person !== null) {
+            $this->notices->tell($person, NoticeType::PutOn, NoticeType::PutOn->value.':slot:'.$slot->id.':'.$person->id, Notices::about($slot), $user->person);
+        }
+
+        return $slot;
+    }
+
     /** Asks a member to play the part. Asking someone already asked changes nothing. */
     public function ask(User $user, Slot $slot, Person $person): Slot
     {
