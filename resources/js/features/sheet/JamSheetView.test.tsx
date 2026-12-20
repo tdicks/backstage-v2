@@ -6,7 +6,7 @@ import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSlot } from './queries';
 
-const you = { id: 7, name: 'You', kind: 'you', attendance: null } as const;
+const you = { id: 7, name: 'You', kind: 'you', attendance: null, is_here: false } as const;
 
 function slot(id: number, part: string, person: SheetSlot['person'] = null, version = 1): SheetSlot {
     const isYours = person?.kind === 'you';
@@ -33,9 +33,11 @@ const sheet: JamSheet = {
     description: null,
     status: 'upcoming',
     is_taking_names: true,
-    host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
+    host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
     your_attendance: null,
-    abilities: { set_attendance: true, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, move_on: false, arrange: false },
+    your_check_in: null,
+    door: null,
+    abilities: { set_attendance: true, check_in: false, check_in_others: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, move_on: false, arrange: false },
     tonight: null,
     sets: [
         {
@@ -44,7 +46,7 @@ const sheet: JamSheet = {
             name: 'Early doors',
             is_taking_names: true,
             is_taking_names_on_set: true,
-            owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null },
+            owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null, is_here: false },
             helpers: [],
             abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
             songs: [
@@ -58,7 +60,7 @@ const sheet: JamSheet = {
                     played_at: null,
                     is_skipped: false,
                     slots: [
-                        slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming' }),
+                        slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming', is_here: false }),
                         slot(2, 'Backing vocals', you, 4),
                         slot(3, 'Bass', you, 2),
                         slot(4, 'Keys'),
@@ -148,7 +150,7 @@ describe('JamSheetView', () => {
 
     it('says who got there first and shows their name', async () => {
         respond = () =>
-            json(409, { message: 'Sam got there first.', data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', attendance: null }, 2)) });
+            json(409, { message: 'Sam got there first.', data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', attendance: null, is_here: false }, 2)) });
         await renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));

@@ -9,12 +9,12 @@ import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
 
-const sam: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null };
+const sam: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false };
 const samToOthers: Person = { ...sam, kind: 'someone' };
-const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null };
-const priya: Person = { id: 9, name: 'Priya', kind: 'someone', attendance: null };
+const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false };
+const priya: Person = { id: 9, name: 'Priya', kind: 'someone', attendance: null, is_here: false };
 const joToSelf: Person = { ...jo, kind: 'you' };
-const alex: Person = { id: 10, name: 'Alex', kind: 'someone', attendance: null };
+const alex: Person = { id: 10, name: 'Alex', kind: 'someone', attendance: null, is_here: false };
 
 function slot(id: number, part: string, person: Person | null, changes: Partial<SheetSlot> = {}): SheetSlot {
     return {
@@ -61,8 +61,10 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         is_taking_names: true,
         host: priya,
         your_attendance: null,
+        your_check_in: null,
+        door: null,
         abilities: {
-            set_attendance: true,
+            set_attendance: true, check_in: false, check_in_others: false,
             update: false,
             delete: false,
             start_set: false,

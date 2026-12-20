@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { ago, jamDate, startTime } from '@/lib/dates';
 import { messageOf } from '@/features/sheet/queries';
 import { LineButton } from '@/features/sheet/SetLines';
+import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useClearSince, useHomeWrite, type Gap, type Home, type NeedsYou } from './queries';
 
 const lower = (text: string) => text.toLowerCase();
@@ -232,6 +233,33 @@ function SinceCard({ since }: { since: Home['since'] }) {
 }
 
 /** Your next jam and your parts in it, in running order. */
+/** "I'm here" on the day, one tap from opening the app (agreed 2026-12-20). */
+function ImHere({ jam }: { jam: NonNullable<Home['next_jam']> }) {
+    const { offerUndo, tell } = useUndo();
+    const checkIn = useCheckIn(jam.id, tell);
+
+    if (jam.is_here) {
+        return <p className="mt-2 text-sm font-semibold text-you-ink">✓ You’re here</p>;
+    }
+
+    return (
+        <button
+            type="button"
+            className="mt-2 min-h-11 rounded-[3px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            onClick={() =>
+                checkIn.mutate(
+                    { kind: 'you-in' },
+                    {
+                        onSuccess: () => offerUndo({ message: `You’re checked in at ${jam.name}`, onUndo: () => checkIn.mutate({ kind: 'you-out' }) }),
+                    },
+                )
+            }
+        >
+            I’m here
+        </button>
+    );
+}
+
 function NextJamCard({ jam, parts }: { jam: NonNullable<Home['next_jam']>; parts: Home['your_parts'] }) {
     const details = [
         jamDate(jam.starts_on),
@@ -254,6 +282,7 @@ function NextJamCard({ jam, parts }: { jam: NonNullable<Home['next_jam']>; parts
             <div className="paper rounded-[4px] px-4 py-3">
                 <h3 className="font-display text-lg font-bold">{jam.name}</h3>
                 <p className="text-sm text-muted">{details.join(' · ')}</p>
+                {jam.can_check_in ? <ImHere jam={jam} /> : null}
                 {parts.length > 0 ? (
                     <ul className="mt-2 text-sm">
                         {parts.map((part) => (

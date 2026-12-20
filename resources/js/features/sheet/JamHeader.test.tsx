@@ -26,10 +26,12 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         description: null,
         status: 'upcoming',
         is_taking_names: true,
-        host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
+        host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
         your_attendance: null,
+        your_check_in: null,
+        door: null,
         abilities: {
-            set_attendance: true,
+            set_attendance: true, check_in: false, check_in_others: false,
             update: false,
             delete: false,
             start_set: false,
@@ -44,7 +46,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
     };
 }
 
-const admin = { set_attendance: true, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, move_on: false, arrange: false };
+const admin = { set_attendance: true, check_in: false, check_in_others: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, move_on: false, arrange: false };
 
 afterEach(() => {
     vi.unstubAllGlobals();

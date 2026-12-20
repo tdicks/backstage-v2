@@ -126,6 +126,18 @@ tonight"); the song on now has a NOW tag and a green edge; played and skipped se
 with Show. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo.
 
+Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
+no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
+"Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here
+after all". Under it, "12 here, you too · Who's here ▾" opens chips for who's here and, faded, who's
+"Going, not here yet". The host and admins tap a chip to check someone in or out (Undo) and get "+
+Check someone in" (member search) and "+ Write in a guest". Home's next-jam card gets the same "I'm
+here" on the day. Once the jam is on, a member's name on a song still to come gets a small amber "Not
+here yet" (`Slot` `note`) until they check in, and "Who's playing?" puts people who are here first,
+tagged "Here" (`QuickPicks`; checked-in guests are offered as "Here tonight"). Being here counts as
+going. Location-based check-in was considered and left for later: a web app can't see location in
+the background, so check-out on leaving isn't possible.
+
 The strip gets out of the way (agreed 2026-12-20, mock-up
 https://claude.ai/artifact/Pj7QQCF9MVicp4Xjm9Yanz): on phones the full strip scrolls away with the
 page and a one-line bar (song, set, Next → for whoever can move on, otherwise "You: in 2") stays
@@ -189,7 +201,7 @@ without going further than that (no handwriting, no torn edges).
 ## Layout
 - Phone first. The sheet is a list of sets with songs and their slots.
 - On tablets and laptops the sheet becomes a grid: songs down the side, parts across the top.
-- Live and door views use the dark theme by default with the same colour meanings and slot shapes.
+- The live view (and checking in, which lives on the sheet) keep the same colour meanings and slot shapes.
 
 ## Icons
 Heroicons only (`@heroicons/react`). The same icon for the same thing everywhere. An icon that

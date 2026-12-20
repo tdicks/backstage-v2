@@ -63,6 +63,8 @@ export type SlotProps = {
     name?: string;
     /** Why the slot can't work, e.g. "Not going". */
     problem?: string;
+    /** A small amber word under the name, e.g. "Not here yet" on the night. */
+    note?: string;
     /** The inline line this note opened (e.g. "Take your name off") is showing. */
     isOpen?: boolean;
     /** Shows the small "new since you last looked" dot. */
@@ -104,11 +106,11 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
+export function Slot({ part, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
     const parts = typeof part === 'string' ? [part] : part;
-    const description = [listInWords(parts), text, problem, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
+    const description = [listInWords(parts), text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
 
     const body = (
         <>
@@ -133,6 +135,7 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
                 )}
             </span>
             {problem ? <span className="text-xs">{problem}</span> : null}
+            {note ? <span className="text-[0.7rem] font-semibold text-action-ink">{note}</span> : null}
             {isWaiting ? (
                 <span
                     className="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-action text-white ring-2 ring-surface"
@@ -200,7 +203,7 @@ export function Slot({ part, state, name, problem, isOpen, isNew = false, action
             <button
                 type="button"
                 onClick={onPress}
-                aria-label={actionLabel ? [actionLabel, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
+                aria-label={actionLabel ? [actionLabel, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
                 aria-expanded={isOpen}
                 title={isNew ? 'New since you last looked' : undefined}
                 className={cn(slotStyles({ state, interactive: true }), isOpen ? 'outline-2 outline-offset-2 outline-you-ink' : null, className)}

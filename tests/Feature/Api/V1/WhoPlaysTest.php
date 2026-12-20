@@ -229,6 +229,37 @@ describe('quick picks', function (): void {
             ->assertJsonPath('data.3.person.attendance', 'not_coming');
     });
 
+    it('puts people who are here first while the jam is on, guests checked in too', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $jam = $slot->setSong->set->jam;
+        $jam->forceFill(['status' => JamStatus::InSession])->save();
+        $bass = Part::query()->where('key', 'bass')->sole();
+        $alex = member('Alex');
+        $alex->person->parts()->attach($bass);
+        $jo = member('Jo');
+        $jo->person->parts()->attach($bass);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $jo->person->id]);
+        $steve = Person::factory()->guest()->create(['name' => 'Big Steve']);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $steve->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.slots.picks', $slot))
+            ->assertJsonPath('data.*.person.name', ['Jo', 'Big Steve', 'Alex'])
+            ->assertJsonPath('data.*.reason', ['Plays bass', 'Here tonight', 'Plays bass'])
+            ->assertJsonPath('data.*.person.is_here', [true, true, false]);
+    });
+
+    it("doesn't change the order before the night", function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $bass = Part::query()->where('key', 'bass')->sole();
+        $alex = member('Alex');
+        $alex->person->parts()->attach($bass);
+        $jo = member('Jo');
+        $jo->person->parts()->attach($bass);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $slot->setSong->set->jam_id, 'person_id' => $jo->person->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.slots.picks', $slot))->assertJsonPath('data.*.person.name', ['Alex', 'Jo']);
+    });
+
     it('leaves out you, whoever is on it, and anyone already asked', function (): void {
         [$slot, $sam] = samsBassSlot();
         $bass = Part::query()->where('key', 'bass')->sole();

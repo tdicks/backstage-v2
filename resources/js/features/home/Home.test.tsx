@@ -103,6 +103,8 @@ describe('Needs you', () => {
                     played_songs_count: 0,
                     your_song_count: 2,
                     your_attendance: 'coming',
+                    is_here: false,
+                    can_check_in: false,
                 },
                 your_parts: [
                     { slot_id: 1, part: 'Bass', song: 'Valerie', set_id: 2, set: "Priya's set", is_your_set: false },

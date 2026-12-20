@@ -24,7 +24,8 @@
   switch) has one code per night, the same for everyone they show it to, lasting until 4am the next
   morning in `config('app.jam_timezone')`. Nothing is stored; the code is HMAC-signed with the app
   key and names the inviter, so every invited account remembers who invited it
-  (`invited_by_user_id`). A host's jam-night door code is still to be decided (planner).
+  (`invited_by_user_id`). There's no jam-night door code: everyone checks themselves in from the app
+  (user decision 2026-12-20).
 - **Email links** are signed web routes (`email/confirm/{user}/{hash}`, `email/change/{user}/{hash}`,
   a day each) that log in on that device and hand over to the SPA (`/?confirmed=1`,
   `/you/details?email=changed`). Members imported from v1, and everyone who joined before this,
@@ -48,7 +49,8 @@
   instead: a name and an email, no password, straight in.
 - A host or set owner can still write in a guest name for someone without a phone. That guest is a
   Person with no account and no session.
-- A host's jam-night door code, if it comes, is a host's invite, not a guest login (planner).
+- At the door the host or an admin can write a guest in ("+ Write in a guest" in Who's here); the
+  same name on the same jam is the same guest, on the sheet or checked in.
 
 ## Limits
 - Rate-limit account creation and email sending per account or address and per IP.

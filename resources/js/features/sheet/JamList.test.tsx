@@ -22,6 +22,8 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         played_songs_count: 0,
         your_song_count: 0,
         your_attendance: null,
+        is_here: false,
+        can_check_in: false,
         ...overrides,
     };
 }
@@ -83,9 +85,11 @@ describe('JamList for admins', () => {
         description: null,
         status: 'upcoming',
         is_taking_names: true,
-        host: { id: 7, name: 'You', kind: 'you', attendance: null },
+        host: { id: 7, name: 'You', kind: 'you', attendance: null, is_here: false },
         your_attendance: null,
-        abilities: { set_attendance: true, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, move_on: false, arrange: false },
+        your_check_in: null,
+        door: null,
+        abilities: { set_attendance: true, check_in: false, check_in_others: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, move_on: false, arrange: false },
         tonight: null,
         sets: [],
     };

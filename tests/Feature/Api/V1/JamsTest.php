@@ -51,6 +51,8 @@ describe('the jams list', function (): void {
                 'played_songs_count' => 0,
                 'your_song_count' => 2,
                 'your_attendance' => 'coming',
+                'is_here' => false,
+                'can_check_in' => false,
             ]);
     });
 

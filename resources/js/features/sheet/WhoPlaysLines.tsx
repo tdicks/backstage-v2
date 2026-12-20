@@ -45,12 +45,17 @@ function PickRow({
             <button
                 type="button"
                 aria-expanded={isSelected}
-                aria-label={`${person.name}, ${reason}`}
+                aria-label={`${person.name}, ${person.is_here ? 'here, ' : ''}${reason}`}
                 onClick={onSelect}
                 className="flex min-h-12 w-full items-center gap-2.5 px-2.5 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
                 <PersonChip kind={person.kind} name={person.name} />
                 <span className="text-xs leading-tight text-muted">{reason}</span>
+                {person.is_here ? (
+                    <span aria-hidden="true" className="ml-auto rounded-[3px] bg-others-soft px-1.5 text-[0.7rem] font-semibold text-others-ink">
+                        Here
+                    </span>
+                ) : null}
             </button>
             {isSelected ? (
                 <span className="flex flex-wrap gap-2 px-2.5 pb-2.5">
@@ -63,6 +68,10 @@ function PickRow({
 }
 
 function memberReason(person: Member): string {
+    if (person.is_here) {
+        return 'Member · Here';
+    }
+
     if (person.attendance === 'coming') {
         return 'Member · Going';
     }

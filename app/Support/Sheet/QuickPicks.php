@@ -2,6 +2,8 @@
 
 namespace App\Support\Sheet;
 
+use App\Enums\JamStatus;
+use App\Models\Attendance;
 use App\Models\Person;
 use App\Models\Slot;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,8 +14,9 @@ use Illuminate\Support\Str;
 /**
  * The few members "Who's playing?" suggests for a part, each with a few words on why, in this
  * order: people who've played the song before (latest first), people on this part in your other
- * sets (latest first), then people who play the part. Someone not going to this jam goes last.
- * An experiment: tune the order here, nowhere else.
+ * sets (latest first), then people who play the part. While the jam is on, anyone checked in
+ * (guests too) is offered as "Here tonight", and people who are here come first. Someone not going
+ * to this jam goes last. An experiment: tune the order here, nowhere else.
  */
 class QuickPicks
 {
@@ -64,13 +67,29 @@ class QuickPicks
                 $reasons[$personId] ??= 'Plays '.$partName;
             });
 
+        $isOn = $set->jam->status === JamStatus::InSession;
+
+        if ($isOn) {
+            Attendance::query()
+                ->where('jam_id', $set->jam_id)
+                ->whereNotNull('checked_in_at')
+                ->orderBy('checked_in_at')
+                ->pluck('person_id')
+                ->each(function (int $personId) use (&$reasons): void {
+                    $reasons[$personId] ??= 'Here tonight';
+                });
+        }
+
         $skip = collect([$viewer->id, $slot->person_id])->merge($slot->asks->pluck('person_id'))->filter()->all();
         $reasons = array_diff_key($reasons, array_flip($skip));
 
         $people = Person::query()
             ->whereKey(array_keys($reasons))
-            ->whereNotNull('user_id')
+            ->where(fn (Builder $query) => $isOn
+                ? $query->whereNotNull('user_id')->orWhereHas('attendances', fn (Builder $here) => $here->where('jam_id', $set->jam_id)->whereNotNull('checked_in_at'))
+                : $query->whereNotNull('user_id'))
             ->whereNull('anonymised_at')
+            ->whereNull('merged_into_person_id')
             ->with(['attendances' => fn ($query) => $query->where('jam_id', $set->jam_id)])
             ->get()
             ->keyBy('id');
@@ -79,7 +98,11 @@ class QuickPicks
             ->map(fn (string $reason, int $personId): ?array => $people->has($personId) ? ['person' => $people[$personId], 'reason' => $reason] : null)
             ->filter(fn (?array $pick): bool => $pick !== null && $slot->partProblemFor($pick['person'], '') === null)
             ->values()
-            ->sortBy(fn (array $pick, int $index): array => [$pick['person']->attendances->first()?->status->value === 'not_coming' ? 1 : 0, $index])
+            ->sortBy(fn (array $pick, int $index): array => [
+                $isOn && $pick['person']->attendances->first()?->checked_in_at === null ? 1 : 0,
+                $pick['person']->attendances->first()?->status->value === 'not_coming' ? 1 : 0,
+                $index,
+            ])
             ->take(self::LIMIT)
             ->values();
     }

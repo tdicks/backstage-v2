@@ -9,10 +9,10 @@ import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
 
-const sam: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null };
+const sam: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false };
 const samToOthers: Person = { ...sam, kind: 'someone' };
-const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null };
-const priya: Person = { id: 9, name: 'Priya', kind: 'someone', attendance: null };
+const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false };
+const priya: Person = { id: 9, name: 'Priya', kind: 'someone', attendance: null, is_here: false };
 
 function slot(id: number, part: string, person: Person | null = null, asks: SheetSlot['asks'] = []): SheetSlot {
     return {
@@ -56,8 +56,10 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         is_taking_names: true,
         host: priya,
         your_attendance: null,
+        your_check_in: null,
+        door: null,
         abilities: {
-            set_attendance: true,
+            set_attendance: true, check_in: false, check_in_others: false,
             update: false,
             delete: false,
             start_set: false,
@@ -90,7 +92,7 @@ function serve(sheet: JamSheet, onWrite: (call: Call) => SheetSlot): Call[] {
         }
 
         if (url.pathname.endsWith('/people')) {
-            return json(200, { data: [{ id: 12, name: 'Dana M', kind: 'someone', attendance: 'coming' }] });
+            return json(200, { data: [{ id: 12, name: 'Dana M', kind: 'someone', attendance: 'coming', is_here: false }] });
         }
 
         if (call.method === 'GET') {
@@ -165,7 +167,7 @@ describe("Who's playing?", () => {
     });
 
     it('finds members by name, saying if they are going, or writes a guest in', async () => {
-        const calls = serve(sheetWith([set([slot(2, 'Bass')])]), () => slot(2, 'Bass', { id: 20, name: 'Dave', kind: 'guest', attendance: null }));
+        const calls = serve(sheetWith([set([slot(2, 'Bass')])]), () => slot(2, 'Bass', { id: 20, name: 'Dave', kind: 'guest', attendance: null, is_here: false }));
         await renderSheet(sheetWith([set([slot(2, 'Bass')])]));
 
         await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));

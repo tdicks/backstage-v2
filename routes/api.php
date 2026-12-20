@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
+use App\Http\Controllers\Api\V1\CheckInController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InviteController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
@@ -70,6 +71,11 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::patch('jams/{jam}', [JamController::class, 'update'])->name('jams.update');
         Route::delete('jams/{jam}', [JamController::class, 'destroy'])->name('jams.destroy');
         Route::put('jams/{jam}/attendance', JamAttendanceController::class)->name('jams.attendance.update');
+        Route::put('jams/{jam}/here', [CheckInController::class, 'storeYou'])->name('jams.here.you.store');
+        Route::delete('jams/{jam}/here', [CheckInController::class, 'destroyYou'])->name('jams.here.you.destroy');
+        Route::post('jams/{jam}/here/guests', [CheckInController::class, 'guest'])->name('jams.here.guest');
+        Route::put('jams/{jam}/here/{person}', [CheckInController::class, 'store'])->name('jams.here.store');
+        Route::delete('jams/{jam}/here/{person}', [CheckInController::class, 'destroy'])->name('jams.here.destroy');
 
         Route::prefix('jams/{jam}/tonight')->name('tonight.')->controller(TonightController::class)->group(function (): void {
             Route::post('start', 'start')->name('start');

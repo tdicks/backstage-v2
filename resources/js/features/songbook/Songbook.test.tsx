@@ -44,7 +44,7 @@ function page(overrides: Partial<SongPage> = {}): SongPage {
         ],
         your_parts: [],
         offered_parts: [{ id: 3, name: 'Bass' }],
-        players: [{ part: { id: 3, name: 'Bass' }, people: [{ id: 9, name: 'Kerry', kind: 'someone', attendance: null }] }],
+        players: [{ part: { id: 3, name: 'Bass' }, people: [{ id: 9, name: 'Kerry', kind: 'someone', attendance: null, is_here: false }] }],
         played: { count: 7, since: '2025-03-07T21:00:00Z', recent: [{ jam_id: 4, jam: 'Friday jam', set: 'Soul corner', played_at: '2026-10-03T21:00:00Z' }] },
         suggestion: null,
         you_suggested: false,

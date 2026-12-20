@@ -101,7 +101,7 @@ class Jam extends Model
         return $jam->load([
             'host',
             'venue',
-            'attendances' => fn ($query) => $query->where('person_id', $viewer->id),
+            'attendances.person',
             'sets.owner',
             'sets.collaborators',
             'sets.setSongs.song',

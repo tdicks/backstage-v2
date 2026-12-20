@@ -101,6 +101,19 @@ final class RunningOrder
         return CarbonImmutable::parse($jam->starts_on->toDateString().' '.$time, (string) config('app.jam_timezone'));
     }
 
+    /** How long before the start "Are you here?" shows. */
+    public const int CheckInOpensMinutesBefore = 60;
+
+    /**
+     * Whether people can check in: from an hour before the start on the day (or once it's been
+     * started early) until the jam finishes.
+     */
+    public static function isCheckInOpen(Jam $jam): bool
+    {
+        return $jam->status === JamStatus::InSession
+            || ($jam->status === JamStatus::Upcoming && self::isTheDay($jam) && self::goesLiveAt($jam)->subMinutes(self::CheckInOpensMinutesBefore)->isFuture() === false);
+    }
+
     /** Whether it's the jam's day, in the jam's time zone. */
     public static function isTheDay(Jam $jam): bool
     {

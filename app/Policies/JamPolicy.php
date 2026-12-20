@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\JamStatus;
 use App\Models\Jam;
+use App\Models\Person;
 use App\Models\User;
 use App\Support\RunningOrder;
 use Illuminate\Auth\Access\Response;
@@ -126,6 +127,26 @@ class JamPolicy
         return $jam->status === JamStatus::InSession || RunningOrder::isTheDay($jam)
             ? Response::allow()
             : Response::deny('The running order can be changed on the day.');
+    }
+
+    /** Checking yourself in ("I'm here"), or someone else in for the host and admins, while check-in is open. */
+    public function checkIn(User $user, Jam $jam, Person $person): Response
+    {
+        if ($person->id !== $user->person?->id) {
+            return $this->checkInOthers($user, $jam);
+        }
+
+        return RunningOrder::isCheckInOpen($jam) ? Response::allow() : Response::deny('Checking in opens an hour before the jam starts.');
+    }
+
+    /** Checking in someone without their phone, or writing in a guest: the host and admins. */
+    public function checkInOthers(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can check someone else in.');
+        }
+
+        return RunningOrder::isCheckInOpen($jam) ? Response::allow() : Response::deny('Checking in opens an hour before the jam starts.');
     }
 
     /** The jam's host or an admin. */

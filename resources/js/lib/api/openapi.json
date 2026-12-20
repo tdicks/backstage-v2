@@ -451,6 +451,370 @@
                 }
             }
         },
+        "/jams/{jam}/here": {
+            "put": {
+                "operationId": "v1.jams.here.you.store",
+                "summary": "\"I'm here\": checks you in. Also counts as going",
+                "tags": [
+                    "CheckIn"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.jams.here.you.destroy",
+                "summary": "\"Not here after all\", or Undo for \"I'm here\"",
+                "tags": [
+                    "CheckIn"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}/here/guests": {
+            "post": {
+                "operationId": "v1.jams.here.guest",
+                "summary": "Writes in a guest at the door and checks them in (the host or an admin). `meta.person_id`\nis the guest, for Undo",
+                "tags": [
+                    "CheckIn"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WriteInGuestRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "person_id": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "person_id"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}/here/{person}": {
+            "put": {
+                "operationId": "v1.jams.here.store",
+                "summary": "Checking someone in by name: yourself, or the host or an admin checking someone else in. Also counts as going",
+                "tags": [
+                    "CheckIn"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "person",
+                        "in": "path",
+                        "required": true,
+                        "description": "The person ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.jams.here.destroy",
+                "summary": "Takes someone's check-in off: yourself, or anyone for the host and admins",
+                "tags": [
+                    "CheckIn"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "person",
+                        "in": "path",
+                        "required": true,
+                        "description": "The person ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/home": {
             "get": {
                 "operationId": "v1.home",
@@ -6987,6 +7351,12 @@
                             "not_coming",
                             null
                         ]
+                    },
+                    "is_here": {
+                        "type": "boolean"
+                    },
+                    "can_check_in": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -7001,7 +7371,9 @@
                     "free_parts_count",
                     "played_songs_count",
                     "your_song_count",
-                    "your_attendance"
+                    "your_attendance",
+                    "is_here",
+                    "can_check_in"
                 ],
                 "title": "JamResource"
             },
@@ -7075,10 +7447,22 @@
                             null
                         ]
                     },
+                    "your_check_in": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "abilities": {
                         "type": "object",
                         "properties": {
                             "set_attendance": {
+                                "type": "boolean"
+                            },
+                            "check_in": {
+                                "type": "boolean"
+                            },
+                            "check_in_others": {
                                 "type": "boolean"
                             },
                             "update": {
@@ -7105,6 +7489,8 @@
                         },
                         "required": [
                             "set_attendance",
+                            "check_in",
+                            "check_in_others",
                             "update",
                             "delete",
                             "start_set",
@@ -7179,6 +7565,42 @@
                             "sets"
                         ]
                     },
+                    "door": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "here": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "person": {
+                                            "$ref": "#/components/schemas/PersonResource"
+                                        },
+                                        "at": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "person",
+                                        "at"
+                                    ]
+                                }
+                            },
+                            "going": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "here",
+                            "going"
+                        ]
+                    },
                     "sets": {
                         "type": "array",
                         "items": {
@@ -7198,8 +7620,10 @@
                     "is_taking_names",
                     "host",
                     "your_attendance",
+                    "your_check_in",
                     "abilities",
                     "tonight",
+                    "door",
                     "sets"
                 ],
                 "title": "JamSheetResource"
@@ -7532,13 +7956,17 @@
                             "not_coming",
                             null
                         ]
+                    },
+                    "is_here": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "id",
                     "name",
                     "kind",
-                    "attendance"
+                    "attendance",
+                    "is_here"
                 ],
                 "title": "PersonResource"
             },
@@ -8703,6 +9131,20 @@
                     "map_url"
                 ],
                 "title": "VenueResource"
+            },
+            "WriteInGuestRequest": {
+                "type": "object",
+                "description": "A guest's name, written in at the door.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 60
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "WriteInGuestRequest"
             },
             "WriteInMyPartRequest": {
                 "type": "object",

@@ -130,6 +130,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams/{jam}/here": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** "I'm here": checks you in. Also counts as going */
+        put: operations["v1.jams.here.you.store"];
+        post?: never;
+        /** "Not here after all", or Undo for "I'm here" */
+        delete: operations["v1.jams.here.you.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/here/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Writes in a guest at the door and checks them in (the host or an admin). `meta.person_id`
+         *     is the guest, for Undo
+         */
+        post: operations["v1.jams.here.guest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/here/{person}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Checking someone in by name: yourself, or the host or an admin checking someone else in. Also counts as going */
+        put: operations["v1.jams.here.store"];
+        post?: never;
+        /** Takes someone's check-in off: yourself, or anyone for the host and admins */
+        delete: operations["v1.jams.here.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home": {
         parameters: {
             query?: never;
@@ -1501,6 +1557,8 @@ export interface components {
             your_song_count: number;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;
+            is_here: boolean;
+            can_check_in: boolean;
         };
         /** JamSheetResource */
         JamSheetResource: {
@@ -1517,8 +1575,11 @@ export interface components {
             host: components["schemas"]["PersonResource"] | null;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;
+            your_check_in: string | null;
             abilities: {
                 set_attendance: boolean;
+                check_in: boolean;
+                check_in_others: boolean;
                 update: boolean;
                 delete: boolean;
                 start_set: boolean;
@@ -1539,6 +1600,13 @@ export interface components {
                     state: "on_now" | "to_come" | "played" | "skipped";
                     place: number | null;
                 }[];
+            } | null;
+            door: {
+                here: {
+                    person: components["schemas"]["PersonResource"];
+                    at: string;
+                }[];
+                going: components["schemas"]["PersonResource"][];
             } | null;
             sets: components["schemas"]["SheetSetResource"][];
         };
@@ -1636,6 +1704,7 @@ export interface components {
             kind: "former" | "you" | "guest" | "someone";
             /** @enum {string|null} */
             attendance: "coming" | "maybe" | "not_coming" | null;
+            is_here: boolean;
         };
         /**
          * PushSubscriptionRequest
@@ -1954,6 +2023,13 @@ export interface components {
             name: string;
             address: string | null;
             map_url: string;
+        };
+        /**
+         * WriteInGuestRequest
+         * @description A guest's name, written in at the door.
+         */
+        WriteInGuestRequest: {
+            name: string;
         };
         /** WriteInMyPartRequest */
         WriteInMyPartRequest: {
@@ -2323,6 +2399,213 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.here.you.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.here.you.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.here.guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteInGuestRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                        meta: {
+                            person_id: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.here.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The person ID */
+                person: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.here.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The person ID */
+                person: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

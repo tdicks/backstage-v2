@@ -10,7 +10,7 @@ The server decides who can do what. The SPA only reads the answer.
   sign-ups are closed) except renaming the set or choosing helpers. Owners add helpers directly (no
   ask; they're told), only people with an account, and a helper can leave. `SetPolicy::runs()` is
   the one check for "owner or helper".
-- **Host:** runs a jam on the night: live view, running order, door view, closing the session.
+- **Host:** runs a jam on the night: live view, running order, checking people in, closing the session.
   (Who can host is an open question in the brief.)
 - **Admin:** global authority, but acts as a set manager only when owner or collaborator. Only
   admins add, change or delete jams and look after venues (a jam's host can't edit its details).
@@ -48,6 +48,13 @@ the jam's host):
   finishes; afterwards admins only. While the jam is on, the set goes back in line right after the
   set on now, so it never takes over. The reset answers with `meta.was`; sending that back to
   `restore` is its Undo.
+
+Checking in (agreed 2026-12-20, `JamPolicy::checkIn` / `checkInOthers`, abilities `check_in` and
+`check_in_others` on the jam sheet): everyone checks themselves in ("I'm here"), from an hour before
+the start (18:00 with no start time) or once the jam has been started, until it finishes
+(`RunningOrder::isCheckInOpen`). There's no QR or door code: people turning up and tapping is
+trusted. The host and admins can also check anyone in or out and write a guest in at the door.
+Former members can't be checked in.
 
 Once a jam has finished it is locked: nothing changes except by admins, who can amend things as
 needed to put the record straight (user decision 2026-12-19). On any set at a finished jam an admin

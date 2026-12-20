@@ -26,12 +26,12 @@ like using the paper sheet at a jam, made smarter. These principles override con
    and behaves the same wherever it appears.
 10. **Join in seconds.** A newcomer can put their name down with nothing but their name. An
     account comes later.
-11. **Readable on a dark stage.** The live and door views are dark and high-contrast by default,
+11. **Readable on a dark stage.** The night's views are dark and high-contrast by default,
     and still look like the same sheet.
 
 ## The places
 Five places, and nothing else at the top level: **Home**, **Jams**, **My sets**, **Songbook**,
-**You**. The live view and door view are modes of a jam's sheet, not separate places. Directory,
+**You**. The live view and checking in ("I'm here", Who's here) are modes of a jam's sheet, not separate places. Directory,
 settings, help and admin live under You.
 
 ## Feature-fit test

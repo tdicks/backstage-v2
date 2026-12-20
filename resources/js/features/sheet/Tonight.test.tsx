@@ -9,8 +9,8 @@ import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
 
-const you: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null };
-const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null };
+const you: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false };
+const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false };
 
 function slot(id: number, part: string, person: Person | null): SheetSlot {
     return {
@@ -57,8 +57,10 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         is_taking_names: true,
         host: null,
         your_attendance: null,
+        your_check_in: null,
+        door: null,
         abilities: {
-            set_attendance: true,
+            set_attendance: true, check_in: false, check_in_others: false,
             update: false,
             delete: false,
             start_set: false,

@@ -7,8 +7,8 @@ import { fakeApi, json, type Call } from './testServer';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot } from './queries';
 
-const you = { id: 7, name: 'Sam', kind: 'you', attendance: null } as const;
-const jo = { id: 8, name: 'Jo', kind: 'someone', attendance: null } as const;
+const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
+const jo = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false } as const;
 
 function slot(id: number, part: string, person: SheetSlot['person'] = null): SheetSlot {
     return {
@@ -72,10 +72,12 @@ function sheetWith(sets: SheetSet[], startSet = true): JamSheet {
         description: null,
         status: 'upcoming',
         is_taking_names: true,
-        host: { id: 9, name: 'Lee', kind: 'someone', attendance: null },
+        host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
         your_attendance: null,
+        your_check_in: null,
+        door: null,
         abilities: {
-            set_attendance: true,
+            set_attendance: true, check_in: false, check_in_others: false,
             update: false,
             delete: false,
             start_set: startSet,

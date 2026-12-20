@@ -2,29 +2,34 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
+use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Set;
 use App\Support\RunningOrder;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A jam's sheet: when and where it is, who's hosting, your answer to "Are you going?", and its sets.
+ * A jam's sheet: when and where it is, who's hosting, your answer to "Are you going?" (and when
+ * you checked in), who's here on the night, and its sets.
  *
  * @mixin Jam
  */
 class JamSheetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, abilities: array{set_attendance: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
         $personId = $request->user()?->person?->id;
         $gate = Gate::forUser($request->user());
+        $yours = $this->attendances->firstWhere('person_id', $personId);
 
         return [
             'id' => $this->id,
@@ -37,9 +42,12 @@ class JamSheetResource extends JsonResource
             'status' => $this->status->value,
             'is_taking_names' => $this->is_taking_names,
             'host' => $this->host ? new PersonResource($this->host) : null,
-            'your_attendance' => $this->attendances->firstWhere('person_id', $personId)?->status->value,
+            'your_attendance' => $yours?->status->value,
+            'your_check_in' => $this->timeOfDay($yours?->checked_in_at),
             'abilities' => [
                 'set_attendance' => Gate::forUser($request->user())->allows('setAttendance', $this->resource),
+                'check_in' => $request->user()?->person !== null && $gate->allows('checkIn', [$this->resource, $request->user()->person]),
+                'check_in_others' => $gate->allows('checkInOthers', $this->resource),
                 'update' => Gate::forUser($request->user())->allows('update', $this->resource),
                 'delete' => Gate::forUser($request->user())->allows('delete', $this->resource),
                 'start_set' => Gate::forUser($request->user())->allows('start', [Set::class, $this->resource]),
@@ -49,6 +57,7 @@ class JamSheetResource extends JsonResource
                 'arrange' => $gate->allows('arrange', $this->resource),
             ],
             'tonight' => $this->tonight(),
+            'door' => $this->door($request),
             'sets' => SheetSetResource::collection($this->sets),
         ];
     }
@@ -74,5 +83,44 @@ class JamSheetResource extends JsonResource
             'now' => $now === null ? null : ['set_id' => $now->set_id, 'set_song_id' => $now->id],
             'sets' => RunningOrder::tonight($this->resource),
         ];
+    }
+
+    /**
+     * Who's here, while check-in is open: who's checked in (with when) and who said they're going
+     * but hasn't yet, you first, then by name.
+     *
+     * @return array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null
+     */
+    private function door(Request $request): ?array
+    {
+        if (! RunningOrder::isCheckInOpen($this->resource)) {
+            return null;
+        }
+
+        $personId = $request->user()?->person?->id;
+        $attendances = $this->attendances
+            ->filter(fn (Attendance $attendance): bool => $attendance->person !== null && ! $attendance->person->isAnonymised())
+            ->sortBy(fn (Attendance $attendance): array => [$attendance->person_id === $personId ? 0 : 1, mb_strtolower($attendance->person->name)])
+            ->values();
+        $person = fn (Attendance $attendance): PersonResource => new PersonResource($attendance->person->setRelation('attendances', collect([$attendance])));
+
+        return [
+            'here' => $attendances
+                ->filter(fn (Attendance $attendance): bool => $attendance->checked_in_at !== null)
+                ->map(fn (Attendance $attendance): array => ['person' => $person($attendance), 'at' => (string) $this->timeOfDay($attendance->checked_in_at)])
+                ->values()
+                ->all(),
+            'going' => $attendances
+                ->filter(fn (Attendance $attendance): bool => $attendance->checked_in_at === null && $attendance->status === AttendanceStatus::Coming)
+                ->map($person)
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /** A time as the jam's clock shows it, e.g. "19:46". */
+    private function timeOfDay(?CarbonInterface $time): ?string
+    {
+        return $time?->copy()->setTimezone((string) config('app.jam_timezone'))->format('H:i');
     }
 }

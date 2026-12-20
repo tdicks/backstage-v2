@@ -19,6 +19,7 @@ import { SheetWithNowStrip } from './NowStrip';
 import { freePartsOf } from './freeParts';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
+import { AreYouHere, WhosHere } from './WhosHere';
 import {
     jamQueryOptions,
     useSetAttendance,
@@ -336,6 +337,18 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
 
                 const state = slotState(slot, set);
                 const partNames = group.map((member) => member.part.name);
+                // On the night, a name on a song still to come who hasn't checked in (agreed 2026-12-20).
+                const hereNote =
+                    isLive &&
+                    song.played_at === null &&
+                    !song.is_skipped &&
+                    slot.person &&
+                    slot.person.kind !== 'guest' &&
+                    slot.person.kind !== 'former' &&
+                    !slot.person.is_here &&
+                    state !== 'cant-work'
+                        ? 'Not here yet'
+                        : undefined;
                 const part = slot.part.name.toLowerCase();
 
                 if (state === 'asked-you') {
@@ -406,6 +419,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                             part={partNames}
                             state={state}
                             isOpen={showPicker}
+                            note={hereNote}
                             actionLabel={`Your parts on ${song.title}: ${listInWords(partNames.map((name) => name.toLowerCase()))}`}
                             onPress={() => onOpen(showPicker ? null : { songId: song.id, line: 'take-off' })}
                         />
@@ -418,6 +432,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={partNames}
                             state={state}
+                            note={hereNote}
                             actionLabel={`Take your name off ${part} on ${song.title}`}
                             onPress={() => onTakeOff([slot], false)}
                         />
@@ -436,6 +451,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                             state={state}
                             name={slot.person.name}
                             problem={problem}
+                            note={hereNote}
                             isWaiting={isWaiting}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`${slot.person.name} on ${listInWords(partNames.map((name) => name.toLowerCase()))}, ${song.title}`}
@@ -452,6 +468,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                             state={state}
                             name={slot.person.name}
                             problem={problem}
+                            note={hereNote}
                             isWaiting={isWaiting}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`${slot.person.name} on ${listInWords(partNames.map((name) => name.toLowerCase()))}, ${song.title}: ask for it`}
@@ -460,7 +477,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                     );
                 }
 
-                return <Slot key={slot.id} part={partNames} state={state} name={slot.person?.name} problem={problem} isWaiting={isWaiting} />;
+                return <Slot key={slot.id} part={partNames} state={state} name={slot.person?.name} problem={problem} note={hereNote} isWaiting={isWaiting} />;
             })}
         </SetSongRow>
     );
@@ -544,7 +561,15 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         <div className="flex flex-col gap-4">
             <header className="paper flex flex-col gap-3 rounded-[4px] px-4 py-4">
                 <JamHeader sheet={sheet} />
-                {sheet.abilities.set_attendance ? <AttendanceChoice value={sheet.your_attendance} onChange={(status) => setAttendance.mutate(status)} /> : null}
+                {/* On the night "Are you going?" becomes "Are you here?", with who's here under it (agreed 2026-12-20). */}
+                {sheet.door !== null ? (
+                    <>
+                        <AreYouHere sheet={sheet} />
+                        <WhosHere sheet={sheet} />
+                    </>
+                ) : sheet.abilities.set_attendance ? (
+                    <AttendanceChoice value={sheet.your_attendance} onChange={(status) => setAttendance.mutate(status)} />
+                ) : null}
             </header>
 
             {sheet.sets.length > 1 ? (

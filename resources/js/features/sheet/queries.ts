@@ -128,7 +128,7 @@ function useSlotWrite(jamId: number, kind: 'sign-up' | 'take-name-off', onProble
                 kind === 'sign-up'
                     ? {
                           ...slot,
-                          person: { id: 0, name: 'You', kind: 'you', attendance: null },
+                          person: { id: 0, name: 'You', kind: 'you', attendance: null, is_here: false },
                           swap_asks: [],
                           abilities: { sign_up: false, take_name_off: true, ask_to_swap: false },
                       }
