@@ -3899,7 +3899,8 @@
                                 "all",
                                 "standards",
                                 "suggested",
-                                "yours"
+                                "yours",
+                                "tonight"
                             ]
                         }
                     },
@@ -4062,13 +4063,58 @@
                                                                 "null"
                                                             ],
                                                             "minimum": 0
+                                                        },
+                                                        "tonight": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "minimum": 0
                                                         }
                                                     },
                                                     "required": [
                                                         "all",
                                                         "standards",
                                                         "yours",
-                                                        "suggested"
+                                                        "suggested",
+                                                        "tonight"
+                                                    ]
+                                                },
+                                                "tonight": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "jam_id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "people": {
+                                                            "type": "integer"
+                                                        },
+                                                        "counting": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "going",
+                                                                        "here"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "jam_id",
+                                                        "name",
+                                                        "people",
+                                                        "counting"
                                                     ]
                                                 }
                                             },
@@ -4081,7 +4127,8 @@
                                                 "per_page",
                                                 "to",
                                                 "total",
-                                                "counts"
+                                                "counts",
+                                                "tonight"
                                             ]
                                         }
                                     },
@@ -8950,6 +8997,51 @@
                             "starts_on"
                         ]
                     },
+                    "tonight": {
+                        "anyOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "counting": {
+                                        "type": "string",
+                                        "const": "going"
+                                    },
+                                    "person_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "counting",
+                                    "person_ids"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "counting": {
+                                        "type": "string",
+                                        "const": "here"
+                                    },
+                                    "person_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "counting",
+                                    "person_ids"
+                                ]
+                            }
+                        ]
+                    },
                     "abilities": {
                         "type": "object",
                         "properties": {
@@ -8988,6 +9080,7 @@
                     "you_suggested",
                     "your_sets",
                     "new_set_jam",
+                    "tonight",
                     "abilities"
                 ],
                 "title": "SongPageResource"
@@ -9071,6 +9164,35 @@
                             "type": "string"
                         }
                     },
+                    "can_play": {
+                        "type": "integer"
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "can_play": {
+                                    "type": "integer"
+                                },
+                                "is_yours": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "can_play",
+                                "is_yours"
+                            ]
+                        }
+                    },
                     "suggestion": {
                         "type": [
                             "object",
@@ -9108,6 +9230,8 @@
                     "played_count",
                     "last_played_at",
                     "your_parts",
+                    "can_play",
+                    "parts",
                     "suggestion"
                 ],
                 "title": "SongbookSongResource"

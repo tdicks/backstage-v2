@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { CheckIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -9,11 +9,22 @@ import { deezerSongsOptions, songSearchOptions, useAddToSongbook, type DeezerSon
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
+import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
-import { songbookListOptions, songbookPageKeys, type SongbookCounts, type SongbookSong, type SongbookTab } from './queries';
+import {
+    songbookListOptions,
+    songbookPageKeys,
+    useSayICanPlay,
+    type SongbookCounts,
+    type SongbookSong,
+    type SongbookTab,
+    type SongbookTonight,
+    type SongPart,
+} from './queries';
 
 const tabs: { tab: SongbookTab; label: string }[] = [
     { tab: 'all', label: 'All' },
+    { tab: 'tonight', label: 'Here tonight' },
     { tab: 'standards', label: 'Standards' },
     { tab: 'suggested', label: 'Suggested' },
     { tab: 'yours', label: 'You can play' },
@@ -66,6 +77,7 @@ export function SongbookView() {
     const list = useInfiniteQuery(songbookListOptions(tab, search));
     const songs = list.data?.pages.flatMap((page) => page.songs) ?? [];
     const counts: SongbookCounts | undefined = list.data?.pages[0]?.counts;
+    const tonight = list.data?.pages[0]?.tonight ?? null;
 
     return (
         <section className="flex flex-col gap-3">
@@ -82,7 +94,7 @@ export function SongbookView() {
             </label>
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Songbook">
                 {tabs
-                    .filter((each) => each.tab !== 'suggested' || (counts?.suggested ?? null) !== null)
+                    .filter((each) => (each.tab !== 'suggested' && each.tab !== 'tonight') || (counts?.[each.tab] ?? null) !== null)
                     .map((each) => (
                         <button
                             key={each.tab}
@@ -96,7 +108,7 @@ export function SongbookView() {
                             )}
                         >
                             {each.label}
-                            {counts ? <span className="opacity-65">{counts[each.tab]}</span> : null}
+                            {counts ? <span className="opacity-65">{counts[each.tab] ?? 0}</span> : null}
                         </button>
                     ))}
             </div>
@@ -111,9 +123,15 @@ export function SongbookView() {
                               : 'Nothing here yet.'}
                     </p>
                 ) : null}
+                {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
+                    <p className="pt-2 pb-1 text-[13px] text-muted">
+                        Songs the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'} tonight
+                        can play, most first. Counts are people {tonight.counting === 'here' ? 'here' : 'going'}.
+                    </p>
+                ) : null}
                 <ul aria-label="Songs">
                     {songs.map((song) => (
-                        <SongRow key={song.id} song={song} isSuggestedTab={tab === 'suggested'} />
+                        <SongRow key={song.id} song={song} isSuggestedTab={tab === 'suggested'} tonight={tab === 'tonight' ? tonight : null} />
                     ))}
                 </ul>
                 {list.hasNextPage ? (
@@ -132,27 +150,101 @@ export function SongbookView() {
     );
 }
 
-function SongRow({ song, isSuggestedTab }: { song: SongbookSong; isSuggestedTab: boolean }) {
+/**
+ * One song: the title opens its page; under it a badge per part with how many can play it
+ * (amber nobody, green someone, blue with a tick when you can). Tapping a badge says you can, or
+ * can't, play that part, with Undo. On the Here tonight tab counts are of people at the jam.
+ */
+function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSuggestedTab: boolean; tonight: SongbookTonight | null }) {
+    const say = useSayICanPlay();
+    const { offerUndo, tell } = useUndo();
+    const who = tonight === null ? '' : tonight.counting === 'here' ? ' here' : ' going';
+
+    const toggle = (part: SongPart) => {
+        const yours = song.parts.filter((each) => each.is_yours).map((each) => each.id);
+        const canPlay = !part.is_yours;
+        const words = `${song.title} on ${part.name.toLowerCase()}`;
+
+        say.mutate(
+            { songId: song.id, partIds: canPlay ? [...yours, part.id] : yours.filter((id) => id !== part.id), partId: part.id, canPlay },
+            {
+                onSuccess: () =>
+                    offerUndo({
+                        message: canPlay ? `You can play ${words}` : `You can't play ${words}`,
+                        onUndo: () =>
+                            say.mutate(
+                                { songId: song.id, partIds: yours, partId: part.id, canPlay: !canPlay },
+                                { onError: (problem) => tell(messageOf(problem, "Couldn't undo that.")) },
+                            ),
+                    }),
+                onError: (problem) => tell(messageOf(problem, "Couldn't save that.")),
+            },
+        );
+    };
+
+    const gaps = song.parts.filter((part) => part.can_play === 0).map((part) => part.name.toLowerCase());
+
     return (
-        <li className="border-t border-rule py-2 first:border-t-0">
-            <Link
-                to="/songbook/$songId"
-                params={{ songId: song.id }}
-                className="flex min-h-11 items-center gap-3 focus-visible:outline-2 focus-visible:outline-ink"
-            >
-                <span className="min-w-0 flex-1 leading-snug">
-                    <span className="flex flex-wrap items-center gap-x-2">
-                        <span className="font-semibold">{song.title}</span>
-                        {song.is_standard ? <StandardBadge /> : null}
-                    </span>
-                    <span className="block text-[13px] text-muted">
-                        {song.artist} · {playedSay(song.played_count, song.last_played_at)}
-                    </span>
+        <li className="border-t border-rule py-2.5 first:border-t-0">
+            <Link to="/songbook/$songId" params={{ songId: song.id }} className="block leading-snug focus-visible:outline-2 focus-visible:outline-ink">
+                <span className="flex items-start gap-2">
+                    <span className="min-w-0 flex-1 font-semibold">{song.title}</span>
+                    {song.is_standard ? (
+                        <span className="flex-none pt-0.5">
+                            <StandardBadge />
+                        </span>
+                    ) : null}
                 </span>
-                {song.your_parts.length > 0 ? (
-                    <span className="flex-none rounded-full bg-you-soft px-2.5 py-0.5 text-xs font-semibold text-you-ink">{song.your_parts.join(', ')}</span>
-                ) : null}
+                <span className="block text-[13px] text-muted">
+                    {song.artist} · {playedSay(song.played_count, song.last_played_at)}
+                </span>
             </Link>
+            {song.parts.length > 0 ? (
+                <div className="mt-1.5 flex flex-wrap gap-x-1 gap-y-2" role="group" aria-label={`Parts on ${song.title}`}>
+                    {song.parts.map((part) => (
+                        <button
+                            key={part.id}
+                            type="button"
+                            aria-pressed={part.is_yours}
+                            aria-label={`${part.name}: ${part.can_play}${who} can play it`}
+                            onClick={() => toggle(part)}
+                            className={cn(
+                                // A small badge with a taller tap target around it.
+                                "relative inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-semibold after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                                part.is_yours
+                                    ? 'bg-you-soft text-you-ink'
+                                    : part.can_play === 0
+                                      ? 'bg-action-soft text-action-ink'
+                                      : 'bg-others-soft text-others-ink',
+                            )}
+                        >
+                            {part.is_yours ? <CheckIcon className="size-3.5" aria-hidden="true" /> : null}
+                            {part.name}
+                            <span className="font-bold opacity-75">{part.can_play}</span>
+                        </button>
+                    ))}
+                </div>
+            ) : null}
+            <p className="mt-1 text-[13px] text-muted">
+                {tonight !== null ? (
+                    <>
+                        <b className="font-semibold text-live">
+                            {song.can_play}
+                            {who} can play it
+                        </b>
+                        {' · '}
+                        {gaps.length === 0 ? (
+                            <span className="font-semibold text-live">full band</span>
+                        ) : (
+                            <span className="font-semibold text-action-ink">needs {listInWords(gaps)}</span>
+                        )}
+                    </>
+                ) : song.can_play > 0 ? (
+                    `${song.can_play} can play it`
+                ) : (
+                    "Nobody's said they can play it yet"
+                )}
+            </p>
             {isSuggestedTab && song.suggestion ? (
                 <>
                     {suggestedBy(song.suggestion)}

@@ -1,6 +1,8 @@
 <?php
 
+use App\Actions\Sets\AddSong;
 use App\Enums\NoticeType;
+use App\Models\Attendance;
 use App\Models\Capability;
 use App\Models\Jam;
 use App\Models\Notice;
@@ -40,7 +42,8 @@ describe('the list', function (): void {
             ->assertJsonPath('data.0.played_count', 2)
             ->assertJsonPath('data.1.title', 'Rehab')
             ->assertJsonPath('data.1.your_parts', ['Bass'])
-            ->assertJsonPath('meta.counts', ['all' => 2, 'standards' => 1, 'yours' => 1, 'suggested' => null]);
+            ->assertJsonPath('meta.counts', ['all' => 2, 'standards' => 1, 'yours' => 1, 'suggested' => null, 'tonight' => null])
+            ->assertJsonPath('meta.tonight', null);
 
         $this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'yours']))
             ->assertJsonCount(1, 'data')
@@ -61,6 +64,101 @@ describe('the list', function (): void {
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.suggestion', ['by' => ['Priya'], 'by_backstage' => true, 'reason' => 'Played at 4 jams in the last year'])
             ->assertJsonPath('meta.counts.suggested', 1);
+    });
+});
+
+describe('part badges and tonight', function (): void {
+    /** Says this person can play these parts on the song. */
+    function canPlay(int $personId, Song $song, string ...$parts): void
+    {
+        foreach ($parts as $part) {
+            Capability::factory()->create(['person_id' => $personId, 'song_id' => $song->id, 'part_id' => partKeyed($part)->id]);
+        }
+    }
+
+    it('gives each song a badge per usual part with how many can play it, and yours too', function (): void {
+        $user = User::factory()->create();
+        $jo = User::factory()->create()->person;
+        $sam = User::factory()->create()->person;
+        $song = Song::factory()->create(['title' => 'Superstition']);
+        $song->usualParts()->attach([partKeyed('vocals')->id => ['position' => 1], partKeyed('drums')->id => ['position' => 2]]);
+        canPlay($user->person->id, $song, 'vocals', 'keys');
+        canPlay($jo->id, $song, 'vocals');
+        canPlay($sam->id, $song, 'bass');
+
+        $this->actingAs($user)->getJson(route('api.v1.songbook.index'))
+            ->assertJsonPath('data.0.can_play', 3)
+            ->assertJsonPath('data.0.parts', [
+                ['id' => partKeyed('vocals')->id, 'name' => 'Vocals', 'can_play' => 2, 'is_yours' => true],
+                ['id' => partKeyed('drums')->id, 'name' => 'Drums', 'can_play' => 0, 'is_yours' => false],
+                ['id' => partKeyed('keys')->id, 'name' => 'Keys', 'can_play' => 1, 'is_yours' => true],
+            ]);
+    });
+
+    it('uses the default parts for a song with none of its own', function (): void {
+        Song::factory()->create();
+
+        $names = collect($this->actingAs(User::factory()->create())->getJson(route('api.v1.songbook.index'))->json('data.0.parts'))->pluck('name');
+
+        expect($names->all())->toBe(AddSong::defaultParts()->pluck('name')->all());
+    });
+
+    it('lists what the people here tonight can play, most of them first, counting only them', function (): void {
+        $user = User::factory()->create();
+        $jo = User::factory()->create()->person;
+        $away = User::factory()->create()->person;
+        $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam']);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $user->person->id]);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $jo->id]);
+        Attendance::factory()->create(['jam_id' => $jam->id, 'person_id' => $away->id]);
+        $valerie = Song::factory()->standard()->create(['title' => 'Valerie']);
+        $rehab = Song::factory()->create(['title' => 'Rehab']);
+        $nobody = Song::factory()->create(['title' => 'Back to Black']);
+        canPlay($jo->id, $valerie, 'vocals');
+        canPlay($user->person->id, $rehab, 'bass');
+        canPlay($jo->id, $rehab, 'vocals');
+        canPlay($away->id, $nobody, 'vocals');
+        canPlay($away->id, $rehab, 'drums');
+
+        $this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'tonight']))
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.title', 'Rehab')
+            ->assertJsonPath('data.0.can_play', 2)
+            ->assertJsonPath('data.1.title', 'Valerie')
+            ->assertJsonPath('meta.counts.tonight', 2)
+            ->assertJsonPath('meta.tonight', ['jam_id' => $jam->id, 'name' => 'Friday jam', 'people' => 2, 'counting' => 'here']);
+
+        $drums = collect($this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'tonight']))->json('data.0.parts'))->firstWhere('name', 'Drums');
+        expect($drums['can_play'])->toBe(0);
+    });
+
+    it('counts who said they are going until anyone checks in', function (): void {
+        $this->travelTo(now()->setTimezone((string) config('app.jam_timezone'))->setTime(12, 0));
+        $user = User::factory()->create();
+        $jam = Jam::factory()->create(['starts_on' => now()->setTimezone((string) config('app.jam_timezone'))->toDateString(), 'start_time' => '20:00']);
+        Attendance::factory()->create(['jam_id' => $jam->id, 'person_id' => $user->person->id]);
+
+        $this->actingAs($user)->getJson(route('api.v1.songbook.index'))
+            ->assertJsonPath('meta.tonight.counting', 'going')
+            ->assertJsonPath('meta.tonight.people', 1);
+    });
+
+    it('falls back to every song when there is no jam tonight', function (): void {
+        Song::factory()->create(['title' => 'Valerie']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songbook.index', ['tab' => 'tonight']))
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.counts.tonight', null);
+    });
+
+    it("tells the song's page who is at tonight's jam", function (): void {
+        $user = User::factory()->create();
+        $jam = Jam::factory()->inSession()->create();
+        Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $user->person->id]);
+        $song = Song::factory()->create();
+
+        $this->actingAs($user)->getJson(route('api.v1.songs.show', $song))
+            ->assertJsonPath('data.tonight', ['counting' => 'here', 'person_ids' => [$user->person->id]]);
     });
 });
 

@@ -104,18 +104,7 @@ export function SongPageView({ songId }: { songId: number }) {
             <UsualParts song={song} change={change} />
 
             <Section title="Who can play it">
-                {song.players.length === 0 ? (
-                    <p className="text-sm text-muted">Nobody's said yet.</p>
-                ) : (
-                    <dl className="grid grid-cols-[minmax(0,8em)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-                        {song.players.map((row) => (
-                            <div key={row.part.id} className="contents">
-                                <dt className="text-muted">{row.part.name}</dt>
-                                <dd>{row.people.map((person) => (person.kind === 'you' ? 'You' : person.name)).join(', ')}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
+                <WhoCanPlay song={song} />
             </Section>
 
             <Section title="Played">
@@ -152,6 +141,48 @@ export function SongPageView({ songId }: { songId: number }) {
 }
 
 type Change = (next: SongWrite, message: string, undo: SongWrite) => void;
+
+/**
+ * Who said they can play each part. On the day of a jam, people at it get a "here" (or "going")
+ * tag, and a usual part nobody there can play says so.
+ */
+function WhoCanPlay({ song }: { song: SongPage }) {
+    const tonight = song.tonight;
+    const at = tonight?.counting === 'here' ? 'here' : 'going';
+    const isThere = (personId: number) => tonight?.person_ids.includes(personId) ?? false;
+    const listed = new Set(song.players.map((row) => row.part.id));
+    const rows = [...song.players, ...(tonight === null ? [] : song.usual_parts.filter((part) => !listed.has(part.id)).map((part) => ({ part, people: [] })))];
+
+    if (rows.length === 0) {
+        return <p className="text-sm text-muted">Nobody's said yet.</p>;
+    }
+
+    return (
+        <dl className="grid grid-cols-[minmax(0,8em)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+            {rows.map((row) => (
+                <div key={row.part.id} className="contents">
+                    <dt className="text-muted">{row.part.name}</dt>
+                    <dd>
+                        {row.people.map((person, index) => (
+                            <span key={person.id}>
+                                {index > 0 ? ', ' : null}
+                                {person.kind === 'you' ? 'You' : person.name}
+                                {isThere(person.id) ? (
+                                    <span className="ml-1 rounded-[3px] border border-live px-1 text-[11px] font-semibold text-live">{at}</span>
+                                ) : null}
+                            </span>
+                        ))}
+                        {tonight !== null && !row.people.some((person) => isThere(person.id)) ? (
+                            <span className="text-action-ink">
+                                {row.people.length > 0 ? ' · ' : null}nobody {at} tonight
+                            </span>
+                        ) : null}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
 
 /** Admins mark or unmark a standard; everyone else suggests one. */
 function StandardControl({ song, change }: { song: SongPage; change: Change }) {

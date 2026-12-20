@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Capability;
 use App\Models\Jam;
 use App\Models\Part;
@@ -61,4 +62,39 @@ it('lets an admin answer suggested standards', function (): void {
         ->assertNoJavaScriptErrors();
 
     expect($song->fresh()->is_standard)->toBeTrue();
+});
+
+it('says what you can play from a part badge, and finds what the people here tonight can play', function (): void {
+    $user = User::factory()->create();
+    $part = fn (string $key): Part => Part::query()->where('key', $key)->sole();
+    $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam']);
+    $jo = User::factory()->create()->person;
+    $jo->update(['name' => 'Jo']);
+    Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $user->person->id]);
+    Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $jo->id]);
+    $song = Song::factory()->standard()->create(['title' => 'I Believe in a Thing Called Love', 'artist' => 'The Darkness']);
+    $song->usualParts()->attach([
+        $part('vocals')->id => ['position' => 1],
+        $part('lead_guitar')->id => ['position' => 2],
+        $part('bass')->id => ['position' => 3],
+        $part('drums')->id => ['position' => 4],
+    ]);
+    foreach (['vocals', 'lead_guitar', 'bass'] as $key) {
+        Capability::factory()->create(['person_id' => $jo->id, 'song_id' => $song->id, 'part_id' => $part($key)->id]);
+    }
+    $this->actingAs($user);
+
+    visit('/songbook')
+        ->on()->mobile()
+        ->assertSee('1 can play it')
+        ->click('[aria-label="Drums: 0 can play it"]')
+        ->assertSee('You can play I Believe in a Thing Called Love on drums')
+        ->assertPresent('[aria-label="Drums: 1 can play it"][aria-pressed="true"]')
+        ->click('[role="tab"]:has-text("Here tonight")')
+        ->assertSee('Songs the 2 people here tonight can play')
+        ->assertSee('full band')
+        ->screenshot(filename: 'songbook-tonight')
+        ->assertNoJavaScriptErrors();
+
+    expect(Capability::query()->where('person_id', $user->person->id)->sole()->part_id)->toBe($part('drums')->id);
 });

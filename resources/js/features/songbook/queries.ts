@@ -1,11 +1,14 @@
-import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
 export type SongbookSong = components['schemas']['SongbookSongResource'];
 export type SongPage = components['schemas']['SongPageResource'];
-export type SongbookTab = 'all' | 'standards' | 'suggested' | 'yours';
-export type SongbookCounts = { all: number; standards: number; yours: number; suggested: number | null };
+export type SongbookTab = 'all' | 'tonight' | 'standards' | 'suggested' | 'yours';
+export type SongbookCounts = { all: number; standards: number; yours: number; suggested: number | null; tonight: number | null };
+/** Tonight's jam, on its day: how many people it counts, and whether that's who's here or who's going. */
+export type SongbookTonight = { jam_id: number; name: string; people: number; counting: 'here' | 'going' };
+export type SongPart = SongbookSong['parts'][number];
 
 export const songbookPageKeys = {
     all: () => ['songbook-page'] as const,
@@ -13,14 +16,22 @@ export const songbookPageKeys = {
     song: (songId: number) => ['songbook-page', 'song', songId] as const,
 };
 
+export type SongbookListPage = { songs: SongbookSong[]; counts: SongbookCounts; tonight: SongbookTonight | null; lastPage: number; page: number };
+
 /** The songbook, a page of 50 at a time, with each tab's size. */
 export function songbookListOptions(tab: SongbookTab, search: string) {
     return infiniteQueryOptions({
         queryKey: songbookPageKeys.list(tab, search),
-        queryFn: async ({ pageParam }) => {
+        queryFn: async ({ pageParam }): Promise<SongbookListPage> => {
             const result = unwrap(await api.GET('/songbook', { params: { query: { tab, search: search || undefined, page: pageParam } } }));
 
-            return { songs: result.data, counts: result.meta.counts as SongbookCounts, lastPage: result.meta.last_page as number, page: pageParam };
+            return {
+                songs: result.data,
+                counts: result.meta.counts as SongbookCounts,
+                tonight: (result.meta.tonight ?? null) as SongbookTonight | null,
+                lastPage: result.meta.last_page as number,
+                page: pageParam,
+            };
         },
         initialPageParam: 1,
         getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
@@ -110,4 +121,55 @@ export async function startSetWith(jamId: number, songId: number): Promise<numbe
 export async function rubOutSet(setId: number): Promise<void> {
     await ensureCsrfCookie();
     await api.DELETE('/sets/{set}', { params: { path: { set: setId } } });
+}
+
+/**
+ * Says you can (or can't) play a part on a song, straight from a badge in the songbook list. The
+ * badge changes at once; the list is fetched again once the server has it.
+ */
+export function useSayICanPlay() {
+    const queryClient = useQueryClient();
+    const listKey = [...songbookPageKeys.all(), 'list'];
+
+    return useMutation({
+        mutationFn: async ({ songId, partIds }: { songId: number; partIds: number[]; partId: number; canPlay: boolean }) => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.PUT('/songs/{song}/my-parts', { params: { path: { song: songId } }, body: { part_ids: partIds } })).data;
+        },
+        onMutate: async ({ songId, partId, canPlay }) => {
+            await queryClient.cancelQueries({ queryKey: listKey });
+            queryClient.setQueriesData<InfiniteData<SongbookListPage>>({ queryKey: listKey }, (data) =>
+                data === undefined
+                    ? data
+                    : {
+                          ...data,
+                          pages: data.pages.map((page) => ({
+                              ...page,
+                              songs: page.songs.map((song) => (song.id === songId ? withYourPart(song, partId, canPlay) : song)),
+                          })),
+                      },
+            );
+        },
+        onSuccess: (song) => queryClient.setQueryData(songbookPageKeys.song(song.id), song),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: listKey }),
+    });
+}
+
+/** A song as it looks once you've said you can (or can't) play a part on it. */
+export function withYourPart(song: SongbookSong, partId: number, canPlay: boolean): SongbookSong {
+    const wasYours = song.parts.some((part) => part.id === partId && part.is_yours);
+
+    if (wasYours === canPlay) {
+        return song;
+    }
+
+    const step = canPlay ? 1 : -1;
+    const stillYours = song.parts.some((part) => part.is_yours && part.id !== partId);
+
+    return {
+        ...song,
+        can_play: canPlay ? song.can_play + (stillYours ? 0 : 1) : song.can_play - (stillYours ? 0 : 1),
+        parts: song.parts.map((part) => (part.id === partId ? { ...part, is_yours: canPlay, can_play: Math.max(0, part.can_play + step) } : part)),
+    };
 }

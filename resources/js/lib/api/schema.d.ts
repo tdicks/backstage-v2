@@ -1949,6 +1949,15 @@ export interface components {
                 name: string;
                 starts_on: string;
             } | null;
+            tonight: null | {
+                /** @constant */
+                counting: "going";
+                person_ids: number[];
+            } | {
+                /** @constant */
+                counting: "here";
+                person_ids: number[];
+            };
             abilities: {
                 edit: boolean;
                 mark_standard: boolean;
@@ -1979,6 +1988,13 @@ export interface components {
             played_count: number;
             last_played_at: string | null;
             your_parts: string[];
+            can_play: number;
+            parts: {
+                id: number;
+                name: string;
+                can_play: number;
+                is_yours: boolean;
+            }[];
             suggestion: {
                 by: string[];
                 by_backstage: boolean;
@@ -4464,7 +4480,7 @@ export interface operations {
     "v1.songbook.index": {
         parameters: {
             query?: {
-                tab?: "all" | "standards" | "suggested" | "yours";
+                tab?: "all" | "standards" | "suggested" | "yours" | "tonight";
                 search?: string | null;
                 page?: number;
             };
@@ -4511,7 +4527,14 @@ export interface operations {
                                 standards: number;
                                 yours: number;
                                 suggested: number | null;
+                                tonight: number | null;
                             };
+                            tonight: {
+                                jam_id: number;
+                                name: string;
+                                people: number;
+                                counting: string | ("going" | "here");
+                            } | null;
                         };
                     };
                 };

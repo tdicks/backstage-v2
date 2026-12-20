@@ -11,15 +11,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 
 /**
- * A song in the songbook list: how often it's been played, what you said you can play on it, and
- * (on the Suggested tab) who suggested it as a standard.
+ * A song in the songbook list: how often it's been played, what you said you can play on it, a
+ * badge per part with how many can play it (`can_play`; on the Here tonight tab, only people at
+ * tonight's jam), and (on the Suggested tab) who suggested it as a standard.
  *
  * @mixin Song
  */
 class SongbookSongResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, is_standard: bool, played_count: int, last_played_at: string|null, your_parts: list<string>, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null}
+     * @return array{id: int, title: string, artist: string, is_standard: bool, played_count: int, last_played_at: string|null, your_parts: list<string>, can_play: int, parts: list<array{id: int, name: string, can_play: int, is_yours: bool}>, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null}
      */
     public function toArray(Request $request): array
     {
@@ -33,8 +34,23 @@ class SongbookSongResource extends JsonResource
             'your_parts' => $this->relationLoaded('capabilities')
                 ? $this->capabilities->map(fn (Capability $capability): string => $capability->part->name)->values()->all()
                 : [],
+            'can_play' => (int) ($this->part_coverage['can_play'] ?? 0),
+            'parts' => $this->parts(),
             'suggestion' => $this->relationLoaded('standardSuggestions') ? self::suggestion($this->standardSuggestions) : null,
         ];
+    }
+
+    /**
+     * The song's part badges, worked out for the page by PartCoverage.
+     *
+     * @return list<array{id: int, name: string, can_play: int, is_yours: bool}>
+     */
+    private function parts(): array
+    {
+        /** @var list<array{id: int, name: string, can_play: int, is_yours: bool}> $parts */
+        $parts = $this->part_coverage['parts'] ?? [];
+
+        return $parts;
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Song;
+use App\Support\Songbook\PartCoverage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Gate;
 class SongPageResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>}, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
+     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>}, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
      */
     public function toArray(Request $request): array
     {
@@ -59,12 +60,25 @@ class SongPageResource extends JsonResource
             'you_suggested' => $open->contains('person_id', $viewer?->id),
             'your_sets' => $this->yourSets($viewer),
             'new_set_jam' => $this->newSetJam($request),
+            'tonight' => $this->tonight(),
             'abilities' => [
                 'edit' => $gate->allows('edit', $this->resource),
                 'mark_standard' => $gate->allows('markStandard', $this->resource),
                 'suggest_standard' => $gate->allows('suggestStandard', $this->resource),
             ],
         ];
+    }
+
+    /**
+     * Who's at tonight's jam, to mark them under "Who can play it".
+     *
+     * @return array{counting: 'here'|'going', person_ids: list<int>}|null
+     */
+    private function tonight(): ?array
+    {
+        $jam = PartCoverage::tonightJam();
+
+        return $jam === null ? null : PartCoverage::tonightPeople($jam);
     }
 
     /** @return array{id: int, name: string} */

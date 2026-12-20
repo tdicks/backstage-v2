@@ -14,10 +14,12 @@ use App\Http\Requests\Api\V1\UpdateSongRequest;
 use App\Http\Resources\V1\SongbookSongResource;
 use App\Http\Resources\V1\SongPageResource;
 use App\Models\Song;
+use App\Support\Songbook\PartCoverage;
 use App\Support\Songbook\SongNormaliser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class SongbookController extends Controller
 {
@@ -30,14 +32,22 @@ class SongbookController extends Controller
     {
         $user = $request->user();
         $personId = $user->person?->id;
-        $tab = $request->tab() === 'suggested' && ! $user->is_admin ? 'all' : $request->tab();
+        $tonight = PartCoverage::tonightJam();
+        $people = $tonight === null ? null : PartCoverage::tonightPeople($tonight);
+        $tab = match (true) {
+            $request->tab() === 'suggested' && ! $user->is_admin => 'all',
+            $request->tab() === 'tonight' && $people === null => 'all',
+            default => $request->tab(),
+        };
         $search = $request->search();
+        $hereIds = $people['person_ids'] ?? [];
 
         $tabs = [
             'all' => fn (Builder $query): Builder => $query,
             'standards' => fn (Builder $query): Builder => $query->where('is_standard', true),
             'yours' => fn (Builder $query): Builder => $query->whereHas('capabilities', fn (Builder $capabilities) => $capabilities->where('person_id', $personId)),
             'suggested' => fn (Builder $query): Builder => $query->whereHas('standardSuggestions', fn (Builder $suggestions) => $suggestions->whereNull('answered_at')),
+            'tonight' => fn (Builder $query): Builder => $query->whereHas('capabilities', fn (Builder $capabilities) => $capabilities->whereIn('person_id', $hereIds)),
         ];
 
         $songs = $tabs[$tab](Song::query())
@@ -49,16 +59,30 @@ class SongbookController extends Controller
                 'capabilities' => fn ($capabilities) => $capabilities->where('person_id', $personId)->with('part'),
                 ...($tab === 'suggested' ? ['standardSuggestions' => fn ($suggestions) => $suggestions->whereNull('answered_at')->with('person')] : []),
             ])
+            ->when($tab === 'tonight', fn (Builder $query) => $query
+                ->withCount(['capabilities as tonight_count' => fn (Builder $capabilities) => $capabilities
+                    ->whereIn('person_id', $hereIds)
+                    ->select(DB::raw('count(distinct person_id)'))])
+                ->orderByDesc('tonight_count'))
             ->orderByDesc('is_standard')
             ->orderBy('title')
             ->paginate(50)
             ->withQueryString();
+
+        $coverage = PartCoverage::forSongs($songs->getCollection(), $personId, $tab === 'tonight' ? $hereIds : null);
+        $songs->getCollection()->each(fn (Song $song) => $song->setAttribute('part_coverage', $coverage[$song->id]));
 
         return SongbookSongResource::collection($songs)->additional(['meta' => ['counts' => [
             'all' => Song::query()->count(),
             'standards' => $tabs['standards'](Song::query())->count(),
             'yours' => $tabs['yours'](Song::query())->count(),
             'suggested' => $user->is_admin ? $tabs['suggested'](Song::query())->count() : null,
+            'tonight' => $people === null ? null : $tabs['tonight'](Song::query())->count(),
+        ], 'tonight' => $tonight === null || $people === null ? null : [
+            'jam_id' => $tonight->id,
+            'name' => $tonight->name,
+            'people' => count($people['person_ids']),
+            'counting' => $people['counting'],
         ]]]);
     }
 

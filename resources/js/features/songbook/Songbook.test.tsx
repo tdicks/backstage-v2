@@ -23,6 +23,12 @@ function row(overrides: Partial<SongbookSong> = {}): SongbookSong {
         played_count: 9,
         last_played_at: '2026-11-14T21:40:00Z',
         your_parts: [],
+        can_play: 3,
+        parts: [
+            { id: 1, name: 'Vocals', can_play: 2, is_yours: false },
+            { id: 3, name: 'Bass', can_play: 1, is_yours: true },
+            { id: 4, name: 'Drums', can_play: 0, is_yours: false },
+        ],
         suggestion: null,
         ...overrides,
     };
@@ -50,6 +56,7 @@ function page(overrides: Partial<SongPage> = {}): SongPage {
         you_suggested: false,
         your_sets: [],
         new_set_jam: null,
+        tonight: null,
         abilities: { edit: false, mark_standard: false, suggest_standard: true },
         ...overrides,
     };
@@ -73,7 +80,10 @@ describe('The songbook list', () => {
             const songs =
                 tab === 'yours' ? [row({ id: 2, title: 'Rehab', is_standard: false, played_count: 0, last_played_at: null, your_parts: ['Bass'] })] : [row()];
 
-            return json(200, { data: songs, meta: { counts: { all: 2, standards: 1, yours: 1, suggested: null }, last_page: 1 } });
+            return json(200, {
+                data: songs,
+                meta: { counts: { all: 2, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
+            });
         });
         await renderWithProviders(
             <UndoProvider>
@@ -86,12 +96,88 @@ describe('The songbook list', () => {
         expect(valerie).toHaveTextContent('Played 9 times · last');
         expect(within(valerie).getByText('Standard')).toBeInTheDocument();
         expect(screen.queryByRole('tab', { name: /Suggested/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', { name: /Here tonight/ })).not.toBeInTheDocument();
+        expect(screen.getByText('3 can play it')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('tab', { name: /You can play/ }));
 
         expect(await screen.findByRole('link', { name: /Rehab/ })).toHaveTextContent('Never played');
-        expect(screen.getByText('Bass')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Bass: 1 can play it' })).toHaveAttribute('aria-pressed', 'true');
         expect(calls.some((call) => new URL(call.url).searchParams.get('tab') === 'yours')).toBe(true);
+    });
+});
+
+describe('Part badges in the songbook list', () => {
+    async function renderList() {
+        await renderWithProviders(
+            <UndoProvider>
+                <SongbookView />
+            </UndoProvider>,
+            { path: '/songbook' },
+        );
+    }
+
+    it('shows how many can play each part, and says you can play one when you tap it, with Undo', async () => {
+        const calls = fakeApi((call) =>
+            call.method === 'PUT'
+                ? json(200, { data: page({ id: 1 }) })
+                : json(200, {
+                      data: [row()],
+                      meta: { counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
+                  }),
+        );
+        await renderList();
+
+        const drums = await screen.findByRole('button', { name: 'Drums: 0 can play it' });
+        expect(drums).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('button', { name: 'Vocals: 2 can play it' })).toHaveAttribute('aria-pressed', 'false');
+
+        await userEvent.click(drums);
+
+        expect(await screen.findByText('You can play Valerie on drums')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/songs/1/my-parts', 'PUT /api/v1/songs/1/my-parts']));
+        expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ part_ids: [3, 4] }, { part_ids: [3] }]);
+    });
+
+    it('shows the badge as yours straight away, before the server answers', async () => {
+        fakeApi((call) =>
+            call.method === 'PUT'
+                ? new Promise<Response>(() => {})
+                : json(200, {
+                      data: [row()],
+                      meta: { counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
+                  }),
+        );
+        await renderList();
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Drums: 0 can play it' }));
+
+        expect(await screen.findByRole('button', { name: 'Drums: 1 can play it' })).toHaveAttribute('aria-pressed', 'true');
+        // You already play bass on it, so you were counted already.
+        expect(screen.getByText('3 can play it')).toBeInTheDocument();
+    });
+
+    it('lists what the people here tonight can play, and what each song still needs', async () => {
+        fakeApi(() =>
+            json(200, {
+                data: [row({ can_play: 2 })],
+                meta: {
+                    counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: 1 },
+                    tonight: { jam_id: 4, name: 'Friday jam', people: 11, counting: 'here' },
+                    last_page: 1,
+                },
+            }),
+        );
+        await renderList();
+
+        await userEvent.click(await screen.findByRole('tab', { name: /Here tonight/ }));
+
+        expect(await screen.findByText(/Songs the 11 people here tonight can play, most first/)).toBeInTheDocument();
+        expect(screen.getByText('2 here can play it')).toBeInTheDocument();
+        expect(screen.getByText('needs drums')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Drums: 0 here can play it' })).toBeInTheDocument();
     });
 });
 
@@ -121,8 +207,20 @@ describe("A song's page", () => {
         await renderSong(page());
 
         expect(within(screen.getByRole('region', { name: 'Who can play it' })).getByText('Kerry')).toBeInTheDocument();
+        expect(screen.queryByText(/tonight/)).not.toBeInTheDocument();
         expect(within(screen.getByRole('region', { name: 'Played' })).getByText('7')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Friday jam · Soul corner' })).toBeInTheDocument();
+    });
+
+    it("marks who's at tonight's jam, and a part nobody there can play", async () => {
+        const tonight = page({ tonight: { counting: 'here', person_ids: [9] } });
+        fakeApi(() => json(200, { data: tonight }));
+        await renderSong(tonight);
+
+        const who = screen.getByRole('region', { name: 'Who can play it' });
+        expect(within(who).getByText('Kerry').parentElement).toHaveTextContent('Kerryhere');
+        expect(within(who).getByText('nobody here tonight')).toBeInTheDocument();
+        expect(within(who).getByText('Vocals')).toBeInTheDocument();
     });
 
     it('lets a member suggest it as a standard', async () => {

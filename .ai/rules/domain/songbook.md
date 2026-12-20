@@ -78,15 +78,28 @@ office.
 
 ## The songbook page (agreed 2026-12-19, mock-up https://claude.ai/artifact/MLMtgFFv3McynutnAN3ZFC)
 - List (`GET songbook`): tabs All, Standards, You can play, and Suggested for admins; standards
-  first then A to Z; each row shows plays from ticks and a sky note of what you can play. Search
-  matches normalised title or artist; under the matches come Deezer's and "+ Add “x” to the
-  songbook".
+  first then A to Z. Search matches normalised title or artist; under the matches come Deezer's
+  and "+ Add “x” to the songbook".
+- Rows and part badges (agreed 2026-12-20, mock-up https://claude.ai/artifact/7QddUfbgHp4Wh9ghcD5cez):
+  the title takes the width with Standard on the right, then artist · plays, then a badge per part
+  (the usual parts, or the default parts when it has none, then any other part you play on it) with
+  how many people can play it: amber for nobody, green for someone, blue with a tick when you can
+  (the count includes you). Tapping a badge says you can, or can't, play that part, with Undo; it
+  changes at once and the title still opens the song's page. A last line says "N can play it".
+  Worked out by `PartCoverage::forSongs`.
+- Here tonight (agreed 2026-12-20): a tab only on the day of a jam (one in session, or upcoming
+  and on today). It counts who said they're going until check-in is open and someone has checked
+  in, then who's here (`PartCoverage::tonightPeople`). It lists songs anyone there can play, most
+  of them first; badges count only them, and the last line says "full band" or "needs drums and
+  keys". `meta.tonight` says how many and which way it's counting.
 - A song's page (`GET songs/{song}`): Lyrics, Tab, "+ Add to one of your sets" (sets you run at
   upcoming jams or planned; ones it's on are greyed; "+ Start a new set" at the next jam taking
   names), the standard control, "I can play this" (chips for the parts listed on the song only, or
   the default parts if it has none; user decision 2026-12-19. A part you'd already said you play
   that isn't listed stays as a chip so you can take it off; the API refuses any other), usual
-  parts, "Who can play it" (shown to everyone, user decision), and Played (count, since, last 5).
+  parts, "Who can play it" (shown to everyone, user decision; on the day of a jam people there get
+  a "here" or "going" tag and a usual part nobody there can play says so, from `tonight`), and
+  Played (count, since, last 5).
 - Whoever added the song and admins (`SongPolicy::edit`) fix the title and artist in place and add
   or rub out usual parts. A fix that matches another song is refused: that's a back-office merge.
 
