@@ -63,6 +63,8 @@ someone else." / "You'd keep vocals." **[Swap to drums]** [Keep my parts]. Say "
 "Take": taking implies "as well". One write does both (`sign-up` with `swap`); the toast "You're on
 drums · lead guitar and keys are free" offers Undo (`swap-back`), which gives back what's still free
 and says what it couldn't ("Couldn't give back lead guitar (Jo has it)").
+- Running a set yourself doesn't skip the rule: when a part clashes with yours, "Who's playing
+  drums?" offers **Swap to drums** where "Me" would be, opening the same swap line.
 - Running a set: people on a clashing part still show in quick picks ("On lead guitar", tag
   "Frees lead guitar"); "Put Jo on" moves them with no ask. Jo gets one notice: "Priya moved you
   from lead guitar to drums on Superstition"; Undo takes it back.

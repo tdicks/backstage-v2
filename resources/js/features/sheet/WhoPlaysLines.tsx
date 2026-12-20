@@ -113,6 +113,8 @@ type WhoPlaysLineProps = {
     onClose: () => void;
     /** Shown first as "Me" when you can put your own name down. */
     onMe?: () => void;
+    /** Shown first as "Swap to drums" when the part clashes with yours on the song (`abilities.swap_to`). */
+    onSwap?: () => void;
     /** Whether members can be asked (they answer), or only put straight on: the set's `ask_to_play`. */
     canAsk?: boolean;
 };
@@ -122,7 +124,7 @@ type WhoPlaysLineProps = {
  * that finds members or writes a guest in. Tapping a member offers "Ask Jo" (they answer) or
  * "Put Jo on" (already agreed in person). Taking the part off the song is in the song's line, not here.
  */
-export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, canAsk = true }: WhoPlaysLineProps) {
+export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, canAsk = true }: WhoPlaysLineProps) {
     const { write, offerUndo, putBack, swapBack } = useChoose(jamId);
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -199,6 +201,11 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, canAsk = t
             {onMe ? (
                 <LineButton tone="you" onClick={onMe}>
                     Me
+                </LineButton>
+            ) : null}
+            {!onMe && onSwap ? (
+                <LineButton tone="you" onClick={onSwap}>
+                    Swap to {part}
                 </LineButton>
             ) : null}
             {isSearching ? null : list}

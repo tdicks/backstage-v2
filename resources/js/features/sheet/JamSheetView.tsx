@@ -280,6 +280,8 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
         const slot = openSlots[0];
         const isPicking = open.isPicking === true || (slot.person === null && slot.asks.length === 0);
         const canPickMe = slot.person === null && slot.asks.length === 0 && slot.abilities.sign_up;
+        // Running the set doesn't skip the clash rule: you swap like anyone else (agreed 2026-12-20).
+        const canSwapMe = slot.person === null && slot.asks.length === 0 && !slot.abilities.sign_up && slot.abilities.swap_to;
 
         below = isPicking ? (
             <WhoPlaysLine
@@ -296,6 +298,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                           }
                         : undefined
                 }
+                onSwap={canSwapMe ? () => onOpen({ songId: song.id, line: 'swap', slotId: slot.id }) : undefined}
                 canAsk={set.abilities.ask_to_play}
             />
         ) : (

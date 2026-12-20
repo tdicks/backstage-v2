@@ -302,3 +302,28 @@ describe('a part that clashes with yours', () => {
         expect(writes(calls)).toEqual(['POST /api/v1/slots/3/put-on', 'POST /api/v1/slots/3/swap-back']);
     });
 });
+
+describe('running a set, with a part that clashes with yours', () => {
+    it('offers "Swap to drums" in Who\'s playing, which opens the swap line', async () => {
+        const drums: SheetSlot = {
+            ...slot(3, 'Drums'),
+            abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false },
+            would_free: [{ id: 1, part: 'Lead guitar' }],
+        };
+        const sheet = sheetWith([set([slot(1, 'Lead guitar', sam), drums])]);
+        const calls = serve(sheet, () => slot(3, 'Drums', sam));
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing drums on Valerie?" }));
+        const picker = screen.getByRole('group', { name: "Who's playing drums?" });
+        expect(within(picker).queryByRole('button', { name: 'Me' })).not.toBeInTheDocument();
+        await userEvent.click(within(picker).getByRole('button', { name: 'Swap to drums' }));
+
+        const line = screen.getByRole('group', { name: 'Swap to drums?' });
+        expect(line).toHaveTextContent("You're on lead guitar for this song. Taking drums will free it up for someone else.");
+        await userEvent.click(within(line).getByRole('button', { name: 'Swap to drums' }));
+
+        expect(writes(calls)).toEqual(['POST /api/v1/slots/3/sign-up']);
+        expect(lastWrite(calls)?.body).toEqual({ version: 1, swap: true });
+    });
+});
