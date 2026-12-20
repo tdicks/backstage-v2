@@ -207,6 +207,9 @@ without going further than that (no handwriting, no torn edges).
 
 ## Layout
 - Phone first. The sheet is a list of sets with songs and their slots.
+- Phones have no header (agreed 2026-12-20, mock-up https://claude.ai/artifact/F4E6F4EaSsYNebKdZQymfB):
+  the bottom bar says where you are. The Offline / slow-save note floats as a chip at the top centre
+  only while it applies. Wider screens keep the header, which holds the nav.
 - On tablets and laptops the sheet becomes a grid: songs down the side, parts across the top.
 - The live view (and checking in, which lives on the sheet) keep the same colour meanings and slot shapes.
 

@@ -34,17 +34,18 @@ function AppLayout() {
     return (
         <UndoProvider>
             <div className="min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0">
-                <header className="border-b border-white/10 bg-desk-bar text-desk-ink">
+                <header className="hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
                     <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
                         <span className="font-display text-xl font-bold">Backstage</span>
-                        <div className="hidden flex-1 md:block">
+                        <div className="flex-1">
                             <PlaceNav />
                         </div>
-                        <div className="ml-auto md:ml-0">
-                            <ConnectionMarker />
-                        </div>
+                        <ConnectionMarker />
                     </div>
                 </header>
+                <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center md:hidden">
+                    <ConnectionMarker floating />
+                </div>
                 <main className="mx-auto max-w-5xl px-4 py-6">
                     <Outlet />
                 </main>

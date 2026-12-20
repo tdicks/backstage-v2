@@ -14,10 +14,10 @@ function Saver({ ms }: { ms: number }) {
     );
 }
 
-function renderMarker(saveMs = 2000) {
+function renderMarker(saveMs = 2000, floating = false) {
     return render(
         <QueryClientProvider client={createTestQueryClient()}>
-            <ConnectionMarker />
+            <ConnectionMarker floating={floating} />
             <Saver ms={saveMs} />
         </QueryClientProvider>,
     );
@@ -68,5 +68,15 @@ describe('ConnectionMarker', () => {
         act(() => screen.getByRole('button', { name: 'Save' }).click());
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(screen.getByRole('status')).toHaveTextContent("Offline, will save when you're back");
+    });
+
+    it('floats as a chip on phones, taking no room until there is no signal', () => {
+        renderMarker(2000, true);
+
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        expect(screen.getByRole('status')).not.toHaveClass('min-h-5');
+
+        act(() => onlineManager.setOnline(false));
+        expect(screen.getByText('Offline')).toHaveClass('rounded-full');
     });
 });
