@@ -37,6 +37,8 @@ the jam's host):
 - `start_jam`: host or admin, on the day, before it's in session. Jams also go live by themselves at
   their start time (19:00 if none) via `jams:go-live`, scheduled every minute.
 - `finish_jam`: host or admin, once in session (or on/after the day). Only manual; it locks the jam.
+- `reopen_jam`: host or admin, once finished. "Open the jam again" puts it back in session (Undo
+  finishes it again); the back office can also send it back to upcoming and take names again.
 - `move_on` (Next song, Skip, End {set} here): host, admins, and whoever is on stage (the current
   set's owner, helpers and anyone holding a part on it). Every move sends the song it moved from
   and is refused with 409 if the night has already moved on.
@@ -54,6 +56,11 @@ Checking in (agreed 2026-12-20, `JamPolicy::checkIn` / `checkInOthers`, abilitie
 the start (18:00 with no start time) or once the jam has been started, until it finishes
 (`RunningOrder::isCheckInOpen`). There's no QR or door code: people turning up and tapping is
 trusted. The host and admins can also check anyone in or out and write a guest in at the door.
+Admins can still do that after the jam finishes (the back office's Who was there).
+
+Back office (agreed 2026-12-20): `JamPolicy::restore` (bring back a deleted jam) and
+`VenuePolicy::delete` are admins only. `SetPolicy::restore` (bringing back a rubbed-out set or song,
+the Undo of rubbing out) is admins, or whoever can `manage` the set.
 Former members can't be checked in.
 
 Once a jam has finished it is locked: nothing changes except by admins, who can amend things as

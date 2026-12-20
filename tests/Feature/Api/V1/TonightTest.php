@@ -79,8 +79,12 @@ describe('starting and finishing', function (): void {
         $this->actingAs($host)->postJson(route('api.v1.tonight.finish', $jam))
             ->assertOk()
             ->assertJsonPath('data.status', 'finished')
-            ->assertJsonPath('data.tonight', null);
-        $this->actingAs($host)->deleteJson(route('api.v1.tonight.reopen', $jam))->assertJsonPath('data.status', 'in_session');
+            ->assertJsonPath('data.tonight', null)
+            ->assertJsonPath('data.abilities.reopen_jam', true);
+        $this->actingAs($jo)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.abilities.reopen_jam', false);
+        $this->actingAs($host)->deleteJson(route('api.v1.tonight.reopen', $jam))
+            ->assertJsonPath('data.status', 'in_session')
+            ->assertJsonPath('data.abilities.reopen_jam', false);
     });
 });
 

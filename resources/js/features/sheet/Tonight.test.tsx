@@ -65,7 +65,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
             delete: false,
             start_set: false,
             start_jam: false,
-            finish_jam: false,
+            finish_jam: false, reopen_jam: false,
             move_on: true,
             arrange: false,
             ...overrides,
@@ -232,6 +232,19 @@ describe('The Now strip', () => {
 
         await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset', 'POST /api/v1/jams/3/tonight/sets/1/restore']));
         expect(calls.find((call) => call.url.endsWith('/restore'))?.body).toEqual(was);
+    });
+
+    it('lets the host or an admin open a finished jam again, with Undo', async () => {
+        const finished: JamSheet = { ...heavyHourPlayed(), status: 'finished', tonight: null };
+        finished.abilities = { ...finished.abilities, reopen_jam: true };
+        const calls = fakeApi((call) => json(200, { data: call.method === 'DELETE' ? { ...finished, status: 'in_session' } : finished }));
+        await renderSheet(finished);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Open the jam again' }));
+        expect(await screen.findByText('Friday jam is on again')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['DELETE /api/v1/jams/3/tonight/finish', 'POST /api/v1/jams/3/tonight/finish']));
     });
 
     it('lets an admin say a set was not played after all on a finished jam', async () => {

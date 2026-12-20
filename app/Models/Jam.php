@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,12 @@ class Jam extends Model
     public function startTimeForPeople(): ?string
     {
         return $this->start_time === null ? null : substr((string) $this->start_time, 0, 5);
+    }
+
+    /** @return HasManyThrough<SetSong, Set, $this> */
+    public function setSongs(): HasManyThrough
+    {
+        return $this->hasManyThrough(SetSong::class, Set::class);
     }
 
     /** @return HasMany<Set, $this> */

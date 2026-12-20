@@ -14,6 +14,7 @@ use App\Support\Songbook\StandardSuggestions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * Running the night from the sheet: starting and finishing the jam, Next song, Skip and ending a
@@ -55,10 +56,19 @@ class RunTheNight
         return $jam;
     }
 
-    public function reopen(User $user, Jam $jam): Jam
+    /**
+     * Opens a finished jam again: back in session (Undo for finishing it, or "Open the jam again"),
+     * or back to upcoming from the back office. Sign-ups stay closed unless asked to open them.
+     */
+    public function reopen(User $user, Jam $jam, JamStatus $to = JamStatus::InSession, bool $openSignUps = false): Jam
     {
         Gate::forUser($user)->authorize('reopenJam', $jam);
-        $jam->forceFill(['status' => JamStatus::InSession])->save();
+
+        if ($to === JamStatus::Finished) {
+            throw new InvalidArgumentException('A jam opened again is upcoming or in session.');
+        }
+
+        $jam->forceFill(['status' => $to, ...($openSignUps ? ['is_taking_names' => true] : [])])->save();
 
         return $jam;
     }

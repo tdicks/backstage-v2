@@ -27,7 +27,7 @@ it("checks you in with I'm here, and shows who's here and who isn't yet", functi
         ->click('button:text-is("I’m here")')
         ->assertSee('You’re checked in at Friday jam')
         ->assertSee('You’re here ·')
-        ->click('button:has-text("1 here, you too")')
+        ->click('button:has-text("Just you so far")')
         ->assertSee('Going, not here yet · 1')
         ->screenshot(filename: 'checking-in')
         ->assertNoJavaScriptErrors();

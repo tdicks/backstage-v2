@@ -29,7 +29,7 @@ class RubOutSong
 
     public function undo(User $user, SetSong $setSong): void
     {
-        Gate::forUser($user)->authorize('manage', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
+        Gate::forUser($user)->authorize('restore', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
 
         $setSong->restore();
         $this->notices->retract(NoticeType::SongRubbedOut->value.':set-song:'.$setSong->id);

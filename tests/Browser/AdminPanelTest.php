@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Attendance;
+use App\Models\Jam;
 use App\Models\Part;
 use App\Models\Person;
 use App\Models\Set;
@@ -113,5 +115,25 @@ it('shows songs with how often they were played', function (): void {
         ->assertSee('Possible duplicates')
         ->assertSee('Standard')
         ->screenshot(filename: 'admin-songs')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a jam in the back office with who was there, its sets and its songs', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $jam = Jam::factory()->finished()->create(['name' => 'Christmas jam']);
+    $jo = Person::factory()->account()->create(['name' => 'Jo Bloggs']);
+    Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $jo->id]);
+    SetSong::factory()->for(Set::factory()->for($jam)->create(['name' => 'Heavy hour']))
+        ->create(['song_id' => Song::factory()->create(['title' => 'Paranoid'])->id]);
+
+    visit('/admin/jams')
+        ->assertSee('Christmas jam')
+        ->assertSee('Finished')
+        ->assertNoJavaScriptErrors();
+
+    visit("/admin/jams/{$jam->id}/edit")
+        ->assertSee('Who was there')
+        ->assertSee('Jo Bloggs')
+        ->screenshot(filename: 'admin-jam')
         ->assertNoJavaScriptErrors();
 });

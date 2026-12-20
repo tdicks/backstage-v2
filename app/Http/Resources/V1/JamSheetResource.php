@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Gate;
 class JamSheetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
@@ -53,6 +53,7 @@ class JamSheetResource extends JsonResource
                 'start_set' => Gate::forUser($request->user())->allows('start', [Set::class, $this->resource]),
                 'start_jam' => $gate->allows('startJam', $this->resource),
                 'finish_jam' => $gate->allows('finishJam', $this->resource),
+                'reopen_jam' => $gate->allows('reopenJam', $this->resource),
                 'move_on' => $gate->allows('moveOn', $this->resource),
                 'arrange' => $gate->allows('arrange', $this->resource),
             ],

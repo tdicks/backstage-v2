@@ -11,6 +11,12 @@ use Illuminate\Auth\Access\Response;
 
 class JamPolicy
 {
+    /** The Jams list (in the app and the back office). */
+    public function viewAny(User $user): bool
+    {
+        return true;
+    }
+
     /** Anyone with an account can see every jam's sheet. */
     public function view(User $user, Jam $jam): bool
     {
@@ -139,14 +145,27 @@ class JamPolicy
         return RunningOrder::isCheckInOpen($jam) ? Response::allow() : Response::deny('Checking in opens an hour before the jam starts.');
     }
 
-    /** Checking in someone without their phone, or writing in a guest: the host and admins. */
+    /**
+     * Checking in someone without their phone, or writing in a guest: the host and admins while
+     * check-in is open. Admins can also put the record straight afterwards, from the back office.
+     */
     public function checkInOthers(User $user, Jam $jam): Response
     {
         if (! $this->hosts($user, $jam)) {
             return Response::deny('Only the host or an admin can check someone else in.');
         }
 
+        if ($user->is_admin && $jam->status === JamStatus::Finished) {
+            return Response::allow();
+        }
+
         return RunningOrder::isCheckInOpen($jam) ? Response::allow() : Response::deny('Checking in opens an hour before the jam starts.');
+    }
+
+    /** Bringing back a deleted jam: admins, from the back office. */
+    public function restore(User $user, Jam $jam): Response
+    {
+        return $user->is_admin ? Response::allow() : Response::deny('Only admins bring back deleted jams.');
     }
 
     /** The jam's host or an admin. */

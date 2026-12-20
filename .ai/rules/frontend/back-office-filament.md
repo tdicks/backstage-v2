@@ -17,7 +17,14 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.
-- Build order: Members, Parts, Guest names and Songs (done), then Dashboard and Checks.
+- Build order: Members, Parts, Guest names, Songs, Jams and Venues (done), then Dashboard and Checks.
+- Jams (2026-12-20): tabs All / Upcoming / Finished / Deleted. Edit goes through `UpdateJam`; state
+  actions are Open again (to in session or upcoming, optionally taking names again), Finish, Back to
+  upcoming, Delete and Bring back (`RestoreJam`, which also brings back the sets deleted with it).
+  Relation managers: Who was there (check in/out, write in a guest), Sets and Songs (bring back
+  rubbed-out ones through the actions' `undo`).
+- Venues: new, edit, merge ("Same venue as…" and bulk "Merge into one", `MergeVenues` moves every
+  jam, deleted ones too) and delete only when no jam uses it (`DeleteVenue`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.
 - Attachments are on the back burner; band templates are dropped. Default parts for new songs are
   set in Parts.

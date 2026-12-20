@@ -7480,6 +7480,9 @@
                             "finish_jam": {
                                 "type": "boolean"
                             },
+                            "reopen_jam": {
+                                "type": "boolean"
+                            },
                             "move_on": {
                                 "type": "boolean"
                             },
@@ -7496,6 +7499,7 @@
                             "start_set",
                             "start_jam",
                             "finish_jam",
+                            "reopen_jam",
                             "move_on",
                             "arrange"
                         ]

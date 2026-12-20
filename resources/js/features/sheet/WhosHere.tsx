@@ -127,6 +127,10 @@ function hereInWords(door: Door): string {
         return 'Nobody’s checked in yet';
     }
 
+    if (count === 1 && isYouHere) {
+        return 'Just you so far';
+    }
+
     return `${count} here${isYouHere ? ', you too' : ''}`;
 }
 

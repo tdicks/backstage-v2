@@ -83,6 +83,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
             start_set: false,
             start_jam: false,
             finish_jam: false,
+            reopen_jam: false,
             move_on: false,
             arrange: false,
         },
@@ -189,6 +190,14 @@ describe('Checking in on the night', () => {
         const set = screen.getByRole('article', { name: "Priya's set" });
         expect(within(set).getByRole('group', { name: /Keys, Marcus, Not here yet/ })).toBeInTheDocument();
         expect(within(set).queryByRole('group', { name: /Drums, Jo, Not here yet/ })).not.toBeInTheDocument();
+    });
+
+    it('says "Just you so far" when you are the only one here', async () => {
+        const alone = sheet({ your_check_in: '19:46', door: { here: [{ person: { ...you, is_here: true }, at: '19:46' }], going: [] } });
+        fakeApi(() => json(200, { data: alone }));
+        await renderSheet(alone);
+
+        expect(screen.getByRole('button', { name: /Just you so far/ })).toBeInTheDocument();
     });
 
     it('keeps "Are you going?" before check-in opens', async () => {

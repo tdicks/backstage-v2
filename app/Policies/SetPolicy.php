@@ -31,6 +31,15 @@ class SetPolicy
         return Response::allow();
     }
 
+    /**
+     * Bringing back a rubbed-out set or song: whoever could rub it out (that's Undo), or an admin
+     * from the back office at any time.
+     */
+    public function restore(User $user, Set $set): Response
+    {
+        return $user->is_admin ? Response::allow() : $this->manage($user, $set);
+    }
+
     /** Songs, parts, names on the set, opening and closing sign-ups, and rubbing the set out. */
     public function manage(User $user, Set $set): Response
     {

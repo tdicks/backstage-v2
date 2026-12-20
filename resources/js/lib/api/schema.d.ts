@@ -1585,6 +1585,7 @@ export interface components {
                 start_set: boolean;
                 start_jam: boolean;
                 finish_jam: boolean;
+                reopen_jam: boolean;
                 move_on: boolean;
                 arrange: boolean;
             };

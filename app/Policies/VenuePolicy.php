@@ -24,6 +24,11 @@ class VenuePolicy
         return $this->adminsOnly($user);
     }
 
+    public function delete(User $user, Venue $venue): Response
+    {
+        return $this->adminsOnly($user);
+    }
+
     private function adminsOnly(User $user): Response
     {
         return $user->is_admin ? Response::allow() : Response::deny('Only admins look after venues.');

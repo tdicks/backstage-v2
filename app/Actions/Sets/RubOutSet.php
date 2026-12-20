@@ -31,7 +31,7 @@ class RubOutSet
 
     public function undo(User $user, Set $set): Set
     {
-        Gate::forUser($user)->authorize('manage', $set->loadMissing(['jam', 'collaborators']));
+        Gate::forUser($user)->authorize('restore', $set->loadMissing(['jam', 'collaborators']));
 
         $set->restore();
         $this->notices->retract(NoticeType::SetRubbedOut->value.':set:'.$set->id);

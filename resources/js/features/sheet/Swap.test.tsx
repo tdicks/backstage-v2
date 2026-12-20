@@ -69,7 +69,7 @@ function sheetWith(sets: SheetSet[]): JamSheet {
             delete: false,
             start_set: false,
             start_jam: false,
-            finish_jam: false,
+            finish_jam: false, reopen_jam: false,
             move_on: false,
             arrange: false,
         },
