@@ -21,6 +21,8 @@ export type SetSongRowProps = {
     isNow?: boolean;
     /** While the jam is on, played and skipped songs shrink to their name so what's coming stands out. */
     isPast?: boolean;
+    /** "Also on Priya's set": another set at this jam has the same song. */
+    alsoOn?: string | null;
 };
 
 const tick = (
@@ -41,6 +43,7 @@ export function SetSongRow({
     isSkipped = false,
     isNow = false,
     isPast = false,
+    alsoOn = null,
 }: SetSongRowProps) {
     const isPlayed = playedAt !== null;
     const name = (
@@ -48,6 +51,7 @@ export function SetSongRow({
             {isNow ? <span className="self-center rounded-[3px] bg-live px-1.5 text-[11px] font-semibold tracking-wide text-live-ink">NOW</span> : null}
             <h3 className={cn('font-semibold', isPast && 'font-medium')}>{title}</h3>
             {artist ? <span className="text-sm text-muted">{artist}</span> : null}
+            {alsoOn ? <span className="rounded-[3px] border border-action-quiet px-1.5 text-xs font-semibold text-action-ink">{alsoOn}</span> : null}
             {isPlayed ? (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-others-ink">
                     {tick}Played {clockTime(playedAt)}

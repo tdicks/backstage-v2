@@ -15,12 +15,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class SetSongResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, lyrics_url: string, tab_url: string, played_at: string|null, is_skipped: bool, slots: AnonymousResourceCollection<int, SlotResource>}
+     * @return array{id: int, song_id: int, title: string, artist: string, lyrics_url: string, tab_url: string, played_at: string|null, is_skipped: bool, slots: AnonymousResourceCollection<int, SlotResource>}
      */
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
+            'song_id' => $this->song_id,
             'title' => $this->song->title,
             'artist' => $this->song->artist,
             'lyrics_url' => $this->song->lyricsUrl(),

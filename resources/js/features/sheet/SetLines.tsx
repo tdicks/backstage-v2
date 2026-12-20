@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { messageOf } from './queries';
+import type { SameSongNote } from './sameSong';
 import {
     artistSuggestionsOptions,
     deezerSongsOptions,
@@ -161,7 +162,21 @@ export function NewSong({
  * Deezer that the songbook doesn't have yet; one tap writes it in and on the set. The line stays
  * open for the next song.
  */
-export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) {
+/** "Also on Priya's set" under a search result: amber, or green once it's been played tonight. */
+export function SameSongTag({ note }: { note: SameSongNote }) {
+    return (
+        <span
+            className={cn(
+                'mt-0.5 inline-flex rounded-[3px] px-1.5 text-xs font-semibold',
+                note.isPlayed ? 'bg-others-soft text-others-ink' : 'bg-action-soft text-action-ink',
+            )}
+        >
+            {note.text}
+        </span>
+    );
+}
+
+export function AddSongLine({ onAdd, noteFor }: { onAdd: (song: SongbookSong) => void; noteFor?: (song: SongbookSong) => SameSongNote | null }) {
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [isWritingIn, setIsWritingIn] = useState(false);
@@ -220,17 +235,22 @@ export function AddSongLine({ onAdd }: { onAdd: (song: SongbookSong) => void }) 
             />
             {hasSearch ? (
                 <ul className="flex w-full flex-col gap-1" aria-label="Songs in the songbook" aria-busy={isFetching}>
-                    {songs.map((song) => (
-                        <li key={song.id}>
-                            <button type="button" className={match} onClick={() => add(song)} aria-label={`Add ${song.title} by ${song.artist}`}>
-                                <span>
-                                    <span className="font-semibold">{song.title}</span> · {song.artist}
-                                    <span className="block text-xs text-muted">{song.parts.join(', ')}</span>
-                                </span>
-                                <span className="text-muted">Add</span>
-                            </button>
-                        </li>
-                    ))}
+                    {songs.map((song) => {
+                        const note = noteFor?.(song) ?? null;
+
+                        return (
+                            <li key={song.id}>
+                                <button type="button" className={match} onClick={() => add(song)} aria-label={`Add ${song.title} by ${song.artist}`}>
+                                    <span>
+                                        <span className="font-semibold">{song.title}</span> · {song.artist}
+                                        <span className="block text-xs text-muted">{song.parts.join(', ')}</span>
+                                        {note ? <SameSongTag note={note} /> : null}
+                                    </span>
+                                    <span className="text-muted">Add</span>
+                                </button>
+                            </li>
+                        );
+                    })}
                     {deezerSongs.length > 0 ? (
                         <li className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted">
                             <DeezerMark />

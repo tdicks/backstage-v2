@@ -146,8 +146,8 @@ describe("A song's page", () => {
         const admin = page({
             abilities: { edit: true, mark_standard: true, suggest_standard: true },
             your_sets: [
-                { id: 7, name: 'Soul corner', jam_id: 4, jam: 'Friday jam', starts_on: '2027-01-09', is_on_it: false },
-                { id: 8, name: 'Heavy hour', jam_id: 4, jam: 'Friday jam', starts_on: '2027-01-09', is_on_it: true },
+                { id: 7, name: 'Soul corner', jam_id: 4, jam: 'Friday jam', starts_on: '2027-01-09', is_on_it: false, also_on: 'Heavy hour' },
+                { id: 8, name: 'Heavy hour', jam_id: 4, jam: 'Friday jam', starts_on: '2027-01-09', is_on_it: true, also_on: null },
             ],
         });
         const calls = fakeApi((call) => {
@@ -165,9 +165,10 @@ describe("A song's page", () => {
 
         await userEvent.click(screen.getByRole('button', { name: '+ Add to one of your sets' }));
         expect(screen.getByRole('button', { name: 'Heavy hour: already on it' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Add to Soul corner' })).toHaveTextContent('also on Heavy hour there');
         await userEvent.click(screen.getByRole('button', { name: 'Add to Soul corner' }));
 
-        expect(await screen.findByText('Added Superstition to Soul corner')).toBeInTheDocument();
+        expect(await screen.findByText('Added Superstition to Soul corner · also on Heavy hour')).toBeInTheDocument();
         expect(writes(calls)).toEqual(['PUT /api/v1/songs/5/standard', 'POST /api/v1/sets/7/songs']);
     });
 });

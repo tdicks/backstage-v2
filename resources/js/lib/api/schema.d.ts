@@ -1727,6 +1727,7 @@ export interface components {
         /** SetSongResource */
         SetSongResource: {
             id: number;
+            song_id: number;
             title: string;
             artist: string;
             lyrics_url: string;
@@ -1836,6 +1837,7 @@ export interface components {
                 jam: string | null;
                 starts_on: string | null;
                 is_on_it: boolean;
+                also_on: string | null;
             }[];
             new_set_jam: {
                 id: number;

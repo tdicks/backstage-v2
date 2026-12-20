@@ -89,8 +89,8 @@ describe("a song's page", function (): void {
             ->assertJsonPath('data.played.count', 1)
             ->assertJsonCount(2, 'data.your_sets')
             ->assertJsonPath('data.your_sets.0.jam', 'Friday jam')
-            ->assertJsonFragment(['id' => $yourSet->id, 'is_on_it' => false])
-            ->assertJsonFragment(['id' => $alreadyOn->id, 'is_on_it' => true])
+            ->assertJsonFragment(['id' => $yourSet->id, 'is_on_it' => false, 'also_on' => 'Heavy hour'])
+            ->assertJsonFragment(['id' => $alreadyOn->id, 'is_on_it' => true, 'also_on' => null])
             ->assertJsonPath('data.new_set_jam.name', 'Friday jam')
             ->assertJsonPath('data.abilities', ['edit' => false, 'mark_standard' => false, 'suggest_standard' => true]);
     });

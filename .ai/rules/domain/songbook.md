@@ -89,3 +89,14 @@ office.
   parts, "Who can play it" (shown to everyone, user decision), and Played (count, since, last 5).
 - Whoever added the song and admins (`SongPolicy::edit`) fix the title and artist in place and add
   or rub out usual parts. A fix that matches another song is refused: that's a back-office merge.
+
+## The same song twice at one jam
+Agreed 2026-12-20 (mock-up https://claude.ai/artifact/Af2TLZK2paJburAZDairsa): nothing blocks it, it's
+marked. Adding a song that another set at the same jam already has goes straight on with Undo
+("Added Valerie · also on Priya's set"). Before you tap, the sheet's song search says "Also on
+Priya's set" (or "Played tonight in Heavy hour · 21:40" once played), and the songbook's "Add to"
+list says "also on Priya's set there" (`your_sets.*.also_on`). On the sheet both copies carry an
+amber "Also on…" note for everyone until one comes off; finished jams don't show it. Same title by
+another artist is a different songbook entry, so it doesn't count. Planned sets with no jam aren't
+checked, and nothing sends a notice. The sheet works it out from `song_id` on each set song.
+

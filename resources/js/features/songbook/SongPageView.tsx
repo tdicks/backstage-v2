@@ -340,7 +340,7 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
                                 void run(async () => {
                                     const setSongId = await addToSet(set.id, song.id, song.title);
                                     offerUndo({
-                                        message: `Added ${song.title} to ${set.name}`,
+                                        message: `Added ${song.title} to ${set.name}${set.also_on ? ` · also on ${set.also_on}` : ''}`,
                                         onUndo: () => void (setSongId === null ? undefined : rubOutSetSong(setSongId).then(refresh)),
                                     });
                                 })
@@ -351,7 +351,7 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
                                 <span className="font-semibold">{set.name}</span>
                                 <span className="block text-xs text-muted">
                                     {set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not on a jam yet'}
-                                    {set.is_on_it ? ' · already on it' : ''}
+                                    {set.is_on_it ? ' · already on it' : set.also_on ? ` · also on ${set.also_on} there` : ''}
                                 </span>
                             </span>
                             {set.is_on_it ? null : <span className="font-semibold text-action-ink">Add</span>}

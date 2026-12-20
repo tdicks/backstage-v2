@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Gate;
 class SongPageResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>}, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
+     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>}, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
      */
     public function toArray(Request $request): array
     {
@@ -144,10 +144,10 @@ class SongPageResource extends JsonResource
     }
 
     /**
-     * Sets you run that haven't happened yet (at upcoming jams, or planned), and whether this song
-     * is on each already.
+     * Sets you run that haven't happened yet (at upcoming jams, or planned), whether this song is on
+     * each already, and which other set at the same jam already has it (it can still go on).
      *
-     * @return list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool}>
+     * @return list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>
      */
     private function yourSets(?Person $viewer): array
     {
@@ -155,7 +155,7 @@ class SongPageResource extends JsonResource
             return [];
         }
 
-        return Set::query()
+        $sets = Set::query()
             ->where(fn (Builder $set) => $set->where('owner_person_id', $viewer->id)->orWhereHas('collaborators', fn (Builder $people) => $people->whereKey($viewer->id)))
             ->where(fn (Builder $set) => $set->whereNull('jam_id')->orWhereHas('jam', fn (Builder $jam) => $jam
                 ->where('status', '!=', JamStatus::Finished->value)
@@ -163,7 +163,16 @@ class SongPageResource extends JsonResource
             ->whereNull('played_at')
             ->with('jam')
             ->withExists(['setSongs as has_song' => fn (Builder $setSongs) => $setSongs->where('song_id', $this->id)])
-            ->get()
+            ->get();
+
+        $withTheSong = Set::query()
+            ->whereIn('jam_id', $sets->pluck('jam_id')->filter()->unique())
+            ->whereHas('setSongs', fn (Builder $setSongs) => $setSongs->where('song_id', $this->id))
+            ->orderBy('position')
+            ->get(['id', 'jam_id', 'name'])
+            ->groupBy('jam_id');
+
+        return $sets
             ->sortBy(fn (Set $set): string => $set->jam?->starts_on->toDateString() ?? '9999')
             ->map(fn (Set $set): array => [
                 'id' => $set->id,
@@ -172,6 +181,7 @@ class SongPageResource extends JsonResource
                 'jam' => $set->jam?->name,
                 'starts_on' => $set->jam?->starts_on->toDateString(),
                 'is_on_it' => (bool) $set->has_song,
+                'also_on' => $set->jam_id === null ? null : $withTheSong->get($set->jam_id)?->firstWhere(fn (Set $other): bool => $other->id !== $set->id)?->name,
             ])
             ->values()
             ->all();

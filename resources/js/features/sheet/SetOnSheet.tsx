@@ -1,10 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PersonChip } from '@/components/PersonChip';
 import { SetCard } from '@/components/SetCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import type { SheetSet } from './queries';
+import { sheetKeys, type JamSheet, type SheetSet } from './queries';
+import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine } from './SetLines';
 import { ordinal, type SetTonight } from './tonight';
@@ -80,6 +82,9 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
     const [isAddingHelper, setIsAddingHelper] = useState(false);
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
+    const queryClient = useQueryClient();
+    const sheet = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
+    const noteFor = (song: { id: number }) => sameSongNote(sheet, song.id, set.id);
     // On the day this lives in the running order; afterwards admins put the record straight here.
     const canResetPlayed = !tonight && abilities.reset_played && set.songs.some((song) => song.played_at !== null || song.is_skipped);
 
@@ -115,14 +120,19 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
             <div className="flex flex-col">
                 {abilities.manage ? (
                     <AddSongLine
+                        noteFor={noteFor}
                         onAdd={(song) => {
+                            const note = noteFor(song);
                             const before = new Set(set.songs.map((existing) => existing.id));
 
                             void write({ kind: 'add-song', setId: set.id, songId: song.id }).then((updated) => {
                                 const added = updated?.songs.find((candidate) => !before.has(candidate.id));
 
                                 if (added) {
-                                    offerUndo({ message: `Added ${song.title}`, onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }) });
+                                    offerUndo({
+                                        message: `Added ${song.title}${note ? ` · ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}` : ''}`,
+                                        onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }),
+                                    });
                                 }
                             });
                         }}

@@ -36,6 +36,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         songs: [
             {
                 id: 11,
+                song_id: 1011,
                 title: 'Valerie',
                 artist: 'Amy Winehouse',
                 lyrics_url: 'https://genius.com/search?q=Valerie%20Amy%20Winehouse',
@@ -44,7 +45,17 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 is_skipped: false,
                 slots: [slot(1, 'Vocals', jo), slot(2, 'Bass')],
             },
-            { id: 12, title: 'Superstition', artist: 'Stevie Wonder', lyrics_url: '#', tab_url: '#', played_at: null, is_skipped: false, slots: [] },
+            {
+                id: 12,
+                song_id: 1012,
+                title: 'Superstition',
+                artist: 'Stevie Wonder',
+                lyrics_url: '#',
+                tab_url: '#',
+                played_at: null,
+                is_skipped: false,
+                slots: [],
+            },
         ],
         ...overrides,
     };
@@ -228,6 +239,62 @@ describe('Starting and running a set', () => {
 });
 
 describe('Adding a song', () => {
+    it('says when a song is already on another set at this jam, and still adds it', async () => {
+        const priyas: SheetSet = {
+            ...yourSet(),
+            id: 2,
+            name: "Priya's set",
+            owner: jo,
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
+            songs: [
+                { ...yourSet().songs[0]!, id: 21 },
+                {
+                    id: 22,
+                    song_id: 1050,
+                    title: 'Ace of Spades',
+                    artist: 'Motörhead',
+                    lyrics_url: '#',
+                    tab_url: '#',
+                    played_at: null,
+                    is_skipped: false,
+                    slots: [],
+                },
+            ],
+        };
+        const sheet = sheetWith([yourSet(), priyas]);
+        const ace = { id: 1050, title: 'Ace of Spades', artist: 'Motörhead', is_standard: false, parts: ['Vocals', 'Bass', 'Drums'] };
+        const calls = fakeApi((call) => {
+            const path = new URL(call.url).pathname;
+
+            if (path.endsWith('/songs') && call.method === 'GET') {
+                return json(200, { data: [ace], meta: { written_as: null } });
+            }
+
+            if (path.endsWith('/songs/deezer') || path.endsWith('/artists')) {
+                return json(200, { data: [], meta: { reachable: true } });
+            }
+
+            if (call.method === 'POST') {
+                return json(200, { data: { ...yourSet(), songs: [...yourSet().songs, { ...priyas.songs[1]!, id: 13 }] } });
+            }
+
+            return json(200, { data: sheet });
+        });
+        await renderSheet(sheet);
+
+        expect(within(screen.getByRole('article', { name: "Sam's set" })).getByText("Also on Priya's set")).toBeInTheDocument();
+        expect(within(screen.getByRole('article', { name: "Priya's set" })).getByText("Also on Sam's set")).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a song' }));
+        await userEvent.type(screen.getByLabelText('Add a song'), 'Ace of');
+        const result = await screen.findByRole('button', { name: 'Add Ace of Spades by Motörhead' });
+        expect(result).toHaveTextContent("Also on Priya's set");
+        await userEvent.click(result);
+
+        expect(await screen.findByText("Added Ace of Spades · also on Priya's set")).toBeInTheDocument();
+        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ song_id: 1050 });
+    });
+
     it('splits "Megadeth - Symphony of Destruction" into the song and who it is by', async () => {
         const sheet = sheetWith([yourSet()]);
         fakeApi((call) => {

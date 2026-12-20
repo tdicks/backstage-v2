@@ -7797,6 +7797,9 @@
                     "id": {
                         "type": "integer"
                     },
+                    "song_id": {
+                        "type": "integer"
+                    },
                     "title": {
                         "type": "string"
                     },
@@ -7827,6 +7830,7 @@
                 },
                 "required": [
                     "id",
+                    "song_id",
                     "title",
                     "artist",
                     "lyrics_url",
@@ -8278,6 +8282,12 @@
                                 },
                                 "is_on_it": {
                                     "type": "boolean"
+                                },
+                                "also_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8286,7 +8296,8 @@
                                 "jam_id",
                                 "jam",
                                 "starts_on",
-                                "is_on_it"
+                                "is_on_it",
+                                "also_on"
                             ]
                         }
                     },

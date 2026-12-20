@@ -260,7 +260,9 @@ describe('not played after all', function (): void {
             ->assertForbidden()
             ->assertJsonPath('message', 'This jam has finished.');
 
-        $this->actingAs($admin)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.0.abilities.reset_played', true);
+        $this->actingAs($admin)->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.sets.0.abilities.reset_played', true)
+            ->assertJsonPath('data.sets.0.songs.0.song_id', $first->song_id);
         $this->actingAs($admin)->postJson(route('api.v1.tonight.reset-set', [$jam, $early]))
             ->assertOk()
             ->assertJsonPath('data.status', 'finished')

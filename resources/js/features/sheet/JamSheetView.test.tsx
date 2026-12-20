@@ -50,6 +50,7 @@ const sheet: JamSheet = {
             songs: [
                 {
                     id: 11,
+                    song_id: 1011,
                     title: 'Valerie',
                     artist: 'Amy Winehouse',
                     lyrics_url: 'https://genius.com/search?q=Valerie',

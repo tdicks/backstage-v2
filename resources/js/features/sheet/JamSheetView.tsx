@@ -16,6 +16,7 @@ import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { SlotChoicesLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip } from './NowStrip';
+import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
 import {
     jamQueryOptions,
@@ -94,9 +95,11 @@ type SongProps = {
     isNow?: boolean;
     /** The jam is on, so played and skipped songs shrink to their name. */
     isLive?: boolean;
+    /** "Also on Priya's set": another set at this jam has the same song. */
+    alsoOn?: string | null;
 };
 
-function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false }: SongProps) {
+function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
@@ -282,6 +285,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             isSkipped={song.is_skipped}
             isNow={isNow}
             isPast={isLive && (song.played_at !== null || song.is_skipped)}
+            alsoOn={alsoOn}
         >
             {groups.map((group) => {
                 const [slot] = group;
@@ -483,6 +487,13 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     // From the running order, before the strip scrolls to it: unfold it if the night has moved past it.
     const goToSet = (setId: number) => setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
 
+    // Both copies of a song that's on twice say so, until one comes off; a finished jam is history.
+    const alsoOnFor = (set: SheetSet, song: SheetSong) => {
+        const others = sheet.status === 'finished' ? [] : otherSetsWith(sheet, song.song_id, set.id);
+
+        return others.length > 0 ? `Also on ${listInWords(others.map((other) => other.set.name))}` : null;
+    };
+
     const isFolded = (set: SheetSet) => {
         const state = tonight.get(set.id)?.state;
 
@@ -537,6 +548,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                                     onTakeOff={(slots, isAll) => takeOff(song, slots, isAll)}
                                     isNow={now?.set_song_id === song.id}
                                     isLive={isLive}
+                                    alsoOn={alsoOnFor(set, song)}
                                 />
                             ))}
                         </SetOnSheet>

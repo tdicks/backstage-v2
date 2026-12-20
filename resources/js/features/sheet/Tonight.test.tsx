@@ -26,7 +26,7 @@ function slot(id: number, part: string, person: Person | null): SheetSlot {
 }
 
 function song(id: number, title: string, slots: SheetSlot[], playedAt: string | null = null): SheetSong {
-    return { id, title, artist: 'Someone', lyrics_url: '#', tab_url: '#', played_at: playedAt, is_skipped: false, slots };
+    return { id, song_id: 1000 + id, title, artist: 'Someone', lyrics_url: '#', tab_url: '#', played_at: playedAt, is_skipped: false, slots };
 }
 
 function set(id: number, name: string, songs: SheetSong[]): SheetSet {
