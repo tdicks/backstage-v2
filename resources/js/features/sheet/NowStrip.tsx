@@ -55,6 +55,9 @@ function useNight(sheet: JamSheet) {
 
 const hiddenKey = 'backstage:now-strip-hidden';
 
+/** How much of a phone's screen the pinned-open strip may take. */
+const pinnedShare = 0.6;
+
 function readHidden(): boolean {
     try {
         return window.localStorage.getItem(hiddenKey) === '1';
@@ -132,10 +135,32 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
         setIsOpened(true);
     };
 
-    // A pinned strip would cover the set you asked for, so it shrinks back to the bar.
+    // From the running order. On a phone the strip stays pinned open with the order showing, so you
+    // can jump again, and the set lands just below it; on a wide screen the strip is beside the sheet.
     const goToSet = (setId: number) => {
-        setIsOpened(false);
         onGoToSet(setId);
+        const isPhone = typeof window.matchMedia === 'function' && !window.matchMedia('(min-width: 64rem)').matches;
+
+        if (isPhone) {
+            setIsOpened(true);
+        }
+
+        requestAnimationFrame(() => {
+            const target = document.getElementById(`set-${setId}`);
+
+            if (!target) {
+                return;
+            }
+
+            if (!isPhone) {
+                target.scrollIntoView?.({ block: 'start' });
+
+                return;
+            }
+
+            const stripHeight = Math.min(fullRef.current?.offsetHeight ?? 0, window.innerHeight * pinnedShare);
+            window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - stripHeight - 24 });
+        });
     };
 
     if (isHidden) {
@@ -152,14 +177,27 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
     return (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
             <div ref={fullRef} inert={isPast && isOpened} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-                <NowStrip sheet={sheet} onHide={() => hide(true)} onShowingOrderChange={setIsShowingOrder} onGoToSet={goToSet} />
+                <NowStrip
+                    sheet={sheet}
+                    onHide={() => hide(true)}
+                    isShowingOrder={isShowingOrder}
+                    onShowingOrderChange={setIsShowingOrder}
+                    onGoToSet={goToSet}
+                />
             </div>
             {isPast ? (
                 // Takes no room on the page, so the sheet doesn't jump when it appears.
                 <div className="sticky top-2 z-20 -mb-4 h-0 lg:hidden">
                     {isOpened ? (
-                        <div className="max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-[4px]">
-                            <NowStrip sheet={sheet} onHide={() => setIsOpened(false)} onShowingOrderChange={setIsShowingOrder} onGoToSet={goToSet} />
+                        // At most 60% of the screen, so a set you jump to shows below it.
+                        <div className="max-h-[60dvh] overflow-y-auto rounded-[4px]">
+                            <NowStrip
+                                sheet={sheet}
+                                onHide={() => setIsOpened(false)}
+                                isShowingOrder={isShowingOrder}
+                                onShowingOrderChange={setIsShowingOrder}
+                                onGoToSet={goToSet}
+                            />
                         </div>
                     ) : (
                         <SlimNowBar sheet={sheet} onOpen={() => setIsOpened(true)} />
@@ -167,6 +205,8 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
                 </div>
             ) : null}
             {children}
+            {/* Room to scroll the last sets clear of the pinned strip. */}
+            {isOpened ? <div aria-hidden="true" className="h-[60dvh] lg:hidden" /> : null}
         </div>
     );
 }
@@ -222,26 +262,24 @@ function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) 
 export function NowStrip({
     sheet,
     onHide,
+    isShowingOrder,
     onShowingOrderChange,
     onGoToSet,
 }: {
     sheet: JamSheet;
     onHide?: () => void;
-    onShowingOrderChange?: (isShowing: boolean) => void;
+    isShowingOrder: boolean;
+    onShowingOrderChange: (isShowing: boolean) => void;
     onGoToSet?: (setId: number) => void;
 }) {
     const { write, offerUndo, isLive, list, now, after, turn, moveOn } = useNight(sheet);
-    const [isShowingOrder, setIsShowingOrder] = useState(false);
     const tonight = sheet.tonight;
 
     if (tonight === null) {
         return null;
     }
 
-    const showOrder = (isShowing: boolean) => {
-        setIsShowingOrder(isShowing);
-        onShowingOrderChange?.(isShowing);
-    };
+    const showOrder = onShowingOrderChange;
 
     const hideButton = onHide ? (
         <button

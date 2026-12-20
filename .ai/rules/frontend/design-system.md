@@ -113,7 +113,8 @@ by itself" with Start now, then once live the song on now, who's on it and what'
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), "End {set} here", and what's next
 (one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
 unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if
-it's folded, and shrinking a pinned strip so it isn't covered). The host and admins also get ↑↓ and
+it's folded). The running order stays open: on a phone the strip stays pinned open (at most 60% of
+the screen) and the set lands just below it, so you can jump again. The host and admins also get ↑↓ and
 a ⋯ button per set: Put on now, Skip tonight (Bring back), Mark as played, or on a played set Not
 played after all. Once a jam has finished, admins find Not played after all at the foot of a
 played set's card instead. Each set card wears its place ("On now", "2nd up", "Skipped

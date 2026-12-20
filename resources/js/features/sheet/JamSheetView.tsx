@@ -480,11 +480,8 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         });
     };
 
-    // From the running order: unfold the set if the night has moved past it, then jump to it.
-    const goToSet = (setId: number) => {
-        setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
-        requestAnimationFrame(() => document.getElementById(`set-${setId}`)?.scrollIntoView?.({ block: 'start' }));
-    };
+    // From the running order, before the strip scrolls to it: unfold it if the night has moved past it.
+    const goToSet = (setId: number) => setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
 
     const isFolded = (set: SheetSet) => {
         const state = tonight.get(set.id)?.state;

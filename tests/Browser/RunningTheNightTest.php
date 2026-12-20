@@ -85,3 +85,36 @@ it('shrinks the strip to a slim bar pinned to the top once you scroll past it on
         ->assertVisible('section[aria-label="Now bar"]')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the running order on screen after jumping to a set from it on a phone', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('button[aria-label="Running order"]')
+        ->click('button[aria-label="Go to Priya\'s set"]')
+        ->wait(0.5);
+
+    $onScreen = <<<'JS'
+        (label) => [...document.querySelectorAll(label)].some((element) => {
+            const box = element.getBoundingClientRect();
+            return !element.closest('[inert]') && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
+        })
+        JS;
+
+    expect($page->script("({$onScreen})('ol[aria-label=\"Running order\"]')"))->toBeTrue()
+        ->and($page->script("({$onScreen})('#set-'+{$jam->sets()->where('name', "Priya's set")->value('id')})"))->toBeTrue();
+
+    $clearOfTheStrip = <<<'JS'
+        (setId) => {
+            const strip = document.querySelector('div.sticky > div');
+            const set = document.getElementById('set-' + setId);
+            return strip !== null && set.getBoundingClientRect().top >= strip.getBoundingClientRect().bottom - 1;
+        }
+        JS;
+
+    expect($page->script("({$clearOfTheStrip})({$jam->sets()->where('name', "Priya's set")->value('id')})"))->toBeTrue();
+
+    $page->screenshot(filename: 'jump-to-set')->assertNoJavaScriptErrors();
+});
