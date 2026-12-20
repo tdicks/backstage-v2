@@ -38,13 +38,16 @@ export function PlaceNav() {
                             to={to}
                             activeOptions={{ exact: to === '/' }}
                             data-needs-you={to === '/' ? needsYou : undefined}
-                            className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-desk-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-desk-ink md:min-h-10 md:flex-row md:gap-2 md:rounded-lg md:px-3.5 md:text-sm"
-                            activeProps={{ className: 'text-desk-action md:bg-surface md:text-ink', 'aria-current': 'page' }}
+                            className="group flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-desk-ink md:min-h-10 md:flex-row md:gap-2 md:rounded-lg md:px-3.5 md:text-sm"
+                            // Only one of these applies, so the colours never fight (the current place was invisible when both did).
+                            activeProps={{ className: 'is-current text-desk-action md:bg-surface md:text-ink', 'aria-current': 'page' }}
+                            inactiveProps={{ className: 'text-desk-muted' }}
                         >
-                            <span className="relative">
+                            {/* On a phone the current place's icon sits in a pill. */}
+                            <span className="relative rounded-full px-4 py-0.5 group-[.is-current]:bg-desk-action/20 md:p-0 md:group-[.is-current]:bg-transparent">
                                 <Icon className="size-6 md:size-5" aria-hidden="true" />
                                 {to === '/' && needsYou > 0 ? (
-                                    <span aria-hidden="true" className="absolute -top-1.5 left-3.5 grid h-[1.1rem] min-w-[1.1rem] place-items-center rounded-full bg-desk-action px-1 text-[0.68rem] leading-none font-bold text-ink ring-2 ring-desk-bar md:left-3">
+                                    <span aria-hidden="true" className="absolute -top-1 left-7.5 grid h-[1.1rem] min-w-[1.1rem] place-items-center rounded-full bg-desk-action px-1 text-[0.68rem] leading-none font-bold text-ink ring-2 ring-desk-bar md:-top-1.5 md:left-3">
                                         {needsYou}
                                     </span>
                                 ) : null}

@@ -17,4 +17,13 @@ describe('PlaceNav', () => {
         expect(await screen.findByRole('link', { name: 'Songbook' })).toHaveAttribute('aria-current', 'page');
         expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
     });
+
+    it('colours only the current place, so the highlight shows', async () => {
+        await renderWithProviders(<PlaceNav />, { path: '/my-sets' });
+
+        const current = await screen.findByRole('link', { name: 'My sets' });
+        expect(current).toHaveClass('text-desk-action');
+        expect(current).not.toHaveClass('text-desk-muted');
+        expect(screen.getByRole('link', { name: 'Jams' })).toHaveClass('text-desk-muted');
+    });
 });
