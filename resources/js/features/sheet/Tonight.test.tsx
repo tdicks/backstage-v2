@@ -134,12 +134,24 @@ describe('The Now strip', () => {
         expect(calls.find((call) => call.url.endsWith('/next'))?.body).toEqual({ from: 12 });
     });
 
+    it('ends the set with End set, and puts it back on Undo', async () => {
+        const calls = fakeApi(() => json(200, { data: liveSheet() }));
+        await renderSheet(liveSheet());
+
+        await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+        expect(await screen.findByText(/^Ended Heavy hour/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/end-set', 'POST /api/v1/jams/3/tonight/back/12']);
+    });
+
     it("hides Next song from anyone who isn't on stage", async () => {
         fakeApi(() => json(200, { data: liveSheet({ move_on: false }) }));
         await renderSheet(liveSheet({ move_on: false }));
 
         expect(screen.queryByRole('button', { name: 'Next song →' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'End set' })).not.toBeInTheDocument();
     });
 
     it.each([

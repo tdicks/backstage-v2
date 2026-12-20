@@ -403,21 +403,15 @@ export function NowStrip({
             ) : null}
 
             {now && sheet.abilities.move_on ? (
-                <div className="mt-2.5 flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button type="button" className={primary} onClick={() => moveOn('next')}>
-                            Next song →
-                        </button>
-                        <button type="button" className={ghost} onClick={() => moveOn('skip')}>
-                            Skip
-                        </button>
-                    </div>
-                    <button
-                        type="button"
-                        className="min-h-9 self-start text-sm font-semibold underline decoration-live-ink/50 underline-offset-4 focus-visible:outline-2 focus-visible:outline-live-ink"
-                        onClick={() => moveOn('end-set')}
-                    >
-                        End {now.set.name} here
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <button type="button" className={primary} onClick={() => moveOn('next')}>
+                        Next song →
+                    </button>
+                    <button type="button" className={ghost} onClick={() => moveOn('skip')}>
+                        Skip
+                    </button>
+                    <button type="button" className={ghost} onClick={() => moveOn('end-set')}>
+                        End set
                     </button>
                 </div>
             ) : null}

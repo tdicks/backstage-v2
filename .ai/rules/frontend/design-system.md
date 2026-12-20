@@ -120,7 +120,7 @@ by itself" with Start now, then once live the song on now, who's on it and what'
 Tab links for it (outlined, open in a new tab; a microphone, and a guitar that turns into drums and
 back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
 not on the slim bar), "You're on
-keys in 2 songs", Next song → (ticks it off), Skip (doesn't), "End {set} here", and what's next
+keys in 2 songs", Next song → (ticks it off), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
 (one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
 unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if
 it's folded). The running order stays open: on a phone the strip stays pinned open (at most 60% of
