@@ -142,6 +142,26 @@ describe('The Now strip', () => {
         expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
     });
 
+    it.each([
+        ['whoever is on stage', true],
+        ['everyone else', false],
+    ])('links to lyrics and tab for the song on now, for %s', async (_who, canMoveOn) => {
+        const sheet = liveSheet({ move_on: canMoveOn });
+        const paranoid = sheet.sets[0]!.songs[1]!;
+        paranoid.lyrics_url = 'https://genius.com/search?q=Paranoid';
+        paranoid.tab_url = 'https://www.songsterr.com/?pattern=Paranoid';
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        const lyrics = within(strip).getByRole('link', { name: 'Lyrics for Paranoid' });
+        const tab = within(strip).getByRole('link', { name: 'Tab for Paranoid' });
+        expect(lyrics).toHaveAttribute('href', 'https://genius.com/search?q=Paranoid');
+        expect(tab).toHaveAttribute('href', 'https://www.songsterr.com/?pattern=Paranoid');
+        expect(lyrics).toHaveAttribute('target', '_blank');
+        expect(tab).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
     it('lets the host move a set in the running order without touching the sheet', async () => {
         const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true }) }));
         await renderSheet(liveSheet({ arrange: true }));

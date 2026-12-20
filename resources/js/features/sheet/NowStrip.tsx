@@ -19,6 +19,63 @@ function Dot() {
     return <span className="size-2 rounded-full bg-emerald-400 ring-3 ring-emerald-400/25 motion-safe:animate-pulse" aria-hidden="true" />;
 }
 
+function MicIcon() {
+    return (
+        <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+        </svg>
+    );
+}
+
+/** A guitar that turns into drums and back, for tab. Holds still on the guitar for anyone who'd rather no motion. */
+function TabIcon() {
+    return (
+        <span className="relative size-5 shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="tab-turn-a absolute inset-0 size-5" fill="none" stroke="currentColor" strokeLinecap="round">
+                <g fill="currentColor" stroke="none">
+                    <circle cx="8.3" cy="15.7" r="5" />
+                    <circle cx="12.3" cy="11.7" r="3.4" />
+                </g>
+                <circle cx="9.4" cy="14.6" r="1.5" fill="var(--color-live)" stroke="none" />
+                <path d="M11.5 12.5 19.5 4.5" strokeWidth="2.2" />
+                <path d="m18.4 2.6 3 3" strokeWidth="3" />
+                <path d="m6 18 2-2" stroke="var(--color-live)" strokeWidth="1.4" />
+            </svg>
+            <svg viewBox="0 0 24 24" className="tab-turn-b absolute inset-0 size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <ellipse cx="12" cy="12.5" rx="8" ry="3" />
+                <path d="M4 12.5v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5" />
+                <path d="m6.5 3 5 8.5M17.5 3l-5 8.5" />
+            </svg>
+        </span>
+    );
+}
+
+const songLink =
+    'inline-flex min-h-10 items-center gap-2 rounded-[3px] border-[1.5px] border-live-ink/45 px-3 text-sm font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+
+/** Lyrics and tab for the song on now, each opening in a new tab. */
+function SongLinks({ song }: { song: { title: string; lyrics_url: string; tab_url: string } }) {
+    return (
+        <div className="mt-2.5 flex flex-wrap gap-2">
+            <a href={song.lyrics_url} target="_blank" rel="noopener noreferrer" aria-label={`Lyrics for ${song.title}`} className={songLink}>
+                <MicIcon />
+                Lyrics
+                <span className="opacity-60" aria-hidden="true">
+                    ↗
+                </span>
+            </a>
+            <a href={song.tab_url} target="_blank" rel="noopener noreferrer" aria-label={`Tab for ${song.title}`} className={songLink}>
+                <TabIcon />
+                Tab
+                <span className="opacity-60" aria-hidden="true">
+                    ↗
+                </span>
+            </a>
+        </div>
+    );
+}
+
 /** Everything the Now strip and the slim bar share: what's on, what's next, your turn and moving on. */
 function useNight(sheet: JamSheet) {
     const { offerUndo, tell } = useUndo();
@@ -310,6 +367,7 @@ export function NowStrip({
                             <span className="font-sans text-sm font-normal opacity-80">{now.song.artist}</span>
                         </p>
                         {now.song.slots.length > 0 ? <p className="mt-1 text-[13.5px] opacity-90 lg:text-base">{whosOn(now.song)}</p> : null}
+                        <SongLinks song={now.song} />
                     </>
                 ) : (
                     <p className="flex items-center gap-1.5 py-1 text-sm font-semibold">

@@ -117,7 +117,10 @@ slots fade a little. A round button pinned to each row was tried and dropped: it
 The live view is the sheet itself (agreed 2026-12-19, mock-up
 https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a dark green Now strip sits at the
 top of the sheet (on wide screens a sticky left column beside it): "Tonight · goes live at 19:00
-by itself" with Start now, then once live the song on now, who's on it and what's free, "You're on
+by itself" with Start now, then once live the song on now, who's on it and what's free, Lyrics and
+Tab links for it (outlined, open in a new tab; a microphone, and a guitar that turns into drums and
+back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
+not on the slim bar), "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), "End {set} here", and what's next
 (one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
 unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if

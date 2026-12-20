@@ -133,3 +133,60 @@ body {
     font-family: var(--font-sans);
 }
 
+
+/*
+ * The Tab link's icon turns from a guitar to drums and back. Anyone who'd rather
+ * no motion just sees the guitar.
+ */
+@keyframes tab-turn-a {
+    0%,
+    42% {
+        opacity: 1;
+        transform: rotateY(0deg);
+    }
+    50%,
+    92% {
+        opacity: 0;
+        transform: rotateY(90deg);
+    }
+    100% {
+        opacity: 1;
+        transform: rotateY(0deg);
+    }
+}
+
+@keyframes tab-turn-b {
+    0%,
+    42% {
+        opacity: 0;
+        transform: rotateY(-90deg);
+    }
+    50%,
+    92% {
+        opacity: 1;
+        transform: rotateY(0deg);
+    }
+    100% {
+        opacity: 0;
+        transform: rotateY(-90deg);
+    }
+}
+
+.tab-turn-a {
+    animation: tab-turn-a 6s ease-in-out infinite;
+}
+
+.tab-turn-b {
+    animation: tab-turn-b 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-turn-a {
+        animation: none;
+    }
+
+    .tab-turn-b {
+        animation: none;
+        opacity: 0;
+    }
+}

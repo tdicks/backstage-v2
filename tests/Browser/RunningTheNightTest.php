@@ -42,6 +42,8 @@ it('runs the night from the Now strip: Next song, Undo, and the running order', 
         ->click('button:text-is("Next song →")')
         ->assertSee('Enter Sandman played · Paranoid is on')
         ->assertSee('Jo on drums')
+        ->assertVisible('a[aria-label="Lyrics for Paranoid"]')
+        ->assertVisible('a[aria-label="Tab for Paranoid"]')
         ->screenshot(filename: 'now-strip')
         ->click('button[aria-label="Running order"]')
         ->click('button[aria-label="Priya\'s set options"]')
