@@ -5,7 +5,7 @@ import { clockTime } from '@/lib/dates';
 export type SetSongRowProps = {
     title: string;
     artist?: string;
-    /** The song's slots: one note per part, or one note for all of a person's parts. */
+    /** The song's slots: one note per part. */
     children: ReactNode;
     /** A line under the slots, e.g. the choices a tapped note opened. */
     below?: ReactNode;

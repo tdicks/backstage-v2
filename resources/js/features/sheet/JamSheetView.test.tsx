@@ -136,7 +136,8 @@ describe('JamSheetView', () => {
         expect(screen.getByText(/hosted by Lee/)).toBeInTheDocument();
         const set = screen.getByRole('article', { name: 'Early doors' });
         expect(within(set).getByRole('group', { name: 'Vocals, Priya, Not going' })).toBeInTheDocument();
-        expect(within(set).getByRole('button', { name: 'Your parts on Valerie: backing vocals and bass' })).toBeInTheDocument();
+        expect(within(set).getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
+        expect(within(set).getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
     });
 
     it('signs you up with the version you saw', async () => {
@@ -145,7 +146,7 @@ describe('JamSheetView', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/slots/4/sign-up'), method: 'POST', body: { version: 1 } }]);
-        expect(await screen.findByRole('button', { name: 'Your parts on Valerie: backing vocals, bass and keys' })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'Take your name off keys on Valerie' })).toBeInTheDocument();
     });
 
     it('says who got there first and shows their name', async () => {
@@ -159,27 +160,22 @@ describe('JamSheetView', () => {
         expect(screen.getByRole('group', { name: 'Keys, Sam' })).toBeInTheDocument();
     });
 
-    it('takes your name off the parts you pick, and puts it back on Undo', async () => {
+    it('takes your name off the part you tap, keeps your others, and puts it back on Undo', async () => {
         await renderSheet();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Your parts on Valerie: backing vocals and bass' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Backing vocals' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Bass' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Take off all your parts' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
 
-        expect(await screen.findByText('Took your name off Valerie')).toBeInTheDocument();
-        expect(writes().map((call) => [call.url.replace(/.*\/slots\//, ''), call.body])).toEqual([
-            ['2/take-name-off', { version: 4 }],
-            ['3/take-name-off', { version: 2 }],
-        ]);
+        expect(await screen.findByText('Took your name off bass on Valerie')).toBeInTheDocument();
+        expect(writes().map((call) => [call.url.replace(/.*\/slots\//, ''), call.body])).toEqual([['3/take-name-off', { version: 2 }]]);
+        expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(
             writes()
-                .slice(2)
+                .slice(1)
                 .map((call) => call.url.replace(/.*\/slots\//, '')),
-        ).toEqual(['2/sign-up', '3/sign-up']);
+        ).toEqual(['3/sign-up']);
     });
 
     it('answers "Are you going?"', async () => {

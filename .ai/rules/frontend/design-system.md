@@ -25,13 +25,12 @@ Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emer
 time"), sign-ups closed (dotted outline, lock, "Closed"), can't work (red, with the reason). Only people with
 an account are asked; a guest's name is written straight in.
 
-One person, several parts: when someone holds more than one part on a song, those slots show as
-**one note** ("Bass & Backing vocals", name once), where their first part sits. Tapping your own
-combined note opens a line under the song ("Take your name off:" then a tick button per part),
-never a pop-up. Tick any number of parts, then one button confirms ("Take off bass and backing
-vocals"; "Take off all your parts" when all are ticked), with Cancel beside it and Undo after. One part only: tapping takes your name off straight away, with
-Undo. Signing up for another part on a song you're on joins your note. On the tablet grid each part
-keeps its own cell (columns can't merge); later cells say which other part ("also vocals").
+One person, several parts (changed 2026-12-20, mock-up https://claude.ai/artifact/PVkkmb9wBdfCiz8Cug2Piy):
+**every part is its own note**, with the name on each. Combining them into one note ("Bass & Backing
+vocals") was tried and dropped: long combinations spilled into the next note on a phone, it hid how
+many parts you're down for, and it needed a pick-your-parts line to take your name off. Tapping one
+of your notes takes your name off that part straight away, with Undo; tapping someone else's asks
+for that part. Long part names hyphenate (`lang="en"`, `hyphens-auto`) rather than spill.
 
 Asking to swap (agreed 2026-12-19): tapping someone else's note opens a line under the song, "Ask
 Jo for bass" ("Ask Jo for a part" with one button per part when they hold several). One part per

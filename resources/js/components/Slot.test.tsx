@@ -34,18 +34,19 @@ describe('Slot', () => {
         expect(onPress).toHaveBeenCalledOnce();
     });
 
-    it('shows several parts held by one person as one note', () => {
-        render(<Slot part={['Bass', 'Backing vocals']} state="someone" name="Jo" />);
+    it('lets a long part name hyphenate instead of spilling into the next note', () => {
+        render(<Slot part="Percussion" state="someone" name="Jo" />);
 
-        const note = screen.getByRole('group', { name: 'Bass and Backing vocals, Jo' });
-        expect(note).toHaveTextContent('Bass&Backing vocals');
-        expect(screen.getAllByText('Jo')).toHaveLength(1);
+        const label = screen.getByText('Percussion');
+        expect(label).toHaveAttribute('lang', 'en');
+        expect(label).toHaveClass('hyphens-auto', 'wrap-break-word');
+        expect(screen.getByRole('group', { name: 'Percussion, Jo' })).toBeInTheDocument();
     });
 
     it('says when the line it opened is showing', () => {
-        render(<Slot part={['Bass', 'Keys']} state="you" isOpen actionLabel="Your parts on Valerie: bass and keys" onPress={vi.fn()} />);
+        render(<Slot part="Bass" state="someone" name="Jo" isOpen actionLabel="Jo on bass, Valerie" onPress={vi.fn()} />);
 
-        expect(screen.getByRole('button', { name: 'Your parts on Valerie: bass and keys' })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('button', { name: 'Jo on bass, Valerie' })).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('lets you answer when you have been asked', async () => {

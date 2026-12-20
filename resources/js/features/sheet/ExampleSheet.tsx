@@ -2,11 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
-import { InlinePicker } from '@/components/InlinePicker';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
-import { listInWords } from '@/lib/words';
-import { groupByHolder } from './groupByHolder';
 
 type ExampleSlot = {
     id: string;
@@ -169,7 +166,6 @@ const PRETEND_SAVE_MS = 1200;
 export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: number }) {
     const [holders, setHolders] = useState<Record<string, string | null>>({});
     const [answered, setAnswered] = useState<Record<string, true>>({});
-    const [openSongId, setOpenSongId] = useState<string | null>(null);
     const { offerUndo } = useUndo();
     const pretendSave = useMutation({
         mutationKey: ['example-sheet'],
@@ -184,23 +180,18 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
         pretendSave.mutate();
     };
 
-    const takeYourNameOff = (song: ExampleSong, slots: ExampleSlot[], isAll: boolean) => {
-        const ids = slots.map((slot) => slot.id);
-        setHolder(ids, null);
-        setOpenSongId(null);
+    const takeYourNameOff = (song: ExampleSong, slot: ExampleSlot) => {
+        setHolder([slot.id], null);
         offerUndo({
-            message: isAll
-                ? `Took your name off ${song.title}`
-                : `Took your name off ${listInWords(slots.map((slot) => slot.part.toLowerCase()))} on ${song.title}`,
-            onUndo: () => setHolder(ids, 'you'),
+            message: `Took your name off ${slot.part.toLowerCase()} on ${song.title}`,
+            onUndo: () => setHolder([slot.id], 'you'),
         });
     };
 
     return (
         <div className="flex flex-col gap-4">
             <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
-                Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. When someone plays
-                more than one part on a song, their parts share one note. Nothing here is saved.
+                Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (
                 <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
@@ -210,54 +201,10 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                             holder: original.id in holders ? (holders[original.id] ?? null) : original.holder,
                             askedYouBy: answered[original.id] ? undefined : original.askedYouBy,
                         }));
-                        const groups = groupByHolder(slots, (slot) => {
-                            const state = slotState(slot, set.isTakingNames);
-
-                            return state === 'you' || state === 'someone' || state === 'cant-work' ? slot.holder : null;
-                        });
-                        const yourSlots = slots.filter((slot) => slotState(slot, set.isTakingNames) === 'you');
-                        const isOpen = openSongId === song.id && yourSlots.length > 1;
-
                         return (
-                            <SetSongRow
-                                key={song.id}
-                                title={song.title}
-                                artist={song.artist}
-                                below={
-                                    isOpen ? (
-                                        <InlinePicker
-                                            prompt="Take your name off"
-                                            onClose={() => setOpenSongId(null)}
-                                            options={yourSlots.map((slot) => ({
-                                                id: slot.id,
-                                                label: slot.part,
-                                            }))}
-                                            emptyLabel="Pick a part"
-                                            confirmLabel={(picked) =>
-                                                picked.length === yourSlots.length
-                                                    ? 'Take off all your parts'
-                                                    : `Take off ${listInWords(picked.map((option) => option.label.toLowerCase()))}`
-                                            }
-                                            onConfirm={(pickedIds) =>
-                                                takeYourNameOff(
-                                                    song,
-                                                    yourSlots.filter((slot) => pickedIds.includes(slot.id)),
-                                                    pickedIds.length === yourSlots.length,
-                                                )
-                                            }
-                                        />
-                                    ) : null
-                                }
-                            >
-                                {groups.map((group) => {
-                                    const [slot] = group;
-
-                                    if (slot === undefined) {
-                                        return null;
-                                    }
-
+                            <SetSongRow key={song.id} title={song.title} artist={song.artist}>
+                                {slots.map((slot) => {
                                     const state = slotState(slot, set.isTakingNames);
-                                    const partNames = group.map((member) => member.part);
                                     const part = slot.part.toLowerCase();
 
                                     if (state === 'asked-you') {
@@ -295,19 +242,6 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                         );
                                     }
 
-                                    if (state === 'you' && group.length > 1) {
-                                        return (
-                                            <Slot
-                                                key={slot.id}
-                                                part={partNames}
-                                                state={state}
-                                                isOpen={isOpen}
-                                                actionLabel={`Your parts on ${song.title}: ${listInWords(partNames.map((name) => name.toLowerCase()))}`}
-                                                onPress={() => setOpenSongId(isOpen ? null : song.id)}
-                                            />
-                                        );
-                                    }
-
                                     if (state === 'you') {
                                         return (
                                             <Slot
@@ -316,7 +250,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                                 state={state}
                                                 isNew={slot.isNew}
                                                 actionLabel={`Take your name off ${part} on ${song.title}`}
-                                                onPress={() => takeYourNameOff(song, [slot], false)}
+                                                onPress={() => takeYourNameOff(song, slot)}
                                             />
                                         );
                                     }
@@ -324,11 +258,11 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                     return (
                                         <Slot
                                             key={slot.id}
-                                            part={partNames}
+                                            part={slot.part}
                                             state={state}
                                             name={slot.holder ?? undefined}
                                             problem={slot.problem}
-                                            isNew={group.some((member) => member.isNew)}
+                                            isNew={slot.isNew}
                                         />
                                     );
                                 })}

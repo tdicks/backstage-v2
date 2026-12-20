@@ -2,7 +2,6 @@ import { CheckIcon, ClockIcon, ExclamationTriangleIcon, PlusIcon } from '@heroic
 import { cva } from 'class-variance-authority';
 import type { ComponentType, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
-import { listInWords } from '@/lib/words';
 
 /**
  * - free: nobody's name is down
@@ -50,11 +49,8 @@ export type SlotAnswer = 'in' | 'not-this-time';
 export type SlotChoice = { label: string; onPress: () => void; isPrimary?: boolean };
 
 export type SlotProps = {
-    /**
-     * The part this slot is for, e.g. "Guitar". When one person holds several parts on a song,
-     * pass them all: they show as one note ("Bass & Backing vocals") with the name once.
-     */
-    part: string | readonly string[];
+    /** The part this slot is for, e.g. "Guitar". Someone on several parts has a note for each. */
+    part: string;
     state: SlotState;
     /**
      * Whose name it is: the person down for "someone" and "cant-work", the person asked for
@@ -109,18 +105,13 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
 export function Slot({ part, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
-    const parts = typeof part === 'string' ? [part] : part;
-    const description = [listInWords(parts), text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
+    const description = [part, text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
 
     const body = (
         <>
-            <span className="text-[0.7rem] font-semibold tracking-wide uppercase">
-                {parts.map((partName, index) => (
-                    <span key={partName}>
-                        {index > 0 ? <span className="mx-1 opacity-60">&amp;</span> : null}
-                        {partName}
-                    </span>
-                ))}
+            {/* A long part name hyphenates rather than spilling into the next note on a phone. */}
+            <span lang="en" className="text-[0.7rem] font-semibold tracking-wide wrap-break-word hyphens-auto uppercase">
+                {part}
             </span>
             <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
                 {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}

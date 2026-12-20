@@ -1,12 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { InlinePicker } from '@/components/InlinePicker';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
-import { groupByHolder } from './groupByHolder';
 import { DeleteJam, JamHeader } from './JamHeader';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddPartLine, Line, LineButton, LineLink } from './SetLines';
@@ -81,9 +79,9 @@ function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendanc
     );
 }
 
-/** Which line is open under a song: your take-off picker, the song's own line, adding a part, or a slot (to choose who plays, or ask for it). */
+/** Which line is open under a song: the song's own line, adding a part, or a slot (to choose who plays, or ask for it). */
 type OpenLine =
-    | { songId: number; line: 'take-off' | 'song' | 'add-part' | 'take-part-off' }
+    | { songId: number; line: 'song' | 'add-part' | 'take-part-off' }
     | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean }
     | { songId: number; line: 'swap'; slotId: number };
 
@@ -95,7 +93,7 @@ type SongProps = {
     open: OpenLine | null;
     onOpen: (line: OpenLine | null) => void;
     onSignUp: (slot: SheetSlot) => void;
-    onTakeOff: (slots: SheetSlot[], isAll: boolean) => void;
+    onTakeOff: (slot: SheetSlot) => void;
     /** The song on now, while the jam is on. */
     isNow?: boolean;
     /** The jam is on, so played and skipped songs shrink to their name. */
@@ -109,18 +107,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
     const runsSet = set.abilities.manage;
-    const yourSlots = song.slots.filter((slot) => slot.person?.kind === 'you' && slot.abilities.take_name_off);
-    const groups = groupByHolder(song.slots, (slot) => {
-        const state = slotState(slot, set);
-
-        if (state === 'you') {
-            return 'you';
-        }
-
-        return state === 'someone' || state === 'cant-work' ? `person-${slot.person?.id}` : null;
-    });
     const close = () => onOpen(null);
-    const showPicker = open?.line === 'take-off' && yourSlots.length > 1;
     const openSlots = open?.line === 'slot' ? song.slots.filter((slot) => open.slotIds.includes(slot.id)) : [];
     const answer = useAnswerAsk(jamId);
     const swapChoices = useSwapChoices(jamId);
@@ -136,27 +123,7 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
 
     let below: ReactNode = null;
 
-    if (showPicker) {
-        below = (
-            <InlinePicker
-                prompt="Take your name off"
-                onClose={close}
-                options={yourSlots.map((slot) => ({ id: String(slot.id), label: slot.part.name }))}
-                emptyLabel="Pick a part"
-                confirmLabel={(picked) =>
-                    picked.length === yourSlots.length
-                        ? 'Take off all your parts'
-                        : `Take off ${listInWords(picked.map((option) => option.label.toLowerCase()))}`
-                }
-                onConfirm={(pickedIds) =>
-                    onTakeOff(
-                        yourSlots.filter((slot) => pickedIds.includes(String(slot.id))),
-                        pickedIds.length === yourSlots.length,
-                    )
-                }
-            />
-        );
-    } else if (open?.line === 'song') {
+    if (open?.line === 'song') {
         // Lyrics and tab first, everyone's; the rarer tools quieter underneath (agreed 2026-12-20).
         below = (
             <Line label={runsSet ? `${song.title}: lyrics, tab and changes` : `${song.title}: lyrics and tab`}>
@@ -311,24 +278,6 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                 canAsk={set.abilities.ask_to_play}
             />
         );
-    } else if (openSlots.length > 1) {
-        const holder = openSlots[0]?.person;
-
-        below = (
-            <Line label={`${holder?.name ?? 'Someone'}'s on ${listInWords(openSlots.map((slot) => slot.part.name.toLowerCase()))}`}>
-                {openSlots.map((slot) => (
-                    <LineButton key={slot.id} onClick={() => onOpen({ songId: song.id, line: 'slot', slotIds: [slot.id] })}>
-                        {slot.part.name}…
-                    </LineButton>
-                ))}
-                {openSlots.map((slot) => (
-                    <LineButton key={slot.id} tone="problem" onClick={() => rubOutPart(slot)}>
-                        Rub out {slot.part.name.toLowerCase()}
-                    </LineButton>
-                ))}
-                <LineButton onClick={close}>Close</LineButton>
-            </Line>
-        );
     }
 
     const isSlotOpen = (slot: SheetSlot) => open?.line === 'slot' && open.slotIds.includes(slot.id);
@@ -346,15 +295,8 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
             isPast={isLive && (song.played_at !== null || song.is_skipped)}
             alsoOn={alsoOn}
         >
-            {groups.map((group) => {
-                const [slot] = group;
-
-                if (slot === undefined) {
-                    return null;
-                }
-
+            {song.slots.map((slot) => {
                 const state = slotState(slot, set);
-                const partNames = group.map((member) => member.part.name);
                 // On the night, a name on a song still to come who hasn't checked in (agreed 2026-12-20).
                 const hereNote =
                     isLive &&
@@ -446,72 +388,60 @@ function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOf
                     );
                 }
 
-                if (state === 'you' && group.length > 1 && yourSlots.length > 1) {
-                    return (
-                        <Slot
-                            key={slot.id}
-                            part={partNames}
-                            state={state}
-                            isOpen={showPicker}
-                            note={hereNote}
-                            actionLabel={`Your parts on ${song.title}: ${listInWords(partNames.map((name) => name.toLowerCase()))}`}
-                            onPress={() => onOpen(showPicker ? null : { songId: song.id, line: 'take-off' })}
-                        />
-                    );
-                }
-
                 if (state === 'you' && slot.abilities.take_name_off) {
                     return (
                         <Slot
                             key={slot.id}
-                            part={partNames}
+                            part={slot.part.name}
                             state={state}
                             note={hereNote}
                             actionLabel={`Take your name off ${part} on ${song.title}`}
-                            onPress={() => onTakeOff([slot], false)}
+                            onPress={() => onTakeOff(slot)}
                         />
                     );
                 }
 
                 const problem = state === 'cant-work' ? 'Not going' : undefined;
-                const isWaiting = group.some((member) => member.swap_asks.length > 0);
-                const openGroup = () => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: group.map((member) => member.id) });
+                const isWaiting = slot.swap_asks.length > 0;
+                const openSlot = () => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] });
 
                 if (runsSet && slot.person !== null) {
                     return (
                         <Slot
                             key={slot.id}
-                            part={partNames}
+                            part={slot.part.name}
                             state={state}
                             name={slot.person.name}
                             problem={problem}
                             note={hereNote}
                             isWaiting={isWaiting}
                             isOpen={isSlotOpen(slot)}
-                            actionLabel={`${slot.person.name} on ${listInWords(partNames.map((name) => name.toLowerCase()))}, ${song.title}`}
-                            onPress={openGroup}
+                            actionLabel={`${slot.person.name} on ${part}, ${song.title}`}
+                            onPress={openSlot}
                         />
                     );
                 }
 
-                if (slot.person !== null && canOpenSwapLine(group)) {
+                if (slot.person !== null && canOpenSwapLine([slot])) {
                     return (
                         <Slot
                             key={slot.id}
-                            part={partNames}
+                            part={slot.part.name}
                             state={state}
                             name={slot.person.name}
                             problem={problem}
                             note={hereNote}
                             isWaiting={isWaiting}
                             isOpen={isSlotOpen(slot)}
-                            actionLabel={`${slot.person.name} on ${listInWords(partNames.map((name) => name.toLowerCase()))}, ${song.title}: ask for it`}
-                            onPress={openGroup}
+                            actionLabel={`${slot.person.name} on ${part}, ${song.title}: ask for it`}
+                            onPress={openSlot}
                         />
                     );
                 }
 
-                return <Slot key={slot.id} part={partNames} state={state} name={slot.person?.name} problem={problem} note={hereNote} isWaiting={isWaiting} />;
+                return (
+                    <Slot key={slot.id} part={slot.part.name} state={state} name={slot.person?.name} problem={problem} note={hereNote} isWaiting={isWaiting} />
+                );
             })}
         </SetSongRow>
     );
@@ -564,14 +494,12 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         }
     }, [now]);
 
-    const takeOff = (song: SheetSong, slots: SheetSlot[], isAll: boolean) => {
-        slots.forEach((slot) => takeNameOff.mutate({ slotId: slot.id }));
+    const takeOff = (song: SheetSong, slot: SheetSlot) => {
+        takeNameOff.mutate({ slotId: slot.id });
         setOpen(null);
         offerUndo({
-            message: isAll
-                ? `Took your name off ${song.title}`
-                : `Took your name off ${listInWords(slots.map((slot) => slot.part.name.toLowerCase()))} on ${song.title}`,
-            onUndo: () => slots.forEach((slot) => signUp.mutate({ slotId: slot.id })),
+            message: `Took your name off ${slot.part.name.toLowerCase()} on ${song.title}`,
+            onUndo: () => signUp.mutate({ slotId: slot.id }),
         });
     };
 
@@ -652,7 +580,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                                     open={open?.songId === song.id ? open : null}
                                     onOpen={setOpen}
                                     onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                                    onTakeOff={(slots, isAll) => takeOff(song, slots, isAll)}
+                                    onTakeOff={(slot) => takeOff(song, slot)}
                                     isNow={now?.set_song_id === song.id}
                                     isLive={isLive}
                                     alsoOn={alsoOnFor(set, song)}

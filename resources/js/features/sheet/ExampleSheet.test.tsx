@@ -17,133 +17,72 @@ function renderSheet() {
 }
 
 describe('ExampleSheet', () => {
-    it('signs you up when you tap a free slot, joining your other parts on that song', async () => {
+    it('signs you up when you tap a free slot, as a note of its own', async () => {
         renderSheet();
 
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Sign up for guitar on Valerie',
-            }),
-        );
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' }));
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals, guitar and bass',
-            }),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', {
-                name: 'Sign up for guitar on Valerie',
-            }),
-        ).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off guitar on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Sign up for guitar on Valerie' })).not.toBeInTheDocument();
     });
 
-    it("shows one note for all of a person's parts on a song", () => {
+    it("shows a note for each of a person's parts on a song", () => {
         renderSheet();
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals and bass',
-            }),
-        ).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.getByRole('group', { name: 'Vocals and Keys, Jo' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Vocals, Jo' })).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Keys, Jo' })).toBeInTheDocument();
     });
 
-    it('takes your name off the parts you tick in the line under the note, with undo', async () => {
+    it('takes your name off the part you tap and keeps your others, with undo', async () => {
         renderSheet();
 
-        const note = screen.getByRole('button', {
-            name: 'Your parts on Valerie: backing vocals and bass',
-        });
-        await userEvent.click(note);
-        expect(note).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Bass' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Take off bass' }));
-
-        expect(
-            screen.getByRole('button', {
-                name: 'Take your name off backing vocals on Valerie',
-            }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie' })).toBeInTheDocument();
         expect(screen.getByText('Took your name off bass on Valerie')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-        expect(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals and bass',
-            }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
     });
 
-    it('takes your name off several parts at once', async () => {
+    it('takes your name off several parts one tap at a time', async () => {
         renderSheet();
 
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Sign up for guitar on Valerie',
-            }),
-        );
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals, guitar and bass',
-            }),
-        );
-        await userEvent.click(screen.getByRole('button', { name: 'Backing vocals' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Guitar' }));
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Take off backing vocals and guitar',
-            }),
-        );
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off guitar on Valerie' }));
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Take your name off bass on Valerie',
-            }),
-        ).toBeInTheDocument();
-        expect(screen.getByText('Took your name off backing vocals and guitar on Valerie')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' })).toBeInTheDocument();
+        expect(screen.getByText('Took your name off guitar on Valerie')).toBeInTheDocument();
     });
 
     it('takes your name off all your parts on a song', async () => {
         renderSheet();
 
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals and bass',
-            }),
-        );
-        await userEvent.click(screen.getByRole('button', { name: 'Backing vocals' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Bass' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Take off all your parts' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Sign up for backing vocals on Valerie',
-            }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie' })).toBeInTheDocument();
-        expect(screen.getByText('Took your name off Valerie')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Take your name off .* on Valerie/ })).not.toBeInTheDocument();
     });
 
-    it('changes nothing when you cancel', async () => {
+    it('puts back only the part you last took off when you undo', async () => {
         renderSheet();
 
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals and bass',
-            }),
-        );
-        await userEvent.click(screen.getByRole('button', { name: 'Bass' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Your parts on Valerie: backing vocals and bass',
-            }),
-        ).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.queryByRole('group', { name: 'Take your name off' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
     });
 
     it('takes your name off straight away when you only have one part on the song', async () => {

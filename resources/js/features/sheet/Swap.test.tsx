@@ -129,15 +129,15 @@ describe('Asking for a part', () => {
         expect(writes(calls)).toEqual(['POST /api/v1/slots/2/swap-asks', 'DELETE /api/v1/swap-asks/50']);
     });
 
-    it('offers one button per part when Jo holds several', async () => {
+    it('gives Jo a note per part, and asks for just the one you tap', async () => {
         const calls = serve(sheetWith([set([slot(2, 'Bass', jo, canAsk), slot(3, 'Backing vocals', jo, canAsk)], false)]), () =>
             slot(3, 'Backing vocals', jo, { ...canAsk, swap_asks: [{ id: 51, person: sam }] }),
         );
         await renderSheet(sheetWith([set([slot(2, 'Bass', jo, canAsk), slot(3, 'Backing vocals', jo, canAsk)], false)]));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Jo on bass and backing vocals, Valerie: ask for it' }));
-        const line = screen.getByRole('group', { name: 'Ask Jo for a part' });
-        await userEvent.click(within(line).getByRole('button', { name: 'Ask Jo for backing vocals on Valerie' }));
+        expect(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for it' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Jo on backing vocals, Valerie: ask for it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Ask Jo for backing vocals on Valerie' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/slots/3/swap-asks']);
     });

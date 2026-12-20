@@ -25,7 +25,7 @@ export function canOpenSwapLine(slots: readonly SheetSlot[]): boolean {
 
 type AskForPartProps = {
     jamId: number;
-    /** The parts one person holds on this song (one note). */
+    /** The slot whose note was tapped. */
     slots: readonly SheetSlot[];
     songTitle: string;
     onClose: () => void;
