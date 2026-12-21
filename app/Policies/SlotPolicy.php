@@ -42,7 +42,10 @@ class SlotPolicy
             }
         } elseif ($jam->status === JamStatus::Finished) {
             return Response::deny('This jam has finished.');
-        } elseif (! $runsTheSet && (! $jam->is_taking_names || ! $set->is_taking_names || ! $set->anyone_can_take)) {
+        } elseif (! $runsTheSet && (! $jam->is_taking_names || ! $set->is_taking_names)) {
+            // `anyone_can_take` (v1's "free for all", off on most imported sets) isn't checked: v2 has
+            // no way to ask to join a set yet, so it would lock members out with no way in
+            // (fixed 2026-12-21). It comes back with sign-ups by request.
             return Response::deny('Sign-ups are closed on this set.');
         }
 

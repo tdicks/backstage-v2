@@ -110,9 +110,12 @@ describe('signing up', function (): void {
     })->with([
         'set not taking names' => fn () => Set::factory()->notTakingNames()->create(),
         'jam not taking names' => fn () => Set::factory()->for(Jam::factory()->notTakingNames())->create(),
-        'set asks to join' => fn () => Set::factory()->askToJoin()->create(),
         'jam finished' => fn () => Set::factory()->for(Jam::factory()->finished())->create(),
     ]);
+
+    it('lets members sign up on a set imported from v1 as request-only, since v2 has no way to ask to join yet', function (): void {
+        signUp(User::factory()->create(), freeSlot(set: Set::factory()->askToJoin()->create()))->assertOk();
+    });
 
     it('lets a set owner put their own name down even when the set is not taking names', function (): void {
         $owner = User::factory()->create();

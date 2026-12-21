@@ -19,6 +19,9 @@ The server decides who can do what. The SPA only reads the answer.
 - **Person with an account:** puts their own name in free slots, takes it off, asks to swap, asks
   for a song, adds to the songbook, starts and runs their own sets. Starting a set needs the jam
   to have sign-ups open (admins can start one any time before it finishes).
+  Signing up needs only the jam's and the set's sign-ups open. A set's `anyone_can_take` (v1's
+  "free for all", off on most imported sets) is not checked until v2 has sign-ups by request;
+  checking it locked members out of imported sets with no way in (fixed 2026-12-21).
 - **Guest:** a written-in name with no account; never logs in, so has no abilities of its own.
 
 The people running a set choose who plays (`SlotPolicy::manage`): put a member or guest straight
