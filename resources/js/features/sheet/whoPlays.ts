@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
-import { findSlot, isSlotConflict, messageOf, patchSlot, sheetKeys, type JamSheet, type SheetSlot } from './queries';
+import { findSlot, isSlotConflict, messageOf, patchSlot, sheetKeys, slotWritesScope, type JamSheet, type SheetSlot } from './queries';
 
 export type QuickPick = components['schemas']['QuickPickResource'];
 /** A part a swap or a move took someone off, for Undo. */
@@ -115,6 +115,7 @@ export function useWhoPlays(jamId: number, onProblem: (message: string) => void)
 
     return useMutation({
         mutationKey: ['who-plays', jamId],
+        scope: { id: slotWritesScope(jamId) },
         mutationFn: (write: WhoPlaysWrite) => send(sheetOf(), write),
         onMutate: async (write: WhoPlaysWrite) => {
             await queryClient.cancelQueries({ queryKey: sheetKeys.jam(jamId) });
@@ -145,11 +146,11 @@ export function useWhoPlays(jamId: number, onProblem: (message: string) => void)
             }
             onProblem(messageOf(error, "Couldn't save that."));
         },
-        onSettled: (_slot, _error, write) => {
-            void queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
+        onSettled: async (_slot, _error, write) => {
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
             void queryClient.invalidateQueries({ queryKey: ['slots', write.slotId, 'picks'] });
             void queryClient.invalidateQueries({ queryKey: ['home'] });
+            await queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
         },
     });
 }

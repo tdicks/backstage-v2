@@ -10,6 +10,7 @@ use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 
 function freeSlot(string $part = 'bass', ?Set $set = null): Slot
@@ -75,6 +76,17 @@ describe('signing up', function (): void {
             ->assertConflict()
             ->assertJsonPath('data.version', $seen + 1)
             ->assertJsonPath('data.person', null);
+    });
+
+    it("doesn't log a stale version: it's an expected answer, not a fault", function (): void {
+        Exceptions::fake();
+        $slot = freeSlot();
+        $seen = $slot->version;
+        $slot->forceFill(['position' => $slot->position + 1])->save();
+
+        signUp(User::factory()->create(), $slot, $seen)->assertConflict();
+
+        Exceptions::assertNothingReported();
     });
 
     it('lets you play several parts on a song but never the same part twice', function (): void {

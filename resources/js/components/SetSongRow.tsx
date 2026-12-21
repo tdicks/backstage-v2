@@ -26,6 +26,8 @@ export type SetSongRowProps = {
     alsoOn?: string | null;
     /** Under the name: the song's note ("In A minor"), or a line to write it on. */
     note?: ReactNode;
+    /** A note on this song is saving: taps on its notes wait until the sheet has the answer. */
+    isSaving?: boolean;
 };
 
 const tick = (
@@ -48,6 +50,7 @@ export function SetSongRow({
     isPast = false,
     alsoOn = null,
     note,
+    isSaving = false,
 }: SetSongRowProps) {
     const isPlayed = playedAt !== null;
     const name = (
@@ -93,7 +96,17 @@ export function SetSongRow({
             {note}
             {isPast && !isOpen && below === null ? null : (
                 // Three notes to a row on a phone (long part names wrap); on wider screens they sit side by side.
-                <div className={cn('grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}>
+                <div
+                    className={cn('grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}
+                    aria-busy={isSaving || undefined}
+                    onClickCapture={(event) => {
+                        // While a note on this song saves, taps wait for the answer instead of racing it.
+                        if (isSaving) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                    }}
+                >
                     {children}
                 </div>
             )}

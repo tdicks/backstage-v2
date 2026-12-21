@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQueryClient, type Mutation, type QueryClient } from '@tanstack/react-query';
 import { api, ApiError, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { currentConnection } from '@/lib/realtime/echo';
 import type { components } from '@/lib/api/schema';
@@ -138,6 +138,8 @@ function useSlotWrite(jamId: number, kind: 'sign-up' | 'take-name-off', onProble
 
     return useMutation({
         mutationKey: ['slot', kind],
+        // One note change at a time per sheet, so each sends the version the last one left.
+        scope: { id: slotWritesScope(jamId) },
         mutationFn: async ({ slotId }: SlotWrite): Promise<SheetSlot> => {
             await ensureCsrfCookie();
             const version = findSlot(queryClient.getQueryData(sheetKeys.jam(jamId)), slotId)?.version ?? 1;
@@ -177,11 +179,23 @@ function useSlotWrite(jamId: number, kind: 'sign-up' | 'take-name-off', onProble
             }
             onProblem(messageOf(error, kind === 'sign-up' ? "Couldn't put your name down." : "Couldn't take your name off."));
         },
-        onSettled: () => {
-            void queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
+        // Stays pending until the sheet is fresh, so the song's other notes are judged on it (see isSavingSlot).
+        onSettled: async () => {
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
+            await queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
         },
     });
+}
+
+/** The queue that note changes on one sheet take turns in (sign up, take off, who plays). */
+export const slotWritesScope = (jamId: number): string => `slot-writes-${jamId}`;
+
+/** A sign-up, take-off or who-plays change to this slot is still saving (or the sheet is catching up after it). */
+export function isSavingSlot(mutation: Mutation<unknown, Error, unknown, unknown>, slotIds: readonly number[]): boolean {
+    const kind = mutation.options.mutationKey?.[0];
+    const variables = mutation.state.variables as { slotId?: unknown } | undefined;
+
+    return (kind === 'slot' || kind === 'who-plays') && typeof variables?.slotId === 'number' && slotIds.includes(variables.slotId);
 }
 
 export function useSignUp(jamId: number, onProblem: (message: string) => void) {

@@ -80,7 +80,7 @@ const sheet: JamSheet = {
 type Call = { url: string; method: string; body: unknown };
 
 let calls: Call[];
-let respond: (call: Call) => Response;
+let respond: (call: Call) => Response | Promise<Response>;
 /** The sheet as the fake server has it; writes change it so refetches agree. */
 let server: JamSheet;
 
@@ -153,6 +153,27 @@ describe('JamSheetView', () => {
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/slots/4/sign-up'), method: 'POST', body: { version: 1 } }]);
         expect(await screen.findByRole('button', { name: 'Take your name off keys on Valerie' })).toBeInTheDocument();
+    });
+
+    it("ignores taps on a song's notes until the last one has saved, then sends the new version", async () => {
+        let answer: () => void = () => undefined;
+        const signedUp = respond;
+        respond = (call) => new Promise((resolve) => (answer = () => resolve(signedUp(call) as Response)));
+        await renderSheet();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Take your name off keys on Valerie' }));
+
+        expect(writes()).toHaveLength(1);
+
+        respond = signedUp;
+        answer();
+        const takeOff = await screen.findByRole('button', { name: 'Take your name off keys on Valerie' });
+        await vi.waitFor(() => expect(takeOff.closest('[aria-busy]')).toBeNull());
+        await userEvent.click(takeOff);
+
+        await vi.waitFor(() => expect(writes()).toHaveLength(2));
+        expect(writes()[1]).toEqual({ url: expect.stringContaining('/api/v1/slots/4/take-name-off'), method: 'POST', body: { version: 9 } });
     });
 
     it('says who got there first and shows their name', async () => {

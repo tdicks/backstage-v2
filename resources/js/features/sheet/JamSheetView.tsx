@@ -1,4 +1,4 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
@@ -26,6 +26,7 @@ import { LiveSheetProvider, useLiveSheet } from './liveSheet';
 import { SongNote, SongNoteLine } from './SongNote';
 import { AreYouHere, WhosHere } from './WhosHere';
 import {
+    isSavingSlot,
     jamQueryOptions,
     useUndoUnlessChanged,
     useSetAttendance,
@@ -120,6 +121,8 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
     const openSlots = open?.line === 'slot' ? song.slots.filter((slot) => open.slotIds.includes(slot.id)) : [];
     const answer = useAnswerAsk(jamId);
     const swapChoices = useSwapChoices(jamId);
+    const slotIds = song.slots.map((slot) => slot.id);
+    const isSaving = useIsMutating({ predicate: (mutation) => isSavingSlot(mutation, slotIds) }) > 0;
 
     const rubOutPart = (slot: SheetSlot) => {
         void write({ kind: 'rub-out-part', slotId: slot.id });
@@ -284,6 +287,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
             isOpen={open?.line === 'song' || open?.line === 'add-part' || open?.line === 'take-part-off'}
             onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
             below={below}
+            isSaving={isSaving}
             playedAt={song.played_at}
             isSkipped={song.is_skipped}
             isNow={isNow}

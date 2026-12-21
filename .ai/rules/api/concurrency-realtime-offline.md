@@ -8,6 +8,12 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   resource. The UI shows the current state and, for a slot, who got there first.
 - Taking a free slot is decided by the database (a conditional update or unique constraint), not
   by a read-then-write in PHP, so two simultaneous taps can't both win.
+- `StaleVersion` is an expected answer, not a fault, so it isn't logged (`ShouldntReport`).
+- Quick taps (2026-12-21): note changes on one sheet (sign up, take off, who plays) share one
+  mutation `scope` (`slotWritesScope`), so they take turns and each sends the version the last one
+  left. Each stays pending until the sheet has refetched, and while one is pending the notes on
+  that song ignore taps (`isSavingSlot`, `SetSongRow` `isSaving`). The next tap is then judged on
+  the server's answer, so a clashing part offers Swap instead of failing.
 
 ## Realtime (live updates, built 2026-12-21)
 - Laravel Reverb. One presence channel per jam, `jam.{id}`, authorized in `routes/channels.php` for
