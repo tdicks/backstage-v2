@@ -14,7 +14,7 @@ class SongPolicy
     {
         return $user->is_admin || ($song->added_by_person_id !== null && $song->added_by_person_id === $user->person?->id)
             ? Response::allow()
-            : Response::deny('Only the person who added this song and admins can change it.');
+            : Response::deny('Only the person who added this song and admins can change this song.');
     }
 
     public function markStandard(User $user, Song $song): Response
@@ -26,7 +26,7 @@ class SongPolicy
     public function suggestStandard(User $user, Song $song): Response
     {
         if ($song->is_standard) {
-            return Response::deny("It's already a standard.");
+            return Response::deny('This song is already a standard.');
         }
 
         if ($user->person === null) {
@@ -34,7 +34,7 @@ class SongPolicy
         }
 
         return $song->standardSuggestions()->open()->where('person_id', $user->person->id)->exists()
-            ? Response::deny("You've suggested it already.")
+            ? Response::deny("You've suggested this already.")
             : Response::allow();
     }
 }

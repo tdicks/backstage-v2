@@ -27,7 +27,7 @@ class RegisteredUserController extends Controller
 
         if (filled($invite) && $inviter === null) {
             throw ValidationException::withMessages([
-                'invite' => 'That invite has run out. Ask for a new one, or join without it and confirm your email first.',
+                'invite' => 'That invite has run out. Ask for a new one, or join without an invite and confirm your email first.',
             ]);
         }
 

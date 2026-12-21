@@ -183,7 +183,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     const takeYourNameOff = (song: ExampleSong, slot: ExampleSlot) => {
         setHolder([slot.id], null);
         offerUndo({
-            message: `Took your name off ${slot.part.toLowerCase()} on ${song.title}`,
+            message: `Removed you from ${slot.part.toLowerCase()} on ${song.title}`,
             onUndo: () => setHolder([slot.id], 'you'),
         });
     };

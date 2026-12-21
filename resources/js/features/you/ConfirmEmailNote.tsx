@@ -15,7 +15,7 @@ function deadline(confirmBy: string | null): string {
 
     const days = Math.ceil((new Date(confirmBy).getTime() - Date.now()) / 86_400_000);
 
-    return days > 1 ? ` Do it any time in the next ${days} days.` : ' Do it today to keep using Backstage.';
+    return days > 1 ? ` Confirm any time in the next ${days} days.` : ' Confirm your email today to keep using Backstage.';
 }
 
 /** After joining with an invite and confirming: a password means logging in anywhere without an emailed link. */
@@ -58,7 +58,7 @@ export function ConfirmEmailNote({ me }: { me: Me }) {
                     onClick={() => resend.mutate(undefined, { onSuccess: () => setSent(true) })}
                     className={noteButton}
                 >
-                    {sent ? 'Sent again' : 'Send it again'}
+                    {sent ? 'Sent again' : 'Send again'}
                 </button>
                 <Link to="/you/details" className={noteButton}>
                     Change email

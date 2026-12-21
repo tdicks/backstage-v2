@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
+import { WhoRuns } from '@/components/WhoRuns';
 import { meQueryOptions } from '@/features/auth/queries';
 import { NewSetCard } from '@/features/sheet/NewSetCard';
 import { messageOf } from '@/features/sheet/queries';
@@ -101,7 +102,7 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
         <NewSetCard
             suggestedName={me ? `${me.name}'s set` : 'Your set'}
             actionLabel="Plan set"
-            note="Only you see it until it's on a jam"
+            note="Only the people on this set see this until scheduled"
             isSaving={planSet.isPending}
             onSave={plan}
             onCancel={() => setIsPlanning(false)}
@@ -275,7 +276,6 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
 }
 
 function SetCard({ set }: { set: ListedSet }) {
-    const isYours = set.role === 'runs' || set.role === 'helps';
     const yourSongs = set.songs.filter((song) => song.your_parts.length > 0);
     const songs = set.role === 'plays' ? yourSongs : set.songs;
     const isPlanned = set.jam === null;
@@ -291,27 +291,24 @@ function SetCard({ set }: { set: ListedSet }) {
                     <span className="block font-display text-lg leading-tight font-bold">{set.name}</span>
                     <span className="block text-[13px] text-muted">
                         {isPlanned ? `Planned · ${set.song_count} ${set.song_count === 1 ? 'song' : 'songs'}` : `${set.jam?.name ?? ''} · ${whenSay(set)}`}
-                        {set.run_by ? ` · run by ${set.run_by}` : ''}
                     </span>
                 </span>
-                <span className="flex max-w-[50%] flex-wrap justify-end gap-1">
-                    {set.role !== 'none' ? (
-                        <span className={cn(chip, 'bg-you-soft text-you-ink')}>
-                            {set.role === 'runs'
-                                ? 'You run it'
-                                : set.role === 'helps'
-                                  ? 'You help'
-                                  : `You're on ${yourSongs.length} ${yourSongs.length === 1 ? 'song' : 'songs'}`}
-                        </span>
-                    ) : null}
-                    {isYours
-                        ? set.helpers.map((helper) => (
-                              <span key={helper} className={cn(chip, 'bg-others-soft text-others-ink')}>
-                                  {helper} helps
-                              </span>
-                          ))
-                        : null}
-                </span>
+                {set.role === 'plays' ? (
+                    <span className={cn(chip, 'flex-none bg-you-soft text-you-ink')}>
+                        You're on {yourSongs.length} {yourSongs.length === 1 ? 'song' : 'songs'}
+                    </span>
+                ) : null}
+            </span>
+            {/* The card is a link, so "N more" stays plain text here. */}
+            <span className="mt-1 block">
+                <WhoRuns
+                    owner={{ id: 'owner', name: set.run_by ?? '', isYou: set.role === 'runs' }}
+                    collaborators={[
+                        ...(set.role === 'helps' ? [{ id: 'you', name: 'you', isYou: true }] : []),
+                        ...set.helpers.map((helper) => ({ id: helper, name: helper })),
+                    ]}
+                    canExpand={false}
+                />
             </span>
             {songs.length > 0 ? (
                 <span className="mt-2 block border-t border-rule">

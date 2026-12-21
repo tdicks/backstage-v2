@@ -123,7 +123,7 @@ describe('Asking for a part', () => {
         const calls = serve(sheetWith([set([bass], false)]), (call) => (call.method === 'POST' ? asked : bass));
         await renderSheet(sheetWith([set([bass], false)]));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for bass' }));
         await userEvent.click(within(screen.getByRole('group', { name: "Jo's on bass" })).getByRole('button', { name: 'Ask Jo for bass on Valerie' }));
 
         expect(await screen.findByText('Asked Jo for bass')).toBeInTheDocument();
@@ -139,8 +139,8 @@ describe('Asking for a part', () => {
         );
         await renderSheet(sheetWith([set([slot(2, 'Bass', jo, canAsk), slot(3, 'Backing vocals', jo, canAsk)], false)]));
 
-        expect(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for it' })).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Jo on backing vocals, Valerie: ask for it' }));
+        expect(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for bass' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Jo on backing vocals, Valerie: ask for backing vocals' }));
         await userEvent.click(screen.getByRole('button', { name: 'Ask Jo for backing vocals on Valerie' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/slots/3/swap-asks']);
@@ -151,7 +151,7 @@ describe('Asking for a part', () => {
         serve(sheetWith([set([refused], false)]), () => refused);
         await renderSheet(sheetWith([set([refused], false)]));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Jo on bass, Valerie: ask for bass' }));
 
         const line = screen.getByRole('group', { name: "Jo's on bass" });
         expect(within(line).getByText("You're on drums for this song, which doesn't go with bass.")).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe('Answering an ask for your part', () => {
         await renderSheet(sheetWith([set([asked], false)]));
 
         const note = screen.getByRole('group', { name: 'Bass, Sam & Alex asked for this' });
-        await userEvent.click(within(note).getByRole('button', { name: 'Let Alex have it' }));
+        await userEvent.click(within(note).getByRole('button', { name: 'Let Alex have bass' }));
 
         expect(await screen.findByText("Alex's on bass now")).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -192,7 +192,7 @@ describe('Answering an ask for your part', () => {
         const calls = serve(sheetWith([set([asked], false)]), (call) => (call.url.endsWith('/restore') ? asked : slot(2, 'Bass', joToSelf)));
         await renderSheet(sheetWith([set([asked], false)]));
 
-        await userEvent.click(within(screen.getByRole('group', { name: 'Bass, Sam asked for this' })).getByRole('button', { name: 'Keep it' }));
+        await userEvent.click(within(screen.getByRole('group', { name: 'Bass, Sam asked for this' })).getByRole('button', { name: 'Keep bass' }));
         expect(await screen.findByText('Kept bass on Valerie')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 

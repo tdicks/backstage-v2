@@ -56,7 +56,7 @@ describe('Needs you', () => {
         expect(screen.getByRole('heading', { name: /Needs you/ })).toHaveTextContent('Needs you2');
         expect(screen.getAllByText("Priya's set · Friday jam")).toHaveLength(2);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Let Sam have it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Let Sam have bass' }));
 
         expect(screen.getByText('You let Sam have bass on Valerie')).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: /Needs you/ })).toHaveTextContent('Needs you1');
@@ -64,7 +64,7 @@ describe('Needs you', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
         await waitFor(() => expect(posted(calls, '/swap-asks/31/take-back')).toBe(true));
-        expect(screen.getByRole('button', { name: 'Let Sam have it' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Let Sam have bass' })).toBeInTheDocument();
     });
 
     it('says yes to playing a part', async () => {
@@ -81,10 +81,10 @@ describe('Needs you', () => {
         fakeApi(() => json(409, { message: 'This part changed. Have another look.', data: { id: 5 } }));
         await renderHome(home({ needs_you: [swapAsk] }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Keep bass' }));
 
         expect(await screen.findByText('This part changed. Have another look.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Keep it' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Keep bass' })).toBeInTheDocument();
     });
 
     it('shows no Needs you box when nothing needs you, just your next jam', async () => {
@@ -129,19 +129,19 @@ describe('An empty Home', () => {
     });
 });
 
-describe('Since you last looked', () => {
+describe('Notifications', () => {
     it('lists what changed and clears it', async () => {
         const calls = fakeApi(() => new Response(null, { status: 204 }));
-        await renderHome(home({ since: [{ id: 1, text: 'Priya took you off keys on Valerie', jam_id: 4, song_id: null, set_id: null, created_at: new Date().toISOString() }] }));
+        await renderHome(home({ since: [{ id: 1, text: 'Priya removed you from keys on Valerie', jam_id: 4, song_id: null, set_id: null, created_at: new Date().toISOString() }] }));
 
-        expect(screen.getByRole('link', { name: 'Priya took you off keys on Valerie' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Priya removed you from keys on Valerie' })).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
         await waitFor(() => expect(posted(calls, '/home/seen')).toBe(true));
     });
 });
 
-describe('Gaps you could fill', () => {
+describe('Parts you could play', () => {
     it('puts your name down in one tap, with Undo', async () => {
         const calls = fakeApi(() => json(200, slotBack));
         await renderHome(

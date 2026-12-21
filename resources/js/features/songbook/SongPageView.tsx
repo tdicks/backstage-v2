@@ -70,7 +70,7 @@ export function SongPageView({ songId }: { songId: number }) {
                 />
                 <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
                     <EditableText
-                        label="Who it's by"
+                        label="Artist"
                         value={song.artist}
                         canEdit={song.abilities.edit}
                         onSave={(artist) => change({ kind: 'update', artist }, `Changed to ${artist}`, { kind: 'update', artist: song.artist })}
@@ -103,7 +103,7 @@ export function SongPageView({ songId }: { songId: number }) {
             <YourParts song={song} change={change} />
             <UsualParts song={song} change={change} />
 
-            <Section title="Who can play it">
+            <Section title="Who knows this song">
                 <WhoCanPlay song={song} />
             </Section>
 
@@ -246,7 +246,7 @@ function YourParts({ song, change }: { song: SongPage; change: Change }) {
     };
 
     return (
-        <Section title="I can play this">
+        <Section title="I know this song on:">
             <div className="flex flex-wrap gap-2">
                 {song.offered_parts.map((part) => {
                     const isYours = song.your_parts.includes(part.id);
@@ -277,7 +277,7 @@ function UsualParts({ song, change }: { song: SongPage; change: Change }) {
     const canEdit = song.abilities.edit;
 
     return (
-        <Section title={canEdit ? 'Usual parts · tap one to rub it out' : 'Usual parts'}>
+        <Section title={canEdit ? 'Parts for this song, tap one to remove' : 'Parts for this song'}>
             {song.usual_parts.length === 0 ? <p className="mb-2 text-sm text-muted">The default parts.</p> : null}
             <div className="flex flex-wrap gap-2">
                 {song.usual_parts.map((part) =>
@@ -285,9 +285,9 @@ function UsualParts({ song, change }: { song: SongPage; change: Change }) {
                         <button
                             key={part.id}
                             type="button"
-                            aria-label={`Rub out ${part.name}`}
+                            aria-label={`Remove ${part.name}`}
                             onClick={() =>
-                                change({ kind: 'usual-parts', partIds: ids.filter((id) => id !== part.id) }, `Rubbed out ${part.name.toLowerCase()}`, {
+                                change({ kind: 'usual-parts', partIds: ids.filter((id) => id !== part.id) }, `Removed ${part.name.toLowerCase()}`, {
                                     kind: 'usual-parts',
                                     partIds: ids,
                                 })

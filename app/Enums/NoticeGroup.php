@@ -28,7 +28,7 @@ enum NoticeGroup: string
     {
         return match ($this) {
             self::Asks => 'Asked to play, or asked for your part',
-            self::Parts => 'Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out',
+            self::Parts => 'Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted',
             self::Sets => 'Sign-ups, answers to your asks, swaps on sets you run',
             self::Jams => 'New jams and sets, date changes, cancellations, people you invited',
         };

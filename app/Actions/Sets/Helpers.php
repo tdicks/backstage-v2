@@ -23,11 +23,11 @@ class Helpers
         Gate::forUser($user)->authorize('manageHelpers', $set->loadMissing(['jam', 'collaborators']));
 
         if ($person->isGuest() || $person->isAnonymised()) {
-            throw ValidationException::withMessages(['person_id' => 'Only people with an account can help run a set.']);
+            throw ValidationException::withMessages(['person_id' => 'Only people with an account can collaborate on a set.']);
         }
 
         if ($person->id !== $set->owner_person_id && ! $set->collaborators->contains('id', $person->id)) {
-            $this->notices->setChanged($user, $set, "added {$person->displayName()} as a helper");
+            $this->notices->setChanged($user, $set, "added {$person->displayName()} as a collaborator");
             $set->collaborators()->attach($person->id);
             $set->unsetRelation('collaborators');
 
@@ -48,7 +48,7 @@ class Helpers
         $set->unsetRelation('collaborators');
 
         if ($detached > 0) {
-            $this->notices->setChanged($user, $set, "took {$person->displayName()} off as a helper", "added {$person->displayName()} as a helper");
+            $this->notices->setChanged($user, $set, "removed {$person->displayName()} as a collaborator", "added {$person->displayName()} as a collaborator");
         }
 
         if ($detached > 0 && ! $this->notices->retractRecent(NoticeType::HelperAdded->value.':set:'.$set->id.':'.$person->id)) {

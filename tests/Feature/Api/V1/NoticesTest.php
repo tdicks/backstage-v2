@@ -104,7 +104,7 @@ describe('your parts', function (): void {
 
         Notice::query()->update(['read_at' => now()]);
         $this->actingAs($priya)->postJson(route('api.v1.slots.take-name-off', $slot), ['version' => $slot->fresh()->version])->assertOk();
-        expect(toldTo($jo))->toBe(['Priya took you off bass on Valerie']);
+        expect(toldTo($jo))->toBe(['Priya removed you from bass on Valerie']);
     });
 
     it('says nothing when a name is put on and straight off again', function (): void {
@@ -136,13 +136,13 @@ describe('your parts', function (): void {
         Slot::factory()->for($other)->forPart('vocals')->takenBy($jo->person)->create();
 
         $this->actingAs($priya)->deleteJson(route('api.v1.set-songs.destroy', $slot->setSong))->assertNoContent();
-        expect(toldTo($jo))->toBe(["Priya rubbed out Valerie from Priya's set, where you were on bass"]);
+        expect(toldTo($jo))->toBe(["Priya deleted Valerie from Priya's set, where you were on bass"]);
 
         $this->actingAs($priya)->postJson(route('api.v1.set-songs.restore', $slot->setSong))->assertOk();
         expect(toldTo($jo))->toBe([]);
 
         $this->actingAs($priya)->deleteJson(route('api.v1.sets.destroy', $set))->assertNoContent();
-        expect(toldTo($jo))->toBe(["Priya rubbed out Priya's set, where you were on 2 parts"]);
+        expect(toldTo($jo))->toBe(["Priya deleted Priya's set, where you were on 2 parts"]);
     });
 
     it("doesn't tell guests", function (): void {
@@ -181,11 +181,11 @@ describe('your sets', function (): void {
         $jo = noticeMember('Jo');
 
         $this->actingAs($priya)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => $jo->person->id])->assertOk();
-        expect(toldTo($jo))->toBe(["Priya added you as a helper on Priya's set"]);
+        expect(toldTo($jo))->toBe(["Priya added you as a collaborator on Priya's set"]);
 
         $this->travel(15)->minutes();
         $this->actingAs($priya)->deleteJson(route('api.v1.sets.helpers.destroy', [$set, $jo->person]))->assertOk();
-        expect(toldTo($jo))->toBe(["Priya added you as a helper on Priya's set", "Priya took you off as a helper on Priya's set"]);
+        expect(toldTo($jo))->toBe(["Priya added you as a collaborator on Priya's set", "Priya removed you as a collaborator on Priya's set"]);
     });
 });
 

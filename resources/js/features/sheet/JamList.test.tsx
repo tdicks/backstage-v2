@@ -113,7 +113,7 @@ describe('JamList for admins', () => {
 
         await userEvent.click(screen.getByRole('button', { name: '+ New jam' }));
         const card = screen.getByRole('group', { name: 'New jam' });
-        expect(within(card).getByText("Members hear about it once it's added.")).toBeInTheDocument();
+        expect(within(card).getByText('Members hear about this jam once added.')).toBeInTheDocument();
         expect(within(card).getByRole('button', { name: 'Add jam' })).toBeDisabled();
 
         fireEvent.change(within(card).getByLabelText('Starts'), { target: { value: '20:00' } });

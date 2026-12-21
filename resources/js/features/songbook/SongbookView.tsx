@@ -88,7 +88,7 @@ export function SongbookView() {
                 <input
                     value={typed}
                     onChange={(event) => setTyped(event.target.value)}
-                    placeholder="Find a song or who it's by"
+                    placeholder="Find a song or artist"
                     className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
                 />
             </label>
@@ -209,7 +209,7 @@ function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSugg
                             key={part.id}
                             type="button"
                             aria-pressed={part.is_yours}
-                            aria-label={`${part.name}: ${part.can_play}${who} can play it`}
+                            aria-label={`${part.name}: ${part.can_play}${who} can play this`}
                             onClick={() => toggle(part)}
                             className={cn(
                                 // A small badge with a taller tap target around it.
@@ -233,7 +233,7 @@ function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSugg
                     <>
                         <b className="font-semibold text-live">
                             {song.can_play}
-                            {who} can play it
+                            {who} know this song
                         </b>
                         {' · '}
                         {gaps.length === 0 ? (
@@ -243,9 +243,9 @@ function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSugg
                         )}
                     </>
                 ) : song.can_play > 0 ? (
-                    `${song.can_play} can play it`
+                    `${song.can_play} know this song`
                 ) : (
-                    "Nobody's said they can play it yet"
+                    'Nobody knows this song yet'
                 )}
             </p>
             {isSuggestedTab && song.suggestion ? (

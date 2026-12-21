@@ -97,12 +97,12 @@ describe('The songbook list', () => {
         expect(within(valerie).getByText('Standard')).toBeInTheDocument();
         expect(screen.queryByRole('tab', { name: /Suggested/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('tab', { name: /Here tonight/ })).not.toBeInTheDocument();
-        expect(screen.getByText('3 can play it')).toBeInTheDocument();
+        expect(screen.getByText('3 know this song')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('tab', { name: /You can play/ }));
 
         expect(await screen.findByRole('link', { name: /Rehab/ })).toHaveTextContent('Never played');
-        expect(screen.getByRole('button', { name: 'Bass: 1 can play it' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Bass: 1 can play this' })).toHaveAttribute('aria-pressed', 'true');
         expect(calls.some((call) => new URL(call.url).searchParams.get('tab') === 'yours')).toBe(true);
     });
 });
@@ -128,9 +128,9 @@ describe('Part badges in the songbook list', () => {
         );
         await renderList();
 
-        const drums = await screen.findByRole('button', { name: 'Drums: 0 can play it' });
+        const drums = await screen.findByRole('button', { name: 'Drums: 0 can play this' });
         expect(drums).toHaveAttribute('aria-pressed', 'false');
-        expect(screen.getByRole('button', { name: 'Vocals: 2 can play it' })).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('button', { name: 'Vocals: 2 can play this' })).toHaveAttribute('aria-pressed', 'false');
 
         await userEvent.click(drums);
 
@@ -152,11 +152,11 @@ describe('Part badges in the songbook list', () => {
         );
         await renderList();
 
-        await userEvent.click(await screen.findByRole('button', { name: 'Drums: 0 can play it' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Drums: 0 can play this' }));
 
-        expect(await screen.findByRole('button', { name: 'Drums: 1 can play it' })).toHaveAttribute('aria-pressed', 'true');
+        expect(await screen.findByRole('button', { name: 'Drums: 1 can play this' })).toHaveAttribute('aria-pressed', 'true');
         // You already play bass on it, so you were counted already.
-        expect(screen.getByText('3 can play it')).toBeInTheDocument();
+        expect(screen.getByText('3 know this song')).toBeInTheDocument();
     });
 
     it('lists what the people here tonight can play, and what each song still needs', async () => {
@@ -175,9 +175,9 @@ describe('Part badges in the songbook list', () => {
         await userEvent.click(await screen.findByRole('tab', { name: /Here tonight/ }));
 
         expect(await screen.findByText(/Songs the 11 people here tonight can play, most first/)).toBeInTheDocument();
-        expect(screen.getByText('2 here can play it')).toBeInTheDocument();
+        expect(screen.getByText('2 here know this song')).toBeInTheDocument();
         expect(screen.getByText('needs drums')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Drums: 0 here can play it' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Drums: 0 here can play this' })).toBeInTheDocument();
     });
 });
 
@@ -202,11 +202,11 @@ describe("A song's page", () => {
         expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ part_ids: [3] }, { part_ids: [] }]);
     });
 
-    it('shows who can play it and when it was played', async () => {
+    it('shows who knows this song and when it was played', async () => {
         fakeApi(() => json(200, { data: page() }));
         await renderSong(page());
 
-        expect(within(screen.getByRole('region', { name: 'Who can play it' })).getByText('Kerry')).toBeInTheDocument();
+        expect(within(screen.getByRole('region', { name: 'Who knows this song' })).getByText('Kerry')).toBeInTheDocument();
         expect(screen.queryByText(/tonight/)).not.toBeInTheDocument();
         expect(within(screen.getByRole('region', { name: 'Played' })).getByText('7')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Friday jam · Soul corner' })).toBeInTheDocument();
@@ -217,7 +217,7 @@ describe("A song's page", () => {
         fakeApi(() => json(200, { data: tonight }));
         await renderSong(tonight);
 
-        const who = screen.getByRole('region', { name: 'Who can play it' });
+        const who = screen.getByRole('region', { name: 'Who knows this song' });
         expect(within(who).getByText('Kerry').parentElement).toHaveTextContent('Kerryhere');
         expect(within(who).getByText('nobody here tonight')).toBeInTheDocument();
         expect(within(who).getByText('Vocals')).toBeInTheDocument();

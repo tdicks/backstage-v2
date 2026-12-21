@@ -27,7 +27,7 @@ it('opens a jam from the list, signs up, says who is coming, and takes the name 
         ->assertAttribute('[aria-pressed="true"]', 'aria-pressed', 'true')
         ->screenshot(filename: 'jam-sheet')
         ->click('[aria-label="Take your name off bass on Valerie"]')
-        ->assertSee('Took your name off bass on Valerie')
+        ->assertSee('Removed you from bass on Valerie')
         ->assertPresent('[aria-label="Sign up for bass on Valerie"]')
         ->assertNoJavaScriptErrors();
 

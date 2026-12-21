@@ -92,7 +92,7 @@ export function minutes(seconds: number): string {
 }
 
 /**
- * Artists the song could be by, as "Who's it by" is typed: songbook artists, then Deezer's
+ * Artists the song could be by, as "Artist" is typed: songbook artists, then Deezer's
  * spellings (handy for "Motörhead"). Tap one to fill it in.
  */
 function ArtistSuggestions({ typed, onPick }: { typed: string; onPick: (name: string) => void }) {
@@ -151,7 +151,7 @@ export function NewSong({
             </label>
             <input id={titleId} value={title} onChange={(event) => setTitle(event.target.value)} className={field} />
             <label htmlFor={artistId} className="w-full text-xs font-semibold text-muted">
-                Who's it by
+                Artist
             </label>
             <input id={artistId} autoFocus={writtenAs === null} value={artist} onChange={(event) => setArtist(event.target.value)} className={field} />
             <ArtistSuggestions typed={artist} onPick={setArtist} />
@@ -242,7 +242,7 @@ export function AddSongLine({ onAdd, noteFor }: { onAdd: (song: SongbookSong) =>
                 id={inputId}
                 autoFocus
                 value={search}
-                placeholder="Type a song or who it's by"
+                placeholder="Type a song or artist"
                 onChange={(event) => setSearch(event.target.value)}
                 onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}
                 className={field}
@@ -343,7 +343,7 @@ export function AddPartLine({
     );
 }
 
-/** "+ Run it with someone": find a member to help run the set. */
+/** "+ Add a collaborator": find a member to collaborate on the set. */
 export function AddHelperLine({ exclude, onAdd, onClose }: { exclude: number[]; onAdd: (person: Member) => void; onClose: () => void }) {
     const [search, setSearch] = useState('');
     const { data: people = [] } = useQuery(peopleSearchOptions(search));
@@ -351,7 +351,7 @@ export function AddHelperLine({ exclude, onAdd, onClose }: { exclude: number[]; 
     const found = people.filter((person) => !exclude.includes(person.id));
 
     return (
-        <Line label="Who's helping run this set?" className="mt-2.5">
+        <Line label="Who's collaborating on this set?" className="mt-2.5">
             <label htmlFor={inputId} className="sr-only">
                 Type a member's name
             </label>

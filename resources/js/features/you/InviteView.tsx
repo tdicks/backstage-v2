@@ -47,7 +47,7 @@ export function InviteView({ invite }: { invite: Invite }) {
             }
 
             await navigator.clipboard.writeText(invite.url);
-            setSaid('Link copied. Paste it into a message.');
+            setSaid('Link copied. Paste into a message.');
         } catch (error) {
             if (!(error instanceof DOMException && error.name === 'AbortError')) {
                 setSaid(`Couldn't share it. The link is ${invite.url}`);

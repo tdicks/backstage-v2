@@ -71,11 +71,11 @@ class SetPolicy
     public function putOnJam(User $user, Set $set, Jam $jam): Response
     {
         if ($set->jam_id !== null) {
-            return Response::deny("It's already on a jam.");
+            return Response::deny('This set is already scheduled.');
         }
 
         if (! $this->runs($user->person, $set)) {
-            return Response::deny('Only the people running this set can put it on a jam.');
+            return Response::deny('Only the people running this set can schedule this set.');
         }
 
         return $this->start($user, $jam);
@@ -88,11 +88,11 @@ class SetPolicy
     public function takeOffJam(User $user, Set $set): Response
     {
         if ($set->jam === null) {
-            return Response::deny("It isn't on a jam.");
+            return Response::deny("This set isn't scheduled.");
         }
 
         if (! $this->runs($user->person, $set)) {
-            return Response::deny('Only the people running this set can take it off the jam.');
+            return Response::deny('Only the people running this set can unschedule this set.');
         }
 
         if ($set->jam->status === JamStatus::Finished) {
@@ -101,7 +101,7 @@ class SetPolicy
 
         $isStarted = $set->played_at !== null || $set->setSongs()->where(fn ($songs) => $songs->whereNotNull('played_at')->orWhereNotNull('skipped_at'))->exists();
 
-        return $isStarted ? Response::deny('Songs on it have been played, so it stays on the jam.') : Response::allow();
+        return $isStarted ? Response::deny('Songs on this set have been played, so this set stays on the jam.') : Response::allow();
     }
 
     /**
@@ -121,7 +121,7 @@ class SetPolicy
         }
 
         if (! $this->runs($user->person, $set) && ! $this->overrides($user, $set)) {
-            return Response::deny('Only the people running this set can change it.');
+            return Response::deny('Only the people running this set can change this set.');
         }
 
         return $this->finished($set) ?? Response::allow();
@@ -146,7 +146,7 @@ class SetPolicy
         }
 
         if ($set->owner_person_id !== $user->person?->id && ! $this->overrides($user, $set)) {
-            return Response::deny('Only the person who started this set can rename it.');
+            return Response::deny('Only the person who started this set can rename this set.');
         }
 
         return $this->finished($set) ?? Response::allow();
@@ -155,7 +155,7 @@ class SetPolicy
     public function manageHelpers(User $user, Set $set): Response
     {
         if ($set->owner_person_id !== $user->person?->id && ! $this->overrides($user, $set)) {
-            return Response::deny('Only the person who started this set can choose its helpers.');
+            return Response::deny('Only the person who started this set can choose collaborators.');
         }
 
         return $this->finished($set) ?? Response::allow();
@@ -212,7 +212,7 @@ class SetPolicy
     {
         return $set->collaborators->contains('id', $user->person?->id)
             ? Response::allow()
-            : Response::deny("You're not helping run this set.");
+            : Response::deny("You're not a collaborator on this set.");
     }
 
     /**

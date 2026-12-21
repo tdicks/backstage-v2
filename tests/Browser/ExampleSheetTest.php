@@ -11,7 +11,7 @@ it('lets someone sign up on the example sheet, with a note per part, and undo ta
         ->assertPresent('[aria-label="Take your name off guitar on Valerie"]')
         ->assertPresent('[aria-label="Take your name off bass on Valerie"]')
         ->click('[aria-label="Take your name off guitar on Valerie"]')
-        ->assertSee('Took your name off guitar on Valerie')
+        ->assertSee('Removed you from guitar on Valerie')
         ->assertPresent('[aria-label="Sign up for guitar on Valerie"]')
         ->assertPresent('[aria-label="Take your name off bass on Valerie"]')
         ->click('Undo')

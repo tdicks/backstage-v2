@@ -79,12 +79,12 @@ it('tells the owner what the host changed, in one notice, and never the host', f
     $this->actingAs($hana)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'person_id' => $jo->person->id])->assertOk();
     $this->actingAs($hana)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => $jo->person->id])->assertOk();
 
-    expect(ownerTold($priya))->toBe(['Hana (host) changed Funk set: renamed it from Pop set, added Umbrella and 2 more'])
+    expect(ownerTold($priya))->toBe(['Hana (host) changed Funk set: renamed this set from Pop set, added Umbrella and 2 more'])
         ->and(Notice::query()->first()->data['changes'])->toBe([
-            'renamed it from Pop set',
+            'renamed this set from Pop set',
             'added Umbrella',
             'put Jo on bass on Valerie',
-            'added Jo as a helper',
+            'added Jo as a collaborator',
         ])
         ->and(ownerTold($hana))->toBe([]);
 });
@@ -98,7 +98,7 @@ it('takes a change back out of the notice when it is undone', function (): void 
     $this->actingAs($admin)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'person_id' => $jo->id])->assertOk();
     $this->actingAs($admin)->deleteJson(route('api.v1.set-songs.destroy', $slot->setSong))->assertSuccessful();
 
-    expect(ownerTold($priya))->toBe(['Sam (admin) changed Pop set: put Jo on bass on Valerie and rubbed out Valerie']);
+    expect(ownerTold($priya))->toBe(['Sam (admin) changed Pop set: put Jo on bass on Valerie and deleted Valerie']);
 
     $this->actingAs($admin)->postJson(route('api.v1.set-songs.restore', $slot->setSong))->assertSuccessful();
     $this->actingAs($admin)->postJson(route('api.v1.slots.take-name-off', $slot), ['version' => $slot->fresh()->version])->assertOk();

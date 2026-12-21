@@ -30,7 +30,7 @@ class RubOutSet
         );
 
         if (! $correcting) {
-            $this->notices->setChanged($user, $set, 'rubbed it out');
+            $this->notices->setChanged($user, $set, 'deleted this set');
         }
     }
 
@@ -40,7 +40,7 @@ class RubOutSet
 
         $set->restore();
         $this->notices->retract(NoticeType::SetRubbedOut->value.':set:'.$set->id);
-        $this->notices->setChangeUndone($user, $set, 'rubbed it out');
+        $this->notices->setChangeUndone($user, $set, 'deleted this set');
 
         return $set;
     }

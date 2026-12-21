@@ -37,7 +37,7 @@ async function openIt() {
 }
 
 describe('Confirmation', () => {
-    it('says what will be lost and what stays, with Keep it as the safe default', async () => {
+    it('says what will be lost and what stays, with Cancel as the safe default', async () => {
         render(<Harness />);
         await openIt();
 
@@ -45,16 +45,16 @@ describe('Confirmation', () => {
         expect(dialog).toHaveTextContent("This can't be undone");
         expect(dialog).toHaveTextContent('4 sets and 23 names on the sheet');
         expect(dialog).toHaveTextContent('Songs stay in the songbook.');
-        expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     });
 
-    it('does nothing when you keep it', async () => {
+    it('does nothing on Cancel', async () => {
         const onConfirm = vi.fn();
         const onKeep = vi.fn();
         render(<Harness onConfirm={onConfirm} onKeep={onKeep} />);
         await openIt();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(onKeep).toHaveBeenCalledOnce();
         expect(onConfirm).not.toHaveBeenCalled();

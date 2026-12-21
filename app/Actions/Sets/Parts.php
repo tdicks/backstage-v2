@@ -87,7 +87,7 @@ class Parts
         $this->notices->takenOff($slot, $slot->loadMissing('person')->person, $user->person);
 
         if (! $correcting) {
-            $this->notices->setChanged($user, $slot->setSong->set, self::change('rubbed out', $slot), self::change('added', $slot));
+            $this->notices->setChanged($user, $slot->setSong->set, self::change('removed', $slot), self::change('added', $slot));
         }
     }
 
@@ -101,7 +101,7 @@ class Parts
             $this->notices->retract(NoticeType::TakenOff->value.':slot:'.$slot->id.':'.$slot->person_id);
         }
 
-        $this->notices->setChangeUndone($user, $slot->setSong->set, self::change('rubbed out', $slot));
+        $this->notices->setChangeUndone($user, $slot->setSong->set, self::change('removed', $slot));
     }
 
     /** "added bass to Valerie", for the owner's notice. */

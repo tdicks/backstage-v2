@@ -119,7 +119,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
     const rubOutPart = (slot: SheetSlot) => {
         void write({ kind: 'rub-out-part', slotId: slot.id });
         offerUndo({
-            message: `Rubbed out ${slot.part.name.toLowerCase()} on ${song.title}`,
+            message: `Removed ${slot.part.name.toLowerCase()} from ${song.title}`,
             onUndo: () => void write({ kind: 'restore-part', slotId: slot.id }),
         });
         close();
@@ -162,7 +162,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                                 </LineButton>
                                 {song.slots.length > 0 ? (
                                     <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>
-                                        − Take a part off
+                                        − Remove a part
                                     </LineButton>
                                 ) : null}
                                 <LineButton
@@ -171,13 +171,13 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                                     onClick={() => {
                                         void write({ kind: 'rub-out-song', setSongId: song.id });
                                         offerUndo({
-                                            message: `Rubbed out ${song.title}`,
+                                            message: `Deleted ${song.title}`,
                                             onUndo: () => void write({ kind: 'restore-song', setSongId: song.id }),
                                         });
                                         close();
                                     }}
                                 >
-                                    Rub out song
+                                    Delete song
                                 </LineButton>
                             </>
                         ) : null}
@@ -187,9 +187,9 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
         );
     } else if (open?.line === 'take-part-off') {
         below = (
-            <Line label={`Take which part off ${song.title}?`}>
+            <Line label={`Remove which part from ${song.title}?`}>
                 {song.slots.map((slot) => (
-                    <LineButton key={slot.id} tone="problem" label={`Rub out ${slot.part.name.toLowerCase()}`} onClick={() => rubOutPart(slot)}>
+                    <LineButton key={slot.id} tone="problem" label={`Remove ${slot.part.name.toLowerCase()}`} onClick={() => rubOutPart(slot)}>
                         {slot.part.name}
                         {slot.person ? <span className="ml-1 font-normal text-muted">({slot.person.kind === 'you' ? 'you' : slot.person.name})</span> : null}
                     </LineButton>
@@ -430,7 +430,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             note={hereNote}
                             isWaiting={isWaiting}
                             isOpen={isSlotOpen(slot)}
-                            actionLabel={`${slot.person.name} on ${part}, ${song.title}: ask for it`}
+                            actionLabel={`${slot.person.name} on ${part}, ${song.title}: ask for ${part}`}
                             onPress={openSlot}
                         />
                     );
@@ -520,7 +520,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         takeNameOff.mutate({ slotId: slot.id });
         setOpen(null);
         offerUndo({
-            message: `Took your name off ${slot.part.name.toLowerCase()} on ${song.title}`,
+            message: `Removed you from ${slot.part.name.toLowerCase()} on ${song.title}`,
             onUndo: () => signUp.mutate({ slotId: slot.id }),
         });
     };
@@ -625,7 +625,6 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                     <NewSetCard
                         suggestedName={me ? `${me.name}'s set` : 'Your set'}
                         actionLabel="Start set"
-                        note="Only you see this until you start it"
                         isSaving={setWrite.isPending}
                         onCancel={() => setIsStartingSet(false)}
                         onSave={(name) =>

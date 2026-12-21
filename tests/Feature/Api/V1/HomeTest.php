@@ -140,7 +140,7 @@ describe('since you last looked', function (): void {
         Notice::factory()->create();
 
         $this->actingAs($jo)->getJson(route('api.v1.home'))
-            ->assertJsonPath('data.since.*.text', ['Dan took you off bass on Hey Ya!', 'Priya took you off keys on Valerie'])
+            ->assertJsonPath('data.since.*.text', ['Dan removed you from bass on Hey Ya!', 'Priya removed you from keys on Valerie'])
             ->assertJsonPath('data.since.1.jam_id', 4);
 
         $this->actingAs($jo)->postJson(route('api.v1.home.seen'))->assertNoContent();

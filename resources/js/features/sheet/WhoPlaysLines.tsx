@@ -341,7 +341,7 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk
                 </LineButton>
             ))}
             <LineButton tone="problem" onClick={onRubOut}>
-                Rub out {part}
+                Remove {part}
             </LineButton>
             <LineButton onClick={onClose}>Close</LineButton>
         </Line>

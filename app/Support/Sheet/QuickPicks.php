@@ -42,7 +42,7 @@ class QuickPicks
             ->get(['slots.person_id', 'jams.starts_on']);
 
         foreach ($played as $row) {
-            $reasons[$row->person_id] ??= 'Played it in '.$this->month(Carbon::parse($row->getAttribute('starts_on')));
+            $reasons[$row->person_id] ??= 'Played this in '.$this->month(Carbon::parse($row->getAttribute('starts_on')));
         }
 
         $yours = $this->otherSlots($slot)

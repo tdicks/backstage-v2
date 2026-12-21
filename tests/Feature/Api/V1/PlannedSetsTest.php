@@ -74,7 +74,7 @@ it('puts a planned set on the end of a jam and tells people a new set is up', fu
 
     $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])
         ->assertForbidden()
-        ->assertJsonPath('message', "It's already on a jam.");
+        ->assertJsonPath('message', 'This set is already scheduled.');
 });
 
 it('takes a set off its jam back to planned, and the new-set notice with it', function (): void {
@@ -104,7 +104,7 @@ it("keeps a set on its jam once a song on it has been played, or for anyone who 
 
     $this->actingAs($owner)->deleteJson(route('api.v1.sets.jam.destroy', $set))
         ->assertForbidden()
-        ->assertJsonPath('message', 'Songs on it have been played, so it stays on the jam.');
+        ->assertJsonPath('message', 'Songs on this set have been played, so this set stays on the jam.');
 });
 
 it("won't put a set on a jam that has finished", function (): void {

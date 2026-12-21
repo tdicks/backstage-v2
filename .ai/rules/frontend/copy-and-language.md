@@ -9,7 +9,7 @@ technical; screens, notifications and error messages may not.
 | Sign up / put your name down | Take slot |
 | Ask to join | Request slot |
 | Your name's down | Slot assigned |
-| Take your name off | Release slot |
+| Take your name off ("Removed you from bass on Valerie") | Release slot |
 | Ask to swap | Propose transfer |
 | Free slot / a gap | Unassigned slot |
 | Anyone can take it | Claimable |
@@ -18,8 +18,12 @@ technical; screens, notifications and error messages may not.
 | Finished | Session closed |
 | Jam | Session |
 | Songbook | Jam Standards catalog |
-| I can play this | Capability |
-| Rub out (when it can be undone) | Delete |
+| I know this song on: / Who knows this song | Capability; who can play it |
+| Delete (sets and songs) / Remove (parts and names), both with Undo | Rub out; take it off |
+| Collaborator: "+ Add a collaborator", "Stop collaborating" | Helper; run it with someone |
+| Schedule (for a jam) / Unschedule | Put it on / take it off the jam |
+| Notifications | Since you last looked |
+| Cancel (the safe choice) | Keep it |
 | Going / not going / checked in | Attendance / coming (for your answer) / sign-in |
 
 ## Style
@@ -29,4 +33,10 @@ technical; screens, notifications and error messages may not.
 - Labels over helper text; add helper text only when it removes real confusion.
 - Tell people what happened in their terms: "Sam got there first", "Saved", "Couldn't save your
   name on Valerie".
+- Name the thing instead of "it": "this set", "this song", or just "this" when space is short
+  ("Nobody knows this song yet", "Only the people on this set see this until scheduled"). Asked for in
+  issue #3, 2026-12-21.
+- Who runs a set is one sentence with bold names: "**Your set**, with **Jo** and **Sam**",
+  "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more" (you first; after three, "N more", which
+  opens the rest on the sheet). Tapping a name removes nobody; removing a collaborator is under Options.
 - Abilities keys in the API use the same verbs in snake_case (`sign_up`, `take_name_off`).

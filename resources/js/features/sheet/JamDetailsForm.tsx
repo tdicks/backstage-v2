@@ -231,7 +231,7 @@ export function JamDetailsForm({ jamId, focus = 'starts_on', onCreated, onDone }
                             {addJam.isPending ? 'Adding…' : 'Add jam'}
                         </button>
                     </div>
-                    <p className="text-xs text-muted">Members hear about it once it's added.</p>
+                    <p className="text-xs text-muted">Members hear about this jam once added.</p>
                 </div>
             ) : (
                 <div className="flex items-center gap-3">

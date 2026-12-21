@@ -6,7 +6,7 @@ type NewSetCardProps = {
     /** "Start set" on a sheet, "Plan set" on Sets. */
     actionLabel: string;
     /** Who sees it once it's saved. */
-    note: string;
+    note?: string;
     isSaving: boolean;
     /** Saves it, with the name written or null for the suggested one. */
     onSave: (name: string | null) => void;
@@ -57,7 +57,7 @@ export function NewSetCard({ suggestedName, actionLabel, note, isSaving, onSave,
                     className="w-full border-0 border-b-2 border-you-ink bg-transparent p-0 pb-0.5 font-display text-lg font-bold text-ink placeholder:text-muted focus-visible:outline-none"
                 />
             </h2>
-            <p className="mt-2 text-[13px] text-muted">{note}</p>
+            {note ? <p className="mt-2 text-[13px] text-muted">{note}</p> : null}
             <div className="mt-3 flex items-center justify-between gap-3">
                 <button
                     type="button"

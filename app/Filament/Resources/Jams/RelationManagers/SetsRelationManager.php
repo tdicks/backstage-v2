@@ -48,17 +48,17 @@ class SetsRelationManager extends RelationManager
                     ->label('')
                     ->badge()
                     ->state(fn (Set $record): ?string => match (true) {
-                        $record->trashed() => 'Rubbed out',
+                        $record->trashed() => 'Deleted',
                         $record->played_at !== null => 'Played',
                         $record->skipped_at !== null => 'Skipped',
                         ! $record->is_taking_names => 'Sign-ups closed',
                         default => null,
                     })
-                    ->color(fn (?string $state): string => $state === 'Rubbed out' ? 'danger' : 'gray'),
+                    ->color(fn (?string $state): string => $state === 'Deleted' ? 'danger' : 'gray'),
                 TextColumn::make('set_songs_count')->label('Songs')->visibleFrom('md'),
-                TextColumn::make('deleted_at')->label('Rubbed out')->dateTime('j M H:i')->placeholder('—')->visibleFrom('md'),
+                TextColumn::make('deleted_at')->label('Deleted')->dateTime('j M H:i')->placeholder('—')->visibleFrom('md'),
             ])
-            ->filters([TrashedFilter::make()->label('Rubbed out')])
+            ->filters([TrashedFilter::make()->label('Deleted')])
             ->headerActions([
                 Action::make('newSet')
                     ->label('New set')
@@ -103,15 +103,15 @@ class SetsRelationManager extends RelationManager
                             Notification::make()->title("Added {$song->title} to {$record->name}")->success()->send();
                         }),
                     Action::make('rubOut')
-                        ->label('Rub out')
+                        ->label('Delete')
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->modalDescription('Its songs and names go with it. Bring back puts everything back.')
+                        ->modalDescription('The set\'s songs and names go too. Bring back puts everything back.')
                         ->visible(fn (Set $record): bool => ! $record->trashed())
                         ->action(function (Set $record): void {
                             app(RubOutSet::class)->handle(auth()->user(), $record, correcting: true);
-                            Notification::make()->title("Rubbed out {$record->name}")->success()->send();
+                            Notification::make()->title("Deleted {$record->name}")->success()->send();
                         }),
                     Action::make('bringBack')
                         ->label('Bring back')

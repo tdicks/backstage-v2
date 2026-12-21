@@ -157,9 +157,9 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                     {item.kind === 'swap-ask' ? (
                                         <>
                                             <LineButton tone="go" onClick={() => letHave(item)}>
-                                                Let {item.from} have it
+                                                Let {item.from} have {item.part.toLowerCase()}
                                             </LineButton>
-                                            <LineButton onClick={() => keep(item)}>Keep it</LineButton>
+                                            <LineButton onClick={() => keep(item)}>Keep {item.part.toLowerCase()}</LineButton>
                                         </>
                                     ) : (
                                         <>
@@ -215,7 +215,7 @@ function SinceCard({ since }: { since: Home['since'] }) {
                     </button>
                 }
             >
-                <span id="since">Since you last looked</span>
+                <span id="since">Notifications</span>
             </DeskHeading>
             <ul className="paper rounded-[4px] px-4 py-1">
                 {since.map((notice) => (
@@ -339,7 +339,7 @@ function GapsCard({ gaps }: { gaps: Home['gaps'] }) {
     return (
         <section aria-labelledby="gaps">
             <DeskHeading>
-                <span id="gaps">Gaps you could fill</span>
+                <span id="gaps">Parts you could play</span>
             </DeskHeading>
             <ul className="paper rounded-[4px] px-4 py-1">
                 {gaps.shown.map((gap) => (

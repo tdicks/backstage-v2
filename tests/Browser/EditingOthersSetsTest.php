@@ -19,7 +19,7 @@ it("lets an admin tap Edit on someone else's set, change it, and tells the owner
         ->assertSee('Cygnus? I Hardly Know Us')
         ->assertMissing('[aria-label="Set name"]')
         ->click('[aria-label="Edit Cygnus? I Hardly Know Us"]')
-        ->assertSee('Editing as admin · Sofie gets a notice')
+        ->assertSee('Editing as admin')
         ->screenshot(filename: 'editing-others-sets')
         ->type('[aria-label="Set name"]', 'Cygnus')
         ->keys('[aria-label="Set name"]', 'Enter')
@@ -30,5 +30,5 @@ it("lets an admin tap Edit on someone else's set, change it, and tells the owner
 
     expect($set->fresh()->name)->toBe('Cygnus')
         ->and(Notice::query()->where('person_id', $owner->person->id)->sole()->text())
-        ->toBe('Sam (admin) changed Cygnus: renamed it from Cygnus? I Hardly Know Us');
+        ->toBe('Sam (admin) changed Cygnus: renamed this set from Cygnus? I Hardly Know Us');
 });

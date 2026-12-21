@@ -119,7 +119,7 @@ describe('swapping to a part that clashes', function (): void {
         ])
             ->assertOk()
             ->assertJsonPath('data.person', null)
-            ->assertJsonPath('meta.not_back', ['lead guitar (Jo has it)']);
+            ->assertJsonPath('meta.not_back', ['lead guitar (Jo has this part)']);
 
         expect($slots['keys']->fresh()->person_id)->toBe($sam->person->id)
             ->and($slots['lead_guitar']->fresh()->person_id)->toBe($jo->person->id);

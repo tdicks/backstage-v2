@@ -25,6 +25,6 @@ class WriteSongNote
 
         $setSong->update(['notes' => $note]);
 
-        $this->notices->setChanged($user, $set, $note === null ? "rubbed out the note on {$setSong->song->title}" : "wrote a note on {$setSong->song->title}");
+        $this->notices->setChanged($user, $set, $note === null ? "removed the note on {$setSong->song->title}" : "wrote a note on {$setSong->song->title}");
     }
 }

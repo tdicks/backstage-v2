@@ -5,13 +5,13 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
 
 ## How it works now (built)
 - **Home is the inbox** (user decision: what someone needs to know first, then what might
-  interest them). Order: Needs you, Since you last looked, Your next jam, Gaps you could fill.
+  interest them). Order: Needs you, Notifications, Your next jam, Parts you could play.
 - **Needs you** is worked out live from the sheet (`App\Support\Home::needsYou`): swap asks for
   your part and asks to play, on sets not yet played. Nothing is stored for it, so an answered or
   withdrawn ask simply isn't there. The Home tab shows the count. Answered on Home with the
   sheet's words and Undo; an answered line stays, in words, until you leave Home.
 - **Notices** (`notices` table, `App\Models\Notice`, `App\Enums\NoticeType`) are the news that
-  needs no answer, shown under "Since you last looked" until "Clear" (`POST home/seen`). Words
+  needs no answer, shown under "Notifications" until "Clear" (`POST home/seen`). Words
   are written from the stored data when shown, so grouped notices can grow.
 - Send only through `App\Support\Notices`, from the **action** that caused it, never a
   controller or the SPA. It never tells the actor, guests or former members. Every notice has a

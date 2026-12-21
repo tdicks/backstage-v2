@@ -34,7 +34,7 @@ export function SongNoteLine({ songTitle, note, onSave }: { songTitle: string; n
                 aria-label={`Note on ${songTitle}`}
                 value={text}
                 maxLength={120}
-                placeholder="Key, capo, how it starts…"
+                placeholder="Key, capo, intro…"
                 onChange={(event) => setText(event.target.value)}
                 onBlur={save}
                 onKeyDown={(event) => {

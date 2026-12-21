@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { FreeParts } from './FreeParts';
-import { PersonChip } from './PersonChip';
 import { StatusBadge } from './StatusBadge';
+import { WhoRuns, type Runner } from './WhoRuns';
 
 export type SetCardProps = {
     title: string;
@@ -10,10 +10,10 @@ export type SetCardProps = {
     heading?: ReactNode;
     /** Who put the set together. */
     organiser?: string;
-    /** Your own set shows the "You" chip as its runner. */
+    /** Your own set says "Your set". */
     isYours?: boolean;
-    /** The people helping run the set, after its runner ("with Jo"). */
-    helpers?: ReactNode;
+    /** The people collaborating on the set, after who started it ("with Jo and Sam"). */
+    collaborators?: Runner[];
     isTakingNames: boolean;
     /** Whether the jam as a whole is open. A set only says it's closed when that differs from the jam. */
     isJamTakingNames?: boolean;
@@ -41,13 +41,13 @@ export type SetCardProps = {
     replaces?: ReactNode;
 };
 
-/** A set on the sheet: its name with how many parts are free (or "Closed"), who runs it under that, and its songs. */
+/** A set on the sheet: its name with how many parts are free (or "Closed"), who runs the set under that, and its songs. */
 export function SetCard({
     title,
     heading,
     organiser,
     isYours = false,
-    helpers,
+    collaborators = [],
     isTakingNames,
     isJamTakingNames = true,
     children,
@@ -65,7 +65,7 @@ export function SetCard({
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
 
-    const runBy = isYours || organiser || helpers;
+    const runBy = isYours || organiser;
 
     if (replaces) {
         return (
@@ -95,20 +95,11 @@ export function SetCard({
                     {action}
                 </div>
                 {runBy || runByAction ? (
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        {isYours || organiser ? (
-                            <span className="inline-flex items-center">
-                                <span className="sr-only">Run by</span>
-                                {isYours ? <PersonChip kind="you" /> : <PersonChip kind="someone" name={organiser} />}
-                            </span>
-                        ) : null}
-                        {helpers ? (
-                            <>
-                                <span className="text-sm text-muted">with</span>
-                                {helpers}
-                            </>
-                        ) : null}
-                        {runByAction ? <span className="ml-auto">{runByAction}</span> : null}
+                    <div className="mt-1 flex items-start gap-2.5">
+                        <div className="min-w-0 flex-1">
+                            {runBy ? <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} /> : null}
+                        </div>
+                        {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                     </div>
                 ) : null}
                 {description}

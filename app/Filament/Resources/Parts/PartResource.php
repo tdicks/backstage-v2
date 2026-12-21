@@ -178,7 +178,7 @@ class PartResource extends Resource
                         ->icon('heroicon-o-archive-box')
                         ->visible(fn (Part $record): bool => $record->is_active)
                         ->requiresConfirmation()
-                        ->modalDescription('It stops being offered. Sheets and people that already have it keep it, and writing it in again brings it back.')
+                        ->modalDescription('The part stops being offered. Sheets and people that already have this part keep it, and writing the name in again brings the part back.')
                         ->action(fn (Part $record): bool => $record->forceFill(['is_active' => false, 'is_default' => false])->save()),
                     Action::make('bringBack')
                         ->label('Bring back')

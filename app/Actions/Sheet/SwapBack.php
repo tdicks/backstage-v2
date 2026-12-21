@@ -53,7 +53,7 @@ class SwapBack
                 ->map(function (Slot $freed): string {
                     $freed->refresh()->load(['part', 'person']);
 
-                    return mb_strtolower($freed->part->name).($freed->person !== null ? " ({$freed->person->displayName()} has it)" : '');
+                    return mb_strtolower($freed->part->name).($freed->person !== null ? " ({$freed->person->displayName()} has this part)" : '');
                 })
                 ->values()
                 ->all();

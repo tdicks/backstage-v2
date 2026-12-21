@@ -157,7 +157,7 @@ describe('deleting a jam', function (): void {
         $this->actingAs(User::factory()->admin()->create())
             ->deleteJson(route('api.v1.jams.destroy', ['jam' => $jam, 'name' => 'Saturday jam']))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name' => "Type the jam's name to delete it."]);
+            ->assertJsonValidationErrors(['name' => "Type the jam's name to delete this jam."]);
 
         expect($jam->fresh()->trashed())->toBeFalse();
     });

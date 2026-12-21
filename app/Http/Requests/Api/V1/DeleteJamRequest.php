@@ -38,7 +38,7 @@ class DeleteJamRequest extends FormRequest
                 $jam = $this->route('jam');
 
                 if (mb_strtolower(trim((string) $this->input('name'))) !== mb_strtolower(trim($jam->name))) {
-                    $validator->errors()->add('name', "Type the jam's name to delete it.");
+                    $validator->errors()->add('name', "Type the jam's name to delete this jam.");
                 }
             },
         ];

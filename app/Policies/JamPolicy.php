@@ -62,7 +62,7 @@ class JamPolicy
             return Response::deny($jam->status === JamStatus::InSession ? 'This jam has already started.' : 'This jam has finished.');
         }
 
-        return RunningOrder::isTheDay($jam) ? Response::allow() : Response::deny("It's not the day of this jam.");
+        return RunningOrder::isTheDay($jam) ? Response::allow() : Response::deny("This jam isn't on today.");
     }
 
     /** Taking back a start (Undo): the host or an admin, while it's in session. */

@@ -31,7 +31,7 @@ class WriteInMyPartRequest extends FormRequest
     {
         return [
             'name.required' => 'Put what you play.',
-            'name.max' => 'Keep it under 40 characters.',
+            'name.max' => 'Keep part names under 40 characters.',
         ];
     }
 }

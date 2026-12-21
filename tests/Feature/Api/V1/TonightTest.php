@@ -59,7 +59,7 @@ describe('starting and finishing', function (): void {
 
         $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.tonight.start', $jam))
             ->assertForbidden()
-            ->assertJsonPath('message', "It's not the day of this jam.");
+            ->assertJsonPath('message', "This jam isn't on today.");
     });
 
     it('goes live by itself at its start time', function (): void {

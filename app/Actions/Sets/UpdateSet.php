@@ -71,7 +71,7 @@ class UpdateSet
         }
 
         if (isset($changes['name']) && $changes['name'] !== $previousName) {
-            $this->notices->setChanged($user, $set, "renamed it from {$previousName}", "renamed it from {$changes['name']}");
+            $this->notices->setChanged($user, $set, "renamed this set from {$previousName}", "renamed this set from {$changes['name']}");
         }
 
         if (isset($changes['is_taking_names'])) {

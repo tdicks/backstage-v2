@@ -102,11 +102,11 @@ describe('A planned set', () => {
             { path: '/sets/5' },
         );
 
-        expect(await screen.findByText("Only you and Jo can see it until it's on a jam")).toBeInTheDocument();
+        expect(await screen.findByText('Only you and Jo can see this set until scheduled')).toBeInTheDocument();
         expect(screen.getByText('Respect')).toBeInTheDocument();
 
-        const jams = await screen.findAllByRole('button', { name: /^Put it on / });
-        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamPut on →', 'Sat 16 Jan 2027 · Jazz nightPut on →']);
+        const jams = await screen.findAllByRole('button', { name: /^Schedule for / });
+        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamSchedule →', 'Sat 16 Jan 2027 · Jazz nightSchedule →']);
 
         await userEvent.click(screen.getByRole('button', { name: 'Options' }));
         expect(screen.queryByRole('button', { name: 'Close sign-ups' })).not.toBeInTheDocument();
@@ -216,9 +216,9 @@ describe('Taking a set off its jam', () => {
         );
 
         await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Take it off the jam' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
-        expect(await screen.findByText("Took Soul corner off the jam · it's planned")).toBeInTheDocument();
+        expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByRole('article', { name: 'Soul corner' })).not.toBeInTheDocument());
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));

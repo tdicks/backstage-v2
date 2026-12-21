@@ -44,7 +44,7 @@ describe('ExampleSheet', () => {
 
         expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie' })).toBeInTheDocument();
-        expect(screen.getByText('Took your name off bass on Valerie')).toBeInTheDocument();
+        expect(screen.getByText('Removed you from bass on Valerie')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
         expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('ExampleSheet', () => {
         expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' })).toBeInTheDocument();
-        expect(screen.getByText('Took your name off guitar on Valerie')).toBeInTheDocument();
+        expect(screen.getByText('Removed you from guitar on Valerie')).toBeInTheDocument();
     });
 
     it('takes your name off all your parts on a song', async () => {

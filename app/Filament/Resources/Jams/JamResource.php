@@ -108,7 +108,7 @@ class JamResource extends Resource
                 ->icon('heroicon-o-flag')
                 ->visible(fn (Jam $record): bool => $record->status === JamStatus::InSession && ! $record->trashed())
                 ->requiresConfirmation()
-                ->modalDescription('Finishing locks the sheet: only admins can change it after.')
+                ->modalDescription('Finishing locks the sheet: only admins can change the sheet after.')
                 ->action(function (Jam $record): void {
                     app(RunTheNight::class)->finish(auth()->user(), $record);
                     Notification::make()->title("{$record->name} finished")->success()->send();
@@ -129,7 +129,7 @@ class JamResource extends Resource
                 ->color('danger')
                 ->visible(fn (Jam $record): bool => ! $record->trashed())
                 ->requiresConfirmation()
-                ->modalDescription('Deletes the jam and its sets. Everyone going or on a set is told, unless it was in the past. You can bring it back from Deleted.')
+                ->modalDescription('Deletes the jam and its sets. Everyone going or on a set is told, unless the jam was in the past. Bring the jam back from Deleted.')
                 ->action(function (Jam $record): void {
                     app(DeleteJam::class)->handle(auth()->user(), $record);
                     Notification::make()->title("{$record->name} deleted")->success()->send();
@@ -139,7 +139,7 @@ class JamResource extends Resource
                 ->icon('heroicon-o-arrow-path')
                 ->visible(fn (Jam $record): bool => $record->trashed())
                 ->requiresConfirmation()
-                ->modalDescription('Brings the jam back with the sets deleted along with it.')
+                ->modalDescription('Brings the jam back with the sets deleted along with the jam.')
                 ->action(function (Jam $record): void {
                     app(RestoreJam::class)->handle(auth()->user(), $record);
                     Notification::make()->title("{$record->name} is back")->success()->send();

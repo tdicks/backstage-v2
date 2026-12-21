@@ -7,7 +7,7 @@ use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
 
-it('lets a member ask for a part, and the holder let them have it', function (): void {
+it('lets a member ask for a part, and the holder let them have the part', function (): void {
     $priya = User::factory()->create();
     $priya->person->update(['name' => 'Priya']);
     $jo = User::factory()->create();
@@ -22,7 +22,7 @@ it('lets a member ask for a part, and the holder let them have it', function ():
     $this->actingAs($sam);
     visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->click('[aria-label="Jo on bass, Valerie: ask for it"]')
+        ->click('[aria-label="Jo on bass, Valerie: ask for bass"]')
         ->click('[aria-label="Ask Jo for bass on Valerie"]')
         ->assertSee('Asked Jo for bass')
         ->screenshot(filename: 'asked-for-bass')
@@ -33,7 +33,7 @@ it('lets a member ask for a part, and the holder let them have it', function ():
         ->on()->mobile()
         ->assertSee('Sam asked for this')
         ->screenshot(filename: 'jo-asked-for-bass')
-        ->click('Let Sam have it')
+        ->click('Let Sam have bass')
         ->assertSee("Sam's on bass now")
         ->assertNoJavaScriptErrors();
 

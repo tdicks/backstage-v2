@@ -10,7 +10,7 @@ import { jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, plannedSheetId, useMoveSet } from './queries';
 
-/** "Only you and Jo can see it until it's on a jam": whoever runs it, helps, is on a part or is asked to play one. */
+/** "Only you and Jo can see this set until scheduled": whoever runs the set, collaborates, is on a part or is asked to play one. */
 function whoSees(set: SheetSet): string {
     const names = new Map<number, string>();
 
@@ -25,7 +25,7 @@ function whoSees(set: SheetSet): string {
     const others = [...names.values()];
     const said = others.length > 3 ? [`${others.length} others`] : others;
 
-    return `Only ${listInWords(['you', ...said])} can see it until it's on a jam`;
+    return `Only ${listInWords(['you', ...said])} can see this set until scheduled`;
 }
 
 /**
@@ -63,7 +63,7 @@ export function PlannedSetView({ setId }: { setId: number }) {
     }
 
     if (set === undefined) {
-        return <p className="text-desk-muted">Rubbed out.</p>;
+        return <p className="text-desk-muted">Deleted.</p>;
     }
 
     const putOn = (jam: { id: number; name: string }) =>
@@ -72,7 +72,7 @@ export function PlannedSetView({ setId }: { setId: number }) {
             .then(() => {
                 void navigate({ to: '/jams/$jamId', params: { jamId: jam.id }, hash: `set-${setId}` });
                 offerUndo({
-                    message: `Put ${set.name} on ${jam.name}`,
+                    message: `Scheduled ${set.name} for ${jam.name}`,
                     onUndo: () =>
                         void moveSet
                             .mutateAsync({ setId, fromJamId: jam.id, toJamId: null })
@@ -112,8 +112,8 @@ export function PlannedSetView({ setId }: { setId: number }) {
                 ))}
             </SetOnSheet>
             {set.abilities.put_on_jam ? (
-                <section aria-label="Put it on a jam" className="paper rounded-[4px] px-4 py-3">
-                    <h2 className="font-semibold">Put it on a jam</h2>
+                <section aria-label="Schedule for a jam" className="paper rounded-[4px] px-4 py-3">
+                    <h2 className="font-semibold">Schedule for a jam</h2>
                     {jams === undefined ? (
                         <p className="mt-1 text-sm text-muted">Finding jams…</p>
                     ) : upcoming.length === 0 ? (
@@ -126,13 +126,13 @@ export function PlannedSetView({ setId }: { setId: number }) {
                                         type="button"
                                         disabled={moveSet.isPending}
                                         onClick={() => putOn(jam)}
-                                        aria-label={`Put it on ${jam.name}, ${jamDate(jam.starts_on)}`}
+                                        aria-label={`Schedule for ${jam.name}, ${jamDate(jam.starts_on)}`}
                                         className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
                                     >
                                         <span className="min-w-0">
                                             {jamDate(jam.starts_on)} · {jam.name}
                                         </span>
-                                        <span className="flex-none font-semibold text-action-ink">Put on →</span>
+                                        <span className="flex-none font-semibold text-action-ink">Schedule →</span>
                                     </button>
                                 </li>
                             ))}

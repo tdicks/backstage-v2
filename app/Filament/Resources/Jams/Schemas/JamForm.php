@@ -21,7 +21,7 @@ class JamForm
             ->components([
                 TextInput::make('name')->required()->maxLength(60),
                 DatePicker::make('starts_on')->label('Date')->required(),
-                TimePicker::make('start_time')->label('Starts')->seconds(false)->helperText('Empty means it goes live at 19:00.'),
+                TimePicker::make('start_time')->label('Starts')->seconds(false)->helperText('Empty means the jam goes live at 19:00.'),
                 Select::make('venue_id')
                     ->label('Venue')
                     ->options(fn (): array => Venue::query()->orderBy('name')->pluck('name', 'id')->all())

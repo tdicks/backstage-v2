@@ -133,7 +133,7 @@ export function useSwapChoices(jamId: number) {
 
         return [
             ...asks.map((ask) => ({
-                label: `Let ${ask.person.name} have it`,
+                label: `Let ${ask.person.name} have ${part}`,
                 isPrimary: true,
                 onPress: () =>
                     void write({ kind: 'let-have', slotId: slot.id, swapAskId: ask.id }).then((updated) => {
@@ -146,7 +146,7 @@ export function useSwapChoices(jamId: number) {
                     }),
             })),
             {
-                label: 'Keep it',
+                label: `Keep ${part}`,
                 onPress: () => {
                     asks.forEach((ask) => void write({ kind: 'keep', slotId: slot.id, swapAskId: ask.id }));
                     offerUndo({

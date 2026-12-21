@@ -119,7 +119,7 @@ class LegacyUpload
         if ($in === null || $out === false) {
             @unlink($local);
 
-            throw new NotAV1Database("Couldn't read the upload. Try uploading it again.");
+            throw new NotAV1Database("Couldn't read the upload. Try uploading the file again.");
         }
 
         stream_copy_to_stream($in, $out);

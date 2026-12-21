@@ -16,13 +16,13 @@ export type ConfirmationProps = {
      */
     typeToConfirm?: string;
     onConfirm: () => void;
-    /** Called for "Keep it", Escape, or anything else that closes it without confirming. */
+    /** Called for "Cancel", Escape, or anything else that closes it without confirming. */
     onKeep: () => void;
 };
 
 /**
  * The only pop-up in the app, for actions that can't be undone. Everyday removals happen
- * straight away and offer Undo instead. "Keep it" has focus, so Enter is safe.
+ * straight away and offer Undo instead. "Cancel" has focus, so Enter is safe.
  */
 export function Confirmation({ open, title, lose, keep, confirmLabel, typeToConfirm, onConfirm, onKeep }: ConfirmationProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -102,7 +102,7 @@ export function Confirmation({ open, title, lose, keep, confirmLabel, typeToConf
                         onClick={() => dialogRef.current?.close()}
                         className="min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
-                        Keep it
+                        Cancel
                     </button>
                     <button
                         type="button"

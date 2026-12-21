@@ -68,13 +68,13 @@ describe('Sets', () => {
         const funk = within(tonight).getByRole('link', { name: 'Funk hour, Friday jam' });
         expect(funk).toHaveAttribute('href', '/jams/4#set-1');
         expect(funk).toHaveTextContent('Friday jam · tonight · 3rd up');
-        expect(within(funk).getByText('You run it')).toBeInTheDocument();
-        expect(within(funk).getByText('Sam helps')).toBeInTheDocument();
+        expect(funk).toHaveTextContent('Your set, with Sam');
         expect(within(funk).getByText('drums free')).toBeInTheDocument();
         expect(within(funk).getByText('full')).toBeInTheDocument();
 
         const priyas = within(tonight).getByRole('link', { name: "Priya's set, Friday jam" });
-        expect(priyas).toHaveTextContent('on now · run by Priya');
+        expect(priyas).toHaveTextContent('on now');
+        expect(priyas).toHaveTextContent('Priya’s set');
         expect(within(priyas).getByText("You're on 1 song")).toBeInTheDocument();
         expect(within(priyas).getByText('bass and backing vocals')).toBeInTheDocument();
         expect(within(priyas).queryByText('Back to Black')).not.toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('Sets', () => {
         await renderSetsView('planned');
 
         await userEvent.click(await screen.findByRole('button', { name: '+ Plan a set' }));
-        expect(screen.getByText("Only you see it until it's on a jam")).toBeInTheDocument();
+        expect(screen.getByText('Only the people on this set see this until scheduled')).toBeInTheDocument();
         expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
 
         await userEvent.type(screen.getByRole('textbox', { name: 'Set name' }), 'Soul corner');

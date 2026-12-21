@@ -1810,7 +1810,7 @@ export interface components {
             /** @enum {string} */
             label: "Asks for you" | "Your parts" | "Your sets" | "Jams";
             /** @enum {string} */
-            description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, helping on a set, a song or set rubbed out" | "Sign-ups, answers to your asks, swaps on sets you run" | "New jams and sets, date changes, cancellations, people you invited";
+            description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted" | "Sign-ups, answers to your asks, swaps on sets you run" | "New jams and sets, date changes, cancellations, people you invited";
             phone: boolean;
         };
         /** PartResource */

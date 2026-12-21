@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { SetCard } from './SetCard';
 import { SetSongRow } from './SetSongRow';
@@ -15,8 +16,9 @@ describe('SetCard', () => {
         );
 
         const set = screen.getByRole('article', { name: 'Early doors' });
-        expect(within(set).getByText('Run by')).toBeInTheDocument();
-        expect(within(set).getByText('P')).toBeInTheDocument();
+        expect(within(set).getByText((_, element) => element?.tagName === 'B' && element.textContent === 'Priya').parentElement).toHaveTextContent(
+            'Priya’s set',
+        );
         expect(within(set).queryByText('Sign-ups open')).not.toBeInTheDocument();
         expect(within(set).getByRole('heading', { name: 'Valerie' })).toBeInTheDocument();
         expect(within(set).getByText('Amy Winehouse')).toBeInTheDocument();
@@ -30,8 +32,22 @@ describe('SetCard', () => {
             </SetCard>,
         );
 
-        expect(screen.getByText('You')).toBeInTheDocument();
+        expect(screen.getByText('Your set')).toBeInTheDocument();
         expect(screen.getByText('Closed')).toBeInTheDocument();
+    });
+
+    it('names you first among the collaborators, and folds the rest after three into "N more"', async () => {
+        const collaborators = ['Jo', 'Sam', 'Alex', 'Kerry', 'Dee'].map((name, id) => ({ id, name }));
+        render(
+            <SetCard title="Soul corner" organiser="Priya" collaborators={[...collaborators, { id: 9, name: 'Tom', isYou: true }]} isTakingNames>
+                {null}
+            </SetCard>,
+        );
+
+        const who = screen.getByText('Priya').parentElement;
+        expect(who).toHaveTextContent('Priya’s set, with you, Jo, Sam and 3 more');
+        await userEvent.click(screen.getByRole('button', { name: '3 more' }));
+        expect(who).toHaveTextContent('Priya’s set, with you, Jo, Sam, Alex, Kerry and Dee');
     });
 
     it('shows how many parts are free beside the name, coloured by how many are left', () => {

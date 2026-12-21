@@ -21,7 +21,7 @@ export function WhatYouPlay({ name, onDone }: { name: string; onDone: () => void
         <div className="flex flex-col gap-4">
             <div>
                 <h2 className="font-display text-xl font-bold">You're in, {name}</h2>
-                <p className="text-sm text-muted">What do you play? It helps people running sets think of you.</p>
+                <p className="text-sm text-muted">What do you play? People running sets can then think of you.</p>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="What do you play?">
                 {standard.map((part) => {

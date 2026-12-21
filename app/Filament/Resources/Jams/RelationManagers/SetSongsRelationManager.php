@@ -60,16 +60,16 @@ class SetSongsRelationManager extends RelationManager
                     ->label('')
                     ->badge()
                     ->state(fn (SetSong $record): ?string => match (true) {
-                        $record->trashed() => 'Rubbed out',
+                        $record->trashed() => 'Deleted',
                         $record->played_at !== null => 'Played',
                         $record->skipped_at !== null => 'Skipped',
                         default => null,
                     })
-                    ->color(fn (?string $state): string => $state === 'Rubbed out' ? 'danger' : 'gray'),
+                    ->color(fn (?string $state): string => $state === 'Deleted' ? 'danger' : 'gray'),
             ])
             ->filters([
                 SelectFilter::make('set_id')->label('Set')->options(fn (): array => $this->jam()->sets()->orderBy('position')->pluck('name', 'id')->all()),
-                TrashedFilter::make()->label('Rubbed out'),
+                TrashedFilter::make()->label('Deleted'),
             ])
             ->headerActions([
                 Action::make('addSong')
@@ -135,15 +135,15 @@ class SetSongsRelationManager extends RelationManager
                             }
                         }),
                     Action::make('rubOut')
-                        ->label('Rub out')
+                        ->label('Delete')
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->modalDescription('Its parts and names go with it. Bring back puts everything back.')
+                        ->modalDescription('The song\'s parts and names go too. Bring back puts everything back.')
                         ->visible(fn (SetSong $record): bool => ! $record->trashed())
                         ->action(function (SetSong $record): void {
                             app(RubOutSong::class)->handle(auth()->user(), $record, correcting: true);
-                            Notification::make()->title("Rubbed out {$record->song->title}")->success()->send();
+                            Notification::make()->title("Deleted {$record->song->title}")->success()->send();
                         }),
                     Action::make('bringBack')
                         ->label('Bring back')

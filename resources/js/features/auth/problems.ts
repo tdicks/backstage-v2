@@ -12,7 +12,7 @@ export function otherProblem(error: unknown): string | undefined {
     }
 
     if (error instanceof ApiError && error.status === 429) {
-        return 'Give it a minute before trying again.';
+        return 'Wait a minute before trying again.';
     }
 
     return "That didn't go through. Check your signal and try again.";

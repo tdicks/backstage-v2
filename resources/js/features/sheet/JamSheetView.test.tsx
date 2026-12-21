@@ -170,7 +170,7 @@ describe('JamSheetView', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
 
-        expect(await screen.findByText('Took your name off bass on Valerie')).toBeInTheDocument();
+        expect(await screen.findByText('Removed you from bass on Valerie')).toBeInTheDocument();
         expect(writes().map((call) => [call.url.replace(/.*\/slots\//, ''), call.body])).toEqual([['3/take-name-off', { version: 2 }]]);
         expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
 

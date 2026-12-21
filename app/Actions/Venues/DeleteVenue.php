@@ -16,7 +16,7 @@ class DeleteVenue
         Gate::forUser($user)->authorize('delete', $venue);
 
         if (Jam::withTrashed()->where('venue_id', $venue->id)->exists()) {
-            throw ValidationException::withMessages(['venue' => "{$venue->name} has jams. Merge it into another venue instead."]);
+            throw ValidationException::withMessages(['venue' => "{$venue->name} has jams. Merge this venue into another instead."]);
         }
 
         $venue->delete();

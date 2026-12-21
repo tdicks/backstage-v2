@@ -73,7 +73,7 @@ describe('the set itself', function (): void {
 
         $this->actingAs($helper)->patchJson(route('api.v1.sets.update', $set), ['version' => 1, 'name' => 'Heavy hour'])
             ->assertForbidden()
-            ->assertJsonPath('message', 'Only the person who started this set can rename it.');
+            ->assertJsonPath('message', 'Only the person who started this set can rename this set.');
 
         $this->actingAs($owner)->patchJson(route('api.v1.sets.update', $set), ['version' => 1, 'name' => 'Heavy hour'])
             ->assertOk()
@@ -118,7 +118,7 @@ describe('the set itself', function (): void {
 
         $this->actingAs($stranger)->deleteJson(route('api.v1.sets.destroy', $set))
             ->assertForbidden()
-            ->assertJsonPath('message', 'Only the people running this set can change it.');
+            ->assertJsonPath('message', 'Only the people running this set can change this set.');
         $this->actingAs($stranger)->getJson(route('api.v1.jams.show', $set->jam_id))
             ->assertJsonPath('data.sets.0.abilities', ['manage' => false, 'rename' => false, 'manage_helpers' => false, 'leave' => false, 'tick_off' => false, 'ask_to_play' => false, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => false]);
     });
@@ -144,7 +144,7 @@ describe('helpers', function (): void {
 
         $this->actingAs($helper)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => Person::factory()->account()->create()->id])
             ->assertForbidden()
-            ->assertJsonPath('message', 'Only the person who started this set can choose its helpers.');
+            ->assertJsonPath('message', 'Only the person who started this set can choose collaborators.');
 
         $this->actingAs($helper)->deleteJson(route('api.v1.sets.helpers.destroy', [$set, $helper->person]))
             ->assertOk()
@@ -157,7 +157,7 @@ describe('helpers', function (): void {
 
         $this->actingAs($owner)->postJson(route('api.v1.sets.helpers.store', $set), ['person_id' => Person::factory()->guest()->create()->id])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['person_id' => 'Only people with an account can help run a set.']);
+            ->assertJsonValidationErrors(['person_id' => 'Only people with an account can collaborate on a set.']);
     });
 
     it('lets a helper put their name down on a set that is not taking names', function (): void {

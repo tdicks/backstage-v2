@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PersonChip } from '@/components/PersonChip';
 import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -149,10 +148,10 @@ type SetOnSheetProps = {
 };
 
 /**
- * A set on a jam's sheet. For the people running it, the name can be written over (owner), what
+ * A set on a jam's sheet. For the people running this set, the name can be written over (owner), what
  * it's about written under who runs it, songs added at the end, and under Options (on the line with
- * who runs it, so a long set needn't be scrolled) helpers added, songs reordered, sign-ups closed
- * and the set rubbed out, all with Undo.
+ * who runs the set, so a long set needn't be scrolled) collaborators added or removed, songs
+ * reordered, sign-ups closed and the set deleted, all with Undo.
  */
 export function SetOnSheet({
     jamId,
@@ -168,6 +167,7 @@ export function SetOnSheet({
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
+    const [isRemovingHelper, setIsRemovingHelper] = useState(false);
     // The set's own controls fold into one quiet button until asked for, at the top (agreed 2026-12-21).
     const [isShowingOptions, setIsShowingOptions] = useState(false);
     const [isWritingDescription, setIsWritingDescription] = useState(false);
@@ -184,30 +184,7 @@ export function SetOnSheet({
 
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
 
-    const helpers =
-        set.helpers.length > 0
-            ? set.helpers.map((helper) =>
-                  abilities.manage_helpers ? (
-                      <button
-                          key={helper.id}
-                          type="button"
-                          aria-label={`Take ${helper.name} off helping`}
-                          onClick={() => {
-                              void write({ kind: 'remove-helper', setId: set.id, personId: helper.id });
-                              offerUndo({
-                                  message: `Took ${helper.name} off ${set.name}`,
-                                  onUndo: () => void write({ kind: 'add-helper', setId: set.id, personId: helper.id }),
-                              });
-                          }}
-                          className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                      >
-                          <PersonChip kind={helper.kind} name={helper.name} />
-                      </button>
-                  ) : (
-                      <PersonChip key={helper.id} kind={helper.kind} name={helper.name} />
-                  ),
-              )
-            : null;
+    const collaborators = set.helpers.map((helper) => ({ id: helper.id, name: helper.name, isYou: helper.kind === 'you' }));
 
     const hasOptions = abilities.manage || abilities.leave || abilities.manage_helpers || abilities.take_off_jam || canResetPlayed;
 
@@ -244,11 +221,35 @@ export function SetOnSheet({
             onAdd={(person) => {
                 void write({ kind: 'add-helper', setId: set.id, personId: person.id });
                 offerUndo({
-                    message: `${person.name}'s helping run ${set.name}`,
+                    message: `Added ${person.name} as a collaborator on ${set.name}`,
                     onUndo: () => void write({ kind: 'remove-helper', setId: set.id, personId: person.id }),
                 });
             }}
         />
+    ) : null;
+
+    // Removing a collaborator is asked for under Options, so tapping a name never removes anyone (agreed 2026-12-21).
+    const removeHelper = isRemovingHelper ? (
+        <Line label="Remove which collaborator?" className="border-t-0 border-b border-solid border-rule pt-2 pb-2.5">
+            {set.helpers.map((helper) => (
+                <LineButton
+                    key={helper.id}
+                    isQuiet
+                    tone="problem"
+                    onClick={() => {
+                        setIsRemovingHelper(false);
+                        void write({ kind: 'remove-helper', setId: set.id, personId: helper.id });
+                        offerUndo({
+                            message: `Removed ${helper.name} from ${set.name}`,
+                            onUndo: () => void write({ kind: 'add-helper', setId: set.id, personId: helper.id }),
+                        });
+                    }}
+                >
+                    {helper.name}
+                </LineButton>
+            ))}
+            <LineButton onClick={() => setIsRemovingHelper(false)}>Cancel</LineButton>
+        </Line>
     ) : null;
 
     const options = isShowingOptions ? (
@@ -284,7 +285,19 @@ export function SetOnSheet({
                         setIsShowingOptions(false);
                     }}
                 >
-                    + Run it with someone
+                    + Add a collaborator
+                </LineButton>
+            ) : null}
+            {abilities.manage_helpers && set.helpers.length > 0 ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        setIsRemovingHelper(true);
+                        setIsAddingHelper(false);
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    − Remove a collaborator
                 </LineButton>
             ) : null}
             {abilities.manage && !set.is_planned ? (
@@ -325,14 +338,14 @@ export function SetOnSheet({
                             .mutateAsync(move)
                             .then(() =>
                                 offerUndo({
-                                    message: `Took ${set.name} off the jam · it's planned`,
+                                    message: `Unscheduled ${set.name}`,
                                     onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
                                 }),
                             )
                             .catch(() => null);
                     }}
                 >
-                    Take it off the jam
+                    Unschedule
                 </LineButton>
             ) : null}
             {abilities.leave ? (
@@ -343,11 +356,11 @@ export function SetOnSheet({
 
                         if (you) {
                             void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
-                            tell(`You're no longer helping run ${set.name}`);
+                            tell(`You're no longer a collaborator on ${set.name}`);
                         }
                     }}
                 >
-                    Leave this set
+                    Stop collaborating
                 </LineButton>
             ) : null}
             {abilities.manage ? (
@@ -356,10 +369,10 @@ export function SetOnSheet({
                     tone="problem"
                     onClick={() => {
                         void write({ kind: 'rub-out-set', setId: set.id });
-                        offerUndo({ message: `Rubbed out ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
+                        offerUndo({ message: `Deleted ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
                     }}
                 >
-                    Rub out this set
+                    Delete this set
                 </LineButton>
             ) : null}
             <LineButton onClick={() => setIsShowingOptions(false)}>Close</LineButton>
@@ -388,7 +401,7 @@ export function SetOnSheet({
             }
             organiser={set.owner.name}
             isYours={set.owner.kind === 'you'}
-            helpers={helpers}
+            collaborators={collaborators}
             isTakingNames={set.is_taking_names}
             isJamTakingNames={isJamTakingNames}
             footer={footer}
@@ -433,6 +446,7 @@ export function SetOnSheet({
                 <>
                     {options}
                     {addHelper}
+                    {removeHelper}
                 </>
             }
             replaces={
@@ -448,9 +462,7 @@ export function SetOnSheet({
                 set.edit_as !== null && isEditing ? (
                     <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1 text-xs font-semibold text-action-ink">
                         <ShieldIcon />
-                        <span>
-                            Editing as {set.edit_as} · {set.owner.name.split(' ')[0]} gets a notice
-                        </span>
+                        <span>Editing as {set.edit_as}</span>
                         <button
                             type="button"
                             onClick={() => onEditingChange(false)}

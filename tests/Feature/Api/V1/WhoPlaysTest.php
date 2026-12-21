@@ -221,7 +221,7 @@ describe('quick picks', function (): void {
             ->assertOk()
             ->assertJsonPath('data.*.person.name', ['Jo', 'Priya', 'Alex', 'Rob'])
             ->assertJsonPath('data.*.reason', [
-                'Played it in '.$pastJam->starts_on->format('F Y'),
+                'Played this in '.$pastJam->starts_on->format('F Y'),
                 'On bass in your last set',
                 'Plays bass',
                 'Plays bass',

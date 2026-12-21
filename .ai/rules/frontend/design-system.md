@@ -37,8 +37,8 @@ Jo for bass" ("Ask Jo for a part" with one button per part when they hold severa
 ask, no message. A small amber clock shows on their note for you and for the set's runners (they
 need to know their set might change); the runners' line under the part says "Sam asked Jo for
 this." When you can't ask (a guest's name, a clash), the line says why instead. The holder's own
-note turns amber, "Sam asked for this" ("Sam & Alex", "Sam +2"), with "Let Sam have it" for each
-person asking and "Keep it"; the holder chooses. All of it has Undo, including taking the part back.
+note turns amber, "Sam asked for this" ("Sam & Alex", "Sam +2"), with "Let Sam have bass" for each
+person asking and "Keep bass"; the holder chooses. All of it has Undo, including taking the part back.
 Asks last until the set is played; closing sign-ups stops new asks but not answers. No trades
 ("my guitar for your bass") for now.
 
@@ -48,9 +48,9 @@ your last set", "Plays bass"; not-going last, faded), then "Type a name" (member
 they're going) and "+ Write in “x” as a guest" (straight on, this jam only). Tapping a member offers
 "Ask Jo" or "Put Jo on" (already agreed in person; straight on). You can ask several people for one
 part: it shows "Asked Jo & Priya" ("Asked Jo +2" for more) and is held; the first "I'm in" gets it and
-the other asks go. Tapping a held part: "+ Ask someone else too", "Stop asking Jo", "Rub out bass".
+the other asks go. Tapping a held part: "+ Ask someone else too", "Stop asking Jo", "Remove bass".
 Tapping a part someone's on: "Take Jo off" (part stays, free), "Swap for someone else" (ask: Jo stays
-on until they say yes; or put on), "Rub out". Asks stay until answered or withdrawn. Quick-pick order
+on until they say yes; or put on), "Remove". Asks stay until answered or withdrawn. Quick-pick order
 lives in `app/Support/Sheet/QuickPicks.php` and is an experiment.
 
 **Taking a part that clashes** (agreed 2026-12-20, built; mock-up
@@ -98,27 +98,30 @@ blank set there (`NewSetCard`), the name line ready to type with "{Name}'s set" 
 see this until you start it". Nothing is saved until "Start set" or Enter, then "Started …" with
 Undo; Cancel, Escape, or tapping away with nothing written drops it (agreed 2026-12-21). "+ Plan a
 set" on Sets works the same with "Plan set". The owner taps the dashed-underlined name to rename it later. Under the songs: "+ Add a song" (search the
-songbook, or "+ Add “x” to the songbook" with "Who's it by"; typing both, "Megadeth - Symphony of
+songbook, or "+ Add “x” to the songbook" with "Artist"; typing both, "Megadeth - Symphony of
 Destruction", finds the song either way round, or starts the new song split into the two fields, using
-the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Who's it by" shows artist chips, Deezer ones marked), and nothing else at the bottom. "Options ▾" sits at the right of the line with who runs the set (so a
+the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Artist" shows artist chips, Deezer ones marked), and nothing else at the bottom. "Options ▾" sits at the right of the line with who runs the set (so a
 long set needn't be scrolled; agreed 2026-12-21, mock-up https://claude.ai/artifact/YBCKkYAwkHTVDS5JXhB4en)
 and opens a quiet line just under the header: "+ Add a description" (when there's none), "⇅ Reorder
-songs" (two songs or more), "+ Run it with someone" (its line opens there too), "Close sign-ups", "Not
-played after all" (finished jams, admins), "Take it off the jam", "Leave this set" (helpers), "Rub out
-this set", and Close (agreed 2026-12-20: the set's controls aren't on show all the time). The
-description (max 200) sits under who runs it for everyone; the people running the set write it in
+songs" (two songs or more), "+ Add a collaborator" (its line opens there too), "− Remove a collaborator" ("Remove which
+collaborator?" with their names, then Undo), "Close sign-ups", "Not played after all" (finished jams,
+admins), "Unschedule", "Stop collaborating" (collaborators), "Delete this set", and Close (agreed 2026-12-20: the set's controls aren't on show all the time). The
+description (max 200) sits under who runs the set for everyone; the people running the set write it in
 place on a dashed line, saved when they leave it, emptied it goes. A song's note (max 120) shows as
 "NOTE In A minor" under its title; the people running the set write it on a line that replaces it
 while the song's line is open, saved on leaving it. Reorder songs swaps the card for "⇅ Reordering
 {set}" with Done (action-soft bar) and one line per song: a ≡ grip to drag (pointer events, no
 library) and ↑ ↓ buttons. Each move saves the whole order at once (`PUT sets/{set}/song-order`);
 played or skipped songs say "Played, stays here" and don't move, nor can others pass them. Done
-unfolds the card with "Reordered {set}" and Undo, which sends the earlier order back with `undo`. Helpers show as chips after "with"; the owner taps one to take them off,
-with Undo. Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
+unfolds the card with "Reordered {set}" and Undo, which sends the earlier order back with `undo`. Who runs the set is a sentence (`WhoRuns`, agreed 2026-12-21, issue #3,
+mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh): "**Your set**, with **Jo** and **Sam**" or
+"**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more", names bold, you first in `you-ink`; past
+three collaborators the rest fold into "N more", a button on the sheet and plain text on the Sets page
+(the card there is a link). Tapping a name does nothing yet (a person card is planned). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
 with Close; for the people running the set, quieter dashed tools underneath (`LineButton isQuiet`):
-"✓ Played", "+ Add a part", "− Take a part off" (picks which part, with who's on it) and "Rub out
+"✓ Played", "+ Add a part", "− Remove a part" (picks which part, with who's on it) and "Delete
 song" (moving songs is Reorder songs in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
-Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (Rub out {part}). Every rub-out
+Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (Remove {part}). Every delete or remove
 offers Undo; nothing asks first.
 
 Ticking songs off (agreed 2026-12-19, mock-up https://claude.ai/artifact/WQMopV6zEhkorh1ebMQiKJ):
@@ -178,7 +181,7 @@ Status badge: one per header, plus a second only for a problem. "Needs you" (sol
 "2 gaps for you") belongs on headers and Home, never inside the sheet.
 
 Confirmation: only for actions that can't be undone (deleting a jam, deleting an account). It lists
-what will be lost and what stays, "Keep it" has focus, and the red button repeats the action. Where a
+what will be lost and what stays, "Cancel" has focus, and the red button repeats the action. Where a
 lot of data could be lost, the person types the name (or "delete") first. Everything else is done
 straight away with Undo.
 
@@ -196,7 +199,7 @@ without going further than that (no handwriting, no torn edges).
 - Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE; two
   lines since 2026-12-21, https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM, so long names fit): the
   name on its own line (it wraps), how many parts are free ("5 free", `FreeParts`) on the right, then
-  the Edit button for the jam's host and admins; the runner and helpers go on the second line. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
+  the Edit button for the jam's host and admins; who runs the set goes on the second line, as a sentence. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
   half or more red (`problem-soft`), a quarter or more amber (`action-soft`), less green
   (`others-soft`); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
   finished one. A closed set shows "🔒 Closed" in that place, but only when that differs from the jam
@@ -263,9 +266,9 @@ Valerie"), with matching past sets under "Past · n". A set opens its jam's shee
 which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page
 (`/sets/{id}`): the same set card as on a sheet (songs, parts, who plays, Options without
 sign-ups; free parts tappable as on a jam, with Me and Ask for the people running it), a lock line
-saying who can see it ("Only you and Jo can see it until it's on a jam", counting people asked), and
-"Put it on a jam" listing jams that haven't finished. Putting it on goes to that sheet with Undo
-back to the planned page; on a sheet, Options has "Take it off the jam" (with Undo).
+saying who can see it ("Only you and Jo can see this set until scheduled", counting people asked), and
+"Schedule for a jam" listing jams that haven't finished. Scheduling goes to that sheet with Undo
+back to the planned page; on a sheet, Options has "Unschedule" (with Undo).
 
 ## Home
 Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right

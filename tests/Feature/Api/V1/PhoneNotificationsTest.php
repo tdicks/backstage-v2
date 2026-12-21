@@ -127,7 +127,7 @@ describe('sending', function (): void {
 
         $this->actingAs($priya)->postJson(route('api.v1.slots.take-name-off', $bass), ['version' => $bass->version])->assertOk();
 
-        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'Priya took you off bass on Valerie'
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'Priya removed you from bass on Valerie'
             && $notice->body === "Priya's set · Friday jam"
             && $notice->url === '/jams/'.$bass->setSong->set->jam_id
             && $notice->delay !== null);

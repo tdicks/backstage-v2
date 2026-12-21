@@ -42,8 +42,8 @@ describe('Confirm your email note', () => {
         };
 
         await renderWithProviders(<ConfirmEmailNote me={unconfirmed} />);
-        expect(await screen.findByText(/We sent a link to sam@example.com. Do it any time in the next 10 days./)).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Send it again' }));
+        expect(await screen.findByText(/We sent a link to sam@example.com. Confirm any time in the next 10 days./)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
 
         expect(await screen.findByRole('button', { name: 'Sent again' })).toBeInTheDocument();
         expect(sent(calls, 'POST', '/me/email/confirmation')).toBeDefined();

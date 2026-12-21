@@ -1,0 +1,58 @@
+import { Fragment, useState } from 'react';
+
+export type Runner = { id: number | string; name: string; isYou?: boolean };
+
+const SHOWN = 3;
+
+function Name({ runner }: { runner: Runner }) {
+    return <b className={runner.isYou ? 'font-semibold text-you-ink' : 'font-semibold text-ink'}>{runner.isYou ? 'you' : runner.name}</b>;
+}
+
+/**
+ * "Your set, with Jo and Sam" or "Priya's set, with you, Jo, Sam and 4 more": who runs a set in
+ * one line, names in bold (agreed 2026-12-21, mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh).
+ * After three collaborators the rest fold into "N more", which opens them when `canExpand`.
+ */
+export function WhoRuns({ owner, collaborators = [], canExpand = true }: { owner: Runner; collaborators?: Runner[]; canExpand?: boolean }) {
+    const [isOpen, setIsOpen] = useState(false);
+    // You come first among the collaborators, so you can find yourself.
+    const sorted = [...collaborators.filter((runner) => runner.isYou), ...collaborators.filter((runner) => !runner.isYou)];
+    const folds = sorted.length > SHOWN + 1 && !isOpen;
+    const shown = folds ? sorted.slice(0, SHOWN) : sorted;
+    const hidden = sorted.length - shown.length;
+
+    return (
+        <span className="block text-[13.5px] leading-snug text-muted">
+            {owner.isYou ? (
+                <b className="font-semibold text-you-ink">Your set</b>
+            ) : (
+                <>
+                    <b className="font-semibold text-ink">{owner.name}</b>’s set
+                </>
+            )}
+            {sorted.length > 0 ? ', with ' : null}
+            {shown.map((runner, index) => (
+                <Fragment key={runner.id}>
+                    {index > 0 ? (index === shown.length - 1 && hidden === 0 ? ' and ' : ', ') : null}
+                    <Name runner={runner} />
+                </Fragment>
+            ))}
+            {hidden > 0 ? (
+                <>
+                    {' and '}
+                    {canExpand ? (
+                        <button
+                            type="button"
+                            onClick={() => setIsOpen(true)}
+                            className="font-semibold text-action-ink underline decoration-muted/45 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
+                        >
+                            {hidden} more
+                        </button>
+                    ) : (
+                        <span className="font-semibold">{hidden} more</span>
+                    )}
+                </>
+            ) : null}
+        </span>
+    );
+}

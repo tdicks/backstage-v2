@@ -22,7 +22,7 @@ it('adds a song found on Deezer to the set and the songbook in one tap', functio
     visit("/jams/{$set->jam_id}")
         ->on()->mobile()
         ->click('internal:text="+ Add a song"s')
-        ->type('input[placeholder="Type a song or who it\'s by"]', 'Megadeth - Symphony')
+        ->type('input[placeholder="Type a song or artist"]', 'Megadeth - Symphony')
         ->assertSee('From Deezer')
         ->assertSee('Countdown to Extinction · 4:02')
         ->screenshot(filename: 'songs-from-deezer')

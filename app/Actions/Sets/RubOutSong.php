@@ -43,6 +43,6 @@ class RubOutSong
 
     private static function change(SetSong $setSong): string
     {
-        return 'rubbed out '.$setSong->loadMissing('song')->song->title;
+        return 'deleted '.$setSong->loadMissing('song')->song->title;
     }
 }
