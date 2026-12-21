@@ -53,7 +53,8 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   channel members). Anyone not listed is on the 10–30 s fallback.
 
 - A part's line you have open (who plays, or Swap) whose part someone else takes closes and says
-  "Sam got there first", as a lost sign-up does (`useTakenWhileOpen`, 2026-12-21). Only changes
+  what happened, "Sam took drums on Valerie", not "got there first": having it open doesn't mean you
+  were about to take it (`useTakenWhileOpen`, 2026-12-21). Only changes
   someone else made count, so your own picks never trigger it.
 
 ## Poor signal and offline

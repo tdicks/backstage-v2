@@ -252,7 +252,7 @@ export function TheirWords({ theirs, onKeep, onUse }: { theirs: { text: string; 
 
 /**
  * A free note's line is open (e.g. "Who's playing drums?" with Me) and someone else takes the part:
- * `onTaken` gets their name, as a sign-up that lost would ("Sam got there first"). Only changes
+ * `onTaken` gets their name ("Sam took drums on Valerie"). Only changes
  * someone else made count (`isChangedByOthers`), so your own picks never trigger it.
  */
 export function useTakenWhileOpen(slot: SheetSlot | undefined, isChangedByOthers: boolean, onTaken: (name: string) => void) {

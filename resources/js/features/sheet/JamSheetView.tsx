@@ -294,11 +294,12 @@ export function SongOnSheet({
 
     const isSlotOpen = (slot: SheetSlot) => open?.line === 'slot' && open.slotIds.includes(slot.id);
 
-    // Someone else took the part whose line you have open: say so and close it, as a lost sign-up would.
+    // Someone else took the part whose line you have open: its choices no longer apply, so it closes
+    // and says what happened, without assuming you were about to take it (agreed 2026-12-21).
     const lineSlotId = open?.line === 'slot' && open.slotIds.length === 1 ? open.slotIds[0] : open?.line === 'swap' ? open.slotId : undefined;
     const lineSlot = song.slots.find((slot) => slot.id === lineSlotId);
     useTakenWhileOpen(lineSlot, lineSlot !== undefined && live.isChanged(lineSlot.id), (name) => {
-        tell(`${name} got there first`);
+        tell(`${name} took ${lineSlot?.part.name.toLowerCase() ?? 'that part'} on ${song.title}`);
         close();
     });
 
