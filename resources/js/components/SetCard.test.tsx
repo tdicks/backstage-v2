@@ -36,6 +36,17 @@ describe('SetCard', () => {
         expect(screen.getByText('Closed')).toBeInTheDocument();
     });
 
+    it('marks a featured set with a gold edge and "Featured" above its name', () => {
+        render(
+            <SetCard title="Soul corner" organiser="Priya" isFeatured isTakingNames>
+                {null}
+            </SetCard>,
+        );
+
+        expect(screen.getByRole('article', { name: 'Soul corner' })).toHaveClass('ring-feature');
+        expect(screen.getByText('Featured')).toBeInTheDocument();
+    });
+
     it('names you first among the collaborators, and folds the rest after three into "N more"', async () => {
         const collaborators = ['Jo', 'Sam', 'Alex', 'Kerry', 'Dee'].map((name, id) => ({ id, name }));
         render(

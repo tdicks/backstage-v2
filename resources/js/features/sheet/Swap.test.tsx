@@ -37,6 +37,7 @@ function set(slots: SheetSlot[], runsSet = true): SheetSet {
         id: 1,
         version: 1,
         name: "Sam's set",
+        is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
         description: null,
@@ -45,7 +46,7 @@ function set(slots: SheetSlot[], runsSet = true): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, leave: false, tick_off: false, ask_to_play: runsSet, reset_played: false, put_on_jam: false, take_off_jam: false },
+        abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, leave: false, tick_off: false, ask_to_play: runsSet, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         songs: [
             { id: 11, song_id: 1011, title: 'Valerie', artist: 'Amy Winehouse', note: null, lyrics_url: '#', tab_url: '#', played_at: null, is_skipped: false, slots },
         ],

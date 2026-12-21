@@ -8063,6 +8063,12 @@
                     "played_songs_count": {
                         "type": "integer"
                     },
+                    "featured_sets": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "your_song_count": {
                         "type": "integer"
                     },
@@ -8096,6 +8102,7 @@
                     "sets_count",
                     "free_parts_count",
                     "played_songs_count",
+                    "featured_sets",
                     "your_song_count",
                     "your_attendance",
                     "is_here",
@@ -8498,6 +8505,9 @@
                     "name": {
                         "type": "string"
                     },
+                    "is_featured": {
+                        "type": "boolean"
+                    },
                     "when": {
                         "type": "string",
                         "enum": [
@@ -8626,6 +8636,7 @@
                 "required": [
                     "id",
                     "name",
+                    "is_featured",
                     "when",
                     "role",
                     "jam",
@@ -9237,6 +9248,9 @@
                             "null"
                         ]
                     },
+                    "is_featured": {
+                        "type": "boolean"
+                    },
                     "is_taking_names": {
                         "type": "boolean"
                     },
@@ -9281,6 +9295,9 @@
                             },
                             "take_off_jam": {
                                 "type": "boolean"
+                            },
+                            "feature": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -9292,7 +9309,8 @@
                             "ask_to_play",
                             "reset_played",
                             "put_on_jam",
-                            "take_off_jam"
+                            "take_off_jam",
+                            "feature"
                         ]
                     },
                     "is_planned": {
@@ -9327,6 +9345,7 @@
                     "version",
                     "name",
                     "description",
+                    "is_featured",
                     "is_taking_names",
                     "is_taking_names_on_set",
                     "owner",
@@ -10172,7 +10191,7 @@
             },
             "UpdateSetRequest": {
                 "type": "object",
-                "description": "A set's name or whether its sign-ups are open, sent with the set's version the person last saw.",
+                "description": "A set's name, description, whether its sign-ups are open or whether it's featured, sent with the set's version the person last saw.",
                 "properties": {
                     "version": {
                         "type": "integer",
@@ -10190,6 +10209,9 @@
                         "maxLength": 200
                     },
                     "is_taking_names": {
+                        "type": "boolean"
+                    },
+                    "is_featured": {
                         "type": "boolean"
                     }
                 },

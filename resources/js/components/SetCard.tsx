@@ -10,6 +10,8 @@ export type SetCardProps = {
     heading?: ReactNode;
     /** Who put the set together. */
     organiser?: string;
+    /** Featured by the jam's host or an admin: a gold edge and "★ Featured" above the name. */
+    isFeatured?: boolean;
     /** Your own set says "Your set". */
     isYours?: boolean;
     /** The people collaborating on the set, after who started it ("with Jo and Sam"). */
@@ -48,6 +50,7 @@ export function SetCard({
     organiser,
     isYours = false,
     collaborators = [],
+    isFeatured = false,
     isTakingNames,
     isJamTakingNames = true,
     children,
@@ -76,10 +79,25 @@ export function SetCard({
     }
 
     return (
-        <article className={cn('paper rounded-[4px] px-4 py-3', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>
+        <article
+            className={cn(
+                'paper relative rounded-[4px] px-4 py-3',
+                isFeatured && 'ring-2 ring-feature before:absolute before:inset-y-0 before:left-0 before:w-[5px] before:rounded-l-[4px] before:bg-feature',
+                editingBar && 'ring-[2.5px] ring-action',
+            )}
+            aria-label={title}
+        >
             {editingBar}
             {/* The name gets its own line with how the set is doing on the right; who runs it goes under it, so long names fit (agreed 2026-12-21). */}
             <header className="mb-0.5 border-b-[1.5px] border-ink pb-1.5">
+                {isFeatured ? (
+                    <p className="text-[11.5px] font-bold tracking-[0.05em] text-action-ink uppercase">
+                        <span aria-hidden="true" className="text-feature">
+                            ★
+                        </span>{' '}
+                        Featured
+                    </p>
+                ) : null}
                 <div className="flex items-start gap-2.5">
                     <div className="min-w-0 flex-1">{heading ?? <h2 className="font-display text-lg leading-tight font-bold">{title}</h2>}</div>
                     {badge ??

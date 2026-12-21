@@ -11,6 +11,8 @@ The server decides who can do what. The SPA only reads the answer.
   ask; they're told), only people with an account, and a helper can leave. `SetPolicy::runs()` is
   the one check for "owner or helper".
 - **Host:** runs a jam on the night: live view, running order, checking people in, closing the session.
+  The host and admins feature sets (`SetPolicy::feature`, ability `feature`, agreed 2026-12-21):
+  only sets on a jam, until it finishes; the people running a set can't feature it.
   (Who can host is an open question in the brief.)
 - **Admin:** global authority, but acts as a set manager only when owner or collaborator. Only
   admins add, change or delete jams and look after venues (a jam's host can't edit its details).

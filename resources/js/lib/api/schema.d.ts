@@ -1644,6 +1644,7 @@ export interface components {
             sets_count: number;
             free_parts_count: number;
             played_songs_count: number;
+            featured_sets: string[];
             your_song_count: number;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;
@@ -1746,6 +1747,7 @@ export interface components {
         MySetResource: {
             id: number;
             name: string;
+            is_featured: boolean;
             /** @enum {string} */
             when: "tonight" | "coming_up" | "planned" | "past";
             /** @enum {string} */
@@ -1954,6 +1956,7 @@ export interface components {
             version: number;
             name: string;
             description: string | null;
+            is_featured: boolean;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;
             owner: components["schemas"]["PersonResource"];
@@ -1968,6 +1971,7 @@ export interface components {
                 reset_played: boolean;
                 put_on_jam: boolean;
                 take_off_jam: boolean;
+                feature: boolean;
             };
             is_planned: boolean;
             jam_id: number | null;
@@ -2179,13 +2183,14 @@ export interface components {
         };
         /**
          * UpdateSetRequest
-         * @description A set's name or whether its sign-ups are open, sent with the set's version the person last saw.
+         * @description A set's name, description, whether its sign-ups are open or whether it's featured, sent with the set's version the person last saw.
          */
         UpdateSetRequest: {
             version: number;
             name?: string;
             description?: string | null;
             is_taking_names?: boolean;
+            is_featured?: boolean;
         };
         /**
          * UpdateSetSongRequest

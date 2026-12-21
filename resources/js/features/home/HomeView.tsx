@@ -1,7 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
+import { Featuring } from '@/components/Featuring';
+import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
 import { ago, jamDate, startTime } from '@/lib/dates';
 import { messageOf } from '@/features/sheet/queries';
@@ -293,6 +296,7 @@ function NextJamCard({ jam, parts }: { jam: NonNullable<Home['next_jam']>; parts
             <div className="paper rounded-[4px] px-4 py-3">
                 <h3 className="font-display text-lg font-bold">{jam.name}</h3>
                 <p className="text-sm text-muted">{details.join(' · ')}</p>
+                <Featuring sets={jam.featured_sets} />
                 {jam.can_check_in ? <ImHere jam={jam} /> : null}
                 {parts.length > 0 ? (
                     <ul className="mt-2 text-sm">
@@ -372,11 +376,15 @@ function GapsCard({ gaps }: { gaps: Home['gaps'] }) {
 
 /** Home: what needs you first, then what changed, your next jam, and gaps you could fill. Empty parts aren't shown. */
 export function HomeView({ home }: { home: Home }) {
+    // The app shell has already loaded who you are; Home only reads it.
+    const { data: me } = useQuery({ ...meQueryOptions(), enabled: false });
+    const firstName = me?.name.trim().split(/\s+/)[0];
     const isEmpty = home.needs_you.length === 0 && home.since.length === 0 && home.next_jam === null && home.gaps.total === 0;
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
-            <h1 className="sr-only">Home</h1>
+            {/* A greeting as the page's header, like the other places' titles (agreed 2026-12-21). */}
+            <h1 className="font-display text-3xl font-bold text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
             <NeedsYouCard items={home.needs_you} />
             <SinceCard since={home.since} />
             {home.next_jam ? <NextJamCard jam={home.next_jam} parts={home.your_parts} /> : null}

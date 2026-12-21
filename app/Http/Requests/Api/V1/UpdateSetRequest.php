@@ -4,7 +4,7 @@ namespace App\Http\Requests\Api\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** A set's name or whether its sign-ups are open, sent with the set's version the person last saw. */
+/** A set's name, description, whether its sign-ups are open or whether it's featured, sent with the set's version the person last saw. */
 class UpdateSetRequest extends FormRequest
 {
     /**
@@ -25,6 +25,7 @@ class UpdateSetRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:80'],
             'description' => ['sometimes', 'nullable', 'string', 'max:200'],
             'is_taking_names' => ['sometimes', 'boolean'],
+            'is_featured' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -34,11 +35,11 @@ class UpdateSetRequest extends FormRequest
     }
 
     /**
-     * @return array{name?: string, description?: string|null, is_taking_names?: bool}
+     * @return array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool}
      */
     public function changes(): array
     {
-        /** @var array{name?: string, description?: string|null, is_taking_names?: bool} */
+        /** @var array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool} */
         return collect($this->validated())->except('version')->all();
     }
 }

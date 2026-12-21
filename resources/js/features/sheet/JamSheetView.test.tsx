@@ -44,6 +44,7 @@ const sheet: JamSheet = {
             id: 1,
             version: 1,
             name: 'Early doors',
+            is_featured: false,
             is_taking_names: true,
             is_taking_names_on_set: true,
             description: null,
@@ -52,7 +53,7 @@ const sheet: JamSheet = {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
             songs: [
                 {
                     id: 11,

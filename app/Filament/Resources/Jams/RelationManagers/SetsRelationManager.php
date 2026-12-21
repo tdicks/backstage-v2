@@ -49,12 +49,17 @@ class SetsRelationManager extends RelationManager
                     ->badge()
                     ->state(fn (Set $record): ?string => match (true) {
                         $record->trashed() => 'Deleted',
+                        $record->is_featured => 'Featured',
                         $record->played_at !== null => 'Played',
                         $record->skipped_at !== null => 'Skipped',
                         ! $record->is_taking_names => 'Sign-ups closed',
                         default => null,
                     })
-                    ->color(fn (?string $state): string => $state === 'Deleted' ? 'danger' : 'gray'),
+                    ->color(fn (?string $state): string => match ($state) {
+                        'Deleted' => 'danger',
+                        'Featured' => 'warning',
+                        default => 'gray',
+                    }),
                 TextColumn::make('set_songs_count')->label('Songs')->visibleFrom('md'),
                 TextColumn::make('deleted_at')->label('Deleted')->dateTime('j M H:i')->placeholder('—')->visibleFrom('md'),
             ])
@@ -78,17 +83,19 @@ class SetsRelationManager extends RelationManager
                         ->label('Edit')
                         ->icon('heroicon-o-pencil-square')
                         ->visible(fn (Set $record): bool => ! $record->trashed())
-                        ->fillForm(fn (Set $record): array => $record->only(['name', 'owner_person_id', 'is_taking_names']))
+                        ->fillForm(fn (Set $record): array => $record->only(['name', 'owner_person_id', 'is_taking_names', 'is_featured']))
                         ->schema([
                             TextInput::make('name')->required()->maxLength(60),
                             SheetPickers::member('owner_person_id', 'Run by')->required(),
                             Toggle::make('is_taking_names')->label('Taking names'),
+                            Toggle::make('is_featured')->label('Featured')->helperText('Shows first in the list of sets, with a gold edge. The running order stays the same.'),
                         ])
                         ->action(function (Set $record, array $data): void {
                             app(UpdateSet::class)->handle(auth()->user(), $record, $record->version, [
                                 'name' => trim($data['name']),
                                 'owner_person_id' => (int) $data['owner_person_id'],
                                 'is_taking_names' => (bool) $data['is_taking_names'],
+                                'is_featured' => (bool) $data['is_featured'],
                             ], correcting: true);
                             Notification::make()->title('Saved')->success()->send();
                         }),

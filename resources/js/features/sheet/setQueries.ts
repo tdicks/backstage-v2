@@ -116,7 +116,7 @@ async function noContent(result: { error?: unknown; response: Response }): Promi
  */
 export type SetWrite =
     | { kind: 'start'; name: string | null }
-    | { kind: 'update'; setId: number; changes: { name?: string; description?: string | null; is_taking_names?: boolean } }
+    | { kind: 'update'; setId: number; changes: { name?: string; description?: string | null; is_taking_names?: boolean; is_featured?: boolean } }
     | { kind: 'rub-out-set'; setId: number }
     | { kind: 'restore-set'; setId: number }
     | { kind: 'add-helper'; setId: number; personId: number }

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1;
 
 use App\Models\Jam;
+use App\Models\Set;
 use App\Support\RunningOrder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -15,7 +16,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class JamResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, starts_on: string, start_time: string|null, venue_name: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, free_parts_count: int, played_songs_count: int, your_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null, is_here: bool, can_check_in: bool}
+     * @return array{id: int, name: string, starts_on: string, start_time: string|null, venue_name: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, free_parts_count: int, played_songs_count: int, featured_sets: list<string>, your_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null, is_here: bool, can_check_in: bool}
      */
     public function toArray(Request $request): array
     {
@@ -30,6 +31,7 @@ class JamResource extends JsonResource
             'sets_count' => (int) $this->sets_count,
             'free_parts_count' => (int) $this->free_parts_count,
             'played_songs_count' => (int) $this->played_songs_count,
+            'featured_sets' => $this->featuredSets->map(fn (Set $set): string => $set->name)->values()->all(),
             'your_song_count' => (int) $this->your_song_count,
             'your_attendance' => $this->attendances->first()?->status->value,
             'is_here' => $this->attendances->first()?->checked_in_at !== null,

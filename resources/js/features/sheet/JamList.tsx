@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
+import { Featuring } from '@/components/Featuring';
 import { cn } from '@/lib/cn';
 import { jamDate, startTime } from '@/lib/dates';
 import { JamDetailsForm } from './JamDetailsForm';
@@ -61,6 +62,7 @@ function JamCard({ jam }: { jam: JamSummary }) {
                     .filter(Boolean)
                     .join(' · ')}
             </p>
+            <Featuring sets={jam.featured_sets} className={isLive ? '' : 'text-ink'} />
             {!isLive && jam.is_taking_names && jam.free_parts_count > 0 ? (
                 <p className="text-sm font-semibold text-action-ink">{jam.free_parts_count === 1 ? '1 part free' : `${jam.free_parts_count} parts free`}</p>
             ) : null}

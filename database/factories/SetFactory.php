@@ -34,6 +34,11 @@ class SetFactory extends Factory
         return $this->state(fn (array $attributes): array => ['jam_id' => null]);
     }
 
+    public function featured(): static
+    {
+        return $this->state(fn (array $attributes): array => ['is_featured' => true]);
+    }
+
     public function notTakingNames(): static
     {
         return $this->state(fn (array $attributes): array => ['is_taking_names' => false]);

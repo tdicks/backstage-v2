@@ -20,6 +20,7 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         sets_count: 3,
         free_parts_count: 0,
         played_songs_count: 0,
+        featured_sets: [],
         your_song_count: 0,
         your_attendance: null,
         is_here: false,
@@ -50,6 +51,12 @@ describe('JamList', () => {
 
         const finished = screen.getByRole('region', { name: 'Finished' });
         expect(within(finished).getByText(/14 songs played · you were on 5/)).toBeInTheDocument();
+    });
+
+    it('names the featured sets on a coming jam', async () => {
+        await renderWithProviders(<JamList jams={[jam({ featured_sets: ['Soul corner', 'Big band night'] })]} />);
+
+        expect(screen.getByText('Featuring Soul corner and Big band night')).toBeInTheDocument();
     });
 
     it('shows five finished jams, then all of them on request', async () => {

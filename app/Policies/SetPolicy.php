@@ -247,6 +247,23 @@ class SetPolicy
             && app(JamPolicy::class)->hosts($user, $jam);
     }
 
+    /**
+     * Featuring a set on a jam (agreed 2026-12-21): the jam's host and admins, until the jam
+     * finishes. Planned sets can't be featured: featuring belongs to a jam.
+     */
+    public function feature(User $user, Set $set): Response
+    {
+        if ($set->jam === null) {
+            return Response::deny('Schedule this set for a jam first.');
+        }
+
+        if (! app(JamPolicy::class)->hosts($user, $set->jam)) {
+            return Response::deny("Only the jam's host can feature a set.");
+        }
+
+        return $this->finished($set) ?? Response::allow();
+    }
+
     /** Who's editing someone else's set, for the Edit button: "admin", "host", or nobody. */
     public function editsAs(User $user, Set $set): ?string
     {

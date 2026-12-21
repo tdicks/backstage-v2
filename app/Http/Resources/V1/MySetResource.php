@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class MySetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, when: 'tonight'|'coming_up'|'planned'|'past', role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
+     * @return array{id: int, name: string, is_featured: bool, when: 'tonight'|'coming_up'|'planned'|'past', role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
      */
     public function toArray(Request $request): array
     {
@@ -35,6 +35,7 @@ class MySetResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'is_featured' => $this->is_featured,
             'when' => match ($this->my_sets_when) {
                 'tonight' => 'tonight',
                 'coming_up' => 'coming_up',

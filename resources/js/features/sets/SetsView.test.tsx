@@ -15,6 +15,7 @@ function mySet(overrides: Partial<ListedSet> = {}): ListedSet {
     return {
         id: 1,
         name: 'Funk hour',
+        is_featured: false,
         when: 'tonight',
         role: 'runs',
         jam: { id: 4, name: 'Friday jam', starts_on: '2026-12-20' },

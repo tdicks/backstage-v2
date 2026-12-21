@@ -15,14 +15,15 @@ use Illuminate\Support\Facades\Gate;
  * running it). The write only
  * lands on the version the person saw. From the back office (`$correcting`) an admin can change
  * any of it, and who runs the set, at any time. The jam's host or an admin changing someone else's
- * set tells its owner.
+ * set tells its owner. Featuring a set is for the jam's host and admins; it doesn't move the set
+ * in the running order.
  */
 class UpdateSet
 {
     public function __construct(private Notices $notices) {}
 
     /**
-     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, owner_person_id?: int}  $changes
+     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, owner_person_id?: int}  $changes
      */
     public function handle(User $user, Set $set, int $version, array $changes, bool $correcting = false): Set
     {
@@ -41,6 +42,10 @@ class UpdateSet
 
         if (! $correcting && (array_key_exists('is_taking_names', $changes) || array_key_exists('description', $changes))) {
             $gate->authorize('manage', $set);
+        }
+
+        if (! $correcting && array_key_exists('is_featured', $changes)) {
+            $gate->authorize('feature', $set);
         }
 
         $updated = Set::query()
@@ -62,7 +67,7 @@ class UpdateSet
     }
 
     /**
-     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, owner_person_id?: int}  $changes
+     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, owner_person_id?: int}  $changes
      */
     private function tellOwner(User $user, Set $set, string $previousName, ?string $previousDescription, array $changes): void
     {
@@ -72,6 +77,15 @@ class UpdateSet
 
         if (isset($changes['name']) && $changes['name'] !== $previousName) {
             $this->notices->setChanged($user, $set, "renamed this set from {$previousName}", "renamed this set from {$changes['name']}");
+        }
+
+        if (isset($changes['is_featured'])) {
+            $this->notices->setChanged(
+                $user,
+                $set,
+                $changes['is_featured'] ? 'featured this set' : 'stopped featuring this set',
+                $changes['is_featured'] ? 'stopped featuring this set' : 'featured this set',
+            );
         }
 
         if (isset($changes['is_taking_names'])) {

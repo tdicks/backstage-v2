@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Gate;
 /**
  * A set on a jam's sheet: who runs it (its owner and helpers), whether its sign-ups are open, what the
  * person looking can do with it, and its songs. `is_taking_names` combines the set and its jam;
- * `is_taking_names_on_set` is the set's own switch. `edit_as` says the person looking is the jam's
+ * `is_taking_names_on_set` is the set's own switch. A featured set shows first in the jam's list
+ * of sets, without moving in the running order. `edit_as` says the person looking is the jam's
  * host or an admin who can change this set without running it: the app hides those controls
  * until they tap Edit.
  *
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, description: string|null, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -32,6 +33,7 @@ class SheetSetResource extends JsonResource
             'version' => $this->version,
             'name' => $this->name,
             'description' => $this->description,
+            'is_featured' => $this->is_featured,
             'is_taking_names' => $this->is_taking_names && $this->jam?->is_taking_names === true,
             'is_taking_names_on_set' => $this->is_taking_names,
             'owner' => new PersonResource($this->owner),
@@ -46,6 +48,7 @@ class SheetSetResource extends JsonResource
                 'reset_played' => $gate->allows('resetPlayed', $this->resource),
                 'put_on_jam' => $this->jam_id === null && app(SetPolicy::class)->runs($request->user()?->person, $this->resource),
                 'take_off_jam' => $gate->allows('takeOffJam', $this->resource),
+                'feature' => $gate->allows('feature', $this->resource),
             ],
             'is_planned' => $this->jam_id === null,
             'jam_id' => $this->jam_id,

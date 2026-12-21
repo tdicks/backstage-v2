@@ -186,7 +186,7 @@ export function SetOnSheet({
 
     const collaborators = set.helpers.map((helper) => ({ id: helper.id, name: helper.name, isYou: helper.kind === 'you' }));
 
-    const hasOptions = abilities.manage || abilities.leave || abilities.manage_helpers || abilities.take_off_jam || canResetPlayed;
+    const hasOptions = abilities.manage || abilities.leave || abilities.manage_helpers || abilities.take_off_jam || abilities.feature || canResetPlayed;
 
     const footer = abilities.manage ? (
         <div className="flex flex-col">
@@ -317,6 +317,23 @@ export function SetOnSheet({
                     {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
                 </LineButton>
             ) : null}
+            {abilities.feature ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        const wasFeatured = set.is_featured;
+
+                        void write({ kind: 'update', setId: set.id, changes: { is_featured: !wasFeatured } });
+                        offerUndo({
+                            message: wasFeatured ? `Stopped featuring ${set.name}` : `Featured ${set.name}`,
+                            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_featured: wasFeatured } }),
+                        });
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    {set.is_featured ? 'Stop featuring' : '★ Feature this set'}
+                </LineButton>
+            ) : null}
             {canResetPlayed ? (
                 <LineButton
                     isQuiet
@@ -401,6 +418,7 @@ export function SetOnSheet({
             }
             organiser={set.owner.name}
             isYours={set.owner.kind === 'you'}
+            isFeatured={set.is_featured}
             collaborators={collaborators}
             isTakingNames={set.is_taking_names}
             isJamTakingNames={isJamTakingNames}

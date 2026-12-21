@@ -28,6 +28,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         id: 1,
         version: 1,
         name: "Sam's set",
+        is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
         description: null,
@@ -36,7 +37,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false },
+        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         songs: [
             {
                 id: 11,
@@ -201,7 +202,7 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
@@ -294,7 +295,7 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false },
+            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSheet(sheetWith([helped]));
@@ -351,7 +352,7 @@ describe('Adding a song', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
             songs: [
                 { ...yourSet().songs[0]!, id: 21 },
                 {
@@ -604,6 +605,44 @@ describe("The jam's host or an admin editing someone else's set", () => {
 
         expect(within(set).queryByRole('textbox', { name: 'Set name' })).not.toBeInTheDocument();
         expect(within(set).getByRole('button', { name: "Edit Priya's set" })).toBeInTheDocument();
+    });
+
+    it("features a set from Options after Edit, lists it first without moving it in the running order, and Undo takes it back", async () => {
+        const priyas = { ...priyasSet(), id: 2, abilities: { ...priyasSet().abilities, feature: true } };
+        const featured = { ...priyas, is_featured: true, version: 2 };
+        let isFeatured = false;
+        const calls = fakeApi((call) => {
+            if (call.method === 'PATCH') {
+                isFeatured = (call.body as { is_featured: boolean }).is_featured;
+            }
+
+            const now = isFeatured ? featured : priyas;
+
+            return json(200, { data: call.method === 'GET' ? sheetWith([yourSet(), now]) : now });
+        });
+        await renderSheet(sheetWith([yourSet(), priyas]));
+
+        const set = screen.getByRole('article', { name: "Priya's set" });
+        await userEvent.click(within(set).getByRole('button', { name: "Edit Priya's set" }));
+        await userEvent.click(within(set).getByRole('button', { name: 'Options' }));
+        await userEvent.click(within(set).getByRole('button', { name: '★ Feature this set' }));
+
+        expect(await screen.findByText("Featured Priya's set")).toBeInTheDocument();
+        await waitFor(() => expect(screen.getAllByRole('article').map((article) => article.getAttribute('aria-label'))).toEqual(["Priya's set", "Sam's set"]));
+        expect(within(screen.getByRole('article', { name: "Priya's set" })).getByText('Featured')).toBeInTheDocument();
+        const nav = screen.getByRole('navigation', { name: 'Sets' });
+        expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#set-2', '#set-1']);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as { is_featured: boolean }).is_featured)).toEqual([true, false]));
+    });
+
+    it('keeps Feature out of Options for the people running the set', async () => {
+        fakeApi(() => json(200, {}));
+        await renderSheet(sheetWith([yourSet()]));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        expect(screen.queryByRole('button', { name: '★ Feature this set' })).not.toBeInTheDocument();
     });
 
     it('shows no Edit button on a set you run', async () => {

@@ -2,7 +2,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
-import { renderWithProviders } from '@/lib/test/render';
+import { authKeys, type Me } from '@/features/auth/queries';
+import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { HomeView } from './HomeView';
 import type { Home, NeedsYou } from './queries';
@@ -47,6 +48,22 @@ async function renderHome(value: Home) {
 const posted = (calls: Call[], path: string) => calls.some((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith(path));
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('The greeting', () => {
+    it('says hey to you by your first name', async () => {
+        fakeApi(() => json(200, {}));
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(authKeys.me(), { name: 'Sam Rivera' } as Me);
+        await renderWithProviders(
+            <UndoProvider>
+                <HomeView home={home({})} />
+            </UndoProvider>,
+            { queryClient },
+        );
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Hey, Sam' })).toBeInTheDocument();
+    });
+});
 
 describe('Needs you', () => {
     it('answers an ask for your part in place, and Undo takes it back', async () => {
@@ -102,6 +119,7 @@ describe('Needs you', () => {
                     sets_count: 3,
                     free_parts_count: 0,
                     played_songs_count: 0,
+                    featured_sets: [],
                     your_song_count: 2,
                     your_attendance: 'coming',
                     is_here: false,

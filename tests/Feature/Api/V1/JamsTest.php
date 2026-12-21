@@ -49,6 +49,7 @@ describe('the jams list', function (): void {
                 'sets_count' => 2,
                 'free_parts_count' => 1,
                 'played_songs_count' => 0,
+                'featured_sets' => [],
                 'your_song_count' => 2,
                 'your_attendance' => 'coming',
                 'is_here' => false,

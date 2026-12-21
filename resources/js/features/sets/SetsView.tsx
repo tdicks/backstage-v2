@@ -284,8 +284,19 @@ function SetCard({ set }: { set: ListedSet }) {
         <SetLink
             set={set}
             label={isPlanned ? `${set.name}, planned` : `${set.name}, ${set.jam?.name ?? ''}`}
-            className="paper block rounded-[4px] px-4 py-3 text-ink shadow-(--note-shadow) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+            className={cn(
+                'paper relative block rounded-[4px] px-4 py-3 text-ink shadow-(--note-shadow) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
+                set.is_featured && 'ring-2 ring-feature before:absolute before:inset-y-0 before:left-0 before:w-[5px] before:rounded-l-[4px] before:bg-feature',
+            )}
         >
+            {set.is_featured ? (
+                <span className="block text-[11.5px] font-bold tracking-[0.05em] text-action-ink uppercase">
+                    <span aria-hidden="true" className="text-feature">
+                        ★
+                    </span>{' '}
+                    Featured
+                </span>
+            ) : null}
             <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0">
                     <span className="block font-display text-lg leading-tight font-bold">{set.name}</span>

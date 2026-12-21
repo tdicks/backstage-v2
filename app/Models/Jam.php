@@ -66,6 +66,16 @@ class Jam extends Model
         return $this->hasMany(Set::class)->orderBy('position')->chaperone('jam');
     }
 
+    /**
+     * The sets the host or an admin has featured, in running order, for share links and lists.
+     *
+     * @return HasMany<Set, $this>
+     */
+    public function featuredSets(): HasMany
+    {
+        return $this->hasMany(Set::class)->where('is_featured', true)->orderBy('position');
+    }
+
     /** @return HasMany<Attendance, $this> */
     public function attendances(): HasMany
     {
@@ -74,13 +84,14 @@ class Jam extends Model
 
     /**
      * Adds `free_parts_count` (parts nobody's on or asked for, on sets taking names) and
-     * `played_songs_count`, for the Jams list and Home.
+     * `played_songs_count`, and loads the featured sets' names, for the Jams list and Home.
      *
      * @param  Builder<Jam>  $query
      */
     #[Scope]
     protected function withListCounts(Builder $query): void
     {
+        $query->with('featuredSets:id,jam_id,name,position');
         $query->addSelect([
             'free_parts_count' => DB::table('slots')
                 ->join('set_songs', 'set_songs.id', '=', 'slots.set_song_id')

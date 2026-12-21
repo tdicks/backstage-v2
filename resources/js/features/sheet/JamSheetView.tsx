@@ -541,6 +541,9 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         return isLive && (state === 'played' || state === 'skipped') && !unfolded.includes(set.id) && set.id !== newSetId;
     };
 
+    // Featured sets show first in the list; the running order (and "3rd up") stays as it is (agreed 2026-12-21).
+    const listed = [...sheet.sets.filter((set) => set.is_featured), ...sheet.sets.filter((set) => !set.is_featured)];
+
     const sheetColumn = (
         <div className="flex flex-col gap-4">
             <header className="paper flex flex-col gap-3 rounded-[4px] px-4 py-4">
@@ -558,7 +561,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
             {sheet.sets.length > 1 ? (
                 <nav aria-label="Sets" className="-mx-1 flex gap-2 overflow-x-auto px-1 text-sm font-semibold">
-                    {sheet.sets.map((set) => {
+                    {listed.map((set) => {
                         const count = setCountText(set, sheet.is_taking_names && sheet.status !== 'finished');
 
                         return (
@@ -580,7 +583,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                 <p className="text-sm text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
             ) : null}
 
-            {sheet.sets.map((actual) => {
+            {listed.map((actual) => {
                 const isEditing = editing.includes(actual.id);
                 const set = asShown(actual, isEditing);
 

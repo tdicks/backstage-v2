@@ -234,6 +234,9 @@ without going further than that (no handwriting, no torn edges).
   connection chip on phones and sits in the header on wider screens (`NewVersionMarker`). Coming
   back to the app (`visibilitychange`) asks `/up` which build is live and reloads by itself unless
   you're typing (`lib/newVersion.ts`), so Home Screen apps don't need closing.
+- Each place opens with its title on the desk: `font-display text-3xl font-bold text-desk-ink`
+  ("Jams", "Sets", "Songbook", "You"); Home's title is a greeting, "Hey, Sam" (first name, agreed
+  2026-12-21).
 - On tablets and laptops the sheet becomes a grid: songs down the side, parts across the top.
 - The live view (and checking in, which lives on the sheet) keep the same colour meanings and slot shapes.
 
@@ -248,6 +251,16 @@ carries meaning has an accessible label.
 - Text contrast meets WCAG AA in both themes.
 
 ## Sets
+**Feature sets** (agreed 2026-12-21, mock-up https://claude.ai/artifact/5wLTnMYK5sduCoFtFSm1US): the
+jam's host or an admin features a set from its Options ("★ Feature this set" / "Stop featuring",
+with Undo; for someone else's set, after Edit). A featured set shows first in the jam's list of sets
+and its row of set links, with a gold edge (`ring-feature` and a 5px `bg-feature` band on the left)
+and "★ Featured" above its name; the running order, and so "3rd up", stays as it is, because
+featured sets are usually played mid-evening when most people are there. The same edge and label on
+the Sets page; "★ Featuring Soul corner and Big band night" on a jam's card on Jams and in Home's
+"Your next jam" (`Featuring`). Planned sets can't be featured. The owner gets the usual
+"(host) changed" notice. In the back office it's the "Featured" toggle on a set.
+
 
 Agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP; it was My sets
 (https://claude.ai/artifact/WLf6bbf2xn4JkXeZrCSueA), and `/my-sets` redirects. A search box ("Find a
@@ -271,7 +284,7 @@ saying who can see it ("Only you and Jo can see this set until scheduled", count
 back to the planned page; on a sheet, Options has "Unschedule" (with Undo).
 
 ## Home
-Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
+"Hey, {first name}" as the title. Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
 in `text-desk-action`). Needs you: "Needs you" + amber count badge, each ask as a sentence with
 "set · jam" under it and the sheet's answer buttons (`LineButton tone="go"` for yes), plus "See
 the set". With nothing waiting there's no Needs you box at all (user decision); any empty part of

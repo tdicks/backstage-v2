@@ -36,7 +36,7 @@ function ownerTold(User $owner): array
 
 it("lets the jam's host and admins do everything the owner can on someone else's set", function (): void {
     ['set' => $set, 'hana' => $hana] = hostedSet();
-    $everything = ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'leave' => false, 'tick_off' => true, 'ask_to_play' => true, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => false];
+    $everything = ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'leave' => false, 'tick_off' => true, 'ask_to_play' => true, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => false, 'feature' => true];
 
     $this->actingAs($hana)->getJson(route('api.v1.jams.show', $set->jam_id))
         ->assertJsonPath('data.sets.0.edit_as', 'host')
