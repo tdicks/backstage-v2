@@ -52,6 +52,10 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   where phones are told to connect, and who has each jam's sheet open with a connection (presence
   channel members). Anyone not listed is on the 10–30 s fallback.
 
+- A part's line you have open (who plays, or Swap) whose part someone else takes closes and says
+  "Sam got there first", as a lost sign-up does (`useTakenWhileOpen`, 2026-12-21). Only changes
+  someone else made count, so your own picks never trigger it.
+
 ## Poor signal and offline
 - Every everyday action is an optimistic update: the screen changes immediately.
 - Writes made offline are queued on the device and replayed in order when the connection returns.

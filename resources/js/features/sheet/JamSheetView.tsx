@@ -22,7 +22,7 @@ import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
 import { asShown } from './editAs';
 import { ConnectionNotice } from './ConnectionNotice';
-import { LiveSheetProvider, useLiveSheet } from './liveSheet';
+import { LiveSheetProvider, useLiveSheet, useTakenWhileOpen } from './liveSheet';
 import { SongNote, SongNoteLine } from './SongNote';
 import { AreYouHere, WhosHere } from './WhosHere';
 import {
@@ -293,6 +293,14 @@ export function SongOnSheet({
     }
 
     const isSlotOpen = (slot: SheetSlot) => open?.line === 'slot' && open.slotIds.includes(slot.id);
+
+    // Someone else took the part whose line you have open: say so and close it, as a lost sign-up would.
+    const lineSlotId = open?.line === 'slot' && open.slotIds.length === 1 ? open.slotIds[0] : open?.line === 'swap' ? open.slotId : undefined;
+    const lineSlot = song.slots.find((slot) => slot.id === lineSlotId);
+    useTakenWhileOpen(lineSlot, lineSlot !== undefined && live.isChanged(lineSlot.id), (name) => {
+        tell(`${name} got there first`);
+        close();
+    });
 
     return (
         <SetSongRow

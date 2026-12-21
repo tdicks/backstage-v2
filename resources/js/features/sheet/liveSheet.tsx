@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { getEcho, useConnection } from '@/lib/realtime/echo';
-import { sheetKeys, type JamSheet } from './queries';
+import { sheetKeys, type JamSheet, type SheetSlot } from './queries';
 
 /**
  * Live updates on a jam's sheet (agreed 2026-12-21, no locks):
@@ -248,4 +248,29 @@ export function TheirWords({ theirs, onKeep, onUse }: { theirs: { text: string; 
             </div>
         </div>
     );
+}
+
+/**
+ * A free note's line is open (e.g. "Who's playing drums?" with Me) and someone else takes the part:
+ * `onTaken` gets their name, as a sign-up that lost would ("Sam got there first"). Only changes
+ * someone else made count (`isChangedByOthers`), so your own picks never trigger it.
+ */
+export function useTakenWhileOpen(slot: SheetSlot | undefined, isChangedByOthers: boolean, onTaken: (name: string) => void) {
+    const wasFree = useRef<number | null>(null);
+    const onTakenRef = useRef(onTaken);
+    onTakenRef.current = onTaken;
+    const slotId = slot?.id;
+    const isFree = slot !== undefined && slot.person === null && slot.asks.length === 0;
+    const takenBy = slot?.person && slot.person.kind !== 'you' ? slot.person.name : null;
+
+    useEffect(() => {
+        if (slotId === undefined) {
+            wasFree.current = null;
+        } else if (isFree) {
+            wasFree.current = slotId;
+        } else if (wasFree.current === slotId && isChangedByOthers && takenBy !== null) {
+            wasFree.current = null;
+            onTakenRef.current(takenBy);
+        }
+    }, [slotId, isFree, isChangedByOthers, takenBy]);
 }

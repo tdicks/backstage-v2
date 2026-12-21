@@ -8,8 +8,8 @@ import { UndoProvider } from '@/components/UndoToast';
 import { resetLive, setConnectionForTests } from '@/lib/realtime/echo';
 import { createTestQueryClient } from '@/lib/test/render';
 import { ConnectionNotice, CONNECTED_AGAIN_MS, NO_CONNECTION_AFTER_MS } from './ConnectionNotice';
-import { changedSlots, LiveSheetProvider, TINT_MS, useLiveSheet } from './liveSheet';
-import { sheetKeys, useUndoUnlessChanged, type JamSheet } from './queries';
+import { changedSlots, LiveSheetProvider, TINT_MS, useLiveSheet, useTakenWhileOpen } from './liveSheet';
+import { sheetKeys, useUndoUnlessChanged, type JamSheet, type SheetSlot } from './queries';
 import { SongNoteLine } from './SongNote';
 
 type Handler = (payload: never) => void;
@@ -306,5 +306,38 @@ describe('Undo on a note someone has changed since', () => {
 
         result.current(1, 8, undo)();
         expect(undo).toHaveBeenCalledOnce();
+    });
+});
+
+describe('useTakenWhileOpen', () => {
+    const drums = (person: SheetSlot['person']) => ({ id: 4, part: { id: 1, name: 'Drums', short_name: null }, person, asks: [] }) as unknown as SheetSlot;
+    const sam = { id: 9, name: 'Sam', kind: 'someone', attendance: null, is_here: false } as const;
+    const you = { id: 1, name: 'You', kind: 'you', attendance: null, is_here: false } as const;
+
+    it('says who took the part you had open, once the change is theirs', () => {
+        const onTaken = vi.fn();
+        const { rerender } = renderHook(({ slot, isChanged }) => useTakenWhileOpen(slot, isChanged, onTaken), {
+            initialProps: { slot: drums(null) as SheetSlot | undefined, isChanged: false },
+        });
+
+        // The sheet refetches first, then the tint says someone else did it.
+        rerender({ slot: drums(sam), isChanged: false });
+        expect(onTaken).not.toHaveBeenCalled();
+        rerender({ slot: drums(sam), isChanged: true });
+
+        expect(onTaken).toHaveBeenCalledExactlyOnceWith('Sam');
+    });
+
+    it('stays quiet for your own picks and for parts that were already taken', () => {
+        const onTaken = vi.fn();
+        const { rerender } = renderHook(({ slot, isChanged }) => useTakenWhileOpen(slot, isChanged, onTaken), {
+            initialProps: { slot: drums(null) as SheetSlot | undefined, isChanged: false },
+        });
+
+        rerender({ slot: drums(you), isChanged: true });
+        rerender({ slot: undefined, isChanged: false });
+        rerender({ slot: drums(sam), isChanged: true });
+
+        expect(onTaken).not.toHaveBeenCalled();
     });
 });
