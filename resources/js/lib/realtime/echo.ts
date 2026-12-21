@@ -66,7 +66,8 @@ export function getEcho(): Echo<'reverb'> | null {
         wsPort: config.port,
         wssPort: config.port,
         forceTLS: isSecure,
-        enabledTransports: isSecure ? ['wss'] : ['ws'],
+        // Both: over https pusher-js connects with its 'ws' transport (TLS on), so ['wss'] alone never connects.
+        enabledTransports: ['ws', 'wss'],
         // Joining a jam's channel signs in with the same session cookie as the API.
         authorizer: (channel: { name: string }) => ({
             authorize: (socketId: string, callback: ChannelAuthorizationCallback) => {
