@@ -53,5 +53,8 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - Every table gets a phone layout: name (with one line under it) and status always, secondary
   columns `->visibleFrom('md')` or `'lg'`, row actions in one `ActionGroup` menu. Good enough for a
   quick fix on a phone; if a phone fix is needed often at jams, it belongs in the app.
+- A custom page that has a table (`HasTable`) gets its action modals rendered only by that table.
+  If the table can be hidden, give the page its own view that renders `<x-filament-actions::modals />`
+  after the content (see `ImportFromV1`), or its buttons silently do nothing.
 - Test each resource with Pest (Livewire's `livewire()` helper or HTTP), plus a browser test for
   anything with a multi-step flow.

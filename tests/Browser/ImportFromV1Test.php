@@ -30,3 +30,16 @@ it('checks an uploaded v1 backup, reviews a near match, imports it and deletes t
     expect(Person::query()->where('name', 'Priya Shah')->exists())->toBeTrue()
         ->and($disk->files(LegacyUpload::DIRECTORY))->toBeEmpty();
 });
+
+it('opens the upload form before anything has been checked, on a phone too', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    Storage::disk(LegacyUpload::diskName())->deleteDirectory(LegacyUpload::DIRECTORY);
+
+    visit('/admin/import-from-v1')
+        ->on()->mobile()
+        ->assertSee('Nothing uploaded')
+        ->click('Upload and check')
+        ->assertVisible('.fi-modal-window input[type="file"], .fi-modal-window .filepond--root')
+        ->assertSee('.sqlite.gz backup')
+        ->assertNoJavaScriptErrors();
+});

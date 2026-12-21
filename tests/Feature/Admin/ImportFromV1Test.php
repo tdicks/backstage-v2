@@ -52,7 +52,7 @@ it('takes an upload through the form, gzipped backups included, and keeps only t
     uploadedV1('an older upload', 'older.sqlite');
 
     Livewire::test(ImportFromV1::class)
-        ->callAction('upload', data: ['database' => UploadedFile::fake()->createWithContent('database.sqlite.181226.bak.gz', (string) gzencode(v1DatabaseFile()))])
+        ->callAction('uploadDatabase', data: ['database' => UploadedFile::fake()->createWithContent('database.sqlite.181226.bak.gz', (string) gzencode(v1DatabaseFile()))])
         ->assertHasNoActionErrors()
         ->assertNotified('Checked: nothing was written')
         ->assertSee('Superstiton');

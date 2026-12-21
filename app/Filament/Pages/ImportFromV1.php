@@ -46,6 +46,8 @@ class ImportFromV1 extends Page implements HasTable
 
     protected static ?string $slug = 'import-from-v1';
 
+    protected string $view = 'filament.pages.import-from-v1';
+
     /**
      * What the last check or import found.
      *
@@ -59,7 +61,7 @@ class ImportFromV1 extends Page implements HasTable
             Section::make('v1 database')
                 ->description(fn (): string => $this->pendingSummary())
                 ->schema([
-                    Actions::make([$this->uploadAction(), $this->checkAction(), $this->importAction(), $this->discardAction()]),
+                    Actions::make([$this->uploadDatabaseAction(), $this->checkAction(), $this->importAction(), $this->discardAction()]),
                 ]),
             Section::make(fn (): string => $this->report === null ? '' : ($this->report['dry_run'] ? 'Check' : 'Import').' · '.$this->report['at'])
                 ->visible(fn (): bool => $this->report !== null)
@@ -71,9 +73,9 @@ class ImportFromV1 extends Page implements HasTable
         ]);
     }
 
-    public function uploadAction(): Action
+    public function uploadDatabaseAction(): Action
     {
-        return Action::make('upload')
+        return Action::make('uploadDatabase')
             ->label(fn (): string => $this->upload()->pending() === null ? 'Upload and check' : 'Upload a newer copy')
             ->icon(Heroicon::OutlinedArrowUpTray)
             ->modalDescription("v1's database file, or its .sqlite.gz backup. It's checked straight away; nothing is imported until you choose Import. The file is deleted after the import, or after an hour.")
