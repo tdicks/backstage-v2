@@ -150,6 +150,7 @@ export function useWhoPlays(jamId: number, onProblem: (message: string) => void)
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
             void queryClient.invalidateQueries({ queryKey: ['slots', write.slotId, 'picks'] });
             void queryClient.invalidateQueries({ queryKey: ['home'] });
+            void queryClient.invalidateQueries({ queryKey: ['sets'] });
             await queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
         },
     });

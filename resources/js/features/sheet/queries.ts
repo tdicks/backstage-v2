@@ -182,6 +182,7 @@ function useSlotWrite(jamId: number, kind: 'sign-up' | 'take-name-off', onProble
         // Stays pending until the sheet is fresh, so the song's other notes are judged on it (see isSavingSlot).
         onSettled: async () => {
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
+            void queryClient.invalidateQueries({ queryKey: ['sets'] });
             await queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
         },
     });

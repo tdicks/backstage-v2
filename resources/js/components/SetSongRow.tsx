@@ -26,6 +26,8 @@ export type SetSongRowProps = {
     alsoOn?: string | null;
     /** Under the name: the song's note ("In A minor"), or a line to write it on. */
     note?: ReactNode;
+    /** The song's name is shown elsewhere (a Sets page card's song toggle), so only its notes and lines show. */
+    isTitleHidden?: boolean;
     /** A note on this song is saving: taps on its notes wait until the sheet has the answer. */
     isSaving?: boolean;
 };
@@ -51,6 +53,7 @@ export function SetSongRow({
     alsoOn = null,
     note,
     isSaving = false,
+    isTitleHidden = false,
 }: SetSongRowProps) {
     const isPlayed = playedAt !== null;
     const name = (
@@ -80,7 +83,7 @@ export function SetSongRow({
             )}
             aria-current={isNow ? 'step' : undefined}
         >
-            {onTitlePress ? (
+            {isTitleHidden ? null : onTitlePress ? (
                 <button
                     type="button"
                     aria-expanded={isOpen}

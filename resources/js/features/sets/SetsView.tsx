@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -6,13 +6,14 @@ import { useUndo } from '@/components/UndoToast';
 import { WhoRuns } from '@/components/WhoRuns';
 import { meQueryOptions } from '@/features/auth/queries';
 import { NewSetCard } from '@/features/sheet/NewSetCard';
-import { messageOf } from '@/features/sheet/queries';
+import { SongOnSheet, type OpenLine } from '@/features/sheet/JamSheetView';
+import { jamQueryOptions, messageOf, useSignUp, useTakeNameOff, useUndoUnlessChanged } from '@/features/sheet/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { listInWords } from '@/lib/words';
-import { setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
+import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
 
 const chip = 'rounded-full px-2 py-px text-xs font-semibold whitespace-nowrap';
 
@@ -275,17 +276,33 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
     );
 }
 
+/**
+ * One set's card (agreed 2026-12-21, mock-up https://claude.ai/artifact/4Wmxc9sFNq58Biu6ZAC2Pn).
+ * Tapping a song opens its notes underneath, doing what they do on the sheet; tapping anywhere
+ * else opens the set: its own page while planned, or its jam's sheet.
+ */
 function SetCard({ set }: { set: ListedSet }) {
     const yourSongs = set.songs.filter((song) => song.your_parts.length > 0);
     const songs = set.role === 'plays' ? yourSongs : set.songs;
     const isPlanned = set.jam === null;
+    const navigate = useNavigate();
+    const [openSongs, setOpenSongs] = useState<number[]>([]);
+
+    const openSet = () =>
+        void (set.jam === null
+            ? navigate({ to: '/sets/$setId', params: { setId: set.id } })
+            : navigate({ to: '/jams/$jamId', params: { jamId: set.jam.id }, hash: `set-${set.id}` }));
 
     return (
-        <SetLink
-            set={set}
-            label={isPlanned ? `${set.name}, planned` : `${set.name}, ${set.jam?.name ?? ''}`}
+        // The set's name is the link for keyboards and screen readers; the rest of the card is a bigger tap target.
+        <div
+            onClick={(event) => {
+                if (!(event.target as HTMLElement).closest('a, button, input')) {
+                    openSet();
+                }
+            }}
             className={cn(
-                'paper relative block rounded-[4px] px-4 py-3 text-ink shadow-(--note-shadow) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
+                'paper relative block cursor-pointer rounded-[4px] px-4 py-3 text-ink shadow-(--note-shadow)',
                 set.is_featured && 'ring-2 ring-feature before:absolute before:inset-y-0 before:left-0 before:w-[5px] before:rounded-l-[4px] before:bg-feature',
             )}
         >
@@ -299,7 +316,13 @@ function SetCard({ set }: { set: ListedSet }) {
             ) : null}
             <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0">
-                    <span className="block font-display text-lg leading-tight font-bold">{set.name}</span>
+                    <SetLink
+                        set={set}
+                        label={isPlanned ? `${set.name}, planned` : `${set.name}, ${set.jam?.name ?? ''}`}
+                        className="block font-display text-lg leading-tight font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        {set.name}
+                    </SetLink>
                     <span className="block text-[13px] text-muted">
                         {isPlanned ? `Planned · ${set.song_count} ${set.song_count === 1 ? 'song' : 'songs'}` : `${set.jam?.name ?? ''} · ${whenSay(set)}`}
                     </span>
@@ -310,7 +333,6 @@ function SetCard({ set }: { set: ListedSet }) {
                     </span>
                 ) : null}
             </span>
-            {/* The card is a link, so "N more" stays plain text here. */}
             <span className="mt-1 block">
                 <WhoRuns
                     owner={{ id: 'owner', name: set.run_by ?? '', isYou: set.role === 'runs' }}
@@ -322,34 +344,100 @@ function SetCard({ set }: { set: ListedSet }) {
                 />
             </span>
             {songs.length > 0 ? (
-                <span className="mt-2 block border-t border-rule">
-                    {songs.map((song) => (
-                        <span key={song.id} className="flex justify-between gap-3 border-b border-rule py-1.5 text-sm last:border-b-0">
-                            <span className="min-w-0 font-semibold">{song.title}</span>
-                            {set.role === 'plays' ? (
-                                <span className="max-w-[55%] flex-none text-right text-[13px] font-semibold text-you-ink">
-                                    {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
-                                </span>
-                            ) : isPlanned ? (
-                                <span className="max-w-[55%] flex-none text-right text-[13px] text-muted">
-                                    {song.part_count === 0 ? 'no parts yet' : `${song.part_count} ${song.part_count === 1 ? 'part' : 'parts'}`}
-                                </span>
-                            ) : (
-                                <span
-                                    className={cn(
-                                        'max-w-[55%] flex-none text-right text-[13px]',
-                                        song.free_parts.length > 0 ? 'font-semibold text-action-ink' : 'text-muted',
-                                    )}
+                <ul aria-label={`${set.name} songs`} className="mt-2 border-t border-rule">
+                    {songs.map((song) => {
+                        const isOpen = openSongs.includes(song.id);
+
+                        return (
+                            <li key={song.id} className="border-b border-rule last:border-b-0">
+                                <button
+                                    type="button"
+                                    aria-expanded={isOpen}
+                                    onClick={() => setOpenSongs(isOpen ? openSongs.filter((id) => id !== song.id) : [...openSongs, song.id])}
+                                    className="flex min-h-11 w-full items-center gap-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
                                 >
-                                    {freeSay(song.free_parts, song.part_count > 0)}
-                                </span>
-                            )}
-                        </span>
-                    ))}
-                </span>
+                                    <span className="min-w-0 flex-1 font-semibold">{song.title}</span>
+                                    {set.role === 'plays' ? (
+                                        <span className="max-w-[55%] flex-none text-right text-[13px] font-semibold text-you-ink">
+                                            {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
+                                        </span>
+                                    ) : isPlanned ? (
+                                        <span className="max-w-[55%] flex-none text-right text-[13px] text-muted">
+                                            {song.part_count === 0 ? 'no parts yet' : `${song.part_count} ${song.part_count === 1 ? 'part' : 'parts'}`}
+                                        </span>
+                                    ) : (
+                                        <span
+                                            className={cn(
+                                                'max-w-[55%] flex-none text-right text-[13px]',
+                                                song.free_parts.length > 0 ? 'font-semibold text-action-ink' : 'text-muted',
+                                            )}
+                                        >
+                                            {freeSay(song.free_parts, song.part_count > 0)}
+                                        </span>
+                                    )}
+                                    <ChevronRightIcon
+                                        className={cn('size-4 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')}
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                                {isOpen ? <SongParts set={set} setSongId={song.id} /> : null}
+                            </li>
+                        );
+                    })}
+                </ul>
             ) : (
                 <span className="mt-2 block text-sm text-muted">No songs yet</span>
             )}
-        </SetLink>
+        </div>
     );
+}
+
+/** An opened song's notes, from its jam's sheet (or the planned set's page), working as they do there. */
+function SongParts({ set, setSongId }: { set: ListedSet; setSongId: number }) {
+    const sheetId = set.jam === null ? plannedSheetId(set.id) : set.jam.id;
+    const planned = useQuery({ ...plannedSetOptions(set.id), enabled: set.jam === null });
+    const scheduled = useQuery({ ...jamQueryOptions(set.jam?.id ?? 0), enabled: set.jam !== null });
+    const { data: sheet, error } = set.jam === null ? planned : scheduled;
+    const [open, setOpen] = useState<OpenLine | null>(null);
+    const { offerUndo, tell } = useUndo();
+    const signUp = useSignUp(sheetId, tell);
+    const takeNameOff = useTakeNameOff(sheetId, tell);
+    const unlessChanged = useUndoUnlessChanged(sheetId, tell);
+    const shown = sheet?.sets.find((candidate) => candidate.id === set.id);
+    const song = shown?.songs.find((candidate) => candidate.id === setSongId);
+
+    let body: ReactNode;
+
+    if (sheet === undefined) {
+        body = <p className="pb-2.5 text-sm text-muted">{error ? messageOf(error, "Couldn't open the parts.") : 'Opening…'}</p>;
+    } else if (shown === undefined || song === undefined) {
+        body = <p className="pb-2.5 text-sm text-muted">Not on this set any more.</p>;
+    } else if (song.slots.length === 0) {
+        body = <p className="pb-2.5 text-sm text-muted">No parts yet. Open the set to add some.</p>;
+    } else {
+        body = (
+            <ul aria-label={`${song.title} parts`} className="arrive -mt-1">
+                <SongOnSheet
+                    jamId={sheetId}
+                    set={shown}
+                    song={song}
+                    open={open}
+                    onOpen={setOpen}
+                    onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                    onTakeOff={(slot) => {
+                        takeNameOff.mutate({ slotId: slot.id });
+                        setOpen(null);
+                        offerUndo({
+                            message: `Removed you from ${slot.part.name.toLowerCase()} on ${song.title}`,
+                            onUndo: unlessChanged(slot.id, null, () => signUp.mutate({ slotId: slot.id })),
+                        });
+                    }}
+                    isTitleHidden
+                />
+            </ul>
+        );
+    }
+
+    // Taps between the notes stay here rather than opening the set.
+    return <div onClick={(event) => event.stopPropagation()}>{body}</div>;
 }

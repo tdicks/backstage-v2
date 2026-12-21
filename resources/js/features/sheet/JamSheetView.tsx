@@ -109,9 +109,23 @@ type SongProps = {
     isLive?: boolean;
     /** "Also on Priya's set": another set at this jam has the same song. */
     alsoOn?: string | null;
+    /** Just the notes and their lines, for a song opened on a Sets page card. */
+    isTitleHidden?: boolean;
 };
 
-export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
+export function SongOnSheet({
+    jamId,
+    set,
+    song,
+    open,
+    onOpen,
+    onSignUp,
+    onTakeOff,
+    isNow = false,
+    isLive = false,
+    alsoOn = null,
+    isTitleHidden = false,
+}: SongProps) {
     const { offerUndo, tell } = useUndo();
     const live = useLiveSheet();
     const setWrite = useSetWrite(jamId, tell);
@@ -288,6 +302,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
             onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
             below={below}
             isSaving={isSaving}
+            isTitleHidden={isTitleHidden}
             playedAt={song.played_at}
             isSkipped={song.is_skipped}
             isNow={isNow}

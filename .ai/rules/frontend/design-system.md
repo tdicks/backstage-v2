@@ -292,6 +292,16 @@ saying who can see it ("Only you and Jo can see this set until scheduled", count
 "Schedule for a jam" listing jams that haven't finished. Scheduling goes to that sheet with Undo
 back to the planned page; on a sheet, Options has "Unschedule" (with Undo).
 
+On a card (agreed 2026-12-21, mock-up https://claude.ai/artifact/4Wmxc9sFNq58Biu6ZAC2Pn) each song
+row is a toggle (›) that opens its notes underneath (`SongParts`, reading the jam's sheet or the
+planned set's page, through `SongOnSheet` with `isTitleHidden`), and they work as on the sheet:
+sign up, take your name off with Undo, Swap, and Me / Ask for the people running it. Several can be
+open. Tapping anywhere else on the card opens the set (the name is the link for keyboards). A song
+with no parts says "No parts yet. Open the set to add some." Past sets stay one-line links for now.
+Aim (agreed 2026-12-21): a set works the same wherever it shows, scheduled or not, with only the
+controls scheduling affects differing; set tools may come to the card later, so keep them shared
+rather than copied.
+
 ## Home
 "Hey, {first name}" as the title. Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
 in `text-desk-action`). Requests (was "Needs you"; a desk heading like the others since 2026-12-21,

@@ -7,6 +7,7 @@ import { sheetKeys, type JamSheet, type JamSummary, type SheetSet } from '@/feat
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { PlannedSetView } from './PlannedSetView';
+import { SetsView } from './SetsView';
 
 const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
 const jo = { id: 8, name: 'Jo Bloggs', kind: 'someone', attendance: null, is_here: false } as const;
@@ -228,5 +229,65 @@ describe('Taking a set off its jam', () => {
 
         await waitFor(() => expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam', 'PUT /api/v1/sets/5/jam']));
         expect(await screen.findByRole('article', { name: 'Soul corner' })).toBeInTheDocument();
+    });
+
+    it("opens a song's notes on the Sets page card and signs you up there", async () => {
+        const bass = {
+            id: 21,
+            version: 1,
+            part: { id: 3, name: 'Bass', short_name: null },
+            person: null,
+            asks: [],
+            swap_asks: [],
+            abilities: { sign_up: true, swap_to: false, take_name_off: false, ask_to_swap: false },
+            ask_to_swap_refusal: null,
+            would_free: [],
+        };
+        let slotNow: typeof bass | (Omit<typeof bass, 'person'> & { person: typeof you }) = bass;
+        const set = () =>
+            plannedSet({ owner: jo, abilities: { ...plannedSet().abilities, manage: false }, songs: [{ ...plannedSet().songs[0]!, slots: [slotNow] }] });
+        const listed = {
+            id: 5,
+            name: 'Soul corner',
+            is_featured: false,
+            when: 'planned',
+            role: 'plays',
+            jam: null,
+            place: null,
+            run_by: 'Jo',
+            helpers: [],
+            song_count: 1,
+            played_count: 0,
+            songs: [{ id: 11, title: 'Respect', part_count: 1, free_parts: ['Bass'], your_parts: ['Drums'] }],
+        };
+        const calls = fakeApi((call) => {
+            if (call.url.endsWith('/sets/5')) {
+                return json(200, { data: set() });
+            }
+
+            if (call.url.includes('/slots/21/sign-up')) {
+                slotNow = { ...bass, version: 2, person: you, abilities: { ...bass.abilities, sign_up: false, take_name_off: true } };
+
+                return json(200, { data: slotNow });
+            }
+
+            return json(200, { data: [listed], meta: { past_count: 0, planned_count: 1 } });
+        });
+        await renderWithProviders(
+            <UndoProvider>
+                <SetsView filter="yours" onFilterChange={() => {}} />
+            </UndoProvider>,
+            { path: '/sets' },
+        );
+
+        const respect = await screen.findByRole('button', { name: /Respect/ });
+        expect(respect).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(respect);
+
+        expect(respect).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.click(await screen.findByRole('button', { name: 'Sign up for bass on Respect' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/slots/21/sign-up']));
+        expect(await screen.findByRole('button', { name: 'Take your name off bass on Respect' })).toBeInTheDocument();
     });
 });

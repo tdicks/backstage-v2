@@ -48,6 +48,17 @@ async function renderSetsView(filter: SetsFilter) {
     );
 }
 
+/** A set's card around its name link. */
+function cardOf(link: HTMLElement): HTMLElement {
+    const card = link.closest('li');
+
+    if (card === null) {
+        throw new Error('No card around that link.');
+    }
+
+    return card;
+}
+
 describe('Sets', () => {
     it("shows tonight's sets with their place, what's free on yours and your parts on others'", async () => {
         await renderSets([
@@ -68,12 +79,13 @@ describe('Sets', () => {
         const tonight = await screen.findByRole('list', { name: 'Tonight · Friday jam' });
         const funk = within(tonight).getByRole('link', { name: 'Funk hour, Friday jam' });
         expect(funk).toHaveAttribute('href', '/jams/4#set-1');
-        expect(funk).toHaveTextContent('Friday jam · tonight · 3rd up');
-        expect(funk).toHaveTextContent('Your set, with Sam');
-        expect(within(funk).getByText('drums free')).toBeInTheDocument();
-        expect(within(funk).getByText('full')).toBeInTheDocument();
+        const funkCard = cardOf(funk);
+        expect(funkCard).toHaveTextContent('Friday jam · tonight · 3rd up');
+        expect(funkCard).toHaveTextContent('Your set, with Sam');
+        expect(within(funkCard).getByText('drums free')).toBeInTheDocument();
+        expect(within(funkCard).getByText('full')).toBeInTheDocument();
 
-        const priyas = within(tonight).getByRole('link', { name: "Priya's set, Friday jam" });
+        const priyas = cardOf(within(tonight).getByRole('link', { name: "Priya's set, Friday jam" }));
         expect(priyas).toHaveTextContent('on now');
         expect(priyas).toHaveTextContent('Priya’s set');
         expect(within(priyas).getByText("You're on 1 song")).toBeInTheDocument();
@@ -99,13 +111,13 @@ describe('Sets', () => {
         );
 
         const comingUp = await screen.findByRole('list', { name: 'Coming up' });
-        expect(within(comingUp).getByRole('link', { name: 'Soul corner, January jam' })).toHaveTextContent('January jam · Fri 8 Jan');
+        expect(cardOf(within(comingUp).getByRole('link', { name: 'Soul corner, January jam' }))).toHaveTextContent('January jam · Fri 8 Jan');
         expect(screen.queryByRole('list', { name: /Tonight/ })).not.toBeInTheDocument();
 
         const planned = within(screen.getByRole('list', { name: 'Planned · not on a jam yet' })).getByRole('link', { name: 'Funk ideas, planned' });
         expect(planned).toHaveAttribute('href', '/sets/8');
-        expect(planned).toHaveTextContent('Planned · 1 song');
-        expect(within(planned).getByText('4 parts')).toBeInTheDocument();
+        expect(cardOf(planned)).toHaveTextContent('Planned · 1 song');
+        expect(within(cardOf(planned)).getByText('4 parts')).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: /^Planned, ?1$/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Plan a set' })).toBeInTheDocument();
     });
