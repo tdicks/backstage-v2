@@ -140,3 +140,12 @@ it('lets whoever runs a planned set put people on its parts, who can then see it
         ->assertJsonPath('data.0.name', 'Soul corner')
         ->assertJsonPath('data.0.role', 'plays');
 });
+
+it('starts and plans a set with the name written before it was saved', function (): void {
+    $user = User::factory()->create();
+    $jam = Jam::factory()->create();
+
+    $this->actingAs($user)->postJson(route('api.v1.sets.store', $jam), ['name' => '  Soul corner '])->assertCreated()->assertJsonPath('data.name', 'Soul corner');
+    $this->actingAs($user)->postJson(route('api.v1.sets.plan'), ['name' => 'Funk ideas'])->assertCreated()->assertJsonPath('data.name', 'Funk ideas');
+    $this->actingAs($user)->postJson(route('api.v1.sets.plan'), ['name' => str_repeat('x', 81)])->assertUnprocessable();
+});

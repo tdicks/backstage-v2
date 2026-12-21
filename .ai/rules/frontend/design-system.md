@@ -83,17 +83,21 @@ row of set names to jump to, then the sets in running order. Jams imported from 
 or start time and show the date only until an admin adds them.
 
 Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens a card in place
-(name, date, starts, venue, about). It's saved once it has a date, with Undo; the name defaults to
-the weekday ("Friday jam") and the admin hosts. Every other line saves as you leave it. Venues are a
+(name, date, starts, venue, about). Nothing is saved, and nobody hears, until "Add jam" (faded until
+there's a date; "Members hear about it once it's added."), then "Added Friday jam" with Undo; Cancel
+drops it (agreed 2026-12-21, mock-up https://claude.ai/artifact/VHtGR2o3RzzvK8jkZZtspm). The name
+defaults to the weekday ("Friday jam") and the admin hosts. Once added, every line saves as you leave it. Venues are a
 saved list (name and address) picked as one-tap chips; "+ New venue" asks for "Address, for the map".
 The sheet shows the venue with "Open in Maps", a plain Google Maps search link (no key, nothing
 loaded until tapped). Admins tap any faintly underlined part of the header to change it in place,
 "Close sign-ups" offers Undo, and "Delete this jam" sits at the bottom behind a type-the-name
 Confirmation.
 
-Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet adds
-"{Name}'s set" straight away, with Undo, and puts the name in front of you ready to write over (the
-owner taps the dashed-underlined name to rename it later). Under the songs: "+ Add a song" (search the
+Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet puts a
+blank set there (`NewSetCard`), the name line ready to type with "{Name}'s set" suggested and "Only you
+see this until you start it". Nothing is saved until "Start set" or Enter, then "Started …" with
+Undo; Cancel, Escape, or tapping away with nothing written drops it (agreed 2026-12-21). "+ Plan a
+set" on Sets works the same with "Plan set". The owner taps the dashed-underlined name to rename it later. Under the songs: "+ Add a song" (search the
 songbook, or "+ Add “x” to the songbook" with "Who's it by"; typing both, "Megadeth - Symphony of
 Destruction", finds the song either way round, or starts the new song split into the two fields, using
 the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Who's it by" shows artist chips, Deezer ones marked), then a quiet "Set options ▾" that opens a

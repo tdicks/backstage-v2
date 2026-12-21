@@ -130,7 +130,24 @@ describe('sending', function (): void {
         Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'Priya took you off bass on Valerie'
             && $notice->body === "Priya's set · Friday jam"
             && $notice->url === '/jams/'.$bass->setSong->set->jam_id
-            && $notice->delay === null);
+            && $notice->delay !== null);
+    });
+
+    it("doesn't buzz anyone for a jam undone before the Undo went, and uses its name by then", function (): void {
+        $admin = User::factory()->admin()->create();
+        $jo = withPhone('Jo');
+
+        $this->actingAs($admin)->postJson(route('api.v1.jams.store'), ['starts_on' => now()->addWeek()->toDateString(), 'name' => 'Friday jam'])->assertCreated();
+        $jam = Jam::query()->sole();
+        $notice = Notification::sent($jo, PhoneNotice::class)->sole();
+        expect($notice->delay)->not->toBeNull()
+            ->and($notice->shouldSend($jo, WebPushChannel::class))->toBeTrue();
+
+        $jam->update(['name' => 'Blues night']);
+        expect($notice->toWebPush($jo, $notice)->toArray()['title'])->toBe('Blues night is on the sheet, sign-ups open');
+
+        $this->actingAs($admin)->deleteJson(route('api.v1.jams.destroy', $jam), ['name' => 'Blues night'])->assertSuccessful();
+        expect($notice->shouldSend($jo, WebPushChannel::class))->toBeFalse();
     });
 
     it('keeps groups that are off, and people without a phone, to Home', function (): void {

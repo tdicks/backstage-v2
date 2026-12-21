@@ -1,13 +1,15 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
+import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
 import { DeleteJam, JamHeader } from './JamHeader';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddPartLine, Line, LineButton, LineLink } from './SetLines';
+import { NewSetCard } from './NewSetCard';
 import { SetOnSheet } from './SetOnSheet';
 import { askedNames } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
@@ -478,6 +480,9 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     const { offerUndo, tell } = useUndo();
     const [open, setOpen] = useState<OpenLine | null>(null);
     const [newSetId, setNewSetId] = useState<number | null>(null);
+    // A blank set waiting for Start set; nothing is saved until then (agreed 2026-12-21).
+    const [isStartingSet, setIsStartingSet] = useState(false);
+    const { data: me } = useQuery(meQueryOptions());
     const [unfolded, setUnfolded] = useState<number[]>([]);
     // Sets the jam's host or an admin has tapped Edit on (see editAs.ts).
     const [editing, setEditing] = useState<number[]>([]);
@@ -594,7 +599,6 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                                 jamId={sheet.id}
                                 set={set}
                                 isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
-                                isNew={set.id === newSetId}
                                 tonight={tonight.get(set.id)}
                                 isEditing={isEditing}
                                 onEditingChange={(isNowEditing) =>
@@ -624,24 +628,36 @@ export function JamSheetView({ jamId }: { jamId: number }) {
             })}
 
             {sheet.abilities.start_set && sheet.status !== 'finished' ? (
-                <button
-                    type="button"
-                    disabled={setWrite.isPending}
-                    onClick={() =>
-                        void setWrite
-                            .mutateAsync({ kind: 'start' })
-                            .then((set) => {
-                                if (set) {
-                                    setNewSetId(set.id);
-                                    offerUndo({ message: `Started ${set.name}`, onUndo: () => setWrite.mutate({ kind: 'rub-out-set', setId: set.id }) });
-                                }
-                            })
-                            .catch(() => null)
-                    }
-                    className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-                >
-                    + Start a new set
-                </button>
+                isStartingSet ? (
+                    <NewSetCard
+                        suggestedName={me ? `${me.name}'s set` : 'Your set'}
+                        actionLabel="Start set"
+                        note="Only you see this until you start it"
+                        isSaving={setWrite.isPending}
+                        onCancel={() => setIsStartingSet(false)}
+                        onSave={(name) =>
+                            void setWrite
+                                .mutateAsync({ kind: 'start', name })
+                                .then((set) => {
+                                    setIsStartingSet(false);
+
+                                    if (set) {
+                                        setNewSetId(set.id);
+                                        offerUndo({ message: `Started ${set.name}`, onUndo: () => setWrite.mutate({ kind: 'rub-out-set', setId: set.id }) });
+                                    }
+                                })
+                                .catch(() => null)
+                        }
+                    />
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setIsStartingSet(true)}
+                        className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                    >
+                        + Start a new set
+                    </button>
+                )
             ) : null}
 
             <FinishJam sheet={sheet} />

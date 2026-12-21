@@ -113,8 +113,8 @@ async function renderSheet(sheet: JamSheet) {
 const writes = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${new URL(call.url).pathname}`);
 
 describe('Starting and running a set', () => {
-    it('starts a new set with your name on it, ready to rename, and rubs it out on Undo', async () => {
-        const started = yourSet({ id: 5, songs: [] });
+    it('starts a new set only once it has a name and Start set, and rubs it out on Undo', async () => {
+        const started = yourSet({ id: 5, name: 'Soul corner', songs: [] });
         const sheet = sheetWith([]);
         const calls = fakeApi((call) => {
             if (call.method === 'POST' && call.url.endsWith('/jams/3/sets')) {
@@ -130,12 +130,30 @@ describe('Starting and running a set', () => {
         await userEvent.click(screen.getByRole('button', { name: '+ Start a new set' }));
 
         const name = await screen.findByRole('textbox', { name: 'Set name' });
-        expect(name).toHaveValue("Sam's set");
         expect(name).toHaveFocus();
+        expect(screen.getByText('Only you see this until you start it')).toBeInTheDocument();
+        expect(writes(calls)).toEqual([]);
+
+        await userEvent.type(name, 'Soul corner{Enter}');
+
+        expect(await screen.findByText('Started Soul corner')).toBeInTheDocument();
+        expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Soul corner' });
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/sets', 'DELETE /api/v1/sets/5']);
+    });
+
+    it('drops a blank set on Cancel without saving anything', async () => {
+        const calls = fakeApi(() => json(200, { data: sheetWith([]) }));
+        await renderSheet(sheetWith([]));
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Start a new set' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+        expect(screen.queryByRole('form', { name: 'New set' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '+ Start a new set' })).toBeInTheDocument();
+        expect(writes(calls)).toEqual([]);
     });
 
     it('only offers a new set when you can start one', async () => {

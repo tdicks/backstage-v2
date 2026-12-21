@@ -14,10 +14,10 @@ it('lets a member start a set, name it, add a song and rub out a part', function
 
     $page = visit("/jams/{$jam->id}")
         ->click('internal:text="+ Start a new set"s')
-        ->assertSee("Started Sam's set")
-        ->assertValue('[aria-label="Set name"]', "Sam's set")
+        ->assertSee('Only you see this until you start it')
         ->type('[aria-label="Set name"]', 'Soul corner')
-        ->keys('[aria-label="Set name"]', 'Enter')
+        ->click('button:text-is("Start set")')
+        ->assertSee('Started Soul corner')
         ->click('internal:text="+ Add a song"s')
         ->type('input[placeholder="Type a song or who it\'s by"]', 'vale')
         ->click('[aria-label="Add Valerie by Amy Winehouse"]')

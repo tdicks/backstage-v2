@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AttendanceStatus;
+use App\Enums\NoticeType;
 use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Notice;
@@ -149,4 +150,24 @@ describe('since you last looked', function (): void {
     it('is for people with an account', function (): void {
         $this->getJson(route('api.v1.home'))->assertUnauthorized();
     });
+});
+
+it('shows notices with the names jams and sets have now, and the old name once one has gone', function (): void {
+    $jo = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Monday jam']);
+    $set = Set::factory()->for($jam)->create(['name' => "Sam's set"]);
+    $gone = Jam::factory()->create(['name' => 'Old jam']);
+    Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::JamAnnounced, 'key' => 'a', 'data' => ['jam' => 'Monday jam', 'jam_id' => $jam->id]]);
+    Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::SetsAdded, 'key' => 'b', 'data' => ['jam' => 'Monday jam', 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => "Sam's set", 'songs' => ['Valerie']]]]]);
+    Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::JamAnnounced, 'key' => 'c', 'data' => ['jam' => 'Old jam', 'jam_id' => $gone->id]]);
+    $jam->update(['name' => 'Blues night']);
+    $set->update(['name' => 'Soul corner']);
+    $gone->delete();
+
+    $this->actingAs($jo)->getJson(route('api.v1.home'))
+        ->assertJsonPath('data.since.*.text', [
+            'Old jam is on the sheet, sign-ups open',
+            'New set at Blues night: Soul corner, with Valerie',
+            'Blues night is on the sheet, sign-ups open',
+        ]);
 });

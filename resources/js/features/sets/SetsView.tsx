@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
+import { meQueryOptions } from '@/features/auth/queries';
+import { NewSetCard } from '@/features/sheet/NewSetCard';
 import { messageOf } from '@/features/sheet/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
@@ -85,11 +87,26 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
     const planSet = usePlanSet(tell);
     const navigate = useNavigate();
 
-    const plan = () =>
+    // A blank set waiting for Plan set; nothing is saved until then (agreed 2026-12-21).
+    const [isPlanning, setIsPlanning] = useState(false);
+    const { data: me } = useQuery(meQueryOptions());
+
+    const plan = (name: string | null) =>
         void planSet
-            .mutateAsync()
+            .mutateAsync(name)
             .then((set) => navigate({ to: '/sets/$setId', params: { setId: set.id } }))
             .catch(() => null);
+
+    const planning = isPlanning ? (
+        <NewSetCard
+            suggestedName={me ? `${me.name}'s set` : 'Your set'}
+            actionLabel="Plan set"
+            note="Only you see it until it's on a jam"
+            isSaving={planSet.isPending}
+            onSave={plan}
+            onCancel={() => setIsPlanning(false)}
+        />
+    ) : null;
 
     let body: ReactNode;
 
@@ -153,16 +170,17 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
                 {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
                 {comingUp.length > 0 ? <Group title="Coming up" sets={comingUp} /> : null}
                 {planned.length > 0 ? <Group title={filter === 'planned' ? 'Not on a jam yet' : 'Planned · not on a jam yet'} sets={planned} /> : null}
-                {filter !== 'everyone' ? (
-                    <button
-                        type="button"
-                        disabled={planSet.isPending}
-                        onClick={plan}
-                        className="mt-1 min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-                    >
-                        + Plan a set
-                    </button>
-                ) : null}
+                {filter !== 'everyone'
+                    ? (planning ?? (
+                          <button
+                              type="button"
+                              onClick={() => setIsPlanning(true)}
+                              className="mt-1 min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                          >
+                              + Plan a set
+                          </button>
+                      ))
+                    : null}
             </>
         );
     }

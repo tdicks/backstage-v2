@@ -6,6 +6,7 @@ use App\Enums\NoticeType;
 use Database\Factories\NoticeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,5 +53,41 @@ class Notice extends Model
     public function text(): string
     {
         return $this->type->text($this->data);
+    }
+
+    /**
+     * Gives the notices the names their jams and sets have now, so a rename after the notice was
+     * sent shows (agreed 2026-12-21). Only in memory; a jam or set that's gone keeps the name it
+     * had. Notices are stored with ids (`jam_id`, `set_id`, and `sets[].id` for new sets).
+     *
+     * @param  Collection<int, Notice>  $notices
+     * @return Collection<int, Notice>
+     */
+    public static function withCurrentNames(Collection $notices): Collection
+    {
+        $jamIds = $notices->pluck('data.jam_id')->filter()->unique()->values();
+        $setIds = $notices->pluck('data.set_id')
+            ->merge($notices->flatMap(fn (Notice $notice): array => array_column($notice->data['sets'] ?? [], 'id')))
+            ->filter()->unique()->values();
+        $jams = $jamIds->isEmpty() ? collect() : Jam::query()->whereKey($jamIds)->pluck('name', 'id');
+        $sets = $setIds->isEmpty() ? collect() : Set::query()->whereKey($setIds)->pluck('name', 'id');
+
+        return $notices->each(function (Notice $notice) use ($jams, $sets): void {
+            $data = $notice->data;
+
+            if (isset($data['jam_id'], $jams[$data['jam_id']])) {
+                $data['jam'] = $jams[$data['jam_id']];
+            }
+
+            if (isset($data['set_id'], $sets[$data['set_id']])) {
+                $data['set'] = $sets[$data['set_id']];
+            }
+
+            if (isset($data['sets']) && is_array($data['sets'])) {
+                $data['sets'] = array_map(fn (array $listed): array => [...$listed, 'name' => $sets[$listed['id']] ?? $listed['name']], $data['sets']);
+            }
+
+            $notice->data = $data;
+        });
     }
 }

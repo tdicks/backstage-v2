@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -165,5 +165,23 @@ describe('Sets', () => {
 
         expect(await screen.findByText('No sets yet')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Plan a set' })).toBeInTheDocument();
+    });
+
+    it('plans a set only once Plan set is pressed, with the name written', async () => {
+        const calls = fakeApi((call) =>
+            call.method === 'POST'
+                ? json(201, { data: { id: 9, name: 'Soul corner' } })
+                : json(200, { data: [], meta: { past_count: 0, planned_count: 0 } }),
+        );
+        await renderSetsView('planned');
+
+        await userEvent.click(await screen.findByRole('button', { name: '+ Plan a set' }));
+        expect(screen.getByText("Only you see it until it's on a jam")).toBeInTheDocument();
+        expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
+
+        await userEvent.type(screen.getByRole('textbox', { name: 'Set name' }), 'Soul corner');
+        await userEvent.click(screen.getByRole('button', { name: 'Plan set' }));
+
+        await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Soul corner' }));
     });
 });

@@ -170,6 +170,6 @@ class Home
      */
     public function since(Person $person): Collection
     {
-        return Notice::query()->where('person_id', $person->id)->unread()->latest('id')->limit(self::NOTICES_SHOWN)->get();
+        return Notice::withCurrentNames(Notice::query()->where('person_id', $person->id)->unread()->latest('id')->limit(self::NOTICES_SHOWN)->get());
     }
 }

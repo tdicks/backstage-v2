@@ -45,7 +45,11 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   and `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` set; `php artisan webpush:vapid` makes a pair).
   `Notices::tell` sends one for every notice whose group the person has on and who has a phone
   signed up. Asks (`Notices::asked`, from AskToSwap::ask and ChooseWhoPlays::ask) wait a minute
-  and are only sent if the ask still stands (`shouldSend`). Tapping one opens the jam, a planned set's own page (`/sets/{id}`), or Home.
+  and are only sent if the ask still stands (`shouldSend`). Every other phone notice
+  (`PhoneNotice::forNotice`) waits until the app's Undo has gone (`UNDO_DELAY_SECONDS`), is only sent
+  if its notice still stands, and is worded with the names things have by then, so an Undo or a quick
+  rename never reaches a phone (agreed 2026-12-21). Home shows notices with the jam's and set's
+  current names too (`Notice::withCurrentNames`; one that's gone keeps its old name). Tapping one opens the jam, a planned set's own page (`/sets/{id}`), or Home.
 - `public/sw.js` shows notifications and opens pages; it caches nothing. `public/manifest.webmanifest`
   and `public/icons/` let iPhones add Backstage to the Home Screen, which iOS requires before push.
   Logging out signs that phone off. A phone belongs to one account at a time.

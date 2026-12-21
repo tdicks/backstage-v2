@@ -11,9 +11,10 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
 
     $page = visit('/jams')
         ->click('internal:text="+ New jam"s')
-        ->assertSee('Saved once it has a date')
+        ->assertSee("Members hear about it once it's added.")
         ->type('[aria-label="New jam"] input[type="time"]', '20:00')
         ->type('[aria-label="New jam"] input[type="date"]', '2027-01-15')
+        ->click('Add jam')
         ->assertSee('Added Friday jam')
         ->click('The Crown')
         ->assertSee('Saved')

@@ -177,9 +177,6 @@ export function JamDetailsForm({ jamId, focus = 'starts_on', onCreated, onDone }
 
                             if (isNew) {
                                 setDraftDate(date);
-                                if (!addJam.isPending) {
-                                    create(date);
-                                }
                             } else {
                                 change({ starts_on: date });
                             }
@@ -214,18 +211,42 @@ export function JamDetailsForm({ jamId, focus = 'starts_on', onCreated, onDone }
                 />
             </Line>
             {problem ? <p className="text-sm text-problem">{problem}</p> : null}
-            <div className="flex items-center gap-3">
-                <span aria-live="polite" className="text-xs font-semibold text-others-ink">
-                    {isNew && !saving ? 'Saved once it has a date' : saving ? 'Saving…' : saved ? 'Saved' : ''}
-                </span>
-                <button
-                    type="button"
-                    onClick={onDone}
-                    className="ml-auto min-h-11 px-3 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
-                >
-                    {isNew ? 'Cancel' : 'Done'}
-                </button>
-            </div>
+            {isNew ? (
+                // Nothing is saved, and nobody hears, until Add jam (agreed 2026-12-21).
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                        <button
+                            type="button"
+                            onClick={onDone}
+                            className="min-h-11 px-1 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            disabled={draftDate === '' || addJam.isPending}
+                            onClick={() => create(draftDate)}
+                            className="min-h-11 rounded-[4px] bg-ink px-5 font-semibold text-surface disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        >
+                            {addJam.isPending ? 'Adding…' : 'Add jam'}
+                        </button>
+                    </div>
+                    <p className="text-xs text-muted">Members hear about it once it's added.</p>
+                </div>
+            ) : (
+                <div className="flex items-center gap-3">
+                    <span aria-live="polite" className="text-xs font-semibold text-others-ink">
+                        {saving ? 'Saving…' : saved ? 'Saved' : ''}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={onDone}
+                        className="ml-auto min-h-11 px-3 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
+                    >
+                        Done
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

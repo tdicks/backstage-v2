@@ -2183,7 +2183,7 @@
         "/jams/{jam}/sets": {
             "post": {
                 "operationId": "v1.sets.store",
-                "summary": "Starts a set at the end of the jam's running order, named after you",
+                "summary": "Starts a set at the end of the jam's running order, with the name you wrote or named after you",
                 "tags": [
                     "Set"
                 ],
@@ -2198,6 +2198,15 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartSetRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "`SheetSetResource`",
@@ -2241,6 +2250,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2248,10 +2260,19 @@
         "/sets": {
             "post": {
                 "operationId": "v1.sets.plan",
-                "summary": "Plans a set with no jam yet, named after you. Only you, your helpers and the people you put\non its parts see it until it goes on a jam",
+                "summary": "Plans a set with no jam yet, with the name you wrote or named after you. Only you, your helpers and the people you put\non its parts see it until it goes on a jam",
                 "tags": [
                     "Set"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartSetRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "`SheetSetResource`",
@@ -2292,6 +2313,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -9782,6 +9806,20 @@
                     "suggestion"
                 ],
                 "title": "SongbookSongResource"
+            },
+            "StartSetRequest": {
+                "type": "object",
+                "description": "A new set's name, written before it's started or planned. Left out, it's named after you.",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 80
+                    }
+                },
+                "title": "StartSetRequest"
             },
             "SwapBackRequest": {
                 "type": "object",

@@ -52,7 +52,7 @@ class Notices
             'data' => ['actor' => $actor?->displayName(), ...$data],
         ]);
 
-        $this->toPhone($to, $type->group(), new PhoneNotice($notice->text(), $this->where($data), $this->url($data), $key));
+        $this->toPhone($to, $type->group(), PhoneNotice::forNotice($notice, $this->where($data), $this->url($data)));
     }
 
     /**
@@ -139,7 +139,7 @@ class Notices
                 'data' => [...$about, 'sign_ups' => [$signUp]],
             ]);
 
-            $this->toPhone($runner, NoticeGroup::Sets, new PhoneNotice($notice->text(), $this->where($about), $this->url($about), $key));
+            $this->toPhone($runner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($about), $this->url($about)));
         }
     }
 
@@ -183,7 +183,7 @@ class Notices
             if ($notice === null) {
                 $data = ['jam' => $jam->name, 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => $set->name, 'songs' => [$song->title]]]];
                 $notice = Notice::query()->create(['person_id' => $person->id, 'type' => NoticeType::SetsAdded, 'key' => $key, 'data' => $data]);
-                $this->toPhone($person, NoticeGroup::Jams, new PhoneNotice($notice->text(), $jam->name, $this->url($data), $key));
+                $this->toPhone($person, NoticeGroup::Jams, PhoneNotice::forNotice($notice, $jam->name, $this->url($data)));
 
                 continue;
             }
@@ -240,7 +240,7 @@ class Notices
             'data' => ['actor' => $user->person?->displayName(), ...$data],
         ]);
 
-        $this->toPhone($owner, NoticeGroup::Sets, new PhoneNotice($notice->text(), $this->where($data), $this->url($data), $key));
+        $this->toPhone($owner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($data), $this->url($data)));
     }
 
     /** Undo: takes the change back out of the owner's unseen notice, and the notice with it if it was the only one. */

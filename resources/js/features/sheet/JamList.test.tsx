@@ -113,12 +113,14 @@ describe('JamList for admins', () => {
 
         await userEvent.click(screen.getByRole('button', { name: '+ New jam' }));
         const card = screen.getByRole('group', { name: 'New jam' });
-        expect(within(card).getByText('Saved once it has a date')).toBeInTheDocument();
+        expect(within(card).getByText("Members hear about it once it's added.")).toBeInTheDocument();
+        expect(within(card).getByRole('button', { name: 'Add jam' })).toBeDisabled();
 
         fireEvent.change(within(card).getByLabelText('Starts'), { target: { value: '20:00' } });
+        fireEvent.change(within(card).getByLabelText('Date'), { target: { value: '2027-01-15' } });
         expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
 
-        fireEvent.change(within(card).getByLabelText('Date'), { target: { value: '2027-01-15' } });
+        await userEvent.click(within(card).getByRole('button', { name: 'Add jam' }));
 
         expect(await screen.findByText('Added Friday jam')).toBeInTheDocument();
         expect(calls.filter((call) => call.method === 'POST')).toEqual([

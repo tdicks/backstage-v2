@@ -8,6 +8,7 @@ use App\Actions\Sets\StartSet;
 use App\Actions\Sets\UpdateSet;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\PutSetOnJamRequest;
+use App\Http\Requests\Api\V1\StartSetRequest;
 use App\Http\Requests\Api\V1\UpdateSetRequest;
 use App\Http\Resources\V1\SheetSetResource;
 use App\Models\Jam;
@@ -19,22 +20,22 @@ use Illuminate\Support\Facades\Gate;
 class SetController extends Controller
 {
     /**
-     * Starts a set at the end of the jam's running order, named after you.
+     * Starts a set at the end of the jam's running order, with the name you wrote or named after you.
      */
-    public function store(Request $request, Jam $jam, StartSet $startSet): SheetSetResource
+    public function store(StartSetRequest $request, Jam $jam, StartSet $startSet): SheetSetResource
     {
-        $set = $startSet->handle($request->user(), $jam);
+        $set = $startSet->handle($request->user(), $jam, name: $request->name());
 
         return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
     }
 
     /**
-     * Plans a set with no jam yet, named after you. Only you, your helpers and the people you put
+     * Plans a set with no jam yet, with the name you wrote or named after you. Only you, your helpers and the people you put
      * on its parts see it until it goes on a jam.
      */
-    public function plan(Request $request, StartSet $startSet): SheetSetResource
+    public function plan(StartSetRequest $request, StartSet $startSet): SheetSetResource
     {
-        $set = $startSet->plan($request->user());
+        $set = $startSet->plan($request->user(), $request->name());
 
         return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
     }

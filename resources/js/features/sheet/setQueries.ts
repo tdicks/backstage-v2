@@ -115,7 +115,7 @@ async function noContent(result: { error?: unknown; response: Response }): Promi
  * goes straight onto the sheet. Problems are told in the sheet's words; a 409 shows the set as it is.
  */
 export type SetWrite =
-    | { kind: 'start' }
+    | { kind: 'start'; name: string | null }
     | { kind: 'update'; setId: number; changes: { name?: string; is_taking_names?: boolean } }
     | { kind: 'rub-out-set'; setId: number }
     | { kind: 'restore-set'; setId: number }
@@ -139,7 +139,7 @@ async function send(queryClient: QueryClient, jamId: number, write: SetWrite): P
 
     switch (write.kind) {
         case 'start':
-            return unwrap(await api.POST('/jams/{jam}/sets', { params: { path: { jam: jamId } } })).data;
+            return unwrap(await api.POST('/jams/{jam}/sets', { params: { path: { jam: jamId } }, body: { name: write.name } })).data;
         case 'update':
             return unwrap(
                 await api.PATCH('/sets/{set}', {

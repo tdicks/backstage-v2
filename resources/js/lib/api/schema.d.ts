@@ -489,7 +489,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts a set at the end of the jam's running order, named after you */
+        /** Starts a set at the end of the jam's running order, with the name you wrote or named after you */
         post: operations["v1.sets.store"];
         delete?: never;
         options?: never;
@@ -515,7 +515,7 @@ export interface paths {
         get: operations["v1.sets.index"];
         put?: never;
         /**
-         * Plans a set with no jam yet, named after you. Only you, your helpers and the people you put
+         * Plans a set with no jam yet, with the name you wrote or named after you. Only you, your helpers and the people you put
          *     on its parts see it until it goes on a jam
          */
         post: operations["v1.sets.plan"];
@@ -2092,6 +2092,13 @@ export interface components {
             } | null;
         };
         /**
+         * StartSetRequest
+         * @description A new set's name, written before it's started or planned. Left out, it's named after you.
+         */
+        StartSetRequest: {
+            name?: string | null;
+        };
+        /**
          * SwapBackRequest
          * @description Undo for a swap: the slot's version, and the parts the swap freed (from its `meta.freed`).
          */
@@ -3602,7 +3609,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartSetRequest"];
+            };
+        };
         responses: {
             /** @description `SheetSetResource` */
             200: {
@@ -3617,6 +3628,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -3681,7 +3693,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartSetRequest"];
+            };
+        };
         responses: {
             /** @description `SheetSetResource` */
             200: {
@@ -3695,6 +3711,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

@@ -9,7 +9,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Starts a set at the end of a jam's running order, named after the person ("Sam's set"). In the
+ * Starts a set at the end of a jam's running order, with the name written before it was started
+ * or else named after the person ("Sam's set"). In the
  * back office an admin can start one for someone else (`$runBy`), at any time.
  */
 class StartSet
@@ -34,7 +35,7 @@ class StartSet
     }
 
     /** A planned set: no jam yet, seen only by the people on it until it goes on one. */
-    public function plan(User $user): Set
+    public function plan(User $user, ?string $name = null): Set
     {
         Gate::forUser($user)->authorize('plan', Set::class);
 
@@ -42,7 +43,7 @@ class StartSet
         $set->forceFill([
             'jam_id' => null,
             'owner_person_id' => $user->person->id,
-            'name' => $user->person->displayName()."'s set",
+            'name' => $name ?? $user->person->displayName()."'s set",
             'position' => 0,
             'is_taking_names' => true,
             'anyone_can_take' => true,

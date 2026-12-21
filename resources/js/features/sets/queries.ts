@@ -81,16 +81,16 @@ export function plannedSetOptions(setId: number) {
     });
 }
 
-/** Plans a new set with no jam yet. */
+/** Plans a new set with no jam yet, with the name written or named after you. */
 export function usePlanSet(onProblem: (message: string) => void) {
     const queryClient = useQueryClient();
 
     return useMutation({
         mutationKey: ['sets', 'plan'],
-        mutationFn: async (): Promise<SheetSet> => {
+        mutationFn: async (name: string | null): Promise<SheetSet> => {
             await ensureCsrfCookie();
 
-            return unwrap(await api.POST('/sets')).data;
+            return unwrap(await api.POST('/sets', { body: { name } })).data;
         },
         onSuccess: (set) => queryClient.setQueryData(sheetKeys.jam(plannedSheetId(set.id)), standInSheet(set)),
         onError: (error) => onProblem(messageOf(error, "Couldn't plan a set.")),
