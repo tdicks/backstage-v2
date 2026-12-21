@@ -31,6 +31,8 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   (`SheetPickers::clashNote`, `ChooseWhoPlays::correct`).
 - Venues: new, edit, merge ("Same venue as…" and bulk "Merge into one", `MergeVenues` moves every
   jam, deleted ones too) and delete only when no jam uses it (`DeleteVenue`).
+- Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
+  matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.
 - Attachments are on the back burner; band templates are dropped. Default parts for new songs are
   set in Parts.

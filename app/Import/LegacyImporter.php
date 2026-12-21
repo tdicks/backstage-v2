@@ -30,7 +30,7 @@ use Throwable;
 class LegacyImporter
 {
     /** The v1 tables read, in the order they are imported. */
-    private const array TABLES = [
+    public const array TABLES = [
         'slot_types', 'slot_type_conflicts', 'users', 'social_accounts', 'jam_standard_songs',
         'jam_standard_slots', 'jam_standard_user_slots', 'jam_sessions', 'sets', 'songs', 'slots',
         'jam_session_attendances', 'jam_session_sign_ins',

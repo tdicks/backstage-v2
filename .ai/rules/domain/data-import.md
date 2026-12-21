@@ -51,6 +51,16 @@ Decisions built into the importer:
   clean display title. Near matches are kept separate and listed for review.
 - Social logins are counted and reported until v2 has social login.
 
+In the back office (agreed 2026-12-21): App › Import from v1 (`App\Filament\Pages\ImportFromV1`,
+`App\Import\LegacyUpload`). An admin uploads v1's SQLite file or its `.gz` backup; it's stored
+privately in `v1-imports/` on the default disk and checked straight away (a dry run). Near matches
+are decided in a Songbook review table on the same page (Same song / Different song / Fix the
+title or artist, saved with `SongDecisions`). Import runs the real thing. The upload is deleted
+after the import, when it fails the v1 check (not SQLite, or missing v1's tables), when replaced
+by a newer one, or after an hour (checked whenever the page loads, so no scheduler is needed).
+Each run copies the upload to a local temp file and points the `legacy` connection at it for that
+run only, then puts the connection back; the command line still uses the configured connection.
+
 Songbook review: `app:import-v1 --review` does a dry run, then asks about each near match: same
 song (merge), different song (keep separate), fix the title or artist, or decide later. Answers go
 in `legacy_song_decisions`, keyed by the v1 song's normalised title and artist (so one answer covers
