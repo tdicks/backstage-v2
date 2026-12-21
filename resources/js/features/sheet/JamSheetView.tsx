@@ -43,8 +43,9 @@ function slotState(slot: SheetSlot, set: SheetSet): SlotState {
         return 'asked';
     }
 
+    // The people running a set choose who plays whether or not it's taking names (a planned set never is).
     if (slot.person === null) {
-        return slot.abilities.sign_up || set.is_taking_names ? 'free' : 'not-taking-names';
+        return slot.abilities.sign_up || set.is_taking_names || set.abilities.manage ? 'free' : 'not-taking-names';
     }
 
     if (slot.person.kind === 'you') {

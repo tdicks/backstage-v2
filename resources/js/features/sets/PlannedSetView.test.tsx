@@ -118,6 +118,40 @@ describe('A planned set', () => {
     });
 });
 
+describe('Choosing who plays on a planned set', () => {
+    it('lets the people running it tap a free part to put someone on', async () => {
+        const bass = {
+            id: 21,
+            version: 1,
+            part: { id: 3, name: 'Bass' },
+            person: null,
+            asks: [],
+            swap_asks: [],
+            abilities: { sign_up: false, swap_to: false, take_name_off: false, ask_to_swap: false },
+            ask_to_swap_refusal: null,
+            would_free: [],
+        };
+        const set = plannedSet({ songs: [{ ...plannedSet().songs[0]!, slots: [bass] }] });
+        fakeApi((call) => {
+            if (call.url.endsWith('/sets/5')) {
+                return json(200, { data: set });
+            }
+
+            return json(200, call.url.includes('/jams') ? { data: [], abilities: { add_jam: false } } : { data: [] });
+        });
+        await renderWithProviders(
+            <UndoProvider>
+                <PlannedSetView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: "Who's playing bass on Respect?" }));
+
+        expect(screen.getByRole('group', { name: "Who's playing bass?" })).toBeInTheDocument();
+    });
+});
+
 describe('Taking a set off its jam', () => {
     it('takes it off the sheet back to planned, and puts it back on Undo', async () => {
         const set = plannedSet({
