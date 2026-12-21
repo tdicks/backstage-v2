@@ -62,7 +62,7 @@ class PartCoverage
      *
      * @param  Collection<int, Song>  $songs
      * @param  list<int>|null  $onlyPeople
-     * @return array<int, array{can_play: int, parts: list<array{id: int, name: string, can_play: int, is_yours: bool}>}>
+     * @return array<int, array{can_play: int, parts: list<array{id: int, name: string, short_name: string|null, can_play: int, is_yours: bool}>}>
      */
     public static function forSongs(Collection $songs, ?int $viewerId, ?array $onlyPeople = null): array
     {
@@ -93,6 +93,7 @@ class PartCoverage
                 'parts' => $parts->map(fn (Part $part): array => [
                     'id' => (int) $part->id,
                     'name' => $part->name,
+                    'short_name' => $part->short_name,
                     'can_play' => $counted->where('part_id', $part->id)->pluck('person_id')->unique()->count(),
                     'is_yours' => $yours->contains('part_id', $part->id),
                 ])->values()->all(),

@@ -222,7 +222,7 @@ function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSugg
                             )}
                         >
                             {part.is_yours ? <CheckIcon className="size-3.5" aria-hidden="true" /> : null}
-                            {part.name}
+                            {part.short_name ?? part.name}
                             <span className="font-bold opacity-75">{part.can_play}</span>
                         </button>
                     ))}

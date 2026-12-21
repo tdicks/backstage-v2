@@ -25,9 +25,9 @@ function row(overrides: Partial<SongbookSong> = {}): SongbookSong {
         your_parts: [],
         can_play: 3,
         parts: [
-            { id: 1, name: 'Vocals', can_play: 2, is_yours: false },
-            { id: 3, name: 'Bass', can_play: 1, is_yours: true },
-            { id: 4, name: 'Drums', can_play: 0, is_yours: false },
+            { id: 1, name: 'Vocals', short_name: null, can_play: 2, is_yours: false },
+            { id: 3, name: 'Bass', short_name: null, can_play: 1, is_yours: true },
+            { id: 4, name: 'Drums', short_name: null, can_play: 0, is_yours: false },
         ],
         suggestion: null,
         ...overrides,
@@ -139,6 +139,19 @@ describe('Part badges in the songbook list', () => {
 
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/songs/1/my-parts', 'PUT /api/v1/songs/1/my-parts']));
         expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ part_ids: [3, 4] }, { part_ids: [3] }]);
+    });
+
+    it("shows a part's short name on its badge, keeping the full name for screen readers", async () => {
+        fakeApi(() =>
+            json(200, {
+                data: [row({ parts: [{ id: 2, name: 'Lead guitar', short_name: 'Lead Gtr', can_play: 1, is_yours: false }] })],
+                meta: { counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
+            }),
+        );
+        await renderList();
+
+        const badge = await screen.findByRole('button', { name: 'Lead guitar: 1 can play this' });
+        expect(badge).toHaveTextContent('Lead Gtr1');
     });
 
     it('shows the badge as yours straight away, before the server answers', async () => {

@@ -18,13 +18,16 @@ use Illuminate\Support\Facades\DB;
  * Something someone plays on a song: vocals, bass, drums. Standard parts are the common set used
  * by song templates and highlighting; set owners can write in others ("Sax"), which join the
  * shared list. Some parts can't be played by one person on the same song; those pairs are the
- * conflicts.
+ * conflicts. A part can have a short name ("Lead Gtr") for the sheet's notes and other tight spots.
  */
-#[Fillable(['key', 'name', 'position', 'is_standard', 'is_default', 'is_active'])]
+#[Fillable(['key', 'name', 'short_name', 'position', 'is_standard', 'is_default', 'is_active'])]
 class Part extends Model
 {
     /** @use HasFactory<PartFactory> */
     use HasFactory;
+
+    /** About as many capitals as fit on one line of a note on a 375px phone (82px). */
+    public const SHORT_NAME_MAX = 10;
 
     /**
      * @return array<string, string>
@@ -41,9 +44,9 @@ class Part extends Model
     }
 
     /**
-     * Parts with this name, ignoring capitals only. The database narrows it down, then the names
-     * are compared here: MySQL's utf8mb4_unicode_ci weighs every emoji the same, so "Lead 🎸"
-     * would otherwise match "Lead 🎤".
+     * Parts going by this name, as their name or their short name, ignoring capitals only. The
+     * database narrows it down, then the names are compared here: MySQL's utf8mb4_unicode_ci weighs
+     * every emoji the same, so "Lead 🎸" would otherwise match "Lead 🎤".
      *
      * @return Collection<int, Part>
      */
@@ -52,9 +55,10 @@ class Part extends Model
         $lower = mb_strtolower($name);
 
         return self::query()
-            ->whereRaw('lower(name) = ?', [$lower])
+            ->where(fn (Builder $query) => $query->whereRaw('lower(name) = ?', [$lower])->orWhereRaw('lower(short_name) = ?', [$lower]))
             ->get()
-            ->filter(fn (Part $part): bool => mb_strtolower($part->name) === $lower)
+            ->filter(fn (Part $part): bool => mb_strtolower($part->name) === $lower || mb_strtolower((string) $part->short_name) === $lower)
+            ->sortByDesc(fn (Part $part): bool => mb_strtolower($part->name) === $lower)
             ->values();
     }
 

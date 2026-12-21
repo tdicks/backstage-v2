@@ -18,6 +18,13 @@ describe('Slot', () => {
         expect(screen.getByText(text)).toBeInTheDocument();
     });
 
+    it('shows the short name when the part has one, and still says the full name', () => {
+        render(<Slot part="Lead guitar" shortPart="Lead Gtr" state="someone" name="Priya" />);
+
+        expect(screen.getByText('Lead Gtr')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByRole('group', { name: 'Lead guitar, Priya' })).toHaveTextContent('Lead guitar');
+    });
+
     it('is read-only without an action', () => {
         render(<Slot part="Drums" state="someone" name="Marco" />);
 

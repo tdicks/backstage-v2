@@ -9375,11 +9375,18 @@
                             },
                             "name": {
                                 "type": "string"
+                            },
+                            "short_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             }
                         },
                         "required": [
                             "id",
-                            "name"
+                            "name",
+                            "short_name"
                         ]
                     },
                     "person": {
@@ -9965,6 +9972,12 @@
                                 "name": {
                                     "type": "string"
                                 },
+                                "short_name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
                                 "can_play": {
                                     "type": "integer"
                                 },
@@ -9975,6 +9988,7 @@
                             "required": [
                                 "id",
                                 "name",
+                                "short_name",
                                 "can_play",
                                 "is_yours"
                             ]

@@ -31,6 +31,10 @@ vocals") was tried and dropped: long combinations spilled into the next note on 
 many parts you're down for, and it needed a pick-your-parts line to take your name off. Tapping one
 of your notes takes your name off that part straight away, with Undo; tapping someone else's asks
 for that part. Long part names hyphenate (`lang="en"`, `hyphens-auto`) rather than spill.
+A part's short name (`short_name`, up to 10 characters: about one line of a note on a 375px phone)
+shows on the notes and songbook badges; screen readers and every sentence (toasts, notices, "Who's
+playing lead guitar?", What you play) use the full name. Write-ins and the back office match a
+name against every part's name and short name.
 
 Asking to swap (agreed 2026-12-19): tapping someone else's note opens a line under the song, "Ask
 Jo for bass" ("Ask Jo for a part" with one button per part when they hold several). One part per

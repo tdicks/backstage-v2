@@ -14,7 +14,7 @@ function slot(id: number, part: string, person: SheetSlot['person'] = null): She
     return {
         id,
         version: 1,
-        part: { id, name: part },
+        part: { id, name: part, short_name: null },
         person,
         asks: [],
         swap_asks: [],

@@ -315,6 +315,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             name={yours?.asked_by?.name ?? 'Someone'}
                             onAnswer={(reply) => answer(slot, song.title, reply)}
@@ -323,7 +324,16 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                 }
 
                 if (state === 'asked-for') {
-                    return <Slot key={slot.id} part={slot.part.name} state={state} name={askedNames(slot.swap_asks)} choices={swapChoices(slot, song.title)} />;
+                    return (
+                        <Slot
+                            key={slot.id}
+                            part={slot.part.name}
+                            shortPart={slot.part.short_name}
+                            state={state}
+                            name={askedNames(slot.swap_asks)}
+                            choices={swapChoices(slot, song.title)}
+                        />
+                    );
                 }
 
                 if (state === 'asked') {
@@ -333,6 +343,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             name={names}
                             isOpen={isSlotOpen(slot)}
@@ -340,7 +351,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             onPress={() => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] })}
                         />
                     ) : (
-                        <Slot key={slot.id} part={slot.part.name} state={state} name={names} />
+                        <Slot key={slot.id} part={slot.part.name} shortPart={slot.part.short_name} state={state} name={names} />
                     );
                 }
 
@@ -349,6 +360,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`Who's playing ${part} on ${song.title}?`}
@@ -365,6 +377,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             isOpen={isSwapOpen}
                             actionLabel={`Swap to ${part} on ${song.title}`}
@@ -378,6 +391,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             actionLabel={slot.abilities.sign_up ? `Sign up for ${part} on ${song.title}` : undefined}
                             onPress={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
@@ -390,6 +404,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             note={hereNote}
                             actionLabel={`Take your name off ${part} on ${song.title}`}
@@ -407,6 +422,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             name={slot.person.name}
                             problem={problem}
@@ -424,6 +440,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
+                            shortPart={slot.part.short_name}
                             state={state}
                             name={slot.person.name}
                             problem={problem}
@@ -437,7 +454,16 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                 }
 
                 return (
-                    <Slot key={slot.id} part={slot.part.name} state={state} name={slot.person?.name} problem={problem} note={hereNote} isWaiting={isWaiting} />
+                    <Slot
+                        key={slot.id}
+                        part={slot.part.name}
+                        shortPart={slot.part.short_name}
+                        state={state}
+                        name={slot.person?.name}
+                        problem={problem}
+                        note={hereNote}
+                        isWaiting={isWaiting}
+                    />
                 );
             })}
         </SetSongRow>

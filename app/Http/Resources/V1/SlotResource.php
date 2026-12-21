@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Gate;
 class SlotResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, part: array{id: int, name: string}, person: PersonResource|null, asks: array<int, array{id: int, person: PersonResource, asked_by: PersonResource|null}>, swap_asks: array<int, array{id: int, person: PersonResource}>, abilities: array{sign_up: bool, swap_to: bool, take_name_off: bool, ask_to_swap: bool}, ask_to_swap_refusal: string|null, would_free: array<int, array{id: int, part: string}>}
+     * @return array{id: int, version: int, part: array{id: int, name: string, short_name: string|null}, person: PersonResource|null, asks: array<int, array{id: int, person: PersonResource, asked_by: PersonResource|null}>, swap_asks: array<int, array{id: int, person: PersonResource}>, abilities: array{sign_up: bool, swap_to: bool, take_name_off: bool, ask_to_swap: bool}, ask_to_swap_refusal: string|null, would_free: array<int, array{id: int, part: string}>}
      */
     public function toArray(Request $request): array
     {
@@ -39,7 +39,7 @@ class SlotResource extends JsonResource
         return [
             'id' => $this->id,
             'version' => $this->version,
-            'part' => ['id' => $this->part->id, 'name' => $this->part->name],
+            'part' => ['id' => $this->part->id, 'name' => $this->part->name, 'short_name' => $this->part->short_name],
             'person' => $this->person ? new PersonResource($this->person) : null,
             'asks' => $this->asks->map(fn (SlotAsk $ask): array => [
                 'id' => $ask->id,

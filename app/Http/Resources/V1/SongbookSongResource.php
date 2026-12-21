@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
 class SongbookSongResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, is_standard: bool, played_count: int, last_played_at: string|null, your_parts: list<string>, can_play: int, parts: list<array{id: int, name: string, can_play: int, is_yours: bool}>, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null}
+     * @return array{id: int, title: string, artist: string, is_standard: bool, played_count: int, last_played_at: string|null, your_parts: list<string>, can_play: int, parts: list<array{id: int, name: string, short_name: string|null, can_play: int, is_yours: bool}>, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null}
      */
     public function toArray(Request $request): array
     {
@@ -43,11 +43,11 @@ class SongbookSongResource extends JsonResource
     /**
      * The song's part badges, worked out for the page by PartCoverage.
      *
-     * @return list<array{id: int, name: string, can_play: int, is_yours: bool}>
+     * @return list<array{id: int, name: string, short_name: string|null, can_play: int, is_yours: bool}>
      */
     private function parts(): array
     {
-        /** @var list<array{id: int, name: string, can_play: int, is_yours: bool}> $parts */
+        /** @var list<array{id: int, name: string, short_name: string|null, can_play: int, is_yours: bool}> $parts */
         $parts = $this->part_coverage['parts'] ?? [];
 
         return $parts;

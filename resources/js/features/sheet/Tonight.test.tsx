@@ -16,7 +16,7 @@ function slot(id: number, part: string, person: Person | null): SheetSlot {
     return {
         id,
         version: 1,
-        part: { id, name: part },
+        part: { id, name: part, short_name: null },
         person,
         asks: [],
         swap_asks: [],

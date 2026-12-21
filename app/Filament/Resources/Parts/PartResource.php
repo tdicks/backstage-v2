@@ -49,15 +49,12 @@ class PartResource extends Resource
                 TextInput::make('name')
                     ->required()
                     ->maxLength(40)
-                    ->rule(fn (?Part $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                        $taken = Part::named(trim((string) $value))
-                            ->where('is_active', true)
-                            ->contains(fn (Part $part): bool => $part->id !== $record?->id);
-
-                        if ($taken) {
-                            $fail('There\'s already a part with this name.');
-                        }
-                    }),
+                    ->rule(fn (?Part $record): Closure => self::unclaimed($record)),
+                TextInput::make('short_name')
+                    ->label('Short name')
+                    ->helperText('For the sheet\'s notes and other tight spots, up to '.Part::SHORT_NAME_MAX.' characters. Leave empty to use the name.')
+                    ->maxLength(Part::SHORT_NAME_MAX)
+                    ->rule(fn (?Part $record): Closure => self::unclaimed($record)),
                 Toggle::make('is_standard')
                     ->label('Standard')
                     ->helperText('Offered first, as a chip, in What you play and when adding parts.'),
@@ -114,6 +111,9 @@ class PartResource extends Resource
                     ->sortable()
                     ->weight('semibold')
                     ->description(fn (Part $record): ?string => self::clashLine($record)),
+                TextColumn::make('short_name')
+                    ->label('Short name')
+                    ->placeholder('—'),
                 TextColumn::make('kind')
                     ->label('')
                     ->state(fn (Part $record): array => array_values(array_filter([
@@ -147,9 +147,9 @@ class PartResource extends Resource
                 ActionGroup::make([
                     EditAction::make()
                         ->visible(fn (Part $record): bool => $record->is_active)
-                        ->fillForm(fn (Part $record): array => [...$record->only(['name', 'is_standard', 'is_default']), 'clashes' => $record->clashIds()])
+                        ->fillForm(fn (Part $record): array => [...$record->only(['name', 'short_name', 'is_standard', 'is_default']), 'clashes' => $record->clashIds()])
                         ->using(function (Part $record, array $data): Part {
-                            $record->update(Arr::only($data, ['name', 'is_standard', 'is_default']));
+                            $record->update(Arr::only($data, ['name', 'short_name', 'is_standard', 'is_default']));
                             $record->setClashes(array_map('intval', $data['clashes'] ?? []));
                             $record->forceFill(['clashes_reviewed_at' => now()])->save();
 
@@ -232,6 +232,30 @@ class PartResource extends Resource
         return [
             'index' => ManageParts::route('/'),
         ];
+    }
+
+    /**
+     * Fails when another part in use already goes by this name, as its name or its short name.
+     *
+     * @return Closure(string, mixed, Closure): void
+     */
+    private static function unclaimed(?Part $record): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+            $value = trim((string) $value);
+
+            if ($value === '') {
+                return;
+            }
+
+            $other = Part::named($value)
+                ->where('is_active', true)
+                ->first(fn (Part $part): bool => $part->id !== $record?->id);
+
+            if ($other !== null) {
+                $fail('There\'s already a part called '.$other->name.($other->short_name ? " ({$other->short_name})" : '').'.');
+            }
+        };
     }
 
     /** "Can't be played with: Drums", under the part's name. */

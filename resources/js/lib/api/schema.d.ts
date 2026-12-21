@@ -1986,6 +1986,7 @@ export interface components {
             part: {
                 id: number;
                 name: string;
+                short_name: string | null;
             };
             person: components["schemas"]["PersonResource"] | null;
             asks: {
@@ -2116,6 +2117,7 @@ export interface components {
             parts: {
                 id: number;
                 name: string;
+                short_name: string | null;
                 can_play: number;
                 is_yours: boolean;
             }[];

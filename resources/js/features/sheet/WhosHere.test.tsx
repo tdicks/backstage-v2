@@ -54,7 +54,7 @@ function priyasSet(): SheetSet {
                     {
                         id: 1,
                         version: 1,
-                        part: { id: 1, name: 'Drums' },
+                        part: { id: 1, name: 'Drums', short_name: null },
                         person: jo,
                         asks: [],
                         swap_asks: [],
@@ -65,7 +65,7 @@ function priyasSet(): SheetSet {
                     {
                         id: 2,
                         version: 1,
-                        part: { id: 2, name: 'Keys' },
+                        part: { id: 2, name: 'Keys', short_name: null },
                         person: marcus,
                         asks: [],
                         swap_asks: [],

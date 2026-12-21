@@ -197,7 +197,8 @@ describe('songs on a set', function (): void {
         [$set, $owner] = runSet();
 
         $this->actingAs($owner)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id])
-            ->assertJsonPath('data.songs.0.slots.*.part.name', ['Vocals', 'Lead guitar', 'Bass', 'Drums']);
+            ->assertJsonPath('data.songs.0.slots.*.part.name', ['Vocals', 'Lead guitar', 'Bass', 'Drums'])
+            ->assertJsonPath('data.songs.0.slots.*.part.short_name', [null, 'Lead Gtr', null, null]);
     });
 
     it('moves songs up and down', function (): void {

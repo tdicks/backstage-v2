@@ -126,7 +126,7 @@ describe('Choosing who plays on a planned set', () => {
         const bass = {
             id: 21,
             version: 1,
-            part: { id: 3, name: 'Bass' },
+            part: { id: 3, name: 'Bass', short_name: null },
             person: null,
             asks: [],
             swap_asks: [],

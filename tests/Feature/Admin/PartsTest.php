@@ -168,3 +168,51 @@ it('lists parts nobody has set clashes for, until someone saves them', function 
 
     expect(Part::query()->clashesToCheck()->count())->toBe(0);
 });
+
+it('gives the usual parts short names to start with', function (): void {
+    expect(namedPart('Lead guitar')->short_name)->toBe('Lead Gtr')
+        ->and(namedPart('Rhythm guitar')->short_name)->toBe('Rhy Gtr')
+        ->and(namedPart('Bass')->short_name)->toBeNull();
+});
+
+it('sets a short name of up to ten characters, or none', function (): void {
+    $saxophone = Part::factory()->create(['name' => 'Saxophone']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('edit')->table($saxophone), data: ['short_name' => 'Saxophones!'])
+        ->assertHasFormErrors(['short_name']);
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('edit')->table($saxophone), data: ['short_name' => 'Sax'])
+        ->assertHasNoFormErrors();
+
+    expect($saxophone->fresh()->short_name)->toBe('Sax');
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('edit')->table($saxophone), data: ['short_name' => ''])
+        ->assertHasNoFormErrors();
+
+    expect($saxophone->fresh()->short_name)->toBeNull();
+});
+
+it("checks a new part's name and short name against every part's name and short name", function (): void {
+    Part::factory()->create(['name' => 'Saxophone', 'short_name' => 'Sax']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction('create', data: ['name' => 'sax'])
+        ->assertHasFormErrors(['name' => "There's already a part called Saxophone (Sax)."]);
+    Livewire::test(ManageParts::class)
+        ->callAction('create', data: ['name' => 'Tenor sax', 'short_name' => 'Saxophone'])
+        ->assertHasFormErrors(['short_name']);
+    Livewire::test(ManageParts::class)
+        ->callAction('create', data: ['name' => 'Tenor saxophone', 'short_name' => 'Tenor Sax'])
+        ->assertHasNoFormErrors();
+
+    expect(namedPart('Tenor saxophone')->short_name)->toBe('Tenor Sax');
+});
+
+it('reuses the part when someone writes in its short name', function (): void {
+    $person = User::factory()->create()->person;
+
+    expect(app(Parts::class)->writeIn($person, 'lead gtr')->id)->toBe(namedPart('Lead guitar')->id)
+        ->and(Part::named('Lead gtr'))->toHaveCount(1);
+});

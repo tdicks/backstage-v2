@@ -51,6 +51,8 @@ export type SlotChoice = { label: string; onPress: () => void; isPrimary?: boole
 export type SlotProps = {
     /** The part this slot is for, e.g. "Guitar". Someone on several parts has a note for each. */
     part: string;
+    /** The part's short name ("Lead Gtr"), shown instead when set. Screen readers still hear `part`. */
+    shortPart?: string | null;
     state: SlotState;
     /**
      * Whose name it is: the person down for "someone" and "cant-work", the person asked for
@@ -102,7 +104,7 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
+export function Slot({ part, shortPart, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
     const Icon = icons[state];
     const text = slotText({ state, name });
     const description = [part, text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
@@ -111,7 +113,14 @@ export function Slot({ part, state, name, problem, note, isOpen, isNew = false, 
         <>
             {/* A long part name hyphenates rather than spilling into the next note on a phone. */}
             <span lang="en" className="text-[0.7rem] font-semibold tracking-wide wrap-break-word hyphens-auto uppercase">
-                {part}
+                {shortPart ? (
+                    <>
+                        <span aria-hidden="true">{shortPart}</span>
+                        <span className="sr-only">{part}</span>
+                    </>
+                ) : (
+                    part
+                )}
             </span>
             <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
                 {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}

@@ -89,9 +89,9 @@ describe('part badges and tonight', function (): void {
         $this->actingAs($user)->getJson(route('api.v1.songbook.index'))
             ->assertJsonPath('data.0.can_play', 3)
             ->assertJsonPath('data.0.parts', [
-                ['id' => partKeyed('vocals')->id, 'name' => 'Vocals', 'can_play' => 2, 'is_yours' => true],
-                ['id' => partKeyed('drums')->id, 'name' => 'Drums', 'can_play' => 0, 'is_yours' => false],
-                ['id' => partKeyed('keys')->id, 'name' => 'Keys', 'can_play' => 1, 'is_yours' => true],
+                ['id' => partKeyed('vocals')->id, 'name' => 'Vocals', 'short_name' => null, 'can_play' => 2, 'is_yours' => true],
+                ['id' => partKeyed('drums')->id, 'name' => 'Drums', 'short_name' => null, 'can_play' => 0, 'is_yours' => false],
+                ['id' => partKeyed('keys')->id, 'name' => 'Keys', 'short_name' => null, 'can_play' => 1, 'is_yours' => true],
             ]);
     });
 
