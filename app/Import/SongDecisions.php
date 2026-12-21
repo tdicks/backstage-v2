@@ -5,6 +5,7 @@ namespace App\Import;
 use App\Enums\SongReviewDecision;
 use App\Support\Songbook\SongNormaliser;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * The `legacy_song_decisions` table: songbook review decisions, reused on every import run.
@@ -14,15 +15,18 @@ use Illuminate\Support\Facades\DB;
  */
 class SongDecisions
 {
+    /** @var array<string, stdClass>|null every decision, loaded on first use */
+    private ?array $all = null;
+
     public function __construct(private readonly SongNormaliser $normaliser) {}
 
     /** @return array{decision: SongReviewDecision, title: string|null, artist: string|null}|null */
     public function for(string $title, string $artist): ?array
     {
-        $row = DB::table('legacy_song_decisions')
-            ->where('normalised_title', $this->normaliser->title($title))
-            ->where('normalised_artist', $this->normaliser->artist($artist))
-            ->first();
+        $this->all ??= DB::table('legacy_song_decisions')->get()
+            ->keyBy(fn (stdClass $row): string => "{$row->normalised_title}|{$row->normalised_artist}")
+            ->all();
+        $row = $this->all[$this->normaliser->title($title).'|'.$this->normaliser->artist($artist)] ?? null;
 
         if ($row === null) {
             return null;
@@ -41,6 +45,8 @@ class SongDecisions
      */
     public function decide(string $title, string $artist, SongReviewDecision $decision, ?string $useTitle = null, ?string $useArtist = null): void
     {
+        $this->all = null;
+
         DB::table('legacy_song_decisions')->updateOrInsert(
             [
                 'normalised_title' => $this->normaliser->title($title),

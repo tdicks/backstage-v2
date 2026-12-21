@@ -44,6 +44,9 @@ class LegacyImporter
     /** @var array<string, int>|null lowercased name => person id, for names only one member has */
     private ?array $memberIds = null;
 
+    /** @var array<string, Song|null> "normalised title|normalised artist" => oldest exact match */
+    private array $exactSongs = [];
+
     public function __construct(
         private readonly LegacySource $legacy,
         private readonly LegacyMap $map,
@@ -61,6 +64,7 @@ class LegacyImporter
         $this->map->flush();
         $this->partIds = [];
         $this->memberIds = null;
+        $this->exactSongs = [];
 
         DB::beginTransaction();
 
@@ -78,6 +82,7 @@ class LegacyImporter
             $this->importSlots();
             $this->importAttendance();
             $this->importCheckIns();
+            $this->map->save();
         } catch (Throwable $exception) {
             DB::rollBack();
             $this->map->flush();
@@ -277,6 +282,12 @@ class LegacyImporter
     /** v1 `jam_standard_slots` → a standard's usual parts, in order. */
     private function importStandardParts(): void
     {
+        $usualParts = DB::table('song_parts')->get(['song_id', 'part_id'])
+            ->mapWithKeys(fn (stdClass $row): array => ["{$row->song_id}:{$row->part_id}" => true])
+            ->all();
+
+        $newUsualParts = [];
+
         foreach ($this->legacy->rows('jam_standard_slots') as $row) {
             $this->report->read('jam_standard_slots');
             $songId = $this->map->find('jam_standard_songs', $row->jam_standard_song_id);
@@ -288,22 +299,37 @@ class LegacyImporter
             }
 
             $partId = $this->partIdFor($row->name);
-            $exists = DB::table('song_parts')->where('song_id', $songId)->where('part_id', $partId)->exists();
-
-            if ($exists) {
+            if (isset($usualParts["{$songId}:{$partId}"])) {
                 $this->report->already('jam_standard_slots');
 
                 continue;
             }
 
-            Song::query()->findOrFail($songId)->usualParts()->attach($partId, ['position' => $row->position]);
+            $newUsualParts[] = [
+                'song_id' => $songId,
+                'part_id' => $partId,
+                'position' => $row->position,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            $usualParts["{$songId}:{$partId}"] = true;
             $this->report->imported('jam_standard_slots');
+        }
+
+        foreach (array_chunk($newUsualParts, 500) as $batch) {
+            DB::table('song_parts')->insert($batch);
         }
     }
 
     /** v1 `jam_standard_user_slots` → "I can play this". */
     private function importCapabilities(): void
     {
+        $capabilities = Capability::query()->toBase()->get(['person_id', 'song_id', 'part_id'])
+            ->mapWithKeys(fn (stdClass $row): array => ["{$row->person_id}:{$row->song_id}:{$row->part_id}" => true])
+            ->all();
+
+        $newCapabilities = [];
+
         foreach ($this->legacy->rows('jam_standard_user_slots') as $row) {
             $this->report->read('jam_standard_user_slots');
             $songId = $this->map->find('jam_standard_songs', $row->jam_standard_song_id);
@@ -316,22 +342,25 @@ class LegacyImporter
             }
 
             $partId = $this->partIdFor($row->slot_name);
-            $exists = Capability::query()->where('person_id', $personId)->where('song_id', $songId)->where('part_id', $partId)->exists();
-
-            if ($exists) {
+            if (isset($capabilities["{$personId}:{$songId}:{$partId}"])) {
                 $this->report->already('jam_standard_user_slots');
 
                 continue;
             }
 
-            (new Capability)->forceFill([
+            $newCapabilities[] = [
                 'person_id' => $personId,
                 'song_id' => $songId,
                 'part_id' => $partId,
                 'created_at' => $row->created_at,
                 'updated_at' => $row->updated_at,
-            ])->save();
+            ];
+            $capabilities["{$personId}:{$songId}:{$partId}"] = true;
             $this->report->imported('jam_standard_user_slots');
+        }
+
+        foreach (array_chunk($newCapabilities, 500) as $batch) {
+            DB::table('capabilities')->insert($batch);
         }
     }
 
@@ -441,6 +470,9 @@ class LegacyImporter
     /** v1 `songs` (a copy per set) → a set song pointing at the one songbook song. */
     private function importSetSongs(): void
     {
+        /** @var array<int, stdClass> set id => its owner and when it was played */
+        $sets = [];
+
         foreach ($this->legacy->rows('songs') as $row) {
             $this->report->read('songs');
 
@@ -461,12 +493,12 @@ class LegacyImporter
             $standardId = $this->map->find('jam_standard_songs', $row->jam_standard_song_id);
             $song = $standardId !== null
                 ? Song::query()->findOrFail($standardId)
-                : $this->songFor('songs', $row, Set::query()->whereKey($setId)->value('owner_person_id'));
+                : $this->songFor('songs', $row, ($sets[$setId] ??= $this->setFacts($setId))->owner_person_id);
 
             $setSong = new SetSong;
             $setSong->forceFill([
                 // v1 only knew whether a whole set was performed, so each of its songs counts as played.
-                'played_at' => Set::query()->whereKey($setId)->value('played_at'),
+                'played_at' => ($sets[$setId] ??= $this->setFacts($setId))->played_at,
                 'set_id' => $setId,
                 'song_id' => $song->id,
                 'position' => $row->position,
@@ -487,6 +519,10 @@ class LegacyImporter
      */
     private function importSlots(): void
     {
+        $takenSlots = Slot::query()->whereNotNull('person_id')->toBase()->get(['set_song_id', 'person_id', 'part_id'])
+            ->mapWithKeys(fn (stdClass $row): array => ["{$row->set_song_id}:{$row->person_id}:{$row->part_id}" => true])
+            ->all();
+
         foreach ($this->legacy->rows('slots') as $row) {
             $this->report->read('slots');
 
@@ -510,7 +546,7 @@ class LegacyImporter
 
             $partId = $this->partIdFor($row->name);
 
-            if ($personId !== null && Slot::query()->where('set_song_id', $setSongId)->where('person_id', $personId)->where('part_id', $partId)->exists()) {
+            if ($personId !== null && isset($takenSlots["{$setSongId}:{$personId}:{$partId}"])) {
                 $this->report->skip('slots', $row->id, 'The same person is already down for this part on this song; imported as a free slot.');
                 $personId = null;
             }
@@ -524,6 +560,10 @@ class LegacyImporter
                 'created_at' => $row->created_at,
                 'updated_at' => $row->updated_at,
             ])->save();
+
+            if ($personId !== null) {
+                $takenSlots["{$setSongId}:{$personId}:{$partId}"] = true;
+            }
 
             $this->map->remember('slots', $row->id, $slot);
             $this->report->imported('slots');
@@ -642,6 +682,8 @@ class LegacyImporter
             'updated_at' => $row->updated_at,
         ])->save();
 
+        $this->exactSongs["{$song->normalised_title}|{$song->normalised_artist}"] ??= $song;
+
         $near = Song::query()
             ->whereKeyNot($song->id)
             ->where(fn ($query) => $query->where('normalised_title', $title)->orWhere('normalised_artist', $artist))
@@ -656,12 +698,21 @@ class LegacyImporter
         return $song;
     }
 
+    /** A set's owner and when it was played, read once per set. */
+    private function setFacts(int $setId): stdClass
+    {
+        return Set::query()->whereKey($setId)->toBase()->firstOrFail(['owner_person_id', 'played_at']);
+    }
+
     /** The oldest songbook song that is an exact normalised match, if any. */
     private function exactSong(string $title, string $artist): ?Song
     {
-        return Song::query()
-            ->where('normalised_title', $this->normaliser->title($title))
-            ->where('normalised_artist', $this->normaliser->artist($artist))
+        $normalisedTitle = $this->normaliser->title($title);
+        $normalisedArtist = $this->normaliser->artist($artist);
+
+        return $this->exactSongs["{$normalisedTitle}|{$normalisedArtist}"] ??= Song::query()
+            ->where('normalised_title', $normalisedTitle)
+            ->where('normalised_artist', $normalisedArtist)
             ->orderBy('id')
             ->first();
     }

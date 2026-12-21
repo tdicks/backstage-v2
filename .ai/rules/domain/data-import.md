@@ -61,6 +61,13 @@ by a newer one, or after an hour (checked whenever the page loads, so no schedul
 Each run copies the upload to a local temp file and points the `legacy` connection at it for that
 run only, then puts the connection back; the command line still uses the configured connection.
 
+Keep the query count low (agreed 2026-12-21): production's database is across a network, so every
+per-row query costs milliseconds and a slow run outlasts the request. `LegacyMap` reads
+`legacy_imports` once and writes it in batches; existence checks use sets loaded once per table;
+rows that need no id back (usual parts, "I can play this") are inserted in batches. The real v1
+backup takes about 2,900 queries per run (was 8,500); a re-run about 125. The page keeps the last
+finished import's report in the cache for 30 days, so it still shows if the browser gave up waiting.
+
 Songbook review: `app:import-v1 --review` does a dry run, then asks about each near match: same
 song (merge), different song (keep separate), fix the title or artist, or decide later. Answers go
 in `legacy_song_decisions`, keyed by the v1 song's normalised title and artist (so one answer covers

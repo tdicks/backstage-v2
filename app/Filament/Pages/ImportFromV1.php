@@ -26,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 /**
@@ -55,6 +56,17 @@ class ImportFromV1 extends Page implements HasTable
      */
     public ?array $report = null;
 
+    /** Where the last finished import's report is kept, so it shows even if the browser gave up waiting. */
+    private const string LAST_IMPORT_KEY = 'v1-import:last-report';
+
+    /** The pending upload, looked up once per request (each lookup lists the storage disk). */
+    private string|false|null $pending = false;
+
+    public function mount(): void
+    {
+        $this->report = Cache::get(self::LAST_IMPORT_KEY);
+    }
+
     public function content(Schema $schema): Schema
     {
         return $schema->components([
@@ -76,7 +88,7 @@ class ImportFromV1 extends Page implements HasTable
     public function uploadDatabaseAction(): Action
     {
         return Action::make('uploadDatabase')
-            ->label(fn (): string => $this->upload()->pending() === null ? 'Upload and check' : 'Upload a newer copy')
+            ->label(fn (): string => $this->pending() === null ? 'Upload and check' : 'Upload a newer copy')
             ->icon(Heroicon::OutlinedArrowUpTray)
             ->modalDescription("v1's database file, or its .sqlite.gz backup. It's checked straight away; nothing is imported until you choose Import. The file is deleted after the import, or after an hour.")
             ->schema([
@@ -90,6 +102,7 @@ class ImportFromV1 extends Page implements HasTable
             ])
             ->action(function (array $data): void {
                 $this->upload()->keepOnly((string) $data['database']);
+                $this->forgetPending();
                 $this->runImport(isDryRun: true);
             });
     }
@@ -99,7 +112,7 @@ class ImportFromV1 extends Page implements HasTable
         return Action::make('check')
             ->label('Check again')
             ->color('gray')
-            ->visible(fn (): bool => $this->upload()->pending() !== null)
+            ->visible(fn (): bool => $this->pending() !== null)
             ->action(fn () => $this->runImport(isDryRun: true));
     }
 
@@ -109,7 +122,7 @@ class ImportFromV1 extends Page implements HasTable
             ->label('Import')
             ->color('success')
             ->icon(Heroicon::OutlinedArrowDownTray)
-            ->visible(fn (): bool => $this->upload()->pending() !== null)
+            ->visible(fn (): bool => $this->pending() !== null)
             ->requiresConfirmation()
             ->modalHeading('Import v1 data?')
             ->modalDescription('Brings everything the check found into Backstage. Rows imported before are skipped, so it is safe to run again with a newer copy. The uploaded file is deleted afterwards.')
@@ -123,9 +136,10 @@ class ImportFromV1 extends Page implements HasTable
             ->label('Delete the upload')
             ->color('danger')
             ->link()
-            ->visible(fn (): bool => $this->upload()->pending() !== null)
+            ->visible(fn (): bool => $this->pending() !== null)
             ->action(function (): void {
                 $this->upload()->discard();
+                $this->forgetPending();
                 $this->report = null;
                 Notification::make()->title('Upload deleted')->success()->send();
             });
@@ -177,9 +191,23 @@ class ImportFromV1 extends Page implements HasTable
         return app(LegacyUpload::class);
     }
 
+    private function pending(): ?string
+    {
+        if ($this->pending === false) {
+            $this->pending = $this->upload()->pending();
+        }
+
+        return $this->pending;
+    }
+
+    private function forgetPending(): void
+    {
+        $this->pending = false;
+    }
+
     private function pendingSummary(): string
     {
-        $pending = $this->upload()->pending();
+        $pending = $this->pending();
 
         if ($pending === null) {
             return 'Nothing uploaded. Upload v1\'s database to see what would come across before importing it.';
@@ -192,7 +220,7 @@ class ImportFromV1 extends Page implements HasTable
 
     private function runImport(bool $isDryRun): void
     {
-        $pending = $this->upload()->pending();
+        $pending = $this->pending();
 
         if ($pending === null) {
             Notification::make()->title('Nothing to import: upload v1\'s database first.')->warning()->send();
@@ -204,9 +232,15 @@ class ImportFromV1 extends Page implements HasTable
 
         try {
             $this->report = $this->summarise($this->upload()->run($pending, $isDryRun));
+
+            if (! $isDryRun) {
+                Cache::put(self::LAST_IMPORT_KEY, $this->report, now()->addDays(30));
+            }
+
             $this->flushCachedTableRecords();
         } catch (NotAV1Database $exception) {
             $this->upload()->discard();
+            $this->forgetPending();
             $this->report = null;
             Notification::make()->title("Couldn't use that file")->body($exception->getMessage())->danger()->persistent()->send();
 
@@ -214,6 +248,7 @@ class ImportFromV1 extends Page implements HasTable
         } finally {
             if (! $isDryRun) {
                 $this->upload()->discard();
+                $this->forgetPending();
             }
         }
 

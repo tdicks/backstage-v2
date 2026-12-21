@@ -48,6 +48,16 @@ it('checks an upload without writing anything, then imports it and deletes the f
         ->and(Storage::disk(LegacyUpload::diskName())->files(LegacyUpload::DIRECTORY))->toBeEmpty();
 });
 
+it('shows the last import when the page is opened again', function (): void {
+    uploadedV1(v1DatabaseFile());
+    Livewire::test(ImportFromV1::class)->callAction('import');
+
+    Livewire::test(ImportFromV1::class)
+        ->assertSee('Import · ')
+        ->assertSee('users: 1 read · 1 imported')
+        ->assertSee('Nothing uploaded');
+});
+
 it('takes an upload through the form, gzipped backups included, and keeps only the newest', function (): void {
     uploadedV1('an older upload', 'older.sqlite');
 
