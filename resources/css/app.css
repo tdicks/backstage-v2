@@ -213,3 +213,148 @@ body {
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-you) 45%, transparent);
     }
 }
+
+/*
+ * Movement (agreed 2026-12-21): short and small, nothing bounces or loops. Anyone who'd rather no
+ * motion gets fades at most.
+ */
+
+/* Changing place: going deeper slides in from the right, Back slides the other way, tabs crossfade. */
+.page-motion {
+    view-transition-name: page;
+}
+
+::view-transition-group(page) {
+    animation-duration: 200ms;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(page),
+::view-transition-new(page) {
+    animation-duration: 150ms;
+}
+
+@keyframes page-in-right {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+}
+
+@keyframes page-in-left {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+}
+
+@keyframes page-out {
+    to {
+        opacity: 0;
+    }
+}
+
+html:active-view-transition-type(deeper)::view-transition-new(page) {
+    animation: page-in-right 200ms ease-out;
+}
+
+html:active-view-transition-type(back)::view-transition-new(page) {
+    animation: page-in-left 200ms ease-out;
+}
+
+html:active-view-transition-type(deeper)::view-transition-old(page),
+html:active-view-transition-type(back)::view-transition-old(page) {
+    animation: page-out 120ms ease-out forwards;
+}
+
+/* A line opening under the thing you tapped grows open and eases what's below down. */
+@keyframes line-open {
+    from {
+        max-height: 0;
+        opacity: 0;
+        clip-path: inset(0 -8px 100% -8px);
+    }
+    to {
+        max-height: 24rem;
+        opacity: 1;
+        clip-path: inset(0 -8px 0 -8px);
+    }
+}
+
+.line-open {
+    animation: line-open 200ms ease-out;
+}
+
+/* A note, song or set that appears while you're looking eases in. */
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.96);
+    }
+}
+
+.arrive {
+    animation: arrive 200ms ease-out;
+}
+
+/* The tick on a note you just signed up for. */
+@keyframes tick-pop {
+    from {
+        opacity: 0;
+        transform: scale(0);
+    }
+    70% {
+        transform: scale(1.15);
+    }
+}
+
+.tick-pop {
+    animation: tick-pop 200ms ease-out;
+}
+
+/* The toast slides up, stays, and fades as its time runs out (duration set from UNDO_TIMEOUT_MS). */
+@keyframes toast-life {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    4%,
+    96% {
+        opacity: 1;
+        transform: none;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+.toast-life {
+    animation: toast-life linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:active-view-transition-type(deeper)::view-transition-new(page),
+    html:active-view-transition-type(back)::view-transition-new(page) {
+        animation: none;
+    }
+
+    .line-open,
+    .arrive,
+    .tick-pop {
+        animation: none;
+    }
+
+    @keyframes toast-life {
+        from {
+            opacity: 0;
+        }
+        4%,
+        96% {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+}

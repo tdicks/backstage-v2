@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { watchForNewVersion } from './lib/newVersion';
+import { pageTransitionTypes } from './lib/motion';
 import { createQueryClient } from './lib/query-client';
 import { routeTree } from './routeTree.gen';
 
@@ -16,6 +17,7 @@ const router = createRouter({
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
+    defaultViewTransition: { types: pageTransitionTypes },
 });
 
 declare module '@tanstack/react-router' {

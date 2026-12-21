@@ -47,9 +47,17 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     return (
         <UndoContext.Provider value={value}>
             {children}
-            <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--home-bar-room))] z-20 flex justify-center px-4 md:bottom-6">
+            <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--home-bar-room))] z-20 flex justify-center px-4 md:bottom-6"
+            >
                 {offer ? (
-                    <div className="pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-xl bg-ink py-1 pr-1 pl-4 text-surface shadow-lg">
+                    <div
+                        key={offer.id}
+                        style={{ animationDuration: `${UNDO_TIMEOUT_MS}ms` }}
+                        className="toast-life pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-xl bg-ink py-1 pr-1 pl-4 text-surface shadow-lg"
+                    >
                         <span className="flex min-h-11 flex-1 items-center text-sm">{offer.message}</span>
                         {offer.onUndo ? (
                             <button

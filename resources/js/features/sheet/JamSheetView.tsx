@@ -5,6 +5,7 @@ import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
+import { Arrives, SettledAfterFirstShow } from '@/lib/motion';
 import { listInWords } from '@/lib/words';
 import { DeleteJam, JamHeader } from './JamHeader';
 import { useSetWrite, type SetWrite } from './setQueries';
@@ -639,34 +640,38 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                 return (
                     <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
                         {isFolded(set) ? (
-                            <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
+                            <Arrives key="folded">
+                                <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
+                            </Arrives>
                         ) : (
-                            <SetOnSheet
-                                jamId={sheet.id}
-                                set={set}
-                                isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
-                                tonight={tonight.get(set.id)}
-                                isEditing={isEditing}
-                                onEditingChange={(isNowEditing) =>
-                                    setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
-                                }
-                            >
-                                {set.songs.map((song) => (
-                                    <SongOnSheet
-                                        key={song.id}
-                                        jamId={sheet.id}
-                                        set={set}
-                                        song={song}
-                                        open={open?.songId === song.id ? open : null}
-                                        onOpen={setOpen}
-                                        onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                                        onTakeOff={(slot) => takeOff(song, slot)}
-                                        isNow={now?.set_song_id === song.id}
-                                        isLive={isLive}
-                                        alsoOn={alsoOnFor(set, song)}
-                                    />
-                                ))}
-                            </SetOnSheet>
+                            <Arrives key="open">
+                                <SetOnSheet
+                                    jamId={sheet.id}
+                                    set={set}
+                                    isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
+                                    tonight={tonight.get(set.id)}
+                                    isEditing={isEditing}
+                                    onEditingChange={(isNowEditing) =>
+                                        setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
+                                    }
+                                >
+                                    {set.songs.map((song) => (
+                                        <SongOnSheet
+                                            key={song.id}
+                                            jamId={sheet.id}
+                                            set={set}
+                                            song={song}
+                                            open={open?.songId === song.id ? open : null}
+                                            onOpen={setOpen}
+                                            onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                                            onTakeOff={(slot) => takeOff(song, slot)}
+                                            isNow={now?.set_song_id === song.id}
+                                            isLive={isLive}
+                                            alsoOn={alsoOnFor(set, song)}
+                                        />
+                                    ))}
+                                </SetOnSheet>
+                            </Arrives>
                         )}
                     </div>
                 );
@@ -712,13 +717,15 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
     return (
         <LiveSheetProvider jamId={sheet.id} me={me ? { id: me.id, name: me.name } : undefined}>
-            {sheet.tonight === null ? (
-                sheetColumn
-            ) : (
-                <SheetWithNowStrip sheet={sheet} onGoToSet={goToSet}>
-                    {sheetColumn}
-                </SheetWithNowStrip>
-            )}
+            <SettledAfterFirstShow>
+                {sheet.tonight === null ? (
+                    sheetColumn
+                ) : (
+                    <SheetWithNowStrip sheet={sheet} onGoToSet={goToSet}>
+                        {sheetColumn}
+                    </SheetWithNowStrip>
+                )}
+            </SettledAfterFirstShow>
         </LiveSheetProvider>
     );
 }

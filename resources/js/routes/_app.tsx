@@ -49,7 +49,7 @@ function AppLayout() {
                     <NewVersionMarker floating />
                     <ConnectionMarker floating />
                 </div>
-                <main className="mx-auto max-w-5xl px-4 py-6">
+                <main className="page-motion mx-auto max-w-5xl px-4 py-6">
                     <Outlet />
                 </main>
                 <div className="md:hidden">

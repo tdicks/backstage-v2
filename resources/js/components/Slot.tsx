@@ -1,6 +1,6 @@
 import { CheckIcon, ClockIcon, ExclamationTriangleIcon, PlusIcon } from '@heroicons/react/20/solid';
 import { cva } from 'class-variance-authority';
-import type { ComponentType, SVGProps } from 'react';
+import { useRef, type ComponentType, type SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 export type SlotState = 'free' | 'you' | 'someone' | 'asked' | 'asked-you' | 'asked-for' | 'not-taking-names' | 'cant-work';
 
 const slotStyles = cva(
-    'relative flex min-h-11 min-w-0 flex-col justify-center rounded-[3px] border-[1.5px] border-transparent px-2 py-1.5 sm:px-3 text-left leading-tight',
+    'relative flex min-h-11 min-w-0 flex-col justify-center rounded-[3px] border-[1.5px] border-transparent px-2 py-1.5 sm:px-3 text-left leading-tight transition-[background-color,border-color,color,transform] duration-200 ease-out motion-reduce:transition-none',
     {
         variants: {
             state: {
@@ -29,7 +29,7 @@ const slotStyles = cva(
                 'cant-work': 'note bg-problem-soft text-problem-ink',
             },
             interactive: {
-                true: 'cursor-pointer transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                true: 'cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                 false: '',
             },
         },
@@ -108,6 +108,8 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  */
 export function Slot({ part, shortPart, isChanged = false, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className: extraClassName }: SlotProps) {
     const className = cn(isChanged ? 'note-changed' : null, extraClassName);
+    // The tick pops in when the note becomes yours, not when the page opens with it already yours.
+    const firstState = useRef(state);
     const Icon = icons[state];
     const text = slotText({ state, name });
     const description = [part, text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
@@ -126,7 +128,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
                 )}
             </span>
             <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
-                {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
+                {Icon ? <Icon className={cn('size-4 shrink-0', state === 'you' && firstState.current !== 'you' ? 'tick-pop' : null)} aria-hidden="true" /> : null}
                 {state === 'not-taking-names' ? (
                     // The set's header already says it's closed, so a closed gap is just a dash.
                     <span>

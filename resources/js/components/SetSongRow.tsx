@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { clockTime } from '@/lib/dates';
+import { useArrive } from '@/lib/motion';
 
 export type SetSongRowProps = {
     title: string;
@@ -65,9 +66,12 @@ export function SetSongRow({
         </>
     );
 
+    const arrive = useArrive();
+
     return (
         <li
             className={cn(
+                arrive,
                 'flex flex-col gap-1.5 border-b border-rule py-2.5 last:border-b-0',
                 isNow && '-mx-4 border-l-[3px] border-l-live bg-live/6 pr-4 pl-[13px]',
             )}

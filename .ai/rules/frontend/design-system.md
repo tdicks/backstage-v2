@@ -302,3 +302,19 @@ the set". With nothing waiting there's no Requests section at all (user decision
 Home isn't shown, and a Home with nothing at all says "No jams on the sheet yet." Gaps:
 up to 3 rows with a dashed "+ Free" that signs you up in place with Undo, then "and N more on the
 sheets". The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
+
+## Motion
+
+Agreed 2026-12-21 (mock-up https://claude.ai/artifact/DD9timdaWgLeeHRMX7M5RQ). Short (150–250ms) and
+small; nothing bounces or loops. All of it lives in `app.css` and `lib/motion.tsx`, with no motion
+library.
+- Changing place uses the router's view transitions (`pageTransitionTypes`): going deeper slides in
+  from the right, back slides the other way, tabs crossfade, and search or filter changes don't move.
+- A `Line` grows open (`.line-open`); closing is immediate.
+- A note's colour eases when it changes, and the tick pops in when it becomes yours (not on load).
+- The toast slides up and fades as its time runs out (`.toast-life`, length from `UNDO_TIMEOUT_MS`).
+- Notes, songs and sets that appear after the sheet has shown ease in (`useArrive`/`Arrives` under
+  `SettledAfterFirstShow`); what's there when the page opens just shows. Folding and unfolding a
+  played set eases the same way.
+- Under reduced motion: no slides, growth, pops or arrivals; pages and the toast only fade, and
+  the changed-note tint is static.

@@ -27,7 +27,7 @@ export const match =
 /** A line that opens under the thing you tapped, never a pop-up. */
 export function Line({ label, children, className }: { label?: string; children: ReactNode; className?: string }) {
     return (
-        <div className={cn('flex flex-wrap items-center gap-2 border-t border-dashed border-rule pt-2.5', className)} role="group" aria-label={label}>
+        <div className={cn('line-open flex flex-wrap items-center gap-2 border-t border-dashed border-rule pt-2.5', className)} role="group" aria-label={label}>
             {label ? <span className="w-full text-sm font-semibold">{label}</span> : null}
             {children}
         </div>
