@@ -90,6 +90,26 @@ it("won't rename a part to one that's already on the list", function (): void {
         ->assertHasFormErrors(['name']);
 });
 
+it('tells parts apart by their emoji, but not by capitals', function (): void {
+    $guitar = Part::factory()->create(['name' => 'Lead 🎸']);
+
+    Livewire::test(ManageParts::class)
+        ->callAction(TestAction::make('edit')->table($guitar), data: ['name' => 'lead 🎸'])
+        ->assertHasNoFormErrors();
+    Livewire::test(ManageParts::class)
+        ->callAction('create', data: ['name' => 'Lead 🎤'])
+        ->assertHasNoFormErrors();
+    Livewire::test(ManageParts::class)
+        ->callAction('create', data: ['name' => 'LEAD 🎤'])
+        ->assertHasFormErrors(['name']);
+
+    $person = User::factory()->create()->person;
+
+    expect(app(Parts::class)->writeIn($person, 'lead 🎸')->id)->toBe($guitar->id)
+        ->and(app(Parts::class)->writeIn($person, 'Lead 🎤')->id)->toBe(namedPart('Lead 🎤')->id)
+        ->and(Part::named('Lead 🥁'))->toBeEmpty();
+});
+
 it('merges from the table, one part into another or several at once', function (): void {
     $sax = Part::factory()->create(['name' => 'Sax']);
     $saxophone = Part::factory()->create(['name' => 'Saxophone']);

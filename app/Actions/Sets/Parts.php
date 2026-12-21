@@ -45,7 +45,7 @@ class Parts
     {
         $name = Str::ucfirst((string) preg_replace('/\s+/', ' ', trim($name)));
 
-        $existing = Part::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->orderByDesc('is_active')->first();
+        $existing = Part::named($name)->sortByDesc('is_active')->first();
 
         for ($hops = 0; $existing !== null && ! $existing->is_active && $existing->merged_into_part_id !== null && $hops < 5; $hops++) {
             $existing = Part::query()->find($existing->merged_into_part_id);

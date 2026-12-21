@@ -6,6 +6,7 @@ use Database\Factories\PartFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +38,24 @@ class Part extends Model
             'clashes_reviewed_at' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Parts with this name, ignoring capitals only. The database narrows it down, then the names
+     * are compared here: MySQL's utf8mb4_unicode_ci weighs every emoji the same, so "Lead 🎸"
+     * would otherwise match "Lead 🎤".
+     *
+     * @return Collection<int, Part>
+     */
+    public static function named(string $name): Collection
+    {
+        $lower = mb_strtolower($name);
+
+        return self::query()
+            ->whereRaw('lower(name) = ?', [$lower])
+            ->get()
+            ->filter(fn (Part $part): bool => mb_strtolower($part->name) === $lower)
+            ->values();
     }
 
     /** @return BelongsTo<Person, $this> */

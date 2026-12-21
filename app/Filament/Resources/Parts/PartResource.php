@@ -6,6 +6,7 @@ use App\Actions\Parts\MergeParts;
 use App\Filament\Resources\Parts\Pages\ManageParts;
 use App\Models\Part;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -24,7 +25,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rules\Unique;
 use UnitEnum;
 
 /**
@@ -49,7 +49,15 @@ class PartResource extends Resource
                 TextInput::make('name')
                     ->required()
                     ->maxLength(40)
-                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('is_active', true)),
+                    ->rule(fn (?Part $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                        $taken = Part::named(trim((string) $value))
+                            ->where('is_active', true)
+                            ->contains(fn (Part $part): bool => $part->id !== $record?->id);
+
+                        if ($taken) {
+                            $fail('There\'s already a part with this name.');
+                        }
+                    }),
                 Toggle::make('is_standard')
                     ->label('Standard')
                     ->helperText('Offered first, as a chip, in What you play and when adding parts.'),
