@@ -31,6 +31,14 @@ export type SetCardProps = {
     editingBar?: ReactNode;
     /** Between the header and the songs, e.g. who can see a planned set. */
     note?: ReactNode;
+    /** At the right of the line with who runs it, e.g. the set's Options. */
+    runByAction?: ReactNode;
+    /** Under who runs it: what the set's about, or a line to write that on. */
+    description?: ReactNode;
+    /** Just under the header, e.g. the set's options once opened. */
+    options?: ReactNode;
+    /** In place of the whole card's body, e.g. while reordering its songs. */
+    replaces?: ReactNode;
 };
 
 /** A set on the sheet: its name with how many parts are free (or "Closed"), who runs it under that, and its songs. */
@@ -49,11 +57,23 @@ export function SetCard({
     action,
     editingBar,
     note,
+    runByAction,
+    description,
+    options,
+    replaces,
 }: SetCardProps) {
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
 
     const runBy = isYours || organiser || helpers;
+
+    if (replaces) {
+        return (
+            <article className="paper overflow-hidden rounded-[4px]" aria-label={title}>
+                {replaces}
+            </article>
+        );
+    }
 
     return (
         <article className={cn('paper rounded-[4px] px-4 py-3', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>
@@ -74,7 +94,7 @@ export function SetCard({
                         ) : null)}
                     {action}
                 </div>
-                {runBy ? (
+                {runBy || runByAction ? (
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {isYours || organiser ? (
                             <span className="inline-flex items-center">
@@ -88,9 +108,12 @@ export function SetCard({
                                 {helpers}
                             </>
                         ) : null}
+                        {runByAction ? <span className="ml-auto">{runByAction}</span> : null}
                     </div>
                 ) : null}
+                {description}
             </header>
+            {options}
             {note}
             <ol>{children}</ol>
             {footer}

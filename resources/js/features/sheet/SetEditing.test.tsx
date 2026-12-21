@@ -30,6 +30,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         name: "Sam's set",
         is_taking_names: true,
         is_taking_names_on_set: true,
+        description: null,
         owner: you,
         helpers: [],
         edit_as: null,
@@ -42,6 +43,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 song_id: 1011,
                 title: 'Valerie',
                 artist: 'Amy Winehouse',
+                note: null,
                 lyrics_url: 'https://genius.com/search?q=Valerie%20Amy%20Winehouse',
                 tab_url: 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse',
                 played_at: null,
@@ -53,6 +55,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 song_id: 1012,
                 title: 'Superstition',
                 artist: 'Stevie Wonder',
+                note: null,
                 lyrics_url: '#',
                 tab_url: '#',
                 played_at: null,
@@ -274,7 +277,7 @@ describe('Starting and running a set', () => {
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet()]) : yourSet({ is_taking_names_on_set: false }) }));
         await renderSheet(sheetWith([yourSet()]));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
         await userEvent.click(screen.getByRole('button', { name: 'Close sign-ups' }));
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
 
@@ -300,7 +303,7 @@ describe('Starting and running a set', () => {
         expect(screen.queryByRole('button', { name: '+ Run it with someone' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Add a song' })).toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
         expect(screen.queryByRole('button', { name: '+ Run it with someone' })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Leave this set' }));
 
@@ -326,6 +329,7 @@ describe('Adding a song', () => {
                     song_id: 1050,
                     title: 'Ace of Spades',
                     artist: 'Motörhead',
+                    note: null,
                     lyrics_url: '#',
                     tab_url: '#',
                     played_at: null,
@@ -556,14 +560,14 @@ describe("The jam's host or an admin editing someone else's set", () => {
         const set = screen.getByRole('article', { name: "Priya's set" });
 
         expect(within(set).queryByRole('textbox', { name: 'Set name' })).not.toBeInTheDocument();
-        expect(within(set).queryByRole('button', { name: /Set options/ })).not.toBeInTheDocument();
+        expect(within(set).queryByRole('button', { name: 'Options' })).not.toBeInTheDocument();
         expect(within(set).queryByText('Editing as admin · Priya gets a notice')).not.toBeInTheDocument();
 
         await userEvent.click(within(set).getByRole('button', { name: "Edit Priya's set" }));
 
         expect(within(set).getByText('Editing as admin · Priya gets a notice')).toBeInTheDocument();
         expect(within(set).getByRole('textbox', { name: 'Set name' })).toHaveValue("Priya's set");
-        expect(within(set).getByRole('button', { name: /Set options/ })).toBeInTheDocument();
+        expect(within(set).getByRole('button', { name: 'Options' })).toBeInTheDocument();
         expect(within(set).queryByRole('button', { name: "Edit Priya's set" })).not.toBeInTheDocument();
 
         await userEvent.click(within(set).getByRole('button', { name: 'Done' }));

@@ -226,6 +226,10 @@ class Notices
         $recent = $this->recentSetChange($key);
 
         if ($recent !== null) {
+            if (in_array($change, $recent->data['changes'] ?? [], true)) {
+                return;
+            }
+
             $recent->data = [...$recent->data, 'changes' => [...($recent->data['changes'] ?? []), $change]];
             $recent->save();
 

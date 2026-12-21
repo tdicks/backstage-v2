@@ -93,13 +93,12 @@ export function PlannedSetView({ setId }: { setId: number }) {
                     </p>
                 }
             >
-                {set.songs.map((song, index) => (
+                {set.songs.map((song) => (
                     <SongOnSheet
                         key={song.id}
                         jamId={sheetId}
                         set={set}
                         song={song}
-                        index={index}
                         open={open?.songId === song.id ? open : null}
                         onOpen={setOpen}
                         onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}

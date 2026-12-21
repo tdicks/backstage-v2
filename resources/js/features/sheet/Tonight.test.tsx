@@ -26,7 +26,7 @@ function slot(id: number, part: string, person: Person | null): SheetSlot {
 }
 
 function song(id: number, title: string, slots: SheetSlot[], playedAt: string | null = null): SheetSong {
-    return { id, song_id: 1000 + id, title, artist: 'Someone', lyrics_url: '#', tab_url: '#', played_at: playedAt, is_skipped: false, slots };
+    return { id, song_id: 1000 + id, title, artist: 'Someone', note: null, lyrics_url: '#', tab_url: '#', played_at: playedAt, is_skipped: false, slots };
 }
 
 function set(id: number, name: string, songs: SheetSong[]): SheetSet {
@@ -36,6 +36,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         name,
         is_taking_names: true,
         is_taking_names_on_set: true,
+        description: null,
         owner: jo,
         helpers: [],
         edit_as: null,
@@ -288,10 +289,10 @@ describe('The Now strip', () => {
         await renderSheet(finished);
 
         const heavy = screen.getByRole('article', { name: 'Heavy hour' });
-        await userEvent.click(within(heavy).getByRole('button', { name: 'Set options' }));
+        await userEvent.click(within(heavy).getByRole('button', { name: 'Options' }));
         await userEvent.click(within(heavy).getByRole('button', { name: 'Not played after all' }));
         const priyas = screen.getByRole('article', { name: "Priya's set" });
-        expect(within(priyas).queryByRole('button', { name: 'Set options' })).not.toBeInTheDocument();
+        expect(within(priyas).queryByRole('button', { name: 'Options' })).not.toBeInTheDocument();
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset']);
     });

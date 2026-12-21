@@ -9,6 +9,7 @@ import { useMoveSet } from '@/features/sets/queries';
 import { cn } from '@/lib/cn';
 import { sheetKeys, type JamSheet, type SheetSet } from './queries';
 import { freePartsOf } from './freeParts';
+import { ReorderSongs } from './ReorderSongs';
 import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, Line, LineButton } from './SetLines';
@@ -61,6 +62,71 @@ function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRe
     );
 }
 
+/**
+ * What the set's about, under who runs it. The people running it write it in place, up to a
+ * couple of lines; it saves when they leave it, and emptied it goes.
+ */
+function SetDescription({
+    set,
+    canWrite,
+    isStarting,
+    onSave,
+    onStop,
+}: {
+    set: SheetSet;
+    canWrite: boolean;
+    isStarting: boolean;
+    onSave: (description: string | null) => void;
+    onStop: () => void;
+}) {
+    const [text, setText] = useState(set.description ?? '');
+    const inputRef = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => setText(set.description ?? ''), [set.description]);
+
+    useEffect(() => {
+        if (isStarting) {
+            inputRef.current?.focus();
+        }
+    }, [isStarting]);
+
+    // What's been typed stays on show while it saves, so nothing under it jumps.
+    if (!canWrite || (set.description === null && !isStarting && text.trim() === '')) {
+        return set.description ? <p className="mt-1.5 text-sm leading-snug whitespace-pre-line">{set.description}</p> : null;
+    }
+
+    const save = () => {
+        const trimmed = text.trim();
+        const next = trimmed === '' ? null : trimmed;
+
+        if (next !== set.description) {
+            onSave(next);
+        }
+
+        onStop();
+    };
+
+    return (
+        <textarea
+            ref={inputRef}
+            aria-label={`What ${set.name} is about`}
+            value={text}
+            rows={1}
+            maxLength={200}
+            placeholder="What's this set about?"
+            onChange={(event) => setText(event.target.value)}
+            onBlur={save}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                }
+            }}
+            className="field-sizing-content mt-1.5 block w-full resize-none border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-sm leading-snug text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
+        />
+    );
+}
+
 type SetOnSheetProps = {
     jamId: number;
     set: SheetSet;
@@ -83,8 +149,10 @@ type SetOnSheetProps = {
 };
 
 /**
- * A set on a jam's sheet. For the people running it, the name can be written over (owner), helpers
- * added or taken off (owner), songs added, and under "Set options" sign-ups closed and the set rubbed out, all with Undo.
+ * A set on a jam's sheet. For the people running it, the name can be written over (owner), what
+ * it's about written under who runs it, songs added at the end, and under Options (on the line with
+ * who runs it, so a long set needn't be scrolled) helpers added, songs reordered, sign-ups closed
+ * and the set rubbed out, all with Undo.
  */
 export function SetOnSheet({
     jamId,
@@ -100,8 +168,11 @@ export function SetOnSheet({
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
-    // The set's own controls fold into one quiet line until asked for (agreed 2026-12-20).
+    // The set's own controls fold into one quiet button until asked for, at the top (agreed 2026-12-21).
     const [isShowingOptions, setIsShowingOptions] = useState(false);
+    const [isWritingDescription, setIsWritingDescription] = useState(false);
+    // The order before Reorder songs, for its Undo.
+    const [orderBefore, setOrderBefore] = useState<number[] | null>(null);
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
     const moveSet = useMoveSet(tell);
@@ -138,135 +209,174 @@ export function SetOnSheet({
               )
             : null;
 
-    const footer =
-        abilities.manage || abilities.leave || canResetPlayed ? (
-            <div className="flex flex-col">
-                {abilities.manage ? (
-                    <AddSongLine
-                        noteFor={noteFor}
-                        onAdd={(song) => {
-                            const note = noteFor(song);
-                            const before = new Set(set.songs.map((existing) => existing.id));
+    const hasOptions = abilities.manage || abilities.leave || abilities.manage_helpers || abilities.take_off_jam || canResetPlayed;
 
-                            void write({ kind: 'add-song', setId: set.id, songId: song.id }).then((updated) => {
-                                const added = updated?.songs.find((candidate) => !before.has(candidate.id));
+    const footer = abilities.manage ? (
+        <div className="flex flex-col">
+            {abilities.manage ? (
+                <AddSongLine
+                    noteFor={noteFor}
+                    onAdd={(song) => {
+                        const note = noteFor(song);
+                        const before = new Set(set.songs.map((existing) => existing.id));
 
-                                if (added) {
-                                    offerUndo({
-                                        message: `Added ${song.title}${note ? ` · ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}` : ''}`,
-                                        onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }),
-                                    });
-                                }
-                            });
-                        }}
-                    />
-                ) : null}
-                {isAddingHelper ? (
-                    <AddHelperLine
-                        exclude={[set.owner.id, ...set.helpers.map((helper) => helper.id)]}
-                        onClose={() => setIsAddingHelper(false)}
-                        onAdd={(person) => {
-                            void write({ kind: 'add-helper', setId: set.id, personId: person.id });
-                            offerUndo({
-                                message: `${person.name}'s helping run ${set.name}`,
-                                onUndo: () => void write({ kind: 'remove-helper', setId: set.id, personId: person.id }),
-                            });
-                        }}
-                    />
-                ) : null}
-                {isShowingOptions ? (
-                    <Line label={`${set.name} options`} className="mt-1">
-                        {abilities.manage_helpers && !isAddingHelper ? (
-                            <LineButton
-                                onClick={() => {
-                                    setIsAddingHelper(true);
-                                    setIsShowingOptions(false);
-                                }}
-                            >
-                                + Run it with someone
-                            </LineButton>
-                        ) : null}
-                        {abilities.manage && !set.is_planned ? (
-                            <LineButton
-                                onClick={() => {
-                                    const wasTaking = set.is_taking_names_on_set;
+                        void write({ kind: 'add-song', setId: set.id, songId: song.id }).then((updated) => {
+                            const added = updated?.songs.find((candidate) => !before.has(candidate.id));
 
-                                    void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
-                                    offerUndo({
-                                        message: wasTaking ? `Closed sign-ups on ${set.name}` : `Sign-ups open again on ${set.name}`,
-                                        onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_taking_names: wasTaking } }),
-                                    });
-                                    setIsShowingOptions(false);
-                                }}
-                            >
-                                {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
-                            </LineButton>
-                        ) : null}
-                        {canResetPlayed ? (
-                            <LineButton
-                                onClick={() => {
-                                    notPlayedAfterAll(set);
-                                    setIsShowingOptions(false);
-                                }}
-                            >
-                                Not played after all
-                            </LineButton>
-                        ) : null}
-                        {abilities.take_off_jam ? (
-                            <LineButton
-                                onClick={() => {
-                                    const move = { setId: set.id, fromJamId: jamId, toJamId: null };
+                            if (added) {
+                                offerUndo({
+                                    message: `Added ${song.title}${note ? ` · ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}` : ''}`,
+                                    onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }),
+                                });
+                            }
+                        });
+                    }}
+                />
+            ) : null}
+        </div>
+    ) : null;
 
-                                    void moveSet
-                                        .mutateAsync(move)
-                                        .then(() =>
-                                            offerUndo({
-                                                message: `Took ${set.name} off the jam · it's planned`,
-                                                onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
-                                            }),
-                                        )
-                                        .catch(() => null);
-                                }}
-                            >
-                                Take it off the jam
-                            </LineButton>
-                        ) : null}
-                        {abilities.leave ? (
-                            <LineButton
-                                onClick={() => {
-                                    const you = set.helpers.find((helper) => helper.kind === 'you');
+    // Opened from Options, so it sits where Options opens.
+    const addHelper = isAddingHelper ? (
+        <AddHelperLine
+            exclude={[set.owner.id, ...set.helpers.map((helper) => helper.id)]}
+            onClose={() => setIsAddingHelper(false)}
+            onAdd={(person) => {
+                void write({ kind: 'add-helper', setId: set.id, personId: person.id });
+                offerUndo({
+                    message: `${person.name}'s helping run ${set.name}`,
+                    onUndo: () => void write({ kind: 'remove-helper', setId: set.id, personId: person.id }),
+                });
+            }}
+        />
+    ) : null;
 
-                                    if (you) {
-                                        void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
-                                        tell(`You're no longer helping run ${set.name}`);
-                                    }
-                                }}
-                            >
-                                Leave this set
-                            </LineButton>
-                        ) : null}
-                        {abilities.manage ? (
-                            <LineButton
-                                tone="problem"
-                                onClick={() => {
-                                    void write({ kind: 'rub-out-set', setId: set.id });
-                                    offerUndo({ message: `Rubbed out ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
-                                }}
-                            >
-                                Rub out this set
-                            </LineButton>
-                        ) : null}
-                        <LineButton onClick={() => setIsShowingOptions(false)}>Close</LineButton>
-                    </Line>
-                ) : (
-                    <div className="mt-1">
-                        <button type="button" aria-expanded={false} className={cn(textButton, 'text-muted')} onClick={() => setIsShowingOptions(true)}>
-                            Set options <span aria-hidden="true">▾</span>
-                        </button>
-                    </div>
-                )}
-            </div>
-        ) : null;
+    const options = isShowingOptions ? (
+        <Line label={`${set.name} options`} className="border-t-0 border-b border-solid border-rule pt-2 pb-2.5 [&>span:first-child]:sr-only">
+            {abilities.manage && set.description === null && !isWritingDescription ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        setIsWritingDescription(true);
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    + Add a description
+                </LineButton>
+            ) : null}
+            {abilities.manage && set.songs.length > 1 ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        setOrderBefore(set.songs.map((song) => song.id));
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    <span aria-hidden="true">⇅</span> Reorder songs
+                </LineButton>
+            ) : null}
+
+            {abilities.manage_helpers && !isAddingHelper ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        setIsAddingHelper(true);
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    + Run it with someone
+                </LineButton>
+            ) : null}
+            {abilities.manage && !set.is_planned ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        const wasTaking = set.is_taking_names_on_set;
+
+                        void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
+                        offerUndo({
+                            message: wasTaking ? `Closed sign-ups on ${set.name}` : `Sign-ups open again on ${set.name}`,
+                            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_taking_names: wasTaking } }),
+                        });
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
+                </LineButton>
+            ) : null}
+            {canResetPlayed ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        notPlayedAfterAll(set);
+                        setIsShowingOptions(false);
+                    }}
+                >
+                    Not played after all
+                </LineButton>
+            ) : null}
+            {abilities.take_off_jam ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        const move = { setId: set.id, fromJamId: jamId, toJamId: null };
+
+                        void moveSet
+                            .mutateAsync(move)
+                            .then(() =>
+                                offerUndo({
+                                    message: `Took ${set.name} off the jam · it's planned`,
+                                    onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
+                                }),
+                            )
+                            .catch(() => null);
+                    }}
+                >
+                    Take it off the jam
+                </LineButton>
+            ) : null}
+            {abilities.leave ? (
+                <LineButton
+                    isQuiet
+                    onClick={() => {
+                        const you = set.helpers.find((helper) => helper.kind === 'you');
+
+                        if (you) {
+                            void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
+                            tell(`You're no longer helping run ${set.name}`);
+                        }
+                    }}
+                >
+                    Leave this set
+                </LineButton>
+            ) : null}
+            {abilities.manage ? (
+                <LineButton
+                    isQuiet
+                    tone="problem"
+                    onClick={() => {
+                        void write({ kind: 'rub-out-set', setId: set.id });
+                        offerUndo({ message: `Rubbed out ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
+                    }}
+                >
+                    Rub out this set
+                </LineButton>
+            ) : null}
+            <LineButton onClick={() => setIsShowingOptions(false)}>Close</LineButton>
+        </Line>
+    ) : null;
+
+    const finishReordering = () => {
+        const before = orderBefore;
+        setOrderBefore(null);
+
+        if (before !== null && before.some((id, index) => id !== set.songs[index]?.id)) {
+            offerUndo({
+                message: `Reordered ${set.name}`,
+                onUndo: () => void write({ kind: 'reorder', setId: set.id, setSongIds: before, undo: true }),
+            });
+        }
+    };
 
     return (
         <SetCard
@@ -298,6 +408,42 @@ export function SetOnSheet({
                 ) : undefined
             }
             note={note}
+            runByAction={
+                hasOptions ? (
+                    <button
+                        type="button"
+                        aria-expanded={isShowingOptions}
+                        className={cn(textButton, 'min-h-8', isShowingOptions ? 'no-underline' : 'text-muted')}
+                        onClick={() => setIsShowingOptions(!isShowingOptions)}
+                    >
+                        Options <span aria-hidden="true">{isShowingOptions ? '▴' : '▾'}</span>
+                    </button>
+                ) : undefined
+            }
+            description={
+                <SetDescription
+                    set={set}
+                    canWrite={abilities.manage}
+                    isStarting={isWritingDescription}
+                    onSave={(description) => void write({ kind: 'update', setId: set.id, changes: { description } })}
+                    onStop={() => setIsWritingDescription(false)}
+                />
+            }
+            options={
+                <>
+                    {options}
+                    {addHelper}
+                </>
+            }
+            replaces={
+                orderBefore !== null && abilities.manage ? (
+                    <ReorderSongs
+                        set={set}
+                        onReorder={(songs) => void write({ kind: 'reorder', setId: set.id, setSongIds: songs.map((song) => song.id) })}
+                        onDone={finishReordering}
+                    />
+                ) : undefined
+            }
             editingBar={
                 set.edit_as !== null && isEditing ? (
                     <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1 text-xs font-semibold text-action-ink">

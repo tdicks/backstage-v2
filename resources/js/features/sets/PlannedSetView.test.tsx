@@ -18,6 +18,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
         name: 'Soul corner',
         is_taking_names: false,
         is_taking_names_on_set: true,
+        description: null,
         owner: you,
         helpers: [jo],
         edit_as: null,
@@ -40,6 +41,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 song_id: 1011,
                 title: 'Respect',
                 artist: 'Aretha Franklin',
+                note: null,
                 lyrics_url: '#',
                 tab_url: '#',
                 played_at: null,
@@ -106,7 +108,7 @@ describe('A planned set', () => {
         const jams = await screen.findAllByRole('button', { name: /^Put it on / });
         expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamPut on →', 'Sat 16 Jan 2027 · Jazz nightPut on →']);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
         expect(screen.queryByRole('button', { name: 'Close sign-ups' })).not.toBeInTheDocument();
 
         await userEvent.click(jams[0]!);
@@ -178,7 +180,7 @@ describe('Taking a set off its jam', () => {
             { queryClient },
         );
 
-        await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take it off the jam' }));
 
         expect(await screen.findByText("Took Soul corner off the jam · it's planned")).toBeInTheDocument();

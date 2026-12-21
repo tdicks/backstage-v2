@@ -1,0 +1,40 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Song;
+use App\Models\User;
+
+it('lets the person running a set describe it, note a song and reorder the songs', function (): void {
+    $user = User::factory()->create();
+    $user->person->update(['name' => 'Priya']);
+    $jam = Jam::factory()->create(['name' => 'Friday jam']);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $user->person->id, 'name' => 'Soul corner']);
+    $songs = collect(['Valerie', 'Respect', 'Sunshine'])->map(fn (string $title, int $index): SetSong => SetSong::factory()
+        ->for($set)->for(Song::factory()->create(['title' => $title]))->create(['position' => $index + 1]));
+    $this->actingAs($user);
+
+    $page = visit("/jams/{$jam->id}")
+        ->click('button:has-text("Options")')
+        ->click('button:text-is("+ Add a description")')
+        ->type('[aria-label="What Soul corner is about"]', 'Mellow soul to warm the room up.')
+        ->click('[aria-expanded="false"]:has-text("Respect")')
+        ->type('[aria-label="Note on Respect"]', 'Key of C')
+        ->click('[aria-expanded="true"]:has-text("Respect")')
+        ->assertSee('Key of C')
+        ->click('button:has-text("Options")')
+        ->click('button:has-text("Reorder songs")')
+        ->assertSee('Reordering Soul corner')
+        ->click('[aria-label="Move Sunshine up"]')
+        ->click('[aria-label="Move Sunshine up"]')
+        ->screenshot(filename: 'reordering-songs')
+        ->click('button:text-is("Done")')
+        ->assertSee('Reordered Soul corner')
+        ->screenshot(filename: 'set-text-and-order')
+        ->assertNoJavaScriptErrors();
+
+    expect($set->fresh()->description)->toBe('Mellow soul to warm the room up.')
+        ->and($songs[1]->fresh()->notes)->toBe('Key of C')
+        ->and($set->setSongs()->with('song')->orderBy('position')->get()->pluck('song.title')->all())->toBe(['Sunshine', 'Valerie', 'Respect']);
+});

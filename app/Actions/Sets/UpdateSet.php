@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Renames a set (its owner) or opens and closes its sign-ups (anyone running it). The write only
+ * Renames a set (its owner), or opens and closes its sign-ups and writes its description (anyone
+ * running it). The write only
  * lands on the version the person saw. From the back office (`$correcting`) an admin can change
  * any of it, and who runs the set, at any time. The jam's host or an admin changing someone else's
  * set tells its owner.
@@ -21,13 +22,14 @@ class UpdateSet
     public function __construct(private Notices $notices) {}
 
     /**
-     * @param  array{name?: string, is_taking_names?: bool, owner_person_id?: int}  $changes
+     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, owner_person_id?: int}  $changes
      */
     public function handle(User $user, Set $set, int $version, array $changes, bool $correcting = false): Set
     {
         $set->loadMissing(['jam', 'collaborators']);
         $gate = Gate::forUser($user);
         $previousName = $set->name;
+        $previousDescription = $set->description;
 
         if ($correcting || array_key_exists('owner_person_id', $changes)) {
             $gate->authorize('correct', $set);
@@ -37,7 +39,7 @@ class UpdateSet
             $gate->authorize('rename', $set);
         }
 
-        if (! $correcting && array_key_exists('is_taking_names', $changes)) {
+        if (! $correcting && (array_key_exists('is_taking_names', $changes) || array_key_exists('description', $changes))) {
             $gate->authorize('manage', $set);
         }
 
@@ -53,17 +55,21 @@ class UpdateSet
         }
 
         if (! $correcting) {
-            $this->tellOwner($user, $set, $previousName, $changes);
+            $this->tellOwner($user, $set, $previousName, $previousDescription, $changes);
         }
 
         return $set;
     }
 
     /**
-     * @param  array{name?: string, is_taking_names?: bool, owner_person_id?: int}  $changes
+     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, owner_person_id?: int}  $changes
      */
-    private function tellOwner(User $user, Set $set, string $previousName, array $changes): void
+    private function tellOwner(User $user, Set $set, string $previousName, ?string $previousDescription, array $changes): void
     {
+        if (array_key_exists('description', $changes) && $changes['description'] !== $previousDescription) {
+            $this->notices->setChanged($user, $set, 'rewrote the description');
+        }
+
         if (isset($changes['name']) && $changes['name'] !== $previousName) {
             $this->notices->setChanged($user, $set, "renamed it from {$previousName}", "renamed it from {$changes['name']}");
         }

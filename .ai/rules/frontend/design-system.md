@@ -100,14 +100,24 @@ Undo; Cancel, Escape, or tapping away with nothing written drops it (agreed 2026
 set" on Sets works the same with "Plan set". The owner taps the dashed-underlined name to rename it later. Under the songs: "+ Add a song" (search the
 songbook, or "+ Add “x” to the songbook" with "Who's it by"; typing both, "Megadeth - Symphony of
 Destruction", finds the song either way round, or starts the new song split into the two fields, using
-the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Who's it by" shows artist chips, Deezer ones marked), then a quiet "Set options ▾" that opens a
-line with "+ Run it with someone", "Close sign-ups", "Not played after all" (finished jams, admins),
-"Leave this set" (helpers) and "Rub out this set", and Close (agreed 2026-12-20: the set's controls
-aren't on show all the time). Helpers show as chips after "with"; the owner taps one to take them off,
+the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Who's it by" shows artist chips, Deezer ones marked), and nothing else at the bottom. "Options ▾" sits at the right of the line with who runs the set (so a
+long set needn't be scrolled; agreed 2026-12-21, mock-up https://claude.ai/artifact/YBCKkYAwkHTVDS5JXhB4en)
+and opens a quiet line just under the header: "+ Add a description" (when there's none), "⇅ Reorder
+songs" (two songs or more), "+ Run it with someone" (its line opens there too), "Close sign-ups", "Not
+played after all" (finished jams, admins), "Take it off the jam", "Leave this set" (helpers), "Rub out
+this set", and Close (agreed 2026-12-20: the set's controls aren't on show all the time). The
+description (max 200) sits under who runs it for everyone; the people running the set write it in
+place on a dashed line, saved when they leave it, emptied it goes. A song's note (max 120) shows as
+"NOTE In A minor" under its title; the people running the set write it on a line that replaces it
+while the song's line is open, saved on leaving it. Reorder songs swaps the card for "⇅ Reordering
+{set}" with Done (action-soft bar) and one line per song: a ≡ grip to drag (pointer events, no
+library) and ↑ ↓ buttons. Each move saves the whole order at once (`PUT sets/{set}/song-order`);
+played or skipped songs say "Played, stays here" and don't move, nor can others pass them. Done
+unfolds the card with "Reordered {set}" and Undo, which sends the earlier order back with `undo`. Helpers show as chips after "with"; the owner taps one to take them off,
 with Undo. Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
 with Close; for the people running the set, quieter dashed tools underneath (`LineButton isQuiet`):
-"✓ Played", "+ Add a part", "− Take a part off" (picks which part, with who's on it), ↑ Move up / ↓ Move
-down and "Rub out song". On a set you run, tapping a free slot opens "Who's playing {part}?" with only
+"✓ Played", "+ Add a part", "− Take a part off" (picks which part, with who's on it) and "Rub out
+song" (moving songs is Reorder songs in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
 Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (Rub out {part}). Every rub-out
 offers Undo; nothing asks first.
 
@@ -251,10 +261,10 @@ Cards for sets you run or help with list each song's free parts ("drums free", "
 you're on, with your parts in blue. While searching the cards fold to one line each ("Funk hour ·
 Valerie"), with matching past sets under "Past · n". A set opens its jam's sheet at `#set-{id}`,
 which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page
-(`/sets/{id}`): the same set card as on a sheet (songs, parts, who plays, Set options without
+(`/sets/{id}`): the same set card as on a sheet (songs, parts, who plays, Options without
 sign-ups), a lock line saying who can see it ("Only you and Jo can see it until it's on a jam"), and
 "Put it on a jam" listing jams that haven't finished. Putting it on goes to that sheet with Undo
-back to the planned page; on a sheet, Set options has "Take it off the jam" (with Undo).
+back to the planned page; on a sheet, Options has "Take it off the jam" (with Undo).
 
 ## Home
 Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right

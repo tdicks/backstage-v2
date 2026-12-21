@@ -23,6 +23,8 @@ export type SetSongRowProps = {
     isPast?: boolean;
     /** "Also on Priya's set": another set at this jam has the same song. */
     alsoOn?: string | null;
+    /** Under the name: the song's note ("In A minor"), or a line to write it on. */
+    note?: ReactNode;
 };
 
 const tick = (
@@ -44,6 +46,7 @@ export function SetSongRow({
     isNow = false,
     isPast = false,
     alsoOn = null,
+    note,
 }: SetSongRowProps) {
     const isPlayed = playedAt !== null;
     const name = (
@@ -83,6 +86,7 @@ export function SetSongRow({
             ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2">{name}</div>
             )}
+            {note}
             {isPast && !isOpen && below === null ? null : (
                 // Three notes to a row on a phone (long part names wrap); on wider screens they sit side by side.
                 <div className={cn('grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}>

@@ -23,6 +23,7 @@ class UpdateSetRequest extends FormRequest
         return [
             'version' => ['required', 'integer', 'min:1'],
             'name' => ['sometimes', 'required', 'string', 'max:80'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:200'],
             'is_taking_names' => ['sometimes', 'boolean'],
         ];
     }
@@ -33,11 +34,11 @@ class UpdateSetRequest extends FormRequest
     }
 
     /**
-     * @return array{name?: string, is_taking_names?: bool}
+     * @return array{name?: string, description?: string|null, is_taking_names?: bool}
      */
     public function changes(): array
     {
-        /** @var array{name?: string, is_taking_names?: bool} */
+        /** @var array{name?: string, description?: string|null, is_taking_names?: bool} */
         return collect($this->validated())->except('version')->all();
     }
 }

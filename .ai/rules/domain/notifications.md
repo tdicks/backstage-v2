@@ -26,6 +26,8 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   Jo on drums and 1 more"). Actions call `Notices::setChanged` for every change and it does nothing
   unless the actor `overrides` the set. A change that reverses one still in the notice (Undo, or
   taking straight back off) removes it instead, and the notice goes with its last change.
+  The same change twice in one notice shows once ("reordered the songs", "rewrote the
+  description"); undoing a reorder sends `undo` so it comes off (agreed 2026-12-21).
 - New jams go only to **active members**: joined, said Going to, or played at a jam in the last
   six months (user decision). Moved or cancelled jams go to everyone going or on a part.
 - New sets: when a set's **first song** goes on, everyone active is told except anyone marked

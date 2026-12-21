@@ -3044,6 +3044,210 @@
                 }
             }
         },
+        "/sets/{set}/song-order": {
+            "put": {
+                "operationId": "v1.sets.song-order",
+                "summary": "Puts the set's songs in a new order. Undo sends the earlier order with `undo`",
+                "tags": [
+                    "SetSong"
+                ],
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReorderSongsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/set-songs/{setSong}": {
+            "patch": {
+                "operationId": "v1.set-songs.update",
+                "summary": "Writes, changes or rubs out the song's note",
+                "tags": [
+                    "SetSong"
+                ],
+                "parameters": [
+                    {
+                        "name": "setSong",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set song ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSetSongRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.set-songs.destroy",
+                "summary": "Rubs the song off its set. Undo with restore",
+                "tags": [
+                    "SetSong"
+                ],
+                "parameters": [
+                    {
+                        "name": "setSong",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set song ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/set-songs/{setSong}/move": {
             "post": {
                 "operationId": "v1.set-songs.move",
@@ -3118,56 +3322,6 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            }
-        },
-        "/set-songs/{setSong}": {
-            "delete": {
-                "operationId": "v1.set-songs.destroy",
-                "summary": "Rubs the song off its set. Undo with restore",
-                "tags": [
-                    "SetSong"
-                ],
-                "parameters": [
-                    {
-                        "name": "setSong",
-                        "in": "path",
-                        "required": true,
-                        "description": "The set song ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -8836,6 +8990,27 @@
                 ],
                 "title": "RegisterRequest"
             },
+            "ReorderSongsRequest": {
+                "type": "object",
+                "description": "Every song on the set, in its new order.",
+                "properties": {
+                    "set_song_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
+                    },
+                    "undo": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "set_song_ids"
+                ],
+                "title": "ReorderSongsRequest"
+            },
             "ResetPasswordRequest": {
                 "type": "object",
                 "properties": {
@@ -8994,6 +9169,12 @@
                     "artist": {
                         "type": "string"
                     },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "lyrics_url": {
                         "type": "string"
                     },
@@ -9021,6 +9202,7 @@
                     "song_id",
                     "title",
                     "artist",
+                    "note",
                     "lyrics_url",
                     "tab_url",
                     "played_at",
@@ -9040,6 +9222,12 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "is_taking_names": {
                         "type": "boolean"
@@ -9130,6 +9318,7 @@
                     "id",
                     "version",
                     "name",
+                    "description",
                     "is_taking_names",
                     "is_taking_names_on_set",
                     "owner",
@@ -9985,6 +10174,13 @@
                         "type": "string",
                         "maxLength": 80
                     },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
                     "is_taking_names": {
                         "type": "boolean"
                     }
@@ -9993,6 +10189,23 @@
                     "version"
                 ],
                 "title": "UpdateSetRequest"
+            },
+            "UpdateSetSongRequest": {
+                "type": "object",
+                "description": "A song's note on its set. Empty rubs it out.",
+                "properties": {
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "note"
+                ],
+                "title": "UpdateSetSongRequest"
             },
             "UpdateSongRequest": {
                 "type": "object",

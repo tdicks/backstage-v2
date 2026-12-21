@@ -116,13 +116,14 @@ async function noContent(result: { error?: unknown; response: Response }): Promi
  */
 export type SetWrite =
     | { kind: 'start'; name: string | null }
-    | { kind: 'update'; setId: number; changes: { name?: string; is_taking_names?: boolean } }
+    | { kind: 'update'; setId: number; changes: { name?: string; description?: string | null; is_taking_names?: boolean } }
     | { kind: 'rub-out-set'; setId: number }
     | { kind: 'restore-set'; setId: number }
     | { kind: 'add-helper'; setId: number; personId: number }
     | { kind: 'remove-helper'; setId: number; personId: number }
     | { kind: 'add-song'; setId: number; songId: number }
-    | { kind: 'move-song'; setSongId: number; direction: 'up' | 'down' }
+    | { kind: 'reorder'; setId: number; setSongIds: number[]; undo?: boolean }
+    | { kind: 'note'; setSongId: number; note: string | null }
     | { kind: 'rub-out-song'; setSongId: number }
     | { kind: 'restore-song'; setSongId: number }
     | { kind: 'add-part'; setSongId: number; partId?: number; name?: string }
@@ -157,9 +158,15 @@ async function send(queryClient: QueryClient, jamId: number, write: SetWrite): P
             return unwrap(await api.DELETE('/sets/{set}/helpers/{person}', { params: { path: { set: write.setId, person: write.personId } } })).data;
         case 'add-song':
             return unwrap(await api.POST('/sets/{set}/songs', { params: { path: { set: write.setId } }, body: { song_id: write.songId } })).data;
-        case 'move-song':
-            return unwrap(await api.POST('/set-songs/{setSong}/move', { params: { path: { setSong: write.setSongId } }, body: { direction: write.direction } }))
-                .data;
+        case 'reorder':
+            return unwrap(
+                await api.PUT('/sets/{set}/song-order', {
+                    params: { path: { set: write.setId } },
+                    body: { set_song_ids: write.setSongIds, ...(write.undo ? { undo: true } : {}) },
+                }),
+            ).data;
+        case 'note':
+            return unwrap(await api.PATCH('/set-songs/{setSong}', { params: { path: { setSong: write.setSongId } }, body: { note: write.note } })).data;
         case 'rub-out-song':
             return noContent(await api.DELETE('/set-songs/{setSong}', { params: { path: { setSong: write.setSongId } } }));
         case 'restore-song':
@@ -184,7 +191,7 @@ async function send(queryClient: QueryClient, jamId: number, write: SetWrite): P
 
 /**
  * Takes a rubbed-out set, song or part off the cached sheet at once, so it goes as soon as it's
- * tapped, and ticks a song off (or unticks it) at once too.
+ * tapped, and ticks a song off (or unticks it), reorders songs and writes notes at once too.
  */
 function rubOutLocally(queryClient: QueryClient, jamId: number, write: SetWrite): void {
     queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => {
@@ -208,6 +215,32 @@ function rubOutLocally(queryClient: QueryClient, jamId: number, write: SetWrite)
                 sets: sheet.sets.map((set) => ({
                     ...set,
                     songs: set.songs.map((song) => (song.id === write.setSongId ? { ...song, played_at: playedAt } : song)),
+                })),
+            };
+        }
+
+        if (write.kind === 'reorder') {
+            return {
+                ...sheet,
+                sets: sheet.sets.map((set) => {
+                    if (set.id !== write.setId) {
+                        return set;
+                    }
+
+                    const byId = new Map(set.songs.map((song) => [song.id, song]));
+                    const songs = write.setSongIds.flatMap((id) => byId.get(id) ?? []);
+
+                    return songs.length === set.songs.length ? { ...set, songs } : set;
+                }),
+            };
+        }
+
+        if (write.kind === 'note') {
+            return {
+                ...sheet,
+                sets: sheet.sets.map((set) => ({
+                    ...set,
+                    songs: set.songs.map((song) => (song.id === write.setSongId ? { ...song, note: write.note } : song)),
                 })),
             };
         }

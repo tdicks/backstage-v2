@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, description: string|null, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -31,6 +31,7 @@ class SheetSetResource extends JsonResource
             'id' => $this->id,
             'version' => $this->version,
             'name' => $this->name,
+            'description' => $this->description,
             'is_taking_names' => $this->is_taking_names && $this->jam?->is_taking_names === true,
             'is_taking_names_on_set' => $this->is_taking_names,
             'owner' => new PersonResource($this->owner),

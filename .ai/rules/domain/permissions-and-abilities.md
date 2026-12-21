@@ -22,6 +22,9 @@ The server decides who can do what. The SPA only reads the answer.
 The people running a set choose who plays (`SlotPolicy::manage`): put a member or guest straight
 on, ask members (only accounts can be asked), take anyone off. Only the person asked answers an ask
 (`SlotAskPolicy::answer`). Nobody else can sign up for a held part.
+The set's description, song notes and song order are `SetPolicy::manage` (owner and helpers, or
+the host/admin overriding); a new order must list every song once and keep played or skipped songs
+in place (`ReorderSongs`).
 
 Asking for someone else's part (`SlotPolicy::askToSwap`): any account, for a part held by another
 account, on a set with sign-ups open that hasn't been played. Only the holder answers, and only the

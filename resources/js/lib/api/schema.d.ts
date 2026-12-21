@@ -630,7 +630,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/set-songs/{setSong}/move": {
+    "/sets/{set}/song-order": {
         parameters: {
             query?: never;
             header?: never;
@@ -638,9 +638,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** Moves the song one place up or down its set */
-        post: operations["v1.set-songs.move"];
+        /** Puts the set's songs in a new order. Undo sends the earlier order with `undo` */
+        put: operations["v1.sets.song-order"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -659,6 +659,24 @@ export interface paths {
         post?: never;
         /** Rubs the song off its set. Undo with restore */
         delete: operations["v1.set-songs.destroy"];
+        options?: never;
+        head?: never;
+        /** Writes, changes or rubs out the song's note */
+        patch: operations["v1.set-songs.update"];
+        trace?: never;
+    };
+    "/set-songs/{setSong}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Moves the song one place up or down its set */
+        post: operations["v1.set-songs.move"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1855,6 +1873,14 @@ export interface components {
             password?: string | null;
             invite?: string | null;
         };
+        /**
+         * ReorderSongsRequest
+         * @description Every song on the set, in its new order.
+         */
+        ReorderSongsRequest: {
+            set_song_ids: number[];
+            undo?: boolean;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             token: string;
@@ -1913,6 +1939,7 @@ export interface components {
             song_id: number;
             title: string;
             artist: string;
+            note: string | null;
             lyrics_url: string;
             tab_url: string;
             played_at: string | null;
@@ -1924,6 +1951,7 @@ export interface components {
             id: number;
             version: number;
             name: string;
+            description: string | null;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;
             owner: components["schemas"]["PersonResource"];
@@ -2154,7 +2182,15 @@ export interface components {
         UpdateSetRequest: {
             version: number;
             name?: string;
+            description?: string | null;
             is_taking_names?: boolean;
+        };
+        /**
+         * UpdateSetSongRequest
+         * @description A song's note on its set. Empty rubs it out.
+         */
+        UpdateSetSongRequest: {
+            note: string | null;
         };
         /**
          * UpdateSongRequest
@@ -4095,19 +4131,19 @@ export interface operations {
             };
         };
     };
-    "v1.set-songs.move": {
+    "v1.sets.song-order": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The set song ID */
-                setSong: number;
+                /** @description The set ID */
+                set: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MoveSongRequest"];
+                "application/json": components["schemas"]["ReorderSongsRequest"];
             };
         };
         responses: {
@@ -4160,6 +4196,94 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.set-songs.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set song ID */
+                setSong: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSetSongRequest"];
+            };
+        };
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.set-songs.move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set song ID */
+                setSong: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveSongRequest"];
+            };
+        };
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

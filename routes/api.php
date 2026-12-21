@@ -111,6 +111,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::delete('sets/{set}/helpers/{person}', [SetHelperController::class, 'destroy'])->name('sets.helpers.destroy');
 
         Route::post('sets/{set}/songs', [SetSongController::class, 'store'])->name('set-songs.store');
+        Route::put('sets/{set}/song-order', [SetSongController::class, 'reorder'])->name('sets.song-order');
+        Route::patch('set-songs/{setSong}', [SetSongController::class, 'update'])->name('set-songs.update');
         Route::post('set-songs/{setSong}/move', [SetSongController::class, 'move'])->name('set-songs.move');
         Route::delete('set-songs/{setSong}', [SetSongController::class, 'destroy'])->name('set-songs.destroy');
         Route::post('set-songs/{setSong}/restore', [SetSongController::class, 'restore'])->withTrashed()->name('set-songs.restore');

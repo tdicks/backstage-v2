@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Sets\AddSong;
 use App\Actions\Sets\MoveSong;
+use App\Actions\Sets\ReorderSongs;
 use App\Actions\Sets\RubOutSong;
 use App\Actions\Sets\TickOffSong;
+use App\Actions\Sets\WriteSongNote;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\AddSongRequest;
 use App\Http\Requests\Api\V1\MoveSongRequest;
+use App\Http\Requests\Api\V1\ReorderSongsRequest;
+use App\Http\Requests\Api\V1\UpdateSetSongRequest;
 use App\Http\Resources\V1\SheetSetResource;
 use App\Models\Set;
 use App\Models\SetSong;
@@ -34,6 +38,26 @@ class SetSongController extends Controller
     public function move(MoveSongRequest $request, SetSong $setSong, MoveSong $moveSong): SheetSetResource
     {
         $moveSong->handle($request->user(), $setSong, (string) $request->validated('direction'));
+
+        return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
+    }
+
+    /**
+     * Puts the set's songs in a new order. Undo sends the earlier order with `undo`.
+     */
+    public function reorder(ReorderSongsRequest $request, Set $set, ReorderSongs $reorderSongs): SheetSetResource
+    {
+        $reorderSongs->handle($request->user(), $set, $request->setSongIds(), $request->boolean('undo'));
+
+        return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
+    }
+
+    /**
+     * Writes, changes or rubs out the song's note.
+     */
+    public function update(UpdateSetSongRequest $request, SetSong $setSong, WriteSongNote $writeSongNote): SheetSetResource
+    {
+        $writeSongNote->handle($request->user(), $setSong, $request->validated('note'));
 
         return new SheetSetResource(Set::loadForSheet($setSong->set, $request->user()->person));
     }

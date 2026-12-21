@@ -20,6 +20,7 @@ import { freePartsOf } from './freeParts';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
 import { asShown } from './editAs';
+import { SongNote, SongNoteLine } from './SongNote';
 import { AreYouHere, WhosHere } from './WhosHere';
 import {
     jamQueryOptions,
@@ -92,7 +93,6 @@ type SongProps = {
     jamId: number;
     set: SheetSet;
     song: SheetSong;
-    index: number;
     open: OpenLine | null;
     onOpen: (line: OpenLine | null) => void;
     onSignUp: (slot: SheetSlot) => void;
@@ -105,7 +105,7 @@ type SongProps = {
     alsoOn?: string | null;
 };
 
-export function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
+export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
@@ -162,20 +162,6 @@ export function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, o
                                 {song.slots.length > 0 ? (
                                     <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>
                                         − Take a part off
-                                    </LineButton>
-                                ) : null}
-                                {index > 0 ? (
-                                    <LineButton isQuiet label="Move up" onClick={() => void write({ kind: 'move-song', setSongId: song.id, direction: 'up' })}>
-                                        ↑ Move up
-                                    </LineButton>
-                                ) : null}
-                                {index < set.songs.length - 1 ? (
-                                    <LineButton
-                                        isQuiet
-                                        label="Move down"
-                                        onClick={() => void write({ kind: 'move-song', setSongId: song.id, direction: 'down' })}
-                                    >
-                                        ↓ Move down
                                     </LineButton>
                                 ) : null}
                                 <LineButton
@@ -297,6 +283,13 @@ export function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, o
             isNow={isNow}
             isPast={isLive && (song.played_at !== null || song.is_skipped)}
             alsoOn={alsoOn}
+            note={
+                runsSet && open?.line === 'song' ? (
+                    <SongNoteLine songTitle={song.title} note={song.note} onSave={(note) => void write({ kind: 'note', setSongId: song.id, note })} />
+                ) : song.note ? (
+                    <SongNote note={song.note} />
+                ) : null
+            }
         >
             {song.slots.map((slot) => {
                 const state = slotState(slot, set);
@@ -605,13 +598,12 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                                     setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
                                 }
                             >
-                                {set.songs.map((song, index) => (
+                                {set.songs.map((song) => (
                                     <SongOnSheet
                                         key={song.id}
                                         jamId={sheet.id}
                                         set={set}
                                         song={song}
-                                        index={index}
                                         open={open?.songId === song.id ? open : null}
                                         onOpen={setOpen}
                                         onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
