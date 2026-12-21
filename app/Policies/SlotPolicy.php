@@ -60,7 +60,8 @@ class SlotPolicy
 
         $person = $this->personOf($user);
 
-        $runsTheSet = $person !== null && app(SetPolicy::class)->runs($person, $slot->setSong->set);
+        $runsTheSet = ($person !== null && app(SetPolicy::class)->runs($person, $slot->setSong->set))
+            || app(SetPolicy::class)->overrides($user, $slot->setSong->set);
 
         if ($person === null || $slot->person_id === null || ($slot->person_id !== $person->id && ! $runsTheSet)) {
             return Response::deny("That's not your name.");
@@ -75,7 +76,7 @@ class SlotPolicy
 
     /**
      * Putting someone on this part, asking people to play it, and taking someone off: the people
-     * running the set, until the jam finishes. After that, admins, to put the record straight.
+     * running the set, the jam's host and admins, until the jam finishes. After that, admins, to put the record straight.
      */
     public function manage(User $user, Slot $slot): Response
     {
@@ -86,7 +87,7 @@ class SlotPolicy
             return Response::allow();
         }
 
-        if ($person === null || ! app(SetPolicy::class)->runs($person, $set)) {
+        if (! app(SetPolicy::class)->runs($person, $set) && ! app(SetPolicy::class)->overrides($user, $set)) {
             return Response::deny('Only the people running this set can choose who plays.');
         }
 

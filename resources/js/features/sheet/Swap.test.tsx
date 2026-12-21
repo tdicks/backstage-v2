@@ -41,6 +41,7 @@ function set(slots: SheetSlot[], runsSet = true): SheetSet {
         is_taking_names_on_set: true,
         owner: runsSet ? sam : samToOthers,
         helpers: [],
+        edit_as: null,
         abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, leave: false, tick_off: false, ask_to_play: runsSet, reset_played: false },
         songs: [
             { id: 11, song_id: 1011, title: 'Valerie', artist: 'Amy Winehouse', lyrics_url: '#', tab_url: '#', played_at: null, is_skipped: false, slots },

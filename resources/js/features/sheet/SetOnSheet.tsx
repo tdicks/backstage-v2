@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PersonChip } from '@/components/PersonChip';
 import { SetCard } from '@/components/SetCard';
+import { ShieldIcon } from '@/components/ShieldIcon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
@@ -40,12 +41,12 @@ function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRe
     };
 
     return (
-        <h2 className="font-display text-lg font-bold">
+        <h2 className="font-display text-lg leading-tight font-bold">
             <input
                 ref={inputRef}
                 aria-label="Set name"
                 value={name}
-                size={Math.max(8, name.length)}
+                size={1}
                 onChange={(event) => setName(event.target.value)}
                 onBlur={save}
                 onKeyDown={(event) => {
@@ -53,7 +54,7 @@ function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRe
                         event.currentTarget.blur();
                     }
                 }}
-                className="max-w-full border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 font-display text-lg font-bold text-ink focus-visible:border-you-ink focus-visible:outline-none"
+                className="w-full border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 font-display text-lg font-bold text-ink focus-visible:border-you-ink focus-visible:outline-none"
             />
         </h2>
     );
@@ -69,6 +70,10 @@ type SetOnSheetProps = {
     /** Where the set stands tonight, on the jam's day. */
     tonight?: SetTonight;
 
+    /** The jam's host or an admin has tapped Edit on someone else's set. */
+    isEditing?: boolean;
+    onEditingChange?: (isEditing: boolean) => void;
+
     /** The set's songs (SetSongRow items). */
     children: ReactNode;
 };
@@ -77,7 +82,16 @@ type SetOnSheetProps = {
  * A set on a jam's sheet. For the people running it, the name can be written over (owner), helpers
  * added or taken off (owner), songs added, and under "Set options" sign-ups closed and the set rubbed out, all with Undo.
  */
-export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false, tonight, children }: SetOnSheetProps) {
+export function SetOnSheet({
+    jamId,
+    set,
+    isJamTakingNames = true,
+    isNew = false,
+    tonight,
+    isEditing = false,
+    onEditingChange = () => {},
+    children,
+}: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
@@ -245,6 +259,36 @@ export function SetOnSheet({ jamId, set, isJamTakingNames = true, isNew = false,
             footer={footer}
             badge={tonight ? <TonightBadge tonight={tonight} /> : undefined}
             freeParts={freePartsOf(set)}
+            action={
+                set.edit_as !== null && !isEditing ? (
+                    <button
+                        type="button"
+                        aria-label={`Edit ${set.name}`}
+                        onClick={() => onEditingChange(true)}
+                        className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-[3px] border border-action px-2 text-xs font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        <ShieldIcon />
+                        Edit
+                    </button>
+                ) : undefined
+            }
+            editingBar={
+                set.edit_as !== null && isEditing ? (
+                    <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1 text-xs font-semibold text-action-ink">
+                        <ShieldIcon />
+                        <span>
+                            Editing as {set.edit_as} · {set.owner.name.split(' ')[0]} gets a notice
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => onEditingChange(false)}
+                            className="ml-auto inline-flex min-h-7 items-center rounded-[3px] bg-ink px-3 text-xs font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        >
+                            Done
+                        </button>
+                    </p>
+                ) : undefined
+            }
         >
             {children}
         </SetCard>

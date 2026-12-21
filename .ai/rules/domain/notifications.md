@@ -21,6 +21,11 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   straight.
 - Sign-ups on your set within 30 minutes join one unseen notice ("Jo, Ana and 2 others signed up
   on Priya's set"). Runners = owner and helpers.
+- The jam's host or an admin changing someone else's set (agreed 2026-12-21) tells its owner in one
+  unseen notice per editor, grouped for 30 minutes ("Sam (admin) changed Pop set: added Valerie, put
+  Jo on drums and 1 more"). Actions call `Notices::setChanged` for every change and it does nothing
+  unless the actor `overrides` the set. A change that reverses one still in the notice (Undo, or
+  taking straight back off) removes it instead, and the notice goes with its last change.
 - New jams go only to **active members**: joined, said Going to, or played at a jam in the last
   six months (user decision). Moved or cancelled jams go to everyone going or on a part.
 - New sets: when a set's **first song** goes on, everyone active is told except anyone marked

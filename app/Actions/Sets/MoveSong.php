@@ -4,12 +4,15 @@ namespace App\Actions\Sets;
 
 use App\Models\SetSong;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /** Moves a song one place up or down its set. */
 class MoveSong
 {
+    public function __construct(private Notices $notices) {}
+
     public function handle(User $user, SetSong $setSong, string $direction): void
     {
         $set = $setSong->loadMissing(['set.jam', 'set.collaborators'])->set;
@@ -30,5 +33,8 @@ class MoveSong
                 SetSong::query()->whereKey($id)->update(['position' => $index + 1]);
             }
         });
+
+        $title = $setSong->loadMissing('song')->song->title;
+        $this->notices->setChanged($user, $set, "moved {$title} {$direction}", "moved {$title} ".($direction === 'up' ? 'down' : 'up'));
     }
 }

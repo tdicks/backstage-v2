@@ -40,6 +40,10 @@ class AddSong
 
         $this->notices->setsAdded($set, $song, $set->setSongs()->count() === 1, $user->person);
 
+        if (! $correcting) {
+            $this->notices->setChanged($user, $set, "added {$song->title}");
+        }
+
         return $setSong;
     }
 

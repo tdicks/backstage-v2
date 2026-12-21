@@ -179,9 +179,10 @@ without going further than that (no handwriting, no torn edges).
   cards, the finished jams list, the login form, "Delete this jam". `paper` sets ink as the text
   colour, so paper inside the desk needs nothing else.
 - Set cards use the `paper` utility: warm stock, fine grain, faint mottling, a lift off the desk.
-- Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE): the name,
-  then beside it how many parts are free ("5 free", `FreeParts`), then the runner and helpers on the
-  right. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
+- Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE; two
+  lines since 2026-12-21, https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM, so long names fit): the
+  name on its own line (it wraps), how many parts are free ("5 free", `FreeParts`) on the right, then
+  the Edit button for the jam's host and admins; the runner and helpers go on the second line. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
   half or more red (`problem-soft`), a quarter or more amber (`action-soft`), less green
   (`others-soft`); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
   finished one. A closed set shows "🔒 Closed" in that place, but only when that differs from the jam

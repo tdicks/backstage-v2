@@ -26,6 +26,10 @@ class RubOutSong
             [...Notices::aboutSet($setSong->set), 'song' => $setSong->loadMissing('song')->song->title],
             $user->person,
         );
+
+        if (! $correcting) {
+            $this->notices->setChanged($user, $setSong->set, self::change($setSong), 'added '.$setSong->song->title);
+        }
     }
 
     public function undo(User $user, SetSong $setSong): void
@@ -34,5 +38,11 @@ class RubOutSong
 
         $setSong->restore();
         $this->notices->retract(NoticeType::SongRubbedOut->value.':set-song:'.$setSong->id);
+        $this->notices->setChangeUndone($user, $setSong->set, self::change($setSong));
+    }
+
+    private static function change(SetSong $setSong): string
+    {
+        return 'rubbed out '.$setSong->loadMissing('song')->song->title;
     }
 }

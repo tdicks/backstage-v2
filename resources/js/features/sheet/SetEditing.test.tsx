@@ -32,6 +32,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         is_taking_names_on_set: true,
         owner: you,
         helpers: [],
+        edit_as: null,
         abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false },
         songs: [
             {
@@ -174,6 +175,7 @@ describe('Starting and running a set', () => {
     it('shows only lyrics and tab on a set someone else runs', async () => {
         const theirs = yourSet({
             owner: jo,
+            edit_as: null,
             abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
         });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
@@ -264,6 +266,7 @@ describe('Starting and running a set', () => {
         const helped = yourSet({
             owner: jo,
             helpers: [you],
+            edit_as: null,
             abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
@@ -288,6 +291,7 @@ describe('Adding a song', () => {
             id: 2,
             name: "Priya's set",
             owner: jo,
+            edit_as: null,
             abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
             songs: [
                 { ...yourSet().songs[0]!, id: 21 },
@@ -507,5 +511,45 @@ describe('Adding a song', () => {
         expect(screen.getByText(/^Played /)).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
         expect(screen.queryByRole('button', { name: /^(✓ Played|Not played after all)$/ })).not.toBeInTheDocument();
+    });
+});
+
+describe("The jam's host or an admin editing someone else's set", () => {
+    const priya = { id: 12, name: 'Priya Shah', kind: 'someone', attendance: null, is_here: false } as const;
+    const priyasSet = () =>
+        yourSet({
+            name: "Priya's set",
+            owner: priya,
+            edit_as: 'admin',
+            songs: [{ ...yourSet().songs[0], slots: [{ ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } }, slot(2, 'Bass')] }],
+        });
+
+    it('looks like anyone else’s set until they tap Edit, then shows who gets told and hides again on Done', async () => {
+        fakeApi(() => json({}));
+        await renderSheet(sheetWith([priyasSet()]));
+        const set = screen.getByRole('article', { name: "Priya's set" });
+
+        expect(within(set).queryByRole('textbox', { name: 'Set name' })).not.toBeInTheDocument();
+        expect(within(set).queryByRole('button', { name: /Set options/ })).not.toBeInTheDocument();
+        expect(within(set).queryByText('Editing as admin · Priya gets a notice')).not.toBeInTheDocument();
+
+        await userEvent.click(within(set).getByRole('button', { name: "Edit Priya's set" }));
+
+        expect(within(set).getByText('Editing as admin · Priya gets a notice')).toBeInTheDocument();
+        expect(within(set).getByRole('textbox', { name: 'Set name' })).toHaveValue("Priya's set");
+        expect(within(set).getByRole('button', { name: /Set options/ })).toBeInTheDocument();
+        expect(within(set).queryByRole('button', { name: "Edit Priya's set" })).not.toBeInTheDocument();
+
+        await userEvent.click(within(set).getByRole('button', { name: 'Done' }));
+
+        expect(within(set).queryByRole('textbox', { name: 'Set name' })).not.toBeInTheDocument();
+        expect(within(set).getByRole('button', { name: "Edit Priya's set" })).toBeInTheDocument();
+    });
+
+    it('shows no Edit button on a set you run', async () => {
+        fakeApi(() => json({}));
+        await renderSheet(sheetWith([yourSet()]));
+
+        expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
     });
 });

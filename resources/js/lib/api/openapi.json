@@ -8762,6 +8762,17 @@
                             "reset_played"
                         ]
                     },
+                    "edit_as": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "host",
+                            "admin",
+                            null
+                        ]
+                    },
                     "songs": {
                         "type": "array",
                         "items": {
@@ -8778,6 +8789,7 @@
                     "owner",
                     "helpers",
                     "abilities",
+                    "edit_as",
                     "songs"
                 ],
                 "title": "SheetSetResource"

@@ -48,6 +48,7 @@ const sheet: JamSheet = {
             is_taking_names_on_set: true,
             owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null, is_here: false },
             helpers: [],
+            edit_as: null,
             abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
             songs: [
                 {

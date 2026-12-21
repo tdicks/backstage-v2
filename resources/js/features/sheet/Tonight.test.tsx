@@ -38,6 +38,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         is_taking_names_on_set: true,
         owner: jo,
         helpers: [],
+        edit_as: null,
         abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false },
         songs,
     };

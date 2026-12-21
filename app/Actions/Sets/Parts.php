@@ -33,6 +33,10 @@ class Parts
             'position' => (int) $setSong->slots()->max('position') + 1,
         ])->save();
 
+        if (! $correcting) {
+            $this->notices->setChanged($user, $setSong->set, self::change('added', $slot->setRelation('part', $part)->setRelation('setSong', $setSong)));
+        }
+
         return $slot;
     }
 
@@ -81,6 +85,10 @@ class Parts
 
         $slot->delete();
         $this->notices->takenOff($slot, $slot->loadMissing('person')->person, $user->person);
+
+        if (! $correcting) {
+            $this->notices->setChanged($user, $slot->setSong->set, self::change('rubbed out', $slot), self::change('added', $slot));
+        }
     }
 
     public function undoRubOut(User $user, Slot $slot): void
@@ -92,5 +100,15 @@ class Parts
         if ($slot->person_id !== null) {
             $this->notices->retract(NoticeType::TakenOff->value.':slot:'.$slot->id.':'.$slot->person_id);
         }
+
+        $this->notices->setChangeUndone($user, $slot->setSong->set, self::change('rubbed out', $slot));
+    }
+
+    /** "added bass to Valerie", for the owner's notice. */
+    private static function change(string $what, Slot $slot): string
+    {
+        $slot->loadMissing(['part', 'setSong.song']);
+
+        return $what.' '.mb_strtolower($slot->part->name).($what === 'added' ? ' to ' : ' on ').$slot->setSong->song->title;
     }
 }

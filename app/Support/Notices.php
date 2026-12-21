@@ -14,7 +14,9 @@ use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\Song;
 use App\Models\SwapAsk;
+use App\Models\User;
 use App\Notifications\PhoneNotice;
+use App\Policies\SetPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -198,6 +200,98 @@ class Notices
             $notice->data = [...$notice->data, 'sets' => $sets->values()->all()];
             $notice->save();
         }
+    }
+
+    /**
+     * "Sam (admin) changed Pop set: added Valerie, put Jo on drums and 1 more", to the set's owner
+     * when the jam's host or an admin changes a set they don't run. Grouped per editor while unseen
+     * and recent. Does nothing for anyone else's changes, so actions call it for every change.
+     * A change that reverses one still in the notice (`$reverses`, e.g. "added bass to Valerie" when
+     * rubbing that part out) takes that one out instead.
+     */
+    public function setChanged(User $user, Set $set, string $change, ?string $reverses = null): void
+    {
+        if ($reverses !== null && $this->setChangeUndone($user, $set, $reverses)) {
+            return;
+        }
+
+        $as = app(SetPolicy::class)->editsAs($user, $set->loadMissing(['jam', 'collaborators', 'owner']));
+        $owner = $set->owner;
+
+        if ($as === null || ! $this->canTell($owner, $user->person)) {
+            return;
+        }
+
+        $key = NoticeType::SetChanged->value.':set:'.$set->id.':by:'.$user->person?->id;
+        $recent = $this->recentSetChange($key);
+
+        if ($recent !== null) {
+            $recent->data = [...$recent->data, 'changes' => [...($recent->data['changes'] ?? []), $change]];
+            $recent->save();
+
+            return;
+        }
+
+        $data = [...self::aboutSet($set), 'as' => $as, 'changes' => [$change]];
+        $notice = Notice::query()->create([
+            'person_id' => $owner->id,
+            'type' => NoticeType::SetChanged,
+            'key' => $key,
+            'data' => ['actor' => $user->person?->displayName(), ...$data],
+        ]);
+
+        $this->toPhone($owner, NoticeGroup::Sets, new PhoneNotice($notice->text(), $this->where($data), $this->url($data), $key));
+    }
+
+    /** Undo: takes the change back out of the owner's unseen notice, and the notice with it if it was the only one. */
+    public function setChangeUndone(User $user, Set $set, string $change): bool
+    {
+        $notice = $this->recentSetChange(NoticeType::SetChanged->value.':set:'.$set->id.':by:'.$user->person?->id);
+        $changes = $notice?->data['changes'] ?? [];
+        $index = array_search($change, array_reverse($changes, true), true);
+
+        if ($notice === null || $index === false) {
+            return false;
+        }
+
+        unset($changes[$index]);
+
+        if ($changes === []) {
+            $notice->delete();
+
+            return true;
+        }
+
+        $notice->data = [...$notice->data, 'changes' => array_values($changes)];
+        $notice->save();
+
+        return true;
+    }
+
+    /**
+     * A change to who plays, in the owner's notice's words: "put Jo on drums on Valerie".
+     */
+    public static function whoPlays(string $change, Person $person, Slot $slot): string
+    {
+        $about = self::about($slot);
+        $part = mb_strtolower($about['part']);
+
+        return match ($change) {
+            'put' => "put {$person->displayName()} on {$part} on {$about['song']}",
+            'took' => "took {$person->displayName()} off {$part} on {$about['song']}",
+            'asked' => "asked {$person->displayName()} to play {$part} on {$about['song']}",
+            default => "stopped asking {$person->displayName()} to play {$part} on {$about['song']}",
+        };
+    }
+
+    private function recentSetChange(string $key): ?Notice
+    {
+        return Notice::query()
+            ->where('key', $key)
+            ->unread()
+            ->where('created_at', '>=', now()->subMinutes(self::GROUP_MINUTES))
+            ->latest('id')
+            ->first();
     }
 
     /** Takes a rubbed-out set out of unseen new-set notices, and the notice with it if it was the only one. */

@@ -17,6 +17,7 @@ import { SheetWithNowStrip } from './NowStrip';
 import { freePartsOf } from './freeParts';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
+import { asShown } from './editAs';
 import { AreYouHere, WhosHere } from './WhosHere';
 import {
     jamQueryOptions,
@@ -478,6 +479,8 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     const [open, setOpen] = useState<OpenLine | null>(null);
     const [newSetId, setNewSetId] = useState<number | null>(null);
     const [unfolded, setUnfolded] = useState<number[]>([]);
+    // Sets the jam's host or an admin has tapped Edit on (see editAs.ts).
+    const [editing, setEditing] = useState<number[]>([]);
     const setWrite = useSetWrite(sheet.id, tell);
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
@@ -578,38 +581,47 @@ export function JamSheetView({ jamId }: { jamId: number }) {
                 <p className="text-sm text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
             ) : null}
 
-            {sheet.sets.map((set) => (
-                <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
-                    {isFolded(set) ? (
-                        <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
-                    ) : (
-                        <SetOnSheet
-                            jamId={sheet.id}
-                            set={set}
-                            isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
-                            isNew={set.id === newSetId}
-                            tonight={tonight.get(set.id)}
-                        >
-                            {set.songs.map((song, index) => (
-                                <SongOnSheet
-                                    key={song.id}
-                                    jamId={sheet.id}
-                                    set={set}
-                                    song={song}
-                                    index={index}
-                                    open={open?.songId === song.id ? open : null}
-                                    onOpen={setOpen}
-                                    onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                                    onTakeOff={(slot) => takeOff(song, slot)}
-                                    isNow={now?.set_song_id === song.id}
-                                    isLive={isLive}
-                                    alsoOn={alsoOnFor(set, song)}
-                                />
-                            ))}
-                        </SetOnSheet>
-                    )}
-                </div>
-            ))}
+            {sheet.sets.map((actual) => {
+                const isEditing = editing.includes(actual.id);
+                const set = asShown(actual, isEditing);
+
+                return (
+                    <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
+                        {isFolded(set) ? (
+                            <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
+                        ) : (
+                            <SetOnSheet
+                                jamId={sheet.id}
+                                set={set}
+                                isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
+                                isNew={set.id === newSetId}
+                                tonight={tonight.get(set.id)}
+                                isEditing={isEditing}
+                                onEditingChange={(isNowEditing) =>
+                                    setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
+                                }
+                            >
+                                {set.songs.map((song, index) => (
+                                    <SongOnSheet
+                                        key={song.id}
+                                        jamId={sheet.id}
+                                        set={set}
+                                        song={song}
+                                        index={index}
+                                        open={open?.songId === song.id ? open : null}
+                                        onOpen={setOpen}
+                                        onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                                        onTakeOff={(slot) => takeOff(song, slot)}
+                                        isNow={now?.set_song_id === song.id}
+                                        isLive={isLive}
+                                        alsoOn={alsoOnFor(set, song)}
+                                    />
+                                ))}
+                            </SetOnSheet>
+                        )}
+                    </div>
+                );
+            })}
 
             {sheet.abilities.start_set && sheet.status !== 'finished' ? (
                 <button

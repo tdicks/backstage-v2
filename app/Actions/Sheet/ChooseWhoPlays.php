@@ -88,6 +88,7 @@ class ChooseWhoPlays
             $freed->isEmpty() ? $about : [...$about, 'from' => Slot::partsInWords($freed)],
             $user->person,
         );
+        $this->notices->setChanged($user, $slot->setSong->set, Notices::whoPlays('put', $person, $slot), Notices::whoPlays('took', $person, $slot));
 
         return $slot;
     }
@@ -190,6 +191,7 @@ class ChooseWhoPlays
         });
 
         $this->notices->asked($ask, $slot, $user->person);
+        $this->notices->setChanged($user, $slot->setSong->set, Notices::whoPlays('asked', $person, $slot), Notices::whoPlays('stopped', $person, $slot));
 
         return $this->fresh($slot);
     }
@@ -204,6 +206,7 @@ class ChooseWhoPlays
             $ask->delete();
             Slot::query()->whereKey($slot->id)->increment('version');
         });
+        $this->notices->setChanged($user, $slot->setSong->set, Notices::whoPlays('stopped', $ask->person, $slot), Notices::whoPlays('asked', $ask->person, $slot));
 
         return $this->fresh($slot);
     }
@@ -227,6 +230,7 @@ class ChooseWhoPlays
             Slot::query()->whereKey($slot->id)->increment('version');
         });
         $this->notices->retract(NoticeType::AskDeclined->value.':slot-ask:'.$ask->id);
+        $this->notices->setChanged($user, $slot->setSong->set, Notices::whoPlays('asked', $ask->person, $slot), Notices::whoPlays('stopped', $ask->person, $slot));
 
         return $this->fresh($slot);
     }

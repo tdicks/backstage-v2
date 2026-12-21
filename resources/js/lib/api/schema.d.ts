@@ -1904,6 +1904,8 @@ export interface components {
                 ask_to_play: boolean;
                 reset_played: boolean;
             };
+            /** @enum {string|null} */
+            edit_as: "host" | "admin" | null;
             songs: components["schemas"]["SetSongResource"][];
         };
         /** SlotResource */

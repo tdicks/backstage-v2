@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { FreeParts } from './FreeParts';
 import { PersonChip } from './PersonChip';
 import { StatusBadge } from './StatusBadge';
@@ -24,9 +25,13 @@ export type SetCardProps = {
     badge?: ReactNode;
     /** Its free parts out of all of them, shown as "5 free" while it's taking names. */
     freeParts?: { free: number; total: number };
+    /** At the end of the name's line, e.g. the Edit button for the jam's host and admins. */
+    action?: ReactNode;
+    /** Across the top while the jam's host or an admin is editing someone else's set; outlines the card. */
+    editingBar?: ReactNode;
 };
 
-/** A set on the sheet: its name with how many parts are free (or "Closed"), who runs it, and its songs. */
+/** A set on the sheet: its name with how many parts are free (or "Closed"), who runs it under that, and its songs. */
 export function SetCard({
     title,
     heading,
@@ -39,23 +44,35 @@ export function SetCard({
     footer,
     badge,
     freeParts,
+    action,
+    editingBar,
 }: SetCardProps) {
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
 
+    const runBy = isYours || organiser || helpers;
+
     return (
-        <article className="paper rounded-[4px] px-4 py-3" aria-label={title}>
-            {/* The name and how it's doing on the left, who runs it on the right (agreed 2026-12-20). */}
-            <header className="mb-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b-[1.5px] border-ink pb-1.5">
-                {heading ?? <h2 className="font-display text-lg font-bold">{title}</h2>}
-                {badge ??
-                    (isClosed ? (
-                        <StatusBadge status="not-taking-names" label="Closed" />
-                    ) : showsFreeParts ? (
-                        <FreeParts free={freeParts.free} total={freeParts.total} />
-                    ) : null)}
-                {isYours || organiser || helpers ? (
-                    <span className="ml-auto inline-flex flex-wrap items-center justify-end gap-1.5">
+        <article className={cn('paper rounded-[4px] px-4 py-3', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>
+            {editingBar}
+            {/* The name gets its own line with how the set is doing on the right; who runs it goes under it, so long names fit (agreed 2026-12-21). */}
+            <header className="mb-0.5 border-b-[1.5px] border-ink pb-1.5">
+                <div className="flex items-start gap-2.5">
+                    <div className="min-w-0 flex-1">{heading ?? <h2 className="font-display text-lg leading-tight font-bold">{title}</h2>}</div>
+                    {badge ??
+                        (isClosed ? (
+                            <span className="mt-0.5 shrink-0">
+                                <StatusBadge status="not-taking-names" label="Closed" />
+                            </span>
+                        ) : showsFreeParts ? (
+                            <span className="mt-0.5 shrink-0">
+                                <FreeParts free={freeParts.free} total={freeParts.total} />
+                            </span>
+                        ) : null)}
+                    {action}
+                </div>
+                {runBy ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {isYours || organiser ? (
                             <span className="inline-flex items-center">
                                 <span className="sr-only">Run by</span>
@@ -68,7 +85,7 @@ export function SetCard({
                                 {helpers}
                             </>
                         ) : null}
-                    </span>
+                    </div>
                 ) : null}
             </header>
             <ol>{children}</ol>

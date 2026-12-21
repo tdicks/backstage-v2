@@ -6,16 +6,20 @@ use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SheetSetResource;
 use App\Models\Set;
 use App\Models\User;
+use App\Support\Notices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Renames a set (its owner) or opens and closes its sign-ups (anyone running it). The write only
  * lands on the version the person saw. From the back office (`$correcting`) an admin can change
- * any of it, and who runs the set, at any time.
+ * any of it, and who runs the set, at any time. The jam's host or an admin changing someone else's
+ * set tells its owner.
  */
 class UpdateSet
 {
+    public function __construct(private Notices $notices) {}
+
     /**
      * @param  array{name?: string, is_taking_names?: bool, owner_person_id?: int}  $changes
      */
@@ -23,6 +27,7 @@ class UpdateSet
     {
         $set->loadMissing(['jam', 'collaborators']);
         $gate = Gate::forUser($user);
+        $previousName = $set->name;
 
         if ($correcting || array_key_exists('owner_person_id', $changes)) {
             $gate->authorize('correct', $set);
@@ -47,6 +52,29 @@ class UpdateSet
             throw new StaleVersion(new SheetSetResource($set), 'Someone else changed this set. Have another look.');
         }
 
+        if (! $correcting) {
+            $this->tellOwner($user, $set, $previousName, $changes);
+        }
+
         return $set;
+    }
+
+    /**
+     * @param  array{name?: string, is_taking_names?: bool, owner_person_id?: int}  $changes
+     */
+    private function tellOwner(User $user, Set $set, string $previousName, array $changes): void
+    {
+        if (isset($changes['name']) && $changes['name'] !== $previousName) {
+            $this->notices->setChanged($user, $set, "renamed it from {$previousName}", "renamed it from {$changes['name']}");
+        }
+
+        if (isset($changes['is_taking_names'])) {
+            $this->notices->setChanged(
+                $user,
+                $set,
+                $changes['is_taking_names'] ? 'opened sign-ups' : 'closed sign-ups',
+                $changes['is_taking_names'] ? 'closed sign-ups' : 'opened sign-ups',
+            );
+        }
     }
 }

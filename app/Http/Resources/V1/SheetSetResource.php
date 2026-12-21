@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1;
 
 use App\Models\Set;
+use App\Policies\SetPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -11,14 +12,16 @@ use Illuminate\Support\Facades\Gate;
 /**
  * A set on a jam's sheet: who runs it (its owner and helpers), whether its sign-ups are open, what the
  * person looking can do with it, and its songs. `is_taking_names` combines the set and its jam;
- * `is_taking_names_on_set` is the set's own switch.
+ * `is_taking_names_on_set` is the set's own switch. `edit_as` says the person looking is the jam's
+ * host or an admin who can change this set without running it: the app hides those controls
+ * until they tap Edit.
  *
  * @mixin Set
  */
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool}, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool}, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -41,7 +44,24 @@ class SheetSetResource extends JsonResource
                 'ask_to_play' => $gate->allows('askToPlay', $this->resource),
                 'reset_played' => $gate->allows('resetPlayed', $this->resource),
             ],
+            'edit_as' => $this->editAs($request),
             'songs' => SetSongResource::collection($this->setSongs),
         ];
+    }
+
+    /** @return 'host'|'admin'|null */
+    private function editAs(Request $request): ?string
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return null;
+        }
+
+        return match (app(SetPolicy::class)->editsAs($user, $this->resource)) {
+            'host' => 'host',
+            'admin' => 'admin',
+            default => null,
+        };
     }
 }

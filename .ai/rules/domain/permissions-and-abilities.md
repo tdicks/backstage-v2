@@ -28,6 +28,14 @@ account, on a set with sign-ups open that hasn't been played. Only the holder an
 asker stops asking (`SwapAskPolicy`). Denials for a closed or played set carry the code `closed`;
 the others are sent as `ask_to_swap_refusal` so the sheet can say why.
 
+Editing someone else's set (agreed 2026-12-21, mock-up https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM):
+the jam's host and admins can do everything the owner can on a set they don't run, until the jam
+finishes (`SetPolicy::overrides`, used by `manage`, `rename`, `manageHelpers`, `askToPlay` and
+`SlotPolicy::manage`/`takeNameOff`). The set's `edit_as` (`host`, `admin` or null) tells the app;
+it hides those controls (`features/sheet/editAs.ts`) until they tap Edit (amber, shield icon), then
+shows "Editing as admin · Priya gets a notice" with Done. The owner gets one grouped notice
+(`Notices::setChanged`). The back office still never tells anyone this way.
+
 Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set, agreed
 2026-12-19): the people running the set, the jam's host and admins (on any set), from the day of
 the jam. There's no practical "set host"; that's only ever a delegated role.

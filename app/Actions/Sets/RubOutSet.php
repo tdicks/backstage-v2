@@ -28,6 +28,10 @@ class RubOutSet
             Notices::aboutSet($set),
             $user->person,
         );
+
+        if (! $correcting) {
+            $this->notices->setChanged($user, $set, 'rubbed it out');
+        }
     }
 
     public function undo(User $user, Set $set): Set
@@ -36,6 +40,7 @@ class RubOutSet
 
         $set->restore();
         $this->notices->retract(NoticeType::SetRubbedOut->value.':set:'.$set->id);
+        $this->notices->setChangeUndone($user, $set, 'rubbed it out');
 
         return $set;
     }

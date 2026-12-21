@@ -52,6 +52,10 @@ class TakeNameOff
 
         $this->notices->takenOff($slot, $previous, $user->person);
 
+        if ($previous !== null && $previous->id !== $user->person?->id) {
+            $this->notices->setChanged($user, $slot->setSong->set, Notices::whoPlays('took', $previous, $slot), Notices::whoPlays('put', $previous, $slot));
+        }
+
         return $slot;
     }
 }

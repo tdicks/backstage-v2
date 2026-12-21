@@ -27,6 +27,7 @@ class Helpers
         }
 
         if ($person->id !== $set->owner_person_id && ! $set->collaborators->contains('id', $person->id)) {
+            $this->notices->setChanged($user, $set, "added {$person->displayName()} as a helper");
             $set->collaborators()->attach($person->id);
             $set->unsetRelation('collaborators');
 
@@ -45,6 +46,10 @@ class Helpers
 
         $detached = $set->collaborators()->detach($person->id);
         $set->unsetRelation('collaborators');
+
+        if ($detached > 0) {
+            $this->notices->setChanged($user, $set, "took {$person->displayName()} off as a helper", "added {$person->displayName()} as a helper");
+        }
 
         if ($detached > 0 && ! $this->notices->retractRecent(NoticeType::HelperAdded->value.':set:'.$set->id.':'.$person->id)) {
             $this->notices->tell($person, NoticeType::HelperRemoved, NoticeType::HelperRemoved->value.':set:'.$set->id.':'.$person->id, Notices::aboutSet($set), $user->person);

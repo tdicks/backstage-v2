@@ -11,7 +11,9 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * Who can start and run sets. A set's helpers act for its owner in everything except renaming
- * the set and choosing its helpers. Once a jam has finished it's locked, except that admins can
+ * the set and choosing its helpers. The jam's host and admins can do everything the owner can on
+ * anyone's set until the jam finishes (agreed 2026-12-21): the app asks them to tap Edit first,
+ * and the owner gets a notice. Once a jam has finished it's locked, except that admins can
  * put the record straight on any set: start one, rename it, change its songs, parts and names,
  * and tick songs off. Needs the set's jam and helpers loaded.
  */
@@ -47,7 +49,7 @@ class SetPolicy
             return Response::allow();
         }
 
-        if (! $this->runs($user->person, $set)) {
+        if (! $this->runs($user->person, $set) && ! $this->overrides($user, $set)) {
             return Response::deny('Only the people running this set can change it.');
         }
 
@@ -61,7 +63,7 @@ class SetPolicy
             return Response::deny('This jam has finished, so put them straight on instead.');
         }
 
-        return $this->runs($user->person, $set)
+        return $this->runs($user->person, $set) || $this->overrides($user, $set)
             ? Response::allow()
             : Response::deny('Only the people running this set can ask people to play.');
     }
@@ -72,7 +74,7 @@ class SetPolicy
             return Response::allow();
         }
 
-        if ($set->owner_person_id !== $user->person?->id) {
+        if ($set->owner_person_id !== $user->person?->id && ! $this->overrides($user, $set)) {
             return Response::deny('Only the person who started this set can rename it.');
         }
 
@@ -81,7 +83,7 @@ class SetPolicy
 
     public function manageHelpers(User $user, Set $set): Response
     {
-        if ($set->owner_person_id !== $user->person?->id) {
+        if ($set->owner_person_id !== $user->person?->id && ! $this->overrides($user, $set)) {
             return Response::deny('Only the person who started this set can choose its helpers.');
         }
 
@@ -157,6 +159,31 @@ class SetPolicy
     {
         return $person !== null
             && ($set->owner_person_id === $person->id || $set->collaborators->contains('id', $person->id));
+    }
+
+    /**
+     * The jam's host or an admin acting on a set they don't run, before the jam finishes: they can
+     * do everything its owner can, and the owner is told what changed.
+     */
+    public function overrides(User $user, Set $set): bool
+    {
+        $jam = $set->jam;
+
+        return $jam !== null
+            && $jam->status !== JamStatus::Finished
+            && $set->owner_person_id !== $user->person?->id
+            && ! $this->runs($user->person, $set)
+            && app(JamPolicy::class)->hosts($user, $jam);
+    }
+
+    /** Who's editing someone else's set, for the Edit button: "admin", "host", or nobody. */
+    public function editsAs(User $user, Set $set): ?string
+    {
+        if (! $this->overrides($user, $set)) {
+            return null;
+        }
+
+        return $set->jam?->host_person_id !== null && $set->jam->host_person_id === $user->person?->id ? 'host' : 'admin';
     }
 
     /** An admin changing a set at a finished jam, to put the record straight. */
