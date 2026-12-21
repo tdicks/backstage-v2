@@ -121,8 +121,8 @@ export function JamList({ jams, canAddJam = false }: { jams: readonly JamSummary
                 ) : null}
             </section>
             {finished.length > 0 ? (
-                <section aria-labelledby="jams-finished">
-                    <h2 id="jams-finished" className="mb-1 text-sm font-semibold text-desk-muted">
+                <section aria-labelledby="jams-finished" className="flex flex-col gap-3">
+                    <h2 id="jams-finished" className="text-sm font-semibold text-desk-muted">
                         Finished
                     </h2>
                     <ul className="paper rounded-[4px] px-3">

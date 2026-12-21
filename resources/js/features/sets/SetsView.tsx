@@ -187,7 +187,7 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
     }
 
     return (
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-3">
             <h1 className="font-display text-3xl font-bold text-desk-ink">Sets</h1>
             <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
                 <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
@@ -199,7 +199,7 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
                     className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
                 />
             </label>
-            <div className="-mx-1 mb-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Sets">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Sets">
                 {filters.map((each) => (
                     <button
                         key={each.filter}

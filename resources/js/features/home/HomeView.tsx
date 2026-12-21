@@ -16,9 +16,10 @@ const lower = (text: string) => text.toLowerCase();
 const keyOf = (item: NeedsYou) => `${item.kind}:${item.id}`;
 
 /** A heading on the desk above a piece of paper, with an optional link or button on the right. */
+/** A heading on the desk above a card, always the height of a tap target so every one sits the same distance above its card. */
 function DeskHeading({ children, action }: { children: ReactNode; action?: ReactNode }) {
     return (
-        <div className="mt-2 flex items-baseline justify-between gap-3 px-1">
+        <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
             <h2 className="text-sm font-bold text-desk-muted">{children}</h2>
             {action}
         </div>

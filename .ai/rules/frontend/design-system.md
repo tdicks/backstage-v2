@@ -237,6 +237,9 @@ without going further than that (no handwriting, no torn edges).
 - Each place opens with its title on the desk: `font-display text-3xl font-bold text-desk-ink`
   ("Jams", "Sets", "Songbook", "You"); Home's title is a greeting, "Hey, Sam" (first name, agreed
   2026-12-21).
+- Spacing on the desk is 12px (`gap-3`) between a place's title, its search box, its filter pills
+  and what follows, and between a desk heading and its card. Desk headings line up with the cards'
+  left edge; on Home each is a 44px row (`DeskHeading`) whether or not it has a link on the right.
 - On tablets and laptops the sheet becomes a grid: songs down the side, parts across the top.
 - The live view (and checking in, which lives on the sheet) keep the same colour meanings and slot shapes.
 
