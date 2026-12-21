@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -119,7 +119,7 @@ describe('A planned set', () => {
 });
 
 describe('Choosing who plays on a planned set', () => {
-    it('lets the people running it tap a free part to put someone on', async () => {
+    it('lets the people running it tap a free part to put themselves or someone else on', async () => {
         const bass = {
             id: 21,
             version: 1,
@@ -127,7 +127,7 @@ describe('Choosing who plays on a planned set', () => {
             person: null,
             asks: [],
             swap_asks: [],
-            abilities: { sign_up: false, swap_to: false, take_name_off: false, ask_to_swap: false },
+            abilities: { sign_up: true, swap_to: false, take_name_off: false, ask_to_swap: false },
             ask_to_swap_refusal: null,
             would_free: [],
         };
@@ -148,7 +148,8 @@ describe('Choosing who plays on a planned set', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: "Who's playing bass on Respect?" }));
 
-        expect(screen.getByRole('group', { name: "Who's playing bass?" })).toBeInTheDocument();
+        const line = screen.getByRole('group', { name: "Who's playing bass?" });
+        expect(within(line).getByRole('button', { name: 'Me' })).toBeInTheDocument();
     });
 });
 

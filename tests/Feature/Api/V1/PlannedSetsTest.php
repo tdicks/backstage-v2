@@ -20,7 +20,7 @@ it('plans a set with no jam, named after you, that only you can see', function (
         ->assertJsonPath('data.is_taking_names', false)
         ->assertJsonPath('data.abilities.put_on_jam', true)
         ->assertJsonPath('data.abilities.take_off_jam', false)
-        ->assertJsonPath('data.abilities.ask_to_play', false)
+        ->assertJsonPath('data.abilities.ask_to_play', true)
         ->json('data.id');
 
     expect(Set::query()->find($id)->jam_id)->toBeNull();

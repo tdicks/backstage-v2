@@ -29,17 +29,20 @@ class SlotPolicy
             return Response::deny($slot->person_id === $person?->id ? "Your name's already down." : "Someone's name is already down.");
         }
 
-        if ($person === null || $jam === null) {
-            return Response::deny("This set isn't on a jam yet.");
-        }
-
-        if ($jam->status === JamStatus::Finished) {
-            return Response::deny('This jam has finished.');
+        if ($person === null) {
+            return Response::deny('Only members can sign up.');
         }
 
         $runsTheSet = app(SetPolicy::class)->runs($person, $set);
 
-        if (! $runsTheSet && (! $jam->is_taking_names || ! $set->is_taking_names || ! $set->anyone_can_take)) {
+        if ($jam === null) {
+            // A planned set is between the people on it until it's on a jam (agreed 2026-12-21).
+            if (! app(SetPolicy::class)->involves($person, $set)) {
+                return Response::deny("This set isn't on a jam yet.");
+            }
+        } elseif ($jam->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished.');
+        } elseif (! $runsTheSet && (! $jam->is_taking_names || ! $set->is_taking_names || ! $set->anyone_can_take)) {
             return Response::deny('Sign-ups are closed on this set.');
         }
 

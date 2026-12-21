@@ -8735,6 +8735,13 @@
                             "null"
                         ]
                     },
+                    "set_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "A planned set's own page, for news about a set with no jam (not once it's rubbed out)."
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -8744,6 +8751,7 @@
                     "text",
                     "jam_id",
                     "song_id",
+                    "set_id",
                     "created_at"
                 ],
                 "title": "NoticeResource"

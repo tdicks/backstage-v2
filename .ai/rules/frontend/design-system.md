@@ -262,7 +262,8 @@ you're on, with your parts in blue. While searching the cards fold to one line e
 Valerie"), with matching past sets under "Past · n". A set opens its jam's sheet at `#set-{id}`,
 which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page
 (`/sets/{id}`): the same set card as on a sheet (songs, parts, who plays, Options without
-sign-ups), a lock line saying who can see it ("Only you and Jo can see it until it's on a jam"), and
+sign-ups; free parts tappable as on a jam, with Me and Ask for the people running it), a lock line
+saying who can see it ("Only you and Jo can see it until it's on a jam", counting people asked), and
 "Put it on a jam" listing jams that haven't finished. Putting it on goes to that sheet with Undo
 back to the planned page; on a sheet, Options has "Take it off the jam" (with Undo).
 

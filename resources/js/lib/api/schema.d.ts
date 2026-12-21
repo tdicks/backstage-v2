@@ -1799,6 +1799,8 @@ export interface components {
             text: string;
             jam_id: number | null;
             song_id: number | null;
+            /** @description A planned set's own page, for news about a set with no jam (not once it's rubbed out). */
+            set_id: number | null;
             created_at: string;
         };
         /** NotificationSettingResource */

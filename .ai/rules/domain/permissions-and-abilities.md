@@ -32,10 +32,13 @@ asker stops asking (`SwapAskPolicy`). Denials for a closed or played set carry t
 the others are sent as `ask_to_swap_refusal` so the sheet can say why.
 
 Planned sets (no jam yet, agreed 2026-12-21): anyone with an account plans one (`SetPolicy::plan`).
-Only the people running it and the people put on its parts see it (`SetPolicy::view`; anyone else,
-admins included, gets a 404). Putting someone on a part shows them the set but doesn't make them a
-helper. Nobody signs up or asks for parts until it's on a jam (no jam means no sign-ups), and the
-people running it can't ask members to play yet (`askToPlay`), only put them on. Whoever runs it
+It's between the people involved (`SetPolicy::involves`): those running it, those on its parts and
+those asked to play one. Only they see it (`SetPolicy::view`; anyone else, admins included, gets a
+404) and it's on their Sets page under Planned. Putting someone on a part, or asking them, shows them
+the set but doesn't make them a helper. They put their own name on its free parts (`SlotPolicy::signUp`,
+with the usual clash and held-part rules; the set's sign-ups switch doesn't apply); everyone else is
+told "This set isn't on a jam yet." The people running it put people on and ask members to play
+(`askToPlay`), as on a jam (agreed 2026-12-21). Asking to swap waits for a jam. Whoever runs it
 puts it on a jam (`putOnJam`: same rule as starting a set there) and takes it back off
 (`takeOffJam`) until a song on it has been played or the jam has finished; hosts and admins don't.
 

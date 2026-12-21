@@ -37,7 +37,12 @@ class SetsController extends Controller
             ->orWhereHas('collaborators', fn (Builder $helpers) => $helpers->whereKey($personId))
             ->orWhereHas('setSongs.slots', fn (Builder $slots) => $slots->where('person_id', $personId));
 
-        $planned = $filter === 'past' ? new Collection : $this->matching(Set::query()->whereNull('jam_id')->where($yours), $search);
+        // A planned set is also yours to see once you're asked to play on it.
+        $involved = fn (Builder $query) => $query
+            ->where($yours)
+            ->orWhereHas('setSongs.slots.asks', fn (Builder $asks) => $asks->where('person_id', $personId));
+
+        $planned = $filter === 'past' ? new Collection : $this->matching(Set::query()->whereNull('jam_id')->where($involved), $search);
         $onJams = $filter === 'planned' ? new Collection : $this->matching(
             Set::query()->whereNotNull('jam_id')->whereHas('jam')->when($filter === 'yours', fn (Builder $query) => $query->where($yours)),
             $search,
@@ -62,7 +67,7 @@ class SetsController extends Controller
 
         $sets = $filter === 'past' ? $past->take(self::PAST_LIMIT) : $current->concat($plannedNewestFirst);
         $plannedCount = $filter === 'past'
-            ? Set::query()->whereNull('jam_id')->where($yours)->count()
+            ? Set::query()->whereNull('jam_id')->where($involved)->count()
             : $plannedNewestFirst->count();
 
         return MySetResource::collection($sets->values())

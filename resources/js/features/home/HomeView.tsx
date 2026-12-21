@@ -169,7 +169,9 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                             <LineButton onClick={() => answer(item, false)}>Not this time</LineButton>
                                         </>
                                     )}
-                                    {item.jam_id !== null ? <SheetLink jamId={item.jam_id}>See the set</SheetLink> : null}
+                                    <SheetLink jamId={item.jam_id} setId={item.set_id}>
+                                        See the set
+                                    </SheetLink>
                                 </div>
                             </>
                         )}
@@ -180,13 +182,17 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
     );
 }
 
-function SheetLink({ jamId, children }: { jamId: number; children: ReactNode }) {
-    return (
-        <Link
-            to="/jams/$jamId"
-            params={{ jamId }}
-            className="inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
+/** To the set on its jam's sheet, or a planned set's own page. */
+function SheetLink({ jamId, setId, children }: { jamId: number | null; setId: number; children: ReactNode }) {
+    const className =
+        'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+
+    return jamId === null ? (
+        <Link to="/sets/$setId" params={{ setId }} className={className}>
+            {children}
+        </Link>
+    ) : (
+        <Link to="/jams/$jamId" params={{ jamId }} hash={`set-${setId}`} className={className}>
             {children}
         </Link>
     );
@@ -216,6 +222,10 @@ function SinceCard({ since }: { since: Home['since'] }) {
                     <li key={notice.id} className="border-t border-rule py-2 text-sm first:border-t-0">
                         {notice.jam_id !== null ? (
                             <Link to="/jams/$jamId" params={{ jamId: notice.jam_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
+                                {notice.text}
+                            </Link>
+                        ) : notice.set_id !== null ? (
+                            <Link to="/sets/$setId" params={{ setId: notice.set_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
                                 {notice.text}
                             </Link>
                         ) : notice.song_id !== null ? (

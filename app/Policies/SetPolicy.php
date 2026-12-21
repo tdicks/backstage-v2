@@ -41,13 +41,24 @@ class SetPolicy
     {
         $person = $user->person;
 
-        if ($set->jam_id !== null || $this->runs($person, $set)) {
-            return Response::allow();
+        return $set->jam_id !== null || $this->involves($person, $set) ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /**
+     * Who a planned set is between: the people running it, anyone on a part, and anyone asked to
+     * play one (agreed 2026-12-21). They see it, and can put their own name on its free parts.
+     */
+    public function involves(?Person $person, Set $set): bool
+    {
+        if ($person === null) {
+            return false;
         }
 
-        $isOnIt = $person !== null && $set->setSongs()->whereHas('slots', fn ($slots) => $slots->where('person_id', $person->id))->exists();
-
-        return $isOnIt ? Response::allow() : Response::denyAsNotFound();
+        return $this->runs($person, $set) || $set->setSongs()
+            ->whereHas('slots', fn ($slots) => $slots
+                ->where('person_id', $person->id)
+                ->orWhereHas('asks', fn ($asks) => $asks->where('person_id', $person->id)))
+            ->exists();
     }
 
     /** Planning a set with no jam yet: anyone with an account. */
@@ -119,11 +130,7 @@ class SetPolicy
     /** Asking members to play a part (they answer): the people running the set, until the jam finishes. */
     public function askToPlay(User $user, Set $set): Response
     {
-        if ($set->jam === null) {
-            return Response::deny('Put it on a jam first, then ask people.');
-        }
-
-        if ($set->jam->status === JamStatus::Finished) {
+        if ($set->jam?->status === JamStatus::Finished) {
             return Response::deny('This jam has finished, so put them straight on instead.');
         }
 

@@ -10,11 +10,13 @@ import { jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, plannedSheetId, useMoveSet } from './queries';
 
-/** "Only you and Jo can see it until it's on a jam": whoever runs it, helps, or is on a part. */
+/** "Only you and Jo can see it until it's on a jam": whoever runs it, helps, is on a part or is asked to play one. */
 function whoSees(set: SheetSet): string {
     const names = new Map<number, string>();
 
-    for (const person of [set.owner, ...set.helpers, ...set.songs.flatMap((song) => song.slots.map((slot) => slot.person))]) {
+    const onParts = set.songs.flatMap((song) => song.slots.flatMap((slot) => [slot.person, ...slot.asks.map((ask) => ask.person)]));
+
+    for (const person of [set.owner, ...set.helpers, ...onParts]) {
         if (person && person.kind !== 'guest' && person.kind !== 'you') {
             names.set(person.id, person.name.split(' ')[0] ?? person.name);
         }
