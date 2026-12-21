@@ -47,6 +47,11 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
 - Back office: forms refuse to save over a change made after they opened (`version` for jams and
   sets, `updated_at` via `SavedSince` for the rest). No live updates there.
 
+- Back office › Connection (`App\Filament\Pages\Connection`, `LiveHealth`, 2026-12-21): whether
+  broadcasting is Reverb and set up, whether the app reaches the Reverb server (its HTTP API, timed),
+  where phones are told to connect, and who has each jam's sheet open with a connection (presence
+  channel members). Anyone not listed is on the 10–30 s fallback.
+
 ## Poor signal and offline
 - Every everyday action is an optimistic update: the screen changes immediately.
 - Writes made offline are queued on the device and replayed in order when the connection returns.
