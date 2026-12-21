@@ -22,12 +22,43 @@ it("lists your sets and opens one on the jam's sheet", function (): void {
 
     visit('/my-sets')
         ->on()->mobile()
+        ->assertPathIs('/sets')
         ->assertSee('Tonight · Friday jam')
         ->assertSee('drums free')
         ->assertSee("You're on 1 song")
-        ->screenshot(filename: 'my-sets')
+        ->screenshot(filename: 'sets')
         ->click('a[aria-label="Funk hour, Friday jam"]')
         ->assertPathIs("/jams/{$jam->id}")
         ->assertSee('Superstition')
         ->assertNoJavaScriptErrors();
+});
+
+it('plans a set, puts it on a jam, and takes it back off with Undo', function (): void {
+    $user = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addWeek()->toDateString()]);
+    $set = Set::factory()->planned()->create(['name' => 'Soul corner', 'owner_person_id' => $user->person->id]);
+    SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => 'Respect'])->id]);
+    $this->actingAs($user);
+
+    $page = visit('/sets?filter=planned')
+        ->on()->mobile()
+        ->assertSee('Not on a jam yet')
+        ->click('a[aria-label="Soul corner, planned"]')
+        ->assertPathIs("/sets/{$set->id}")
+        ->assertSee("Only you can see it until it's on a jam")
+        ->assertSee('Respect')
+        ->screenshot(filename: 'planned-set')
+        ->click('button[aria-label^="Put it on Friday jam"]')
+        ->assertPathIs("/jams/{$jam->id}")
+        ->assertSee('Put Soul corner on Friday jam')
+        ->assertSee('Respect');
+
+    expect($set->fresh()->jam_id)->toBe($jam->id);
+
+    $page->click('button:text-is("Undo"):visible')
+        ->assertPathIs("/sets/{$set->id}")
+        ->assertSee('Put it on a jam')
+        ->assertNoJavaScriptErrors();
+
+    expect($set->fresh()->jam_id)->toBeNull();
 });

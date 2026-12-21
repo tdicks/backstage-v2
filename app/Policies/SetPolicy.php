@@ -34,6 +34,66 @@ class SetPolicy
     }
 
     /**
+     * A set on a jam is on its sheet for everyone. A planned one (no jam yet) only for whoever runs
+     * it and anyone they've put on a part (agreed 2026-12-21).
+     */
+    public function view(User $user, Set $set): Response
+    {
+        $person = $user->person;
+
+        if ($set->jam_id !== null || $this->runs($person, $set)) {
+            return Response::allow();
+        }
+
+        $isOnIt = $person !== null && $set->setSongs()->whereHas('slots', fn ($slots) => $slots->where('person_id', $person->id))->exists();
+
+        return $isOnIt ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /** Planning a set with no jam yet: anyone with an account. */
+    public function plan(User $user): Response
+    {
+        return $user->person !== null ? Response::allow() : Response::deny('Only members can plan sets.');
+    }
+
+    /** Putting a planned set on a jam: whoever runs it, wherever they could start a set. */
+    public function putOnJam(User $user, Set $set, Jam $jam): Response
+    {
+        if ($set->jam_id !== null) {
+            return Response::deny("It's already on a jam.");
+        }
+
+        if (! $this->runs($user->person, $set)) {
+            return Response::deny('Only the people running this set can put it on a jam.');
+        }
+
+        return $this->start($user, $jam);
+    }
+
+    /**
+     * Taking a set off its jam, back to planned: whoever runs it, until anything on it has been
+     * played or the jam has finished.
+     */
+    public function takeOffJam(User $user, Set $set): Response
+    {
+        if ($set->jam === null) {
+            return Response::deny("It isn't on a jam.");
+        }
+
+        if (! $this->runs($user->person, $set)) {
+            return Response::deny('Only the people running this set can take it off the jam.');
+        }
+
+        if ($set->jam->status === JamStatus::Finished) {
+            return Response::deny('This jam has finished.');
+        }
+
+        $isStarted = $set->played_at !== null || $set->setSongs()->where(fn ($songs) => $songs->whereNotNull('played_at')->orWhereNotNull('skipped_at'))->exists();
+
+        return $isStarted ? Response::deny('Songs on it have been played, so it stays on the jam.') : Response::allow();
+    }
+
+    /**
      * Bringing back a rubbed-out set or song: whoever could rub it out (that's Undo), or an admin
      * from the back office at any time.
      */
@@ -59,7 +119,11 @@ class SetPolicy
     /** Asking members to play a part (they answer): the people running the set, until the jam finishes. */
     public function askToPlay(User $user, Set $set): Response
     {
-        if ($set->jam?->status === JamStatus::Finished) {
+        if ($set->jam === null) {
+            return Response::deny('Put it on a jam first, then ask people.');
+        }
+
+        if ($set->jam->status === JamStatus::Finished) {
             return Response::deny('This jam has finished, so put them straight on instead.');
         }
 

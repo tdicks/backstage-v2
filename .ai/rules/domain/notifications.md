@@ -45,7 +45,7 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   and `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` set; `php artisan webpush:vapid` makes a pair).
   `Notices::tell` sends one for every notice whose group the person has on and who has a phone
   signed up. Asks (`Notices::asked`, from AskToSwap::ask and ChooseWhoPlays::ask) wait a minute
-  and are only sent if the ask still stands (`shouldSend`). Tapping one opens the jam, or Home.
+  and are only sent if the ask still stands (`shouldSend`). Tapping one opens the jam, a planned set's own page (`/sets/{id}`), or Home.
 - `public/sw.js` shows notifications and opens pages; it caches nothing. `public/manifest.webmanifest`
   and `public/icons/` let iPhones add Backstage to the Home Screen, which iOS requires before push.
   Logging out signs that phone off. A phone belongs to one account at a time.

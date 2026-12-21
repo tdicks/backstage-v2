@@ -33,7 +33,9 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         owner: you,
         helpers: [],
         edit_as: null,
-        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false },
+        is_planned: false,
+        jam_id: 1,
+        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false },
         songs: [
             {
                 id: 11,
@@ -176,7 +178,9 @@ describe('Starting and running a set', () => {
         const theirs = yourSet({
             owner: jo,
             edit_as: null,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
+            is_planned: false,
+            jam_id: 1,
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false },
         });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
@@ -267,7 +271,9 @@ describe('Starting and running a set', () => {
             owner: jo,
             helpers: [you],
             edit_as: null,
-            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false },
+            is_planned: false,
+            jam_id: 1,
+            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSheet(sheetWith([helped]));
@@ -292,7 +298,9 @@ describe('Adding a song', () => {
             name: "Priya's set",
             owner: jo,
             edit_as: null,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
+            is_planned: false,
+            jam_id: 1,
+            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false },
             songs: [
                 { ...yourSet().songs[0]!, id: 21 },
                 {

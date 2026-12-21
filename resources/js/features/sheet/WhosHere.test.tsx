@@ -23,7 +23,19 @@ function priyasSet(): SheetSet {
         owner: { id: 10, name: 'Priya', kind: 'someone', attendance: null, is_here: false },
         helpers: [],
         edit_as: null,
-        abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false },
+        is_planned: false,
+        jam_id: 1,
+        abilities: {
+            manage: false,
+            rename: false,
+            manage_helpers: false,
+            leave: false,
+            tick_off: false,
+            ask_to_play: false,
+            reset_played: false,
+            put_on_jam: false,
+            take_off_jam: false,
+        },
         songs: [
             {
                 id: 11,

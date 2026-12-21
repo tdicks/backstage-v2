@@ -30,7 +30,7 @@ like using the paper sheet at a jam, made smarter. These principles override con
     and still look like the same sheet.
 
 ## The places
-Five places, and nothing else at the top level: **Home**, **Jams**, **My sets**, **Songbook**,
+Five places, and nothing else at the top level: **Home**, **Jams**, **Sets**, **Songbook**,
 **You**. The live view and checking in ("I'm here", Who's here) are modes of a jam's sheet, not separate places. Directory,
 settings, help and admin live under You.
 

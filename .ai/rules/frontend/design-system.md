@@ -230,16 +230,27 @@ carries meaning has an accessible label.
 - Colour is never the only signal: slots also carry a word or icon.
 - Text contrast meets WCAG AA in both themes.
 
-## My sets
+## Sets
 
-Agreed 2026-12-20, mock-up https://claude.ai/artifact/WLf6bbf2xn4JkXeZrCSueA. Every set at a jam you
-run, help with or play in (`GET my-sets`): Tonight (yours first, then ones you play in, in running
-order, with "2nd up" or "on now"), Coming up (soonest first), then Past sets folded to three lines
-with "Show all" ("4 of 6 played"). Cards for sets you run or help with list each song's free parts
-("drums free", "3 parts free", "full"); sets you only play in list just the songs you're on, with
-your parts in blue. A card opens the jam's sheet at `#set-{id}`, which scrolls to the set and
-unfolds it if the night has moved past it. Editing stays on the sheet. Planned sets (no jam yet)
-are left out until they get their own page.
+Agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP; it was My sets
+(https://claude.ai/artifact/WLf6bbf2xn4JkXeZrCSueA), and `/my-sets` redirects. A search box ("Find a
+set or a song": set names, songs, who runs it) and filter chips, kept in `?filter=` (`GET sets`):
+- **Yours** (default): sets you run, help with or play in. Tonight (yours first, then ones you play
+  in, in running order, with "2nd up" or "on now"), Coming up (soonest first), then Planned · not on
+  a jam yet, then "+ Plan a set".
+- **Planned** (with a count): just your planned sets.
+- **Everyone's**: every set tonight and coming up, then your planned ones; nobody else's planned sets.
+- **Past**: every set at an earlier jam, one to a line ("Fri 14 Nov · 4 of 6 played"), latest 50.
+
+Cards for sets you run or help with list each song's free parts ("drums free", "3 parts free",
+"full"); a planned set lists its part counts ("4 parts"); sets you only play in list just the songs
+you're on, with your parts in blue. While searching the cards fold to one line each ("Funk hour ·
+Valerie"), with matching past sets under "Past · n". A set opens its jam's sheet at `#set-{id}`,
+which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page
+(`/sets/{id}`): the same set card as on a sheet (songs, parts, who plays, Set options without
+sign-ups), a lock line saying who can see it ("Only you and Jo can see it until it's on a jam"), and
+"Put it on a jam" listing jams that haven't finished. Putting it on goes to that sheet with Undo
+back to the planned page; on a sheet, Set options has "Take it off the jam" (with Undo).
 
 ## Home
 Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right

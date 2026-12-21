@@ -29,6 +29,8 @@ export type SetCardProps = {
     action?: ReactNode;
     /** Across the top while the jam's host or an admin is editing someone else's set; outlines the card. */
     editingBar?: ReactNode;
+    /** Between the header and the songs, e.g. who can see a planned set. */
+    note?: ReactNode;
 };
 
 /** A set on the sheet: its name with how many parts are free (or "Closed"), who runs it under that, and its songs. */
@@ -46,6 +48,7 @@ export function SetCard({
     freeParts,
     action,
     editingBar,
+    note,
 }: SetCardProps) {
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
@@ -88,6 +91,7 @@ export function SetCard({
                     </div>
                 ) : null}
             </header>
+            {note}
             <ol>{children}</ol>
             {footer}
         </article>

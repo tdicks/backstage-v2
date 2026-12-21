@@ -1,0 +1,192 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UndoProvider } from '@/components/UndoToast';
+import { JamSheetView } from '@/features/sheet/JamSheetView';
+import { sheetKeys, type JamSheet, type JamSummary, type SheetSet } from '@/features/sheet/queries';
+import { fakeApi, json, type Call } from '@/features/sheet/testServer';
+import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
+import { PlannedSetView } from './PlannedSetView';
+
+const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
+const jo = { id: 8, name: 'Jo Bloggs', kind: 'someone', attendance: null, is_here: false } as const;
+
+function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
+    return {
+        id: 5,
+        version: 1,
+        name: 'Soul corner',
+        is_taking_names: false,
+        is_taking_names_on_set: true,
+        owner: you,
+        helpers: [jo],
+        edit_as: null,
+        is_planned: true,
+        jam_id: null,
+        abilities: {
+            manage: true,
+            rename: true,
+            manage_helpers: true,
+            leave: false,
+            tick_off: false,
+            ask_to_play: false,
+            reset_played: false,
+            put_on_jam: true,
+            take_off_jam: false,
+        },
+        songs: [
+            {
+                id: 11,
+                song_id: 1011,
+                title: 'Respect',
+                artist: 'Aretha Franklin',
+                lyrics_url: '#',
+                tab_url: '#',
+                played_at: null,
+                is_skipped: false,
+                slots: [],
+            },
+        ],
+        ...overrides,
+    };
+}
+
+function jam(id: number, name: string, startsOn: string, status: JamSummary['status'] = 'upcoming'): JamSummary {
+    return {
+        id,
+        name,
+        starts_on: startsOn,
+        start_time: null,
+        venue_name: null,
+        status,
+        is_taking_names: true,
+        sets_count: 0,
+        free_parts_count: 0,
+        played_songs_count: 0,
+        your_song_count: 0,
+        your_attendance: null,
+        is_here: false,
+        can_check_in: false,
+    };
+}
+
+const writes = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${new URL(call.url).pathname}`);
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe('A planned set', () => {
+    it('shows who can see it, and puts it on the jam you pick', async () => {
+        const set = plannedSet();
+        const calls = fakeApi((call) => {
+            if (call.url.endsWith('/sets/5') && call.method === 'GET') {
+                return json(200, { data: set });
+            }
+
+            if (call.url.includes('/jams') && call.method === 'GET') {
+                return json(200, {
+                    data: [jam(4, 'Jazz night', '2027-01-16'), jam(3, 'Friday jam', '2027-01-09'), jam(2, 'Last jam', '2026-12-01', 'finished')],
+                    abilities: { add_jam: false },
+                });
+            }
+
+            return json(200, { data: { ...set, is_planned: false, jam_id: 3 } });
+        });
+        await renderWithProviders(
+            <UndoProvider>
+                <PlannedSetView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        expect(await screen.findByText("Only you and Jo can see it until it's on a jam")).toBeInTheDocument();
+        expect(screen.getByText('Respect')).toBeInTheDocument();
+
+        const jams = await screen.findAllByRole('button', { name: /^Put it on / });
+        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamPut on →', 'Sat 16 Jan 2027 · Jazz nightPut on →']);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        expect(screen.queryByRole('button', { name: 'Close sign-ups' })).not.toBeInTheDocument();
+
+        await userEvent.click(jams[0]!);
+
+        await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/sets/5/jam']));
+        expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ jam_id: 3 });
+    });
+});
+
+describe('Taking a set off its jam', () => {
+    it('takes it off the sheet back to planned, and puts it back on Undo', async () => {
+        const set = plannedSet({
+            is_planned: false,
+            jam_id: 3,
+            is_taking_names: true,
+            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true },
+        });
+        const sheet: JamSheet = {
+            id: 3,
+            version: 1,
+            name: 'Friday jam',
+            starts_on: '2027-01-09',
+            start_time: null,
+            venue: null,
+            description: null,
+            status: 'upcoming',
+            is_taking_names: true,
+            host: null,
+            your_attendance: null,
+            your_check_in: null,
+            door: null,
+            abilities: {
+                set_attendance: false,
+                check_in: false,
+                check_in_others: false,
+                update: false,
+                delete: false,
+                start_set: false,
+                start_jam: false,
+                finish_jam: false,
+                reopen_jam: false,
+                move_on: false,
+                arrange: false,
+            },
+            tonight: null,
+            sets: [set],
+        };
+        const calls = fakeApi((call) => {
+            if (call.method === 'DELETE') {
+                sheet.sets = [];
+
+                return json(200, { data: { ...set, is_planned: true, jam_id: null } });
+            }
+
+            if (call.method === 'PUT') {
+                sheet.sets = [set];
+
+                return json(200, { data: set });
+            }
+
+            return json(200, { data: sheet });
+        });
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(sheetKeys.jam(3), structuredClone(sheet));
+        await renderWithProviders(
+            <UndoProvider>
+                <JamSheetView jamId={3} />
+            </UndoProvider>,
+            { queryClient },
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take it off the jam' }));
+
+        expect(await screen.findByText("Took Soul corner off the jam · it's planned")).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole('article', { name: 'Soul corner' })).not.toBeInTheDocument());
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam', 'PUT /api/v1/sets/5/jam']));
+        expect(await screen.findByRole('article', { name: 'Soul corner' })).toBeInTheDocument();
+    });
+});

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool}, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -43,7 +43,11 @@ class SheetSetResource extends JsonResource
                 'tick_off' => $gate->allows('tickOff', $this->resource),
                 'ask_to_play' => $gate->allows('askToPlay', $this->resource),
                 'reset_played' => $gate->allows('resetPlayed', $this->resource),
+                'put_on_jam' => $this->jam_id === null && app(SetPolicy::class)->runs($request->user()?->person, $this->resource),
+                'take_off_jam' => $gate->allows('takeOffJam', $this->resource),
             ],
+            'is_planned' => $this->jam_id === null,
+            'jam_id' => $this->jam_id,
             'edit_as' => $this->editAs($request),
             'songs' => SetSongResource::collection($this->setSongs),
         ];

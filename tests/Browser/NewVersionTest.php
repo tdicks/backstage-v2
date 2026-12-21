@@ -9,7 +9,7 @@ it('offers Reload once a new version is live, and loads it', function (): void {
     AppBuild::set('build-one');
     $this->actingAs(User::factory()->create());
 
-    $page = visit('/my-sets')
+    $page = visit('/sets')
         ->on()->mobile()
         ->assertSee('No sets yet')
         ->assertDontSee('New version');

@@ -1,10 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { MySetsView } from '@/features/mysets/MySetsView';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+/** My sets became Sets (2026-12-21); old links and Home Screen bookmarks still land there. */
 export const Route = createFileRoute('/_app/my-sets')({
-    component: () => (
-        <div className="mx-auto w-full max-w-[45rem]">
-            <MySetsView />
-        </div>
-    ),
+    beforeLoad: () => {
+        throw redirect({ to: '/sets', replace: true });
+    },
 });

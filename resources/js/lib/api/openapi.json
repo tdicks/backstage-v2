@@ -1583,73 +1583,6 @@
                 }
             }
         },
-        "/my-sets": {
-            "get": {
-                "operationId": "v1.my-sets",
-                "summary": "My sets: every set at a jam you run, help with or play in, as `tonight`, `coming_up` or\n`past`. Tonight's come in running order, coming up soonest first, past latest first (the\nlast 50)",
-                "tags": [
-                    "MySets"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Array of `MySetResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/MySetResource"
-                                            }
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "past_count": {
-                                                    "type": "integer",
-                                                    "minimum": 0
-                                                }
-                                            },
-                                            "required": [
-                                                "past_count"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/me/notifications": {
             "get": {
                 "operationId": "v1.me.notifications.show",
@@ -2312,7 +2245,220 @@
                 }
             }
         },
+        "/sets": {
+            "post": {
+                "operationId": "v1.sets.plan",
+                "summary": "Plans a set with no jam yet, named after you. Only you, your helpers and the people you put\non its parts see it until it goes on a jam",
+                "tags": [
+                    "Set"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "v1.sets.index",
+                "summary": "The Sets page (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP).\n`yours`: sets you run, help with or play in tonight and coming up, then your planned sets.\n`planned`: your planned sets (no jam yet), which only the people on them see. `everyone`: every\nset tonight and coming up, then your planned sets. `past`: every set at an earlier jam, latest\nfirst. `search` matches the set's name, its songs and who runs it. Each set says `when` it is:\n`tonight`, `coming_up`, `planned` or `past`",
+                "tags": [
+                    "Sets"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "yours",
+                                "planned",
+                                "everyone",
+                                "past"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `MySetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MySetResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "past_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "planned_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "past_count",
+                                                "planned_count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/sets/{set}": {
+            "get": {
+                "operationId": "v1.sets.show",
+                "summary": "One set as it shows on a sheet. A planned set is 404 to anyone not on it",
+                "tags": [
+                    "Set"
+                ],
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
             "patch": {
                 "operationId": "v1.sets.update",
                 "summary": "Renames the set (its owner) or opens and closes its sign-ups. 409 if someone else changed it first",
@@ -2409,6 +2555,147 @@
                 "responses": {
                     "204": {
                         "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/sets/{set}/jam": {
+            "put": {
+                "operationId": "v1.sets.jam.update",
+                "summary": "Puts a planned set on a jam, at the end of its sheet. Undo with takeOffJam",
+                "tags": [
+                    "Set"
+                ],
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PutSetOnJamRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.sets.jam.destroy",
+                "summary": "Takes a set off its jam back to planned, if nothing on it has been played",
+                "tags": [
+                    "Set"
+                ],
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "429": {
                         "description": "Too many requests",
@@ -8038,6 +8325,7 @@
                         "enum": [
                             "tonight",
                             "coming_up",
+                            "planned",
                             "past"
                         ]
                     },
@@ -8046,11 +8334,15 @@
                         "enum": [
                             "runs",
                             "helps",
-                            "plays"
+                            "plays",
+                            "none"
                         ]
                     },
                     "jam": {
-                        "type": "object",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
                         "properties": {
                             "id": {
                                 "type": "integer"
@@ -8451,6 +8743,19 @@
                 ],
                 "title": "PutOnRequest"
             },
+            "PutSetOnJamRequest": {
+                "type": "object",
+                "description": "The jam a planned set goes on.",
+                "properties": {
+                    "jam_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "jam_id"
+                ],
+                "title": "PutSetOnJamRequest"
+            },
             "QuickPickResource": {
                 "type": "object",
                 "properties": {
@@ -8750,6 +9055,12 @@
                             },
                             "reset_played": {
                                 "type": "boolean"
+                            },
+                            "put_on_jam": {
+                                "type": "boolean"
+                            },
+                            "take_off_jam": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -8759,7 +9070,18 @@
                             "leave",
                             "tick_off",
                             "ask_to_play",
-                            "reset_played"
+                            "reset_played",
+                            "put_on_jam",
+                            "take_off_jam"
+                        ]
+                    },
+                    "is_planned": {
+                        "type": "boolean"
+                    },
+                    "jam_id": {
+                        "type": [
+                            "integer",
+                            "null"
                         ]
                     },
                     "edit_as": {
@@ -8789,6 +9111,8 @@
                     "owner",
                     "helpers",
                     "abilities",
+                    "is_planned",
+                    "jam_id",
                     "edit_as",
                     "songs"
                 ],

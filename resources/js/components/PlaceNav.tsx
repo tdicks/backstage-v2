@@ -5,7 +5,7 @@ import { homeQueryOptions } from '@/features/home/queries';
 import type { ComponentType, SVGProps } from 'react';
 
 type Place = {
-    to: '/' | '/jams' | '/my-sets' | '/songbook' | '/you';
+    to: '/' | '/jams' | '/sets' | '/songbook' | '/you';
     label: string;
     Icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
@@ -14,7 +14,7 @@ type Place = {
 export const PLACES: readonly Place[] = [
     { to: '/', label: 'Home', Icon: HomeIcon },
     { to: '/jams', label: 'Jams', Icon: CalendarDaysIcon },
-    { to: '/my-sets', label: 'My sets', Icon: QueueListIcon },
+    { to: '/sets', label: 'Sets', Icon: QueueListIcon },
     { to: '/songbook', label: 'Songbook', Icon: BookOpenIcon },
     { to: '/you', label: 'You', Icon: UserCircleIcon },
 ];

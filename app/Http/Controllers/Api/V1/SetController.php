@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Sets\MoveSetToJam;
 use App\Actions\Sets\RubOutSet;
 use App\Actions\Sets\StartSet;
 use App\Actions\Sets\UpdateSet;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\PutSetOnJamRequest;
 use App\Http\Requests\Api\V1\UpdateSetRequest;
 use App\Http\Resources\V1\SheetSetResource;
 use App\Models\Jam;
 use App\Models\Set;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class SetController extends Controller
 {
@@ -23,6 +26,45 @@ class SetController extends Controller
         $set = $startSet->handle($request->user(), $jam);
 
         return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
+    }
+
+    /**
+     * Plans a set with no jam yet, named after you. Only you, your helpers and the people you put
+     * on its parts see it until it goes on a jam.
+     */
+    public function plan(Request $request, StartSet $startSet): SheetSetResource
+    {
+        $set = $startSet->plan($request->user());
+
+        return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
+    }
+
+    /**
+     * One set as it shows on a sheet. A planned set is 404 to anyone not on it.
+     */
+    public function show(Request $request, Set $set): SheetSetResource
+    {
+        Gate::forUser($request->user())->authorize('view', $set);
+
+        return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
+    }
+
+    /**
+     * Puts a planned set on a jam, at the end of its sheet. Undo with takeOffJam.
+     */
+    public function putOnJam(PutSetOnJamRequest $request, Set $set, MoveSetToJam $moveSetToJam): SheetSetResource
+    {
+        $jam = Jam::query()->findOrFail($request->integer('jam_id'));
+
+        return new SheetSetResource($moveSetToJam->putOn($request->user(), $set, $jam));
+    }
+
+    /**
+     * Takes a set off its jam back to planned, if nothing on it has been played.
+     */
+    public function takeOffJam(Request $request, Set $set, MoveSetToJam $moveSetToJam): SheetSetResource
+    {
+        return new SheetSetResource($moveSetToJam->takeOff($request->user(), $set));
     }
 
     /**

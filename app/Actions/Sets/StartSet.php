@@ -32,4 +32,23 @@ class StartSet
 
         return $set;
     }
+
+    /** A planned set: no jam yet, seen only by the people on it until it goes on one. */
+    public function plan(User $user): Set
+    {
+        Gate::forUser($user)->authorize('plan', Set::class);
+
+        $set = new Set;
+        $set->forceFill([
+            'jam_id' => null,
+            'owner_person_id' => $user->person->id,
+            'name' => $user->person->displayName()."'s set",
+            'position' => 0,
+            'is_taking_names' => true,
+            'anyone_can_take' => true,
+            'takes_song_asks' => true,
+        ])->save();
+
+        return $set;
+    }
 }

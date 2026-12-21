@@ -1,0 +1,329 @@
+import { MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useState, type ReactNode } from 'react';
+import { useUndo } from '@/components/UndoToast';
+import { messageOf } from '@/features/sheet/queries';
+import { ordinal } from '@/features/sheet/tonight';
+import { cn } from '@/lib/cn';
+import { jamDate } from '@/lib/dates';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { listInWords } from '@/lib/words';
+import { setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
+
+const chip = 'rounded-full px-2 py-px text-xs font-semibold whitespace-nowrap';
+
+const filters: { filter: SetsFilter; label: string }[] = [
+    { filter: 'yours', label: 'Yours' },
+    { filter: 'planned', label: 'Planned' },
+    { filter: 'everyone', label: "Everyone's" },
+    { filter: 'past', label: 'Past' },
+];
+
+/** "tonight · 3rd up", "on now", "played", "planned", or the jam's date. */
+function whenSay(set: ListedSet): string {
+    if (set.jam === null) {
+        return 'planned';
+    }
+
+    if (set.when !== 'tonight') {
+        return jamDate(set.jam.starts_on);
+    }
+
+    switch (set.place?.state) {
+        case 'on_now':
+            return 'on now';
+        case 'played':
+            return 'tonight · played';
+        case 'skipped':
+            return 'skipped tonight';
+        default:
+            return set.place?.place ? `tonight · ${ordinal(set.place.place)} up` : 'tonight';
+    }
+}
+
+/** What a set still needs on a song: "drums free", "3 parts free" or "full". */
+function freeSay(parts: string[], hasParts: boolean): string {
+    if (!hasParts) {
+        return 'no parts yet';
+    }
+
+    if (parts.length === 0) {
+        return 'full';
+    }
+
+    return parts.length <= 2 ? `${listInWords(parts.map((part) => part.toLowerCase()))} free` : `${parts.length} parts free`;
+}
+
+/** A set opens on its jam's sheet, or on its own page while it's planned. */
+function SetLink({ set, className, label, children }: { set: ListedSet; className: string; label?: string; children: ReactNode }) {
+    return set.jam === null ? (
+        <Link to="/sets/$setId" params={{ setId: set.id }} aria-label={label} className={className}>
+            {children}
+        </Link>
+    ) : (
+        <Link to="/jams/$jamId" params={{ jamId: set.jam.id }} hash={`set-${set.id}`} aria-label={label} className={className}>
+            {children}
+        </Link>
+    );
+}
+
+/**
+ * Sets (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP), once My sets.
+ * Yours: sets you run, help with or play in, tonight first, then coming up, then your planned sets
+ * (no jam yet). Planned: just those. Everyone's: every set tonight and coming up. Past: everything
+ * at earlier jams. Search finds sets by name, song or who runs them. Each opens on its jam's sheet,
+ * or on its own page while it's planned.
+ */
+export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFilterChange: (filter: SetsFilter) => void }) {
+    const [typed, setTyped] = useState('');
+    const search = useDebouncedValue(typed.trim());
+    const { data, isPending, error } = useQuery(setsOptions(filter, search));
+    const isSearching = search !== '';
+    const { data: pastFound } = useQuery({ ...setsOptions('past', search), enabled: isSearching && filter !== 'past' });
+    const { tell } = useUndo();
+    const planSet = usePlanSet(tell);
+    const navigate = useNavigate();
+
+    const plan = () =>
+        void planSet
+            .mutateAsync()
+            .then((set) => navigate({ to: '/sets/$setId', params: { setId: set.id } }))
+            .catch(() => null);
+
+    let body: ReactNode;
+
+    if (isPending) {
+        body = <p className="text-desk-muted">Opening sets…</p>;
+    } else if (data === undefined) {
+        body = <p className="text-desk-muted">{messageOf(error, "Couldn't open sets.")}</p>;
+    } else if (isSearching) {
+        const past = filter === 'past' ? [] : (pastFound?.sets ?? []);
+
+        body = (
+            <>
+                <h2 className="mt-1 text-[13px] font-semibold text-desk-ink/85">
+                    {data.sets.length === 0 ? `No sets with “${search}”` : `${data.sets.length} ${data.sets.length === 1 ? 'set' : 'sets'} with “${search}”`}
+                </h2>
+                {data.sets.length > 0 ? <FoundList sets={data.sets} search={search} label="Sets found" /> : null}
+                {past.length > 0 ? (
+                    <>
+                        <h2 className="mt-3 text-[13px] font-semibold text-desk-ink/85">Past · {past.length}</h2>
+                        <FoundList sets={past} search={search} label="Past sets found" />
+                    </>
+                ) : null}
+            </>
+        );
+    } else if (filter === 'past') {
+        body =
+            data.sets.length === 0 ? (
+                <p className="text-sm text-desk-muted">No past sets yet.</p>
+            ) : (
+                <>
+                    <FoundList sets={data.sets} search="" label="Past sets" />
+                    {data.pastCount > data.sets.length ? (
+                        <p className="text-sm text-desk-muted">
+                            The latest {data.sets.length} of {data.pastCount}.
+                        </p>
+                    ) : null}
+                </>
+            );
+    } else {
+        const tonight = data.sets.filter((set) => set.when === 'tonight');
+        const comingUp = data.sets.filter((set) => set.when === 'coming_up');
+        const planned = data.sets.filter((set) => set.when === 'planned');
+        // Yours first, then the rest, keeping each group's order.
+        const yoursFirst = (sets: ListedSet[]) => [
+            ...sets.filter((set) => set.role === 'runs' || set.role === 'helps'),
+            ...sets.filter((set) => set.role === 'plays' || set.role === 'none'),
+        ];
+
+        body = (
+            <>
+                {data.sets.length === 0 ? (
+                    <div className="paper rounded-[4px] px-4 py-3">
+                        <p className="font-semibold">{filter === 'planned' ? 'No planned sets' : 'No sets yet'}</p>
+                        <p className="mt-1 text-sm text-muted">
+                            {filter === 'planned'
+                                ? "Plan a set before there's a jam for it. Only you and the people on it see it until it's on one."
+                                : "Sets you run, help with or play in show here. Start one on a jam's sheet, or plan one for later."}
+                        </p>
+                    </div>
+                ) : null}
+                {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
+                {comingUp.length > 0 ? <Group title="Coming up" sets={comingUp} /> : null}
+                {planned.length > 0 ? <Group title={filter === 'planned' ? 'Not on a jam yet' : 'Planned · not on a jam yet'} sets={planned} /> : null}
+                {filter !== 'everyone' ? (
+                    <button
+                        type="button"
+                        disabled={planSet.isPending}
+                        onClick={plan}
+                        className="mt-1 min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                    >
+                        + Plan a set
+                    </button>
+                ) : null}
+            </>
+        );
+    }
+
+    return (
+        <section className="flex flex-col gap-2">
+            <h1 className="font-display text-3xl font-bold text-desk-ink">Sets</h1>
+            <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
+                <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
+                <span className="sr-only">Find a set</span>
+                <input
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                    placeholder="Find a set or a song"
+                    className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
+                />
+            </label>
+            <div className="-mx-1 mb-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Sets">
+                {filters.map((each) => (
+                    <button
+                        key={each.filter}
+                        type="button"
+                        role="tab"
+                        aria-selected={filter === each.filter}
+                        onClick={() => onFilterChange(each.filter)}
+                        className={cn(
+                            'inline-flex min-h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
+                            filter === each.filter ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
+                        )}
+                    >
+                        {each.label}
+                        {each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? (
+                            <span className="rounded-full bg-desk-action/25 px-1.5 text-xs">
+                                <span className="sr-only">, </span>
+                                {data?.plannedCount}
+                            </span>
+                        ) : null}
+                    </button>
+                ))}
+            </div>
+            {body}
+        </section>
+    );
+}
+
+function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
+    return (
+        <>
+            <h2 className="mt-3 text-[13px] font-semibold text-desk-ink/85">{title}</h2>
+            <ul aria-label={title} className="flex flex-col gap-2.5">
+                {sets.map((set) => (
+                    <li key={set.id}>
+                        <SetCard set={set} />
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
+}
+
+/** One line per set: for search results and past sets. */
+function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string; label: string }) {
+    const lower = search.toLowerCase();
+
+    return (
+        <ul aria-label={label} className="paper rounded-[4px] px-4 py-1 shadow-(--note-shadow)">
+            {sets.map((set) => {
+                const song = lower === '' ? undefined : set.songs.find((candidate) => candidate.title.toLowerCase().includes(lower));
+                const said = [set.run_by, song?.title].filter((part): part is string => Boolean(part));
+
+                return (
+                    <li key={set.id} className="border-t border-rule first:border-t-0">
+                        <SetLink
+                            set={set}
+                            className="flex min-h-11 items-center justify-between gap-3 text-sm focus-visible:outline-2 focus-visible:outline-ink"
+                        >
+                            <span className="min-w-0">
+                                <span className="font-semibold">{set.name}</span>
+                                {said.length > 0 ? <span className="text-muted"> · {said.join(' · ')}</span> : null}
+                            </span>
+                            <span className="flex-none text-[13px] text-muted">
+                                {set.when === 'past' && set.jam
+                                    ? `${jamDate(set.jam.starts_on)} · ${set.played_count} of ${set.song_count} played`
+                                    : whenSay(set)}
+                            </span>
+                        </SetLink>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+function SetCard({ set }: { set: ListedSet }) {
+    const isYours = set.role === 'runs' || set.role === 'helps';
+    const yourSongs = set.songs.filter((song) => song.your_parts.length > 0);
+    const songs = set.role === 'plays' ? yourSongs : set.songs;
+    const isPlanned = set.jam === null;
+
+    return (
+        <SetLink
+            set={set}
+            label={isPlanned ? `${set.name}, planned` : `${set.name}, ${set.jam?.name ?? ''}`}
+            className="paper block rounded-[4px] px-4 py-3 text-ink shadow-(--note-shadow) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+        >
+            <span className="flex items-start justify-between gap-2">
+                <span className="min-w-0">
+                    <span className="block font-display text-lg leading-tight font-bold">{set.name}</span>
+                    <span className="block text-[13px] text-muted">
+                        {isPlanned ? `Planned · ${set.song_count} ${set.song_count === 1 ? 'song' : 'songs'}` : `${set.jam?.name ?? ''} · ${whenSay(set)}`}
+                        {set.run_by ? ` · run by ${set.run_by}` : ''}
+                    </span>
+                </span>
+                <span className="flex max-w-[50%] flex-wrap justify-end gap-1">
+                    {set.role !== 'none' ? (
+                        <span className={cn(chip, 'bg-you-soft text-you-ink')}>
+                            {set.role === 'runs'
+                                ? 'You run it'
+                                : set.role === 'helps'
+                                  ? 'You help'
+                                  : `You're on ${yourSongs.length} ${yourSongs.length === 1 ? 'song' : 'songs'}`}
+                        </span>
+                    ) : null}
+                    {isYours
+                        ? set.helpers.map((helper) => (
+                              <span key={helper} className={cn(chip, 'bg-others-soft text-others-ink')}>
+                                  {helper} helps
+                              </span>
+                          ))
+                        : null}
+                </span>
+            </span>
+            {songs.length > 0 ? (
+                <span className="mt-2 block border-t border-rule">
+                    {songs.map((song) => (
+                        <span key={song.id} className="flex justify-between gap-3 border-b border-rule py-1.5 text-sm last:border-b-0">
+                            <span className="min-w-0 font-semibold">{song.title}</span>
+                            {set.role === 'plays' ? (
+                                <span className="max-w-[55%] flex-none text-right text-[13px] font-semibold text-you-ink">
+                                    {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
+                                </span>
+                            ) : isPlanned ? (
+                                <span className="max-w-[55%] flex-none text-right text-[13px] text-muted">
+                                    {song.part_count === 0 ? 'no parts yet' : `${song.part_count} ${song.part_count === 1 ? 'part' : 'parts'}`}
+                                </span>
+                            ) : (
+                                <span
+                                    className={cn(
+                                        'max-w-[55%] flex-none text-right text-[13px]',
+                                        song.free_parts.length > 0 ? 'font-semibold text-action-ink' : 'text-muted',
+                                    )}
+                                >
+                                    {freeSay(song.free_parts, song.part_count > 0)}
+                                </span>
+                            )}
+                        </span>
+                    ))}
+                </span>
+            ) : (
+                <span className="mt-2 block text-sm text-muted">No songs yet</span>
+            )}
+        </SetLink>
+    );
+}

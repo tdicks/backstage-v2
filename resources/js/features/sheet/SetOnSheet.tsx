@@ -5,6 +5,7 @@ import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
+import { useMoveSet } from '@/features/sets/queries';
 import { cn } from '@/lib/cn';
 import { sheetKeys, type JamSheet, type SheetSet } from './queries';
 import { freePartsOf } from './freeParts';
@@ -74,6 +75,9 @@ type SetOnSheetProps = {
     isEditing?: boolean;
     onEditingChange?: (isEditing: boolean) => void;
 
+    /** Between the header and the songs, e.g. who can see a planned set. */
+    note?: ReactNode;
+
     /** The set's songs (SetSongRow items). */
     children: ReactNode;
 };
@@ -90,6 +94,7 @@ export function SetOnSheet({
     tonight,
     isEditing = false,
     onEditingChange = () => {},
+    note,
     children,
 }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
@@ -99,6 +104,7 @@ export function SetOnSheet({
     const [isShowingOptions, setIsShowingOptions] = useState(false);
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
+    const moveSet = useMoveSet(tell);
     const queryClient = useQueryClient();
     const sheet = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
     const noteFor = (song: { id: number }) => sameSongNote(sheet, song.id, set.id);
@@ -180,7 +186,7 @@ export function SetOnSheet({
                                 + Run it with someone
                             </LineButton>
                         ) : null}
-                        {abilities.manage ? (
+                        {abilities.manage && !set.is_planned ? (
                             <LineButton
                                 onClick={() => {
                                     const wasTaking = set.is_taking_names_on_set;
@@ -204,6 +210,25 @@ export function SetOnSheet({
                                 }}
                             >
                                 Not played after all
+                            </LineButton>
+                        ) : null}
+                        {abilities.take_off_jam ? (
+                            <LineButton
+                                onClick={() => {
+                                    const move = { setId: set.id, fromJamId: jamId, toJamId: null };
+
+                                    void moveSet
+                                        .mutateAsync(move)
+                                        .then(() =>
+                                            offerUndo({
+                                                message: `Took ${set.name} off the jam · it's planned`,
+                                                onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
+                                            }),
+                                        )
+                                        .catch(() => null);
+                                }}
+                            >
+                                Take it off the jam
                             </LineButton>
                         ) : null}
                         {abilities.leave ? (
@@ -272,6 +297,7 @@ export function SetOnSheet({
                     </button>
                 ) : undefined
             }
+            note={note}
             editingBar={
                 set.edit_as !== null && isEditing ? (
                     <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1 text-xs font-semibold text-action-ink">

@@ -339,27 +339,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/my-sets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * My sets: every set at a jam you run, help with or play in, as `tonight`, `coming_up` or
-         *     `past`. Tonight's come in running order, coming up soonest first, past latest first (the
-         *     last 50)
-         */
-        get: operations["v1.my-sets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me/notifications": {
         parameters: {
             query?: never;
@@ -518,6 +497,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Sets page (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP).
+         *     `yours`: sets you run, help with or play in tonight and coming up, then your planned sets.
+         *     `planned`: your planned sets (no jam yet), which only the people on them see. `everyone`: every
+         *     set tonight and coming up, then your planned sets. `past`: every set at an earlier jam, latest
+         *     first. `search` matches the set's name, its songs and who runs it. Each set says `when` it is:
+         *     `tonight`, `coming_up`, `planned` or `past`
+         */
+        get: operations["v1.sets.index"];
+        put?: never;
+        /**
+         * Plans a set with no jam yet, named after you. Only you, your helpers and the people you put
+         *     on its parts see it until it goes on a jam
+         */
+        post: operations["v1.sets.plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sets/{set}": {
         parameters: {
             query?: never;
@@ -525,7 +532,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** One set as it shows on a sheet. A planned set is 404 to anyone not on it */
+        get: operations["v1.sets.show"];
         put?: never;
         post?: never;
         /** Rubs the set off the sheet, songs and names with it. Undo with restore */
@@ -534,6 +542,24 @@ export interface paths {
         head?: never;
         /** Renames the set (its owner) or opens and closes its sign-ups. 409 if someone else changed it first */
         patch: operations["v1.sets.update"];
+        trace?: never;
+    };
+    "/sets/{set}/jam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puts a planned set on a jam, at the end of its sheet. Undo with takeOffJam */
+        put: operations["v1.sets.jam.update"];
+        post?: never;
+        /** Takes a set off its jam back to planned, if nothing on it has been played */
+        delete: operations["v1.sets.jam.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/sets/{set}/restore": {
@@ -1703,14 +1729,14 @@ export interface components {
             id: number;
             name: string;
             /** @enum {string} */
-            when: "tonight" | "coming_up" | "past";
+            when: "tonight" | "coming_up" | "planned" | "past";
             /** @enum {string} */
-            role: "runs" | "helps" | "plays";
+            role: "runs" | "helps" | "plays" | "none";
             jam: {
                 id: number;
                 name: string;
                 starts_on: string;
-            };
+            } | null;
             place: {
                 /** @enum {string} */
                 state: "on_now" | "played" | "skipped" | "to_come";
@@ -1808,6 +1834,13 @@ export interface components {
             person_id?: number;
             guest_name?: string;
         };
+        /**
+         * PutSetOnJamRequest
+         * @description The jam a planned set goes on.
+         */
+        PutSetOnJamRequest: {
+            jam_id: number;
+        };
         /** QuickPickResource */
         QuickPickResource: {
             person: components["schemas"]["PersonResource"];
@@ -1903,7 +1936,11 @@ export interface components {
                 tick_off: boolean;
                 ask_to_play: boolean;
                 reset_played: boolean;
+                put_on_jam: boolean;
+                take_off_jam: boolean;
             };
+            is_planned: boolean;
+            jam_id: number | null;
             /** @enum {string|null} */
             edit_as: "host" | "admin" | null;
             songs: components["schemas"]["SetSongResource"][];
@@ -3210,44 +3247,6 @@ export interface operations {
             };
         };
     };
-    "v1.my-sets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Array of `MySetResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MySetResource"][];
-                        meta: {
-                            past_count: number;
-                        };
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "v1.me.notifications.show": {
         parameters: {
             query?: never;
@@ -3632,6 +3631,123 @@ export interface operations {
             };
         };
     };
+    "v1.sets.index": {
+        parameters: {
+            query?: {
+                filter?: "yours" | "planned" | "everyone" | "past";
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MySetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MySetResource"][];
+                        meta: {
+                            past_count: number;
+                            planned_count: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sets.plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sets.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.sets.destroy": {
         parameters: {
             query?: never;
@@ -3697,6 +3813,89 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sets.jam.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutSetOnJamRequest"];
+            };
+        };
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sets.jam.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

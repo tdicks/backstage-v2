@@ -69,7 +69,7 @@ class QuickPicks
                 $reasons[$personId] ??= 'Plays '.$partName;
             });
 
-        $isOn = $set->jam->status === JamStatus::InSession;
+        $isOn = $set->jam?->status === JamStatus::InSession;
 
         if ($isOn) {
             Attendance::query()

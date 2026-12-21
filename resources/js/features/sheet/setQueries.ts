@@ -73,13 +73,12 @@ export function partsOptions() {
     });
 }
 
-/** Members (people with an account) matching what was typed. */
-/** Members by name. With a jam, each says whether they're going to it. */
+/** Members by name. With a jam, each says whether they're going to it (a planned set's stand-in sheet has no jam). */
 export function peopleSearchOptions(search: string, jamId?: number) {
     return queryOptions({
-        queryKey: [...songbookKeys.people(search), jamId ?? null],
+        queryKey: [...songbookKeys.people(search), jamId !== undefined && jamId > 0 ? jamId : null],
         queryFn: async (): Promise<Member[]> =>
-            unwrap(await api.GET('/people', { params: { query: { search, ...(jamId === undefined ? {} : { jam: jamId }) } } })).data,
+            unwrap(await api.GET('/people', { params: { query: { search, ...(jamId !== undefined && jamId > 0 ? { jam: jamId } : {}) } } })).data,
         enabled: search.trim().length >= 2,
         placeholderData: keepPreviousData,
         staleTime: 30_000,

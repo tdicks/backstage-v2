@@ -81,7 +81,7 @@ function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendanc
 }
 
 /** Which line is open under a song: the song's own line, adding a part, or a slot (to choose who plays, or ask for it). */
-type OpenLine =
+export type OpenLine =
     | { songId: number; line: 'song' | 'add-part' | 'take-part-off' }
     | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean }
     | { songId: number; line: 'swap'; slotId: number };
@@ -103,7 +103,7 @@ type SongProps = {
     alsoOn?: string | null;
 };
 
-function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
+export function SongOnSheet({ jamId, set, song, index, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);

@@ -1,0 +1,142 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\Notice;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+
+it('plans a set with no jam, named after you, that only you can see', function (): void {
+    $user = User::factory()->create();
+    $user->person->update(['name' => 'Priya']);
+
+    $id = $this->actingAs($user)->postJson(route('api.v1.sets.plan'))
+        ->assertCreated()
+        ->assertJsonPath('data.name', "Priya's set")
+        ->assertJsonPath('data.is_planned', true)
+        ->assertJsonPath('data.is_taking_names', false)
+        ->assertJsonPath('data.abilities.put_on_jam', true)
+        ->assertJsonPath('data.abilities.take_off_jam', false)
+        ->assertJsonPath('data.abilities.ask_to_play', false)
+        ->json('data.id');
+
+    expect(Set::query()->find($id)->jam_id)->toBeNull();
+
+    $this->actingAs($user)->getJson(route('api.v1.sets.show', $id))->assertOk()->assertJsonPath('data.id', $id);
+    $this->actingAs(User::factory()->create())->getJson(route('api.v1.sets.show', $id))->assertNotFound();
+    $this->actingAs(User::factory()->admin()->create())->getJson(route('api.v1.sets.show', $id))->assertNotFound();
+});
+
+it('shows a planned set to its helpers and the people put on its parts, who can only look', function (): void {
+    $set = Set::factory()->planned()->create();
+    $helper = User::factory()->create();
+    $set->collaborators()->attach($helper->person);
+    $player = User::factory()->create();
+    $setSong = SetSong::factory()->for($set)->create();
+    Slot::factory()->for($setSong)->forPart('bass')->create(['person_id' => $player->person->id]);
+
+    $this->actingAs($helper)->getJson(route('api.v1.sets.show', $set))->assertOk()->assertJsonPath('data.abilities.put_on_jam', true);
+    $this->actingAs($player)->getJson(route('api.v1.sets.show', $set))
+        ->assertOk()
+        ->assertJsonPath('data.abilities.manage', false)
+        ->assertJsonPath('data.abilities.put_on_jam', false);
+    $this->actingAs($player)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => Jam::factory()->create()->id])->assertForbidden();
+});
+
+it('shows a set on a jam to anyone signed in', function (): void {
+    $set = Set::factory()->for(Jam::factory())->create();
+
+    $this->getJson(route('api.v1.sets.show', $set))->assertUnauthorized();
+    $this->actingAs(User::factory()->create())->getJson(route('api.v1.sets.show', $set))->assertOk();
+});
+
+it('puts a planned set on the end of a jam and tells people a new set is up', function (): void {
+    $owner = User::factory()->create();
+    $owner->person->update(['name' => 'Priya']);
+    $member = User::factory()->create();
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+    Set::factory()->for($jam)->create(['position' => 3]);
+    $set = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id, 'name' => 'Funk hour', 'version' => 1]);
+    SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Superstition']))->create();
+
+    $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])
+        ->assertOk()
+        ->assertJsonPath('data.is_planned', false)
+        ->assertJsonPath('data.version', 2)
+        ->assertJsonPath('data.abilities.take_off_jam', true);
+
+    expect($set->fresh())->jam_id->toBe($jam->id)->position->toBe(4)
+        ->and(Notice::query()->where('person_id', $member->person->id)->count())->toBe(1)
+        ->and(Notice::query()->where('person_id', $owner->person->id)->count())->toBe(0);
+
+    $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])
+        ->assertForbidden()
+        ->assertJsonPath('message', "It's already on a jam.");
+});
+
+it('takes a set off its jam back to planned, and the new-set notice with it', function (): void {
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+    $set = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id]);
+    SetSong::factory()->for($set)->create();
+    $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])->assertOk();
+
+    $this->actingAs($owner)->deleteJson(route('api.v1.sets.jam.destroy', $set))
+        ->assertOk()
+        ->assertJsonPath('data.is_planned', true);
+
+    expect($set->fresh()->jam_id)->toBeNull()
+        ->and(Notice::query()->where('person_id', $member->person->id)->count())->toBe(0);
+});
+
+it("keeps a set on its jam once a song on it has been played, or for anyone who doesn't run it", function (): void {
+    $owner = User::factory()->create();
+    $set = Set::factory()->for(Jam::factory()->inSession())->create(['owner_person_id' => $owner->person->id]);
+    $setSong = SetSong::factory()->for($set)->create();
+
+    $this->actingAs(User::factory()->admin()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
+
+    $setSong->forceFill(['played_at' => now()])->save();
+
+    $this->actingAs($owner)->deleteJson(route('api.v1.sets.jam.destroy', $set))
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Songs on it have been played, so it stays on the jam.');
+});
+
+it("won't put a set on a jam that has finished", function (): void {
+    $owner = User::factory()->create();
+    $set = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id]);
+
+    $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => Jam::factory()->finished()->create()->id])->assertForbidden();
+    $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => 999])->assertUnprocessable();
+});
+
+it('only lets you see a planned set someone put you on, not people who are only on another set', function (): void {
+    $set = Set::factory()->planned()->create();
+    $other = Person::factory()->create();
+    Slot::factory()->for(SetSong::factory()->for(Set::factory()->planned()))->forPart('drums')->create(['person_id' => $other->id]);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->getJson(route('api.v1.sets.show', $set))->assertNotFound();
+});
+
+it('lets whoever runs a planned set put people on its parts, who can then see it there and on Sets', function (): void {
+    $owner = User::factory()->create();
+    $jo = User::factory()->create();
+    $set = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id, 'name' => 'Soul corner']);
+    $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->free()->create();
+
+    $this->actingAs($jo)->getJson(route('api.v1.sets.show', $set))->assertNotFound();
+    $this->actingAs($jo)->postJson(route('api.v1.slots.sign-up', $slot), ['version' => $slot->version])->assertForbidden();
+
+    $this->actingAs($owner)->postJson(route('api.v1.slots.put-on', $slot), ['version' => $slot->version, 'person_id' => $jo->person->id])->assertOk();
+
+    $this->actingAs($jo)->getJson(route('api.v1.sets.show', $set))->assertOk();
+    $this->actingAs($jo)->getJson(route('api.v1.sets.index', ['filter' => 'planned']))
+        ->assertJsonPath('data.0.name', 'Soul corner')
+        ->assertJsonPath('data.0.role', 'plays');
+});

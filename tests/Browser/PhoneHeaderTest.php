@@ -5,7 +5,7 @@ use App\Models\User;
 it('leaves the header off phones, where the bottom bar says where you are', function (): void {
     $this->actingAs(User::factory()->create());
 
-    visit('/my-sets')
+    visit('/sets')
         ->on()->mobile()
         ->assertSee('No sets yet')
         ->assertDontSee('Backstage')
@@ -15,7 +15,7 @@ it('leaves the header off phones, where the bottom bar says where you are', func
 it('keeps the header on wide screens', function (): void {
     $this->actingAs(User::factory()->create());
 
-    visit('/my-sets')
+    visit('/sets')
         ->assertSee('No sets yet')
         ->assertSee('Backstage')
         ->assertNoJavaScriptErrors();

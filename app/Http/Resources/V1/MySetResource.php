@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A set on My sets: when it is, whether you run it, help with it or play in it, its place in
+ * A set on the Sets page: when it is (`planned` has no jam yet), whether you run it, help with it,
+ * play in it or have nothing to do with it (`none`), its place in
  * tonight's running order, and per song the parts still free and the parts you're on.
  *
  * @mixin Set
@@ -18,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class MySetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, when: 'tonight'|'coming_up'|'past', role: 'runs'|'helps'|'plays', jam: array{id: int, name: string, starts_on: string}, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
+     * @return array{id: int, name: string, when: 'tonight'|'coming_up'|'planned'|'past', role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
      */
     public function toArray(Request $request): array
     {
@@ -26,7 +27,8 @@ class MySetResource extends JsonResource
         $role = match (true) {
             $this->owner_person_id === $personId => 'runs',
             $this->collaborators->contains('id', $personId) => 'helps',
-            default => 'plays',
+            $personId !== null && $this->setSongs->contains(fn (SetSong $setSong): bool => $setSong->slots->contains('person_id', $personId)) => 'plays',
+            default => 'none',
         };
         $place = $this->my_sets_place;
 
@@ -36,10 +38,11 @@ class MySetResource extends JsonResource
             'when' => match ($this->my_sets_when) {
                 'tonight' => 'tonight',
                 'coming_up' => 'coming_up',
+                'planned' => 'planned',
                 default => 'past',
             },
             'role' => $role,
-            'jam' => ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString()],
+            'jam' => $this->jam === null ? null : ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString()],
             'place' => $place === null ? null : [
                 'state' => match ($place['state']) {
                     'on_now' => 'on_now',

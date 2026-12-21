@@ -8,7 +8,7 @@ describe('PlaceNav', () => {
         await renderWithProviders(<PlaceNav />);
 
         const links = await screen.findAllByRole('link');
-        expect(links.map((link) => link.textContent)).toEqual(['Home', 'Jams', 'My sets', 'Songbook', 'You']);
+        expect(links.map((link) => link.textContent)).toEqual(['Home', 'Jams', 'Sets', 'Songbook', 'You']);
     });
 
     it('marks the current place', async () => {
@@ -19,9 +19,9 @@ describe('PlaceNav', () => {
     });
 
     it('colours only the current place, so the highlight shows', async () => {
-        await renderWithProviders(<PlaceNav />, { path: '/my-sets' });
+        await renderWithProviders(<PlaceNav />, { path: '/sets' });
 
-        const current = await screen.findByRole('link', { name: 'My sets' });
+        const current = await screen.findByRole('link', { name: 'Sets' });
         expect(current).toHaveClass('text-desk-action');
         expect(current).not.toHaveClass('text-desk-muted');
         expect(screen.getByRole('link', { name: 'Jams' })).toHaveClass('text-desk-muted');

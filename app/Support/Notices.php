@@ -424,7 +424,7 @@ class Notices
     /**
      * What a slot is, for a notice's words.
      *
-     * @return array{part: string, song: string, set: string, jam: string|null, jam_id: int|null}
+     * @return array{part: string, song: string, set: string, set_id: int, jam: string|null, jam_id: int|null}
      */
     public static function about(Slot $slot): array
     {
@@ -439,13 +439,13 @@ class Notices
     }
 
     /**
-     * @return array{set: string, jam: string|null, jam_id: int|null}
+     * @return array{set: string, set_id: int, jam: string|null, jam_id: int|null}
      */
     public static function aboutSet(Set $set): array
     {
         $set->loadMissing('jam');
 
-        return ['set' => $set->name, 'jam' => $set->jam?->name, 'jam_id' => $set->jam_id];
+        return ['set' => $set->name, 'set_id' => $set->id, 'jam' => $set->jam?->name, 'jam_id' => $set->jam_id];
     }
 
     /**
@@ -490,6 +490,7 @@ class Notices
     {
         return match (true) {
             isset($data['jam_id']) => '/jams/'.$data['jam_id'],
+            isset($data['set_id']) => '/sets/'.$data['set_id'],
             isset($data['song_id']) => '/songbook/'.$data['song_id'],
             default => '/',
         };

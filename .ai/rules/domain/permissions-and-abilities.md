@@ -28,6 +28,14 @@ account, on a set with sign-ups open that hasn't been played. Only the holder an
 asker stops asking (`SwapAskPolicy`). Denials for a closed or played set carry the code `closed`;
 the others are sent as `ask_to_swap_refusal` so the sheet can say why.
 
+Planned sets (no jam yet, agreed 2026-12-21): anyone with an account plans one (`SetPolicy::plan`).
+Only the people running it and the people put on its parts see it (`SetPolicy::view`; anyone else,
+admins included, gets a 404). Putting someone on a part shows them the set but doesn't make them a
+helper. Nobody signs up or asks for parts until it's on a jam (no jam means no sign-ups), and the
+people running it can't ask members to play yet (`askToPlay`), only put them on. Whoever runs it
+puts it on a jam (`putOnJam`: same rule as starting a set there) and takes it back off
+(`takeOffJam`) until a song on it has been played or the jam has finished; hosts and admins don't.
+
 Editing someone else's set (agreed 2026-12-21, mock-up https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM):
 the jam's host and admins can do everything the owner can on a set they don't run, until the jam
 finishes (`SetPolicy::overrides`, used by `manage`, `rename`, `manageHelpers`, `askToPlay` and

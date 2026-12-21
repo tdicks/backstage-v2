@@ -4,7 +4,7 @@
 | Folder | Holds |
 | --- | --- |
 | `routes/` | TanStack Router file-based routes, one per screen. Routes load data and compose features; little markup. |
-| `features/<area>/` | Everything for one area: `sheet`, `songbook`, `my-sets`, `home`, `you`, `live`, `door`. Components, hooks and queries for that area. |
+| `features/<area>/` | Everything for one area: `sheet`, `songbook`, `sets`, `home`, `you`, `live`, `door`. Components, hooks and queries for that area. |
 | `components/ui/` | shadcn/ui primitives (generated, lightly edited). |
 | `components/` | Shared building blocks used by more than one feature (slot, set card, person chip, badges, Undo toast, connection marker). |
 | `lib/api/` | The one API client and generated types. |
@@ -28,6 +28,9 @@ to `components/` when a second feature needs it.
 
 ## State
 - Server state: TanStack Query only.
+- A planned set's page reuses the sheet's set and song lines, which keep a sheet in the cache by jam
+  id, so it lives under a one-set stand-in sheet at `sheetKeys.jam(-setId)` (`features/sets/queries.ts`).
+  `peopleSearchOptions` leaves a negative jam id off the request.
 - UI state: local component state. Lift it only as far as needed.
 - No global store library. Ask before adding one.
 
