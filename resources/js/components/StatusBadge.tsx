@@ -27,7 +27,7 @@ const defaults: Record<Status, { label: string; Icon?: ComponentType<SVGProps<SV
     'on-now': { label: 'On now' },
     'up-next': { label: 'Up next', Icon: MusicalNoteIcon },
     finished: { label: 'Finished', Icon: CheckIcon },
-    'needs-you': { label: 'Needs you' },
+    'needs-you': { label: 'Requests' },
     problem: { label: 'Problem', Icon: ExclamationTriangleIcon },
 };
 
@@ -40,7 +40,7 @@ export type StatusBadgeProps = {
 
 /**
  * The state of a set or jam in words. One per header, plus a second only for a problem.
- * "Needs you" is for headers and Home, not inside the sheet, so it doesn't compete with slots.
+ * "Requests" (the count of what needs your answer) is for headers and Home, not inside the sheet, so it doesn't compete with slots.
  */
 export function StatusBadge({ status, label, className }: StatusBadgeProps) {
     const { label: defaultLabel, Icon } = defaults[status];

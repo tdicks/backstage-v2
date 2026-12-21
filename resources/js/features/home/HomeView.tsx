@@ -123,12 +123,15 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
     }
 
     return (
-        <section className="paper rounded-[4px] px-4 py-3" aria-labelledby="needs-you">
-            <h2 id="needs-you" className="flex items-center gap-2 font-display text-lg font-bold">
-                Needs you
-                {waiting > 0 ? <StatusBadge status="needs-you" label={String(waiting)} /> : null}
-            </h2>
-            <ul>
+        <section aria-labelledby="requests">
+            {/* A desk heading like the others, so Home's first heading lines up with Jams (agreed 2026-12-21). */}
+            <DeskHeading>
+                <span id="requests" className="flex items-center gap-2">
+                    Requests
+                    {waiting > 0 ? <StatusBadge status="needs-you" label={String(waiting)} /> : null}
+                </span>
+            </DeskHeading>
+            <ul className="paper rounded-[4px] px-4 py-1">
                 {shown.map(({ item, text }) => (
                     <li key={keyOf(item)} className="border-t border-rule py-2.5 first:border-t-0">
                         {text !== null ? (
@@ -366,7 +369,7 @@ function GapsCard({ gaps }: { gaps: Home['gaps'] }) {
     );
 }
 
-/** Home: what needs you first, then what changed, your next jam, and gaps you could fill. Empty parts aren't shown. */
+/** Home: requests waiting on you first, then what changed, your next jam, and gaps you could fill. Empty parts aren't shown. */
 export function HomeView({ home }: { home: Home }) {
     // The app shell has already loaded who you are; Home only reads it.
     const { data: me } = useQuery({ ...meQueryOptions(), enabled: false });

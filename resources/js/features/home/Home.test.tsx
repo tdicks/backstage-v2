@@ -65,18 +65,18 @@ describe('The greeting', () => {
     });
 });
 
-describe('Needs you', () => {
+describe('Requests', () => {
     it('answers an ask for your part in place, and Undo takes it back', async () => {
         const calls = fakeApi(() => json(200, slotBack));
         await renderHome(home({ needs_you: [swapAsk, slotAsk] }));
 
-        expect(screen.getByRole('heading', { name: /Needs you/ })).toHaveTextContent('Needs you2');
+        expect(screen.getByRole('heading', { name: /Requests/ })).toHaveTextContent('Requests2');
         expect(screen.getAllByText("Priya's set · Friday jam")).toHaveLength(2);
 
         await userEvent.click(screen.getByRole('button', { name: 'Let Sam have bass' }));
 
         expect(screen.getByText('You let Sam have bass on Valerie')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: /Needs you/ })).toHaveTextContent('Needs you1');
+        expect(screen.getByRole('heading', { name: /Requests/ })).toHaveTextContent('Requests1');
         await waitFor(() => expect(posted(calls, '/swap-asks/31/accept')).toBe(true));
 
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
@@ -104,7 +104,7 @@ describe('Needs you', () => {
         expect(screen.getByRole('button', { name: 'Keep bass' })).toBeInTheDocument();
     });
 
-    it('shows no Needs you box when nothing needs you, just your next jam', async () => {
+    it('shows no Requests when nothing needs you, just your next jam', async () => {
         fakeApi(() => json(200, {}));
         await renderHome(
             home({
@@ -132,7 +132,7 @@ describe('Needs you', () => {
             }),
         );
 
-        expect(screen.queryByRole('heading', { name: /needs you/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: /requests/i })).not.toBeInTheDocument();
         expect(screen.getByText("Fri 8 Jan 2027 · 8pm · The Fiddler's · You're going")).toBeInTheDocument();
         expect(screen.getByText('Your set')).toBeInTheDocument();
     });

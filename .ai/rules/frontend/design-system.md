@@ -177,7 +177,7 @@ Person chip: you are always a person icon and "You", never your initials. Others
 name (emerald); guests have a dashed outline and a "guest" tag; people who left show as "Former
 member". Attendance is a word beside the chip ("Going", "Checked in", "Not going").
 
-Status badge: one per header, plus a second only for a problem. "Needs you" (solid amber, e.g.
+Status badge: one per header, plus a second only for a problem. "Requests" (solid amber, e.g.
 "2 gaps for you") belongs on headers and Home, never inside the sheet.
 
 Confirmation: only for actions that can't be undone (deleting a jam, deleting an account). It lists
@@ -290,9 +290,11 @@ back to the planned page; on a sheet, Options has "Unschedule" (with Undo).
 
 ## Home
 "Hey, {first name}" as the title. Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
-in `text-desk-action`). Needs you: "Needs you" + amber count badge, each ask as a sentence with
+in `text-desk-action`). Requests (was "Needs you"; a desk heading like the others since 2026-12-21,
+mock-up https://claude.ai/artifact/6zixW6YR1LrwWcXj6WYcSy, so Home's first heading lines up with
+Jams): "Requests" + amber count badge, then a card with each ask as a sentence with
 "set · jam" under it and the sheet's answer buttons (`LineButton tone="go"` for yes), plus "See
-the set". With nothing waiting there's no Needs you box at all (user decision); any empty part of
+the set". With nothing waiting there's no Requests section at all (user decision); any empty part of
 Home isn't shown, and a Home with nothing at all says "No jams on the sheet yet." Gaps:
 up to 3 rows with a dashed "+ Free" that signs you up in place with Undo, then "and N more on the
 sheets". The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
