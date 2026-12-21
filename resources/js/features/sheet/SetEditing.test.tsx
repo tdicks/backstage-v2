@@ -521,11 +521,11 @@ describe("The jam's host or an admin editing someone else's set", () => {
             name: "Priya's set",
             owner: priya,
             edit_as: 'admin',
-            songs: [{ ...yourSet().songs[0], slots: [{ ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } }, slot(2, 'Bass')] }],
+            songs: [{ ...yourSet().songs[0]!, slots: [{ ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } }, slot(2, 'Bass')] }],
         });
 
     it('looks like anyone else’s set until they tap Edit, then shows who gets told and hides again on Done', async () => {
-        fakeApi(() => json({}));
+        fakeApi(() => json(200, {}));
         await renderSheet(sheetWith([priyasSet()]));
         const set = screen.getByRole('article', { name: "Priya's set" });
 
@@ -547,7 +547,7 @@ describe("The jam's host or an admin editing someone else's set", () => {
     });
 
     it('shows no Edit button on a set you run', async () => {
-        fakeApi(() => json({}));
+        fakeApi(() => json(200, {}));
         await renderSheet(sheetWith([yourSet()]));
 
         expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
