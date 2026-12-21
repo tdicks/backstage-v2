@@ -211,6 +211,12 @@ without going further than that (no handwriting, no torn edges).
 - Phones have no header (agreed 2026-12-20, mock-up https://claude.ai/artifact/F4E6F4EaSsYNebKdZQymfB):
   the bottom bar says where you are. The Offline / slow-save note floats as a chip at the top centre
   only while it applies. Wider screens keep the header, which holds the nav.
+- New version (agreed 2026-12-21, mock-up https://claude.ai/artifact/NFW5VVJqmBr1hx2z2Nygga): every
+  response carries `X-App-Build` and the shell `<meta name="app-build">` (`App\Support\AppBuild`, a
+  fingerprint of Vite's manifest). Once they differ, "New version · Reload" floats above the
+  connection chip on phones and sits in the header on wider screens (`NewVersionMarker`). Coming
+  back to the app (`visibilitychange`) asks `/up` which build is live and reloads by itself unless
+  you're typing (`lib/newVersion.ts`), so Home Screen apps don't need closing.
 - On tablets and laptops the sheet becomes a grid: songs down the side, parts across the top.
 - The live view (and checking in, which lives on the sheet) keep the same colour meanings and slot shapes.
 

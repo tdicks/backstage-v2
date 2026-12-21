@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { ConnectionMarker } from '@/components/ConnectionMarker';
+import { NewVersionMarker } from '@/components/NewVersionMarker';
 import { PlaceNav } from '@/components/PlaceNav';
 import { UndoProvider } from '@/components/UndoToast';
 import { meQueryOptions, type Me } from '@/features/auth/queries';
@@ -40,10 +41,12 @@ function AppLayout() {
                         <div className="flex-1">
                             <PlaceNav />
                         </div>
+                        <NewVersionMarker />
                         <ConnectionMarker />
                     </div>
                 </header>
-                <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center md:hidden">
+                <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex flex-col items-center gap-2 md:hidden">
+                    <NewVersionMarker floating />
                     <ConnectionMarker floating />
                 </div>
                 <main className="mx-auto max-w-5xl px-4 py-6">

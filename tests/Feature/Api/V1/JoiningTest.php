@@ -136,7 +136,8 @@ describe('joining with an invite', function (): void {
 
     it("refuses an invite that's run out, in plain words", function (): void {
         $token = app(Invites::class)->for(User::factory()->create())['token'];
-        $this->travel(1)->days();
+        // An invite made in the small hours lasts up to 26 hours, so one day isn't always enough.
+        $this->travel(2)->days();
 
         $this->getJson(route('api.v1.invites.show', $token))->assertNotFound();
         $this->postJson(route('api.v1.register'), ['name' => 'Sam', 'email' => 'sam@example.com', 'invite' => $token])

@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch';
+import { BUILD_HEADER, noteLiveBuild } from '../newVersion';
 import type { paths } from './schema';
 
 /**
@@ -54,7 +55,16 @@ export const api = createClient<paths>({
     fetch: (request) => globalThis.fetch(request),
 });
 
-api.use(xsrfMiddleware);
+/** Every response says which build is live, so an app left open knows when there's a new version. */
+const buildMiddleware: Middleware = {
+    onResponse({ response }) {
+        noteLiveBuild(response.headers.get(BUILD_HEADER));
+
+        return response;
+    },
+};
+
+api.use(xsrfMiddleware, buildMiddleware);
 
 /** Fetches the CSRF cookie. Call once before the first state-changing request of a visit. */
 export async function ensureCsrfCookie(): Promise<void> {
