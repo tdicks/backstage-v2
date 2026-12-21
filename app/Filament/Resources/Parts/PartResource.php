@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Parts;
 
 use App\Actions\Parts\MergeParts;
 use App\Filament\Resources\Parts\Pages\ManageParts;
+use App\Filament\Resources\SavedSince;
 use App\Models\Part;
 use BackedEnum;
 use Closure;
@@ -46,6 +47,7 @@ class PartResource extends Resource
     {
         return $schema
             ->components([
+                SavedSince::field(),
                 TextInput::make('name')
                     ->required()
                     ->maxLength(40)
@@ -147,6 +149,7 @@ class PartResource extends Resource
                 ActionGroup::make([
                     EditAction::make()
                         ->visible(fn (Part $record): bool => $record->is_active)
+                        ->before(fn (EditAction $action, Part $record, array $data) => SavedSince::check($action, $record, $data, 'part'))
                         ->fillForm(fn (Part $record): array => [...$record->only(['name', 'short_name', 'is_standard', 'is_default']), 'clashes' => $record->clashIds()])
                         ->using(function (Part $record, array $data): Part {
                             $record->update(Arr::only($data, ['name', 'short_name', 'is_standard', 'is_default']));

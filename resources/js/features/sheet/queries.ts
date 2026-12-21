@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api, ApiError, ensureCsrfCookie, unwrap } from '@/lib/api/client';
+import { currentConnection } from '@/lib/realtime/echo';
 import type { components } from '@/lib/api/schema';
 
 export type JamSummary = components['schemas']['JamResource'];
@@ -43,8 +44,9 @@ export function jamQueryOptions(jamId: number) {
     return queryOptions({
         queryKey: sheetKeys.jam(jamId),
         queryFn: async (): Promise<JamSheet> => unwrap(await api.GET('/jams/{jam}', { params: { path: { jam: jamId } } })).data,
-        // Others change the sheet too; keep it fresh until realtime arrives, more often while it's on.
-        refetchInterval: (query) => (query.state.data?.status === 'in_session' ? 10_000 : 30_000),
+        // Others change the sheet too. Live updates bring their changes; without a connection, fetch
+        // every so often instead (more often while the jam's on), and now and then regardless.
+        refetchInterval: (query) => (currentConnection() === 'connected' ? 60_000 : query.state.data?.status === 'in_session' ? 10_000 : 30_000),
     });
 }
 
@@ -88,6 +90,29 @@ export function patchSlot(queryClient: QueryClient, jamId: number, slotId: numbe
 }
 
 /** Finds a slot in a cached sheet, e.g. to read the version to send. */
+/**
+ * Wraps an Undo for a note: it only runs if the note is still as you left it (`leftWith`: who you
+ * left on it, or null for free). If someone else has changed it since, nothing is overwritten and
+ * the toast says why: "Sam’s on lead guitar now, so that can’t go back".
+ */
+export function useUndoUnlessChanged(jamId: number, tell: (message: string) => void) {
+    const queryClient = useQueryClient();
+
+    return (slotId: number, leftWith: number | null, undo: () => void) => () => {
+        const slot = findSlot(queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId)), slotId);
+        const now = slot?.person ?? null;
+
+        if (slot && (now?.id ?? null) !== leftWith) {
+            const part = slot.part.name.toLowerCase();
+            tell(now ? `${now.name}’s on ${part} now, so that can’t go back` : `Someone changed ${part} since, so that can’t go back`);
+
+            return;
+        }
+
+        undo();
+    };
+}
+
 export function findSlot(sheet: JamSheet | undefined, slotId: number): SheetSlot | undefined {
     for (const set of sheet?.sets ?? []) {
         for (const song of set.songs) {

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Songs;
 
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\MergeSongs;
+use App\Filament\Resources\SavedSince;
 use App\Filament\Resources\Songs\Pages\ManageSongs;
 use App\Models\Part;
 use App\Models\Song;
@@ -46,6 +47,7 @@ class SongResource extends Resource
     {
         return $schema
             ->components([
+                SavedSince::field(),
                 TextInput::make('title')->required()->maxLength(200),
                 TextInput::make('artist')->required()->maxLength(200),
                 Toggle::make('is_standard')->label('Standard'),
@@ -101,6 +103,7 @@ class SongResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make()
+                        ->before(fn (EditAction $action, Song $record, array $data) => SavedSince::check($action, $record, $data, 'song'))
                         ->fillForm(fn (Song $record): array => [
                             ...$record->only(['title', 'artist', 'is_standard']),
                             'usual_parts' => $record->usualParts->pluck('id')->all(),

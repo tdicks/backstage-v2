@@ -6,8 +6,10 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
 import { cn } from '@/lib/cn';
+import { listInWords } from '@/lib/words';
 import { sheetKeys, type JamSheet, type SheetSet } from './queries';
 import { freePartsOf } from './freeParts';
+import { TheirWords, useLiveSheet, useSharedText } from './liveSheet';
 import { ReorderSongs } from './ReorderSongs';
 import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
@@ -78,23 +80,7 @@ function SetDescription({
     onSave: (description: string | null) => void;
     onStop: () => void;
 }) {
-    const [text, setText] = useState(set.description ?? '');
-    const inputRef = useRef<HTMLTextAreaElement>(null);
-
-    useEffect(() => setText(set.description ?? ''), [set.description]);
-
-    useEffect(() => {
-        if (isStarting) {
-            inputRef.current?.focus();
-        }
-    }, [isStarting]);
-
-    // What's been typed stays on show while it saves, so nothing under it jumps.
-    if (!canWrite || (set.description === null && !isStarting && text.trim() === '')) {
-        return set.description ? <p className="mt-1.5 text-sm leading-snug whitespace-pre-line">{set.description}</p> : null;
-    }
-
-    const save = () => {
+    const shared = useSharedText(set.description ?? '', (text) => {
         const trimmed = text.trim();
         const next = trimmed === '' ? null : trimmed;
 
@@ -103,18 +89,31 @@ function SetDescription({
         }
 
         onStop();
-    };
+    });
+    const inputRef = useRef<HTMLTextAreaElement>(null);
 
-    return (
+    useEffect(() => {
+        if (isStarting) {
+            inputRef.current?.focus();
+        }
+    }, [isStarting]);
+
+    // What's been typed stays on show while it saves, so nothing under it jumps.
+    if (!canWrite || (set.description === null && !isStarting && shared.text.trim() === '' && shared.theirs === null)) {
+        return set.description ? <p className="mt-1.5 text-sm leading-snug whitespace-pre-line">{set.description}</p> : null;
+    }
+
+    const box = (
         <textarea
             ref={inputRef}
             aria-label={`What ${set.name} is about`}
-            value={text}
+            value={shared.text}
             rows={1}
             maxLength={200}
             placeholder="What's this set about?"
-            onChange={(event) => setText(event.target.value)}
-            onBlur={save}
+            onChange={(event) => shared.setText(event.target.value)}
+            onFocus={shared.onFocus}
+            onBlur={shared.onBlur}
             onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                     event.preventDefault();
@@ -123,6 +122,14 @@ function SetDescription({
             }}
             className="field-sizing-content mt-1.5 block w-full resize-none border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-sm leading-snug text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
         />
+    );
+
+    // Same shape either way, so the box keeps its focus and what's typed while the choice shows.
+    return (
+        <>
+            {box}
+            {shared.theirs ? <TheirWords theirs={shared.theirs} onKeep={shared.keepYours} onUse={shared.takeTheirs} /> : null}
+        </>
     );
 }
 
@@ -175,6 +182,16 @@ export function SetOnSheet({
     const [orderBefore, setOrderBefore] = useState<number[] | null>(null);
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
+    const live = useLiveSheet();
+    const isBusy = isEditing || isShowingOptions || isWritingDescription || isAddingHelper || isRemovingHelper || orderBefore !== null;
+    const othersEditing = live.editorsOf(set.id);
+
+    // Others see "Jo is editing" while this set is open to edit here (no locks, agreed 2026-12-21).
+    useEffect(() => {
+        live.reportEditing(set.id, isBusy);
+    }, [live, set.id, isBusy]);
+
+    useEffect(() => () => live.reportEditing(set.id, false), [live, set.id]);
     const moveSet = useMoveSet(tell);
     const queryClient = useQueryClient();
     const sheet = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
@@ -438,7 +455,19 @@ export function SetOnSheet({
                     </button>
                 ) : undefined
             }
-            note={note}
+            note={
+                othersEditing.length > 0 || note ? (
+                    <>
+                        {othersEditing.length > 0 ? (
+                            <p className="mb-1 text-xs text-muted">
+                                <span aria-hidden="true">✎ </span>
+                                {listInWords(othersEditing)} {othersEditing.length === 1 ? 'is' : 'are'} editing this set{isBusy ? ' too' : ''}
+                            </p>
+                        ) : null}
+                        {note}
+                    </>
+                ) : undefined
+            }
             runByAction={
                 hasOptions ? (
                     <button

@@ -20,10 +20,13 @@ import { freePartsOf } from './freeParts';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
 import { asShown } from './editAs';
+import { ConnectionNotice } from './ConnectionNotice';
+import { LiveSheetProvider, useLiveSheet } from './liveSheet';
 import { SongNote, SongNoteLine } from './SongNote';
 import { AreYouHere, WhosHere } from './WhosHere';
 import {
     jamQueryOptions,
+    useUndoUnlessChanged,
     useSetAttendance,
     useSignUp,
     useTakeNameOff,
@@ -108,6 +111,7 @@ type SongProps = {
 
 export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOff, isNow = false, isLive = false, alsoOn = null }: SongProps) {
     const { offerUndo, tell } = useUndo();
+    const live = useLiveSheet();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
     const runsSet = set.abilities.manage;
@@ -316,6 +320,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             name={yours?.asked_by?.name ?? 'Someone'}
                             onAnswer={(reply) => answer(slot, song.title, reply)}
@@ -329,6 +334,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             name={askedNames(slot.swap_asks)}
                             choices={swapChoices(slot, song.title)}
@@ -344,6 +350,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             name={names}
                             isOpen={isSlotOpen(slot)}
@@ -351,7 +358,14 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             onPress={() => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] })}
                         />
                     ) : (
-                        <Slot key={slot.id} part={slot.part.name} shortPart={slot.part.short_name} state={state} name={names} />
+                        <Slot
+                            key={slot.id}
+                            part={slot.part.name}
+                            shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
+                            state={state}
+                            name={names}
+                        />
                     );
                 }
 
@@ -361,6 +375,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`Who's playing ${part} on ${song.title}?`}
@@ -378,6 +393,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             isOpen={isSwapOpen}
                             actionLabel={`Swap to ${part} on ${song.title}`}
@@ -392,6 +408,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             actionLabel={slot.abilities.sign_up ? `Sign up for ${part} on ${song.title}` : undefined}
                             onPress={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
@@ -405,6 +422,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             note={hereNote}
                             actionLabel={`Take your name off ${part} on ${song.title}`}
@@ -423,6 +441,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             name={slot.person.name}
                             problem={problem}
@@ -441,6 +460,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                             key={slot.id}
                             part={slot.part.name}
                             shortPart={slot.part.short_name}
+                            isChanged={live.isChanged(slot.id)}
                             state={state}
                             name={slot.person.name}
                             problem={problem}
@@ -458,6 +478,7 @@ export function SongOnSheet({ jamId, set, song, open, onOpen, onSignUp, onTakeOf
                         key={slot.id}
                         part={slot.part.name}
                         shortPart={slot.part.short_name}
+                        isChanged={live.isChanged(slot.id)}
                         state={state}
                         name={slot.person?.name}
                         problem={problem}
@@ -496,7 +517,7 @@ function FoldedSet({ set, onOpen }: { set: SheetSet; onOpen: () => void }) {
  * running order, and while the jam is on, sets it has moved past fold down to a line.
  */
 export function JamSheetView({ jamId }: { jamId: number }) {
-    const { data: sheet } = useSuspenseQuery(jamQueryOptions(jamId));
+    const { data: sheet, dataUpdatedAt } = useSuspenseQuery(jamQueryOptions(jamId));
     const { offerUndo, tell } = useUndo();
     const [open, setOpen] = useState<OpenLine | null>(null);
     const [newSetId, setNewSetId] = useState<number | null>(null);
@@ -510,6 +531,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
     const setAttendance = useSetAttendance(sheet.id, tell);
+    const unlessChanged = useUndoUnlessChanged(sheet.id, tell);
     const tonight = tonightBySet(sheet);
     const isLive = sheet.status === 'in_session';
     const now = sheet.tonight?.now ?? null;
@@ -547,7 +569,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         setOpen(null);
         offerUndo({
             message: `Removed you from ${slot.part.name.toLowerCase()} on ${song.title}`,
-            onUndo: () => signUp.mutate({ slotId: slot.id }),
+            onUndo: unlessChanged(slot.id, null, () => signUp.mutate({ slotId: slot.id })),
         });
     };
 
@@ -572,6 +594,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
 
     const sheetColumn = (
         <div className="flex flex-col gap-4">
+            <ConnectionNotice updatedAt={dataUpdatedAt} />
             <header className="paper flex flex-col gap-3 rounded-[4px] px-4 py-4">
                 <JamHeader sheet={sheet} />
                 {/* On the night "Are you going?" becomes "Are you here?", with who's here under it (agreed 2026-12-20). */}
@@ -687,14 +710,16 @@ export function JamSheetView({ jamId }: { jamId: number }) {
         </div>
     );
 
-    if (sheet.tonight === null) {
-        return sheetColumn;
-    }
-
     return (
-        <SheetWithNowStrip sheet={sheet} onGoToSet={goToSet}>
-            {sheetColumn}
-        </SheetWithNowStrip>
+        <LiveSheetProvider jamId={sheet.id} me={me ? { id: me.id, name: me.name } : undefined}>
+            {sheet.tonight === null ? (
+                sheetColumn
+            ) : (
+                <SheetWithNowStrip sheet={sheet} onGoToSet={goToSet}>
+                    {sheetColumn}
+                </SheetWithNowStrip>
+            )}
+        </LiveSheetProvider>
     );
 }
 

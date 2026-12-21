@@ -192,3 +192,24 @@ body {
         opacity: 0;
     }
 }
+
+/* A note someone else just changed on the sheet: a soft ring that fades (agreed 2026-12-21). */
+@keyframes note-changed {
+    from {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-you) 45%, transparent);
+    }
+    to {
+        box-shadow: 0 0 0 3px transparent;
+    }
+}
+
+.note-changed {
+    animation: note-changed 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .note-changed {
+        animation: none;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-you) 45%, transparent);
+    }
+}

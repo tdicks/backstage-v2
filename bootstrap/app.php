@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BroadcastSheetChanges;
 use App\Http\Middleware\EnsureEmailConfirmed;
 use App\Http\Middleware\SendAppBuild;
 use Illuminate\Foundation\Application;
@@ -14,8 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->appendToGroup('api', BroadcastSheetChanges::class);
         $middleware->append(SendAppBuild::class);
         $middleware->alias(['confirmed' => EnsureEmailConfirmed::class]);
     })

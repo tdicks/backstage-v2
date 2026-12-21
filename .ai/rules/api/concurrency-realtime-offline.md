@@ -9,15 +9,37 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
 - Taking a free slot is decided by the database (a conditional update or unique constraint), not
   by a read-then-write in PHP, so two simultaneous taps can't both win.
 
-## Realtime
-- Laravel Reverb; private channels per jam (`jam.{id}`), per set (`set.{id}`) and per person
-  (`person.{id}`), authorized in `routes/channels.php`. Guests may join only their jam's channel.
-- Actions dispatch small "changed" events (`SlotChanged`, `SetChanged`, …) carrying ids and the
-  new `version`, not full payloads.
-- The SPA **invalidates** the matching queries on an event; it never patches the cache from
-  event payloads.
-- Don't broadcast an event back to the device that caused it (use `toOthers()`).
-- If the socket is down, queries fall back to polling on an interval.
+## Realtime (live updates, built 2026-12-21)
+- Laravel Reverb. One presence channel per jam, `jam.{id}`, authorized in `routes/channels.php` for
+  anyone who can view the jam; member info is `{id: user id, name}`. Broadcast auth is
+  `/api/broadcasting/auth` (Sanctum session).
+- `BroadcastSheetChanges` middleware (api group): after a successful write, it works out the jams
+  from the route's bound models (`SheetJams`, before and after the request) and broadcasts
+  `SheetChanged` (`sheet.changed`, `{jam_id, by: {id, name}}`) once per jam, `toOthers()`, after
+  the response. A broadcast failure is reported, never fails the request. Writes that bypass model
+  events are covered because it keys off routes, not models. Planned sets have no channel yet.
+- Events carry no sheet data: the SPA **refetches** the sheet, so reads go through the same
+  policies. It never patches the cache from event payloads.
+- The page shell gives the SPA where to connect (`<meta name="app-live">`, `LiveConfig`), so a
+  deploy needs no `VITE_` variables. No meta (tests, local without Reverb): no socket.
+- The API client sends `X-Socket-ID`; `by` lets your other phones and tabs skip the tint.
+- While connected the sheet still refetches every 60s; without a connection, every 10s while the jam
+  is on and 30s otherwise.
+- On the sheet (`features/sheet/liveSheet.tsx`), agreed 2026-12-21, no locks:
+  - notes someone else changed get a 2s tint (`.note-changed`, a static ring under reduced motion);
+  - "Jo is editing this set (too)", from whispers of which sets each member has open (Edit, Options,
+    description, collaborators, reorder);
+  - a set you have open that someone deletes closes with "Hana deleted Soul corner";
+  - a text box someone else saves while you type keeps your words and asks: Keep yours / Use Jo’s
+    (`useSharedText`);
+  - Undo on a note only runs if the note is as you left it, otherwise "Sam’s on lead guitar now, so
+    that can’t go back" (`useUndoUnlessChanged`). With live updates the cached version is always
+    current, so the server's version check alone no longer catches this.
+- Connection notice, on the sheet only: "No connection · last updated 9:41" after 10s without a
+  connection (never before the first connection), then "Connected again" for 3s. Say
+  "connection", never "live".
+- Back office: forms refuse to save over a change made after they opened (`version` for jams and
+  sets, `updated_at` via `SavedSince` for the rest). No live updates there.
 
 ## Poor signal and offline
 - Every everyday action is an optimistic update: the screen changes immediately.
@@ -32,5 +54,6 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
 
 ## Tests
 - API tests for 409 on stale versions and for two concurrent takes of the same slot.
-- Pest browser tests with two people on one sheet: a change in one appears in the other without a
-  reload; an offline change replays when back online.
+- Live updates: `LiveUpdatesTest` (which jams hear about a change, channel access, shell config)
+  and `liveSheet.test.tsx` (tint, editing, deleted set, typing clash, connection notice, Undo).
+  Browser tests run without Reverb; an offline change replaying is still to come.

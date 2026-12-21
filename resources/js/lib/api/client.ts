@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch';
+import { socketId } from '../realtime/echo';
 import { BUILD_HEADER, noteLiveBuild } from '../newVersion';
 import type { paths } from './schema';
 
@@ -41,6 +42,12 @@ const xsrfMiddleware: Middleware = {
         const token = readCookie('XSRF-TOKEN');
         if (token) {
             request.headers.set('X-XSRF-TOKEN', token);
+        }
+
+        // So a change this tab makes isn't sent back to it as a live update.
+        const socket = socketId();
+        if (socket) {
+            request.headers.set('X-Socket-ID', socket);
         }
 
         return request;

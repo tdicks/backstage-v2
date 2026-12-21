@@ -8,7 +8,7 @@
 | `components/ui/` | shadcn/ui primitives (generated, lightly edited). |
 | `components/` | Shared building blocks used by more than one feature (slot, set card, person chip, badges, Undo toast, connection marker). |
 | `lib/api/` | The one API client and generated types. |
-| `lib/realtime/` | Echo setup and the event → query invalidation map. |
+| `lib/realtime/` | Echo setup and the connection state (`echo.ts`). What an event refetches lives with the feature (`features/sheet/liveSheet.tsx`). |
 | `lib/offline/` | The write queue and connection state. |
 | `lib/` | Small shared helpers. |
 

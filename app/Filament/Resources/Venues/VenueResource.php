@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Venues;
 use App\Actions\Venues\DeleteVenue;
 use App\Actions\Venues\MergeVenues;
 use App\Actions\Venues\UpdateVenue;
+use App\Filament\Resources\SavedSince;
 use App\Filament\Resources\Venues\Pages\ManageVenues;
 use App\Models\Venue;
 use BackedEnum;
@@ -45,6 +46,7 @@ class VenueResource extends Resource
     {
         return $schema
             ->components([
+                SavedSince::field(),
                 TextInput::make('name')->required()->maxLength(80),
                 TextInput::make('address')->label('Address, for the map')->maxLength(200),
             ])
@@ -66,10 +68,12 @@ class VenueResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                    EditAction::make()->using(fn (Venue $record, array $data): Venue => app(UpdateVenue::class)->handle(auth()->user(), $record, [
-                        'name' => trim((string) $data['name']),
-                        'address' => $data['address'] ?? null,
-                    ])),
+                    EditAction::make()
+                        ->before(fn (EditAction $action, Venue $record, array $data) => SavedSince::check($action, $record, $data, 'venue'))
+                        ->using(fn (Venue $record, array $data): Venue => app(UpdateVenue::class)->handle(auth()->user(), $record, [
+                            'name' => trim((string) $data['name']),
+                            'address' => $data['address'] ?? null,
+                        ])),
                     Action::make('mergeInto')
                         ->label('Same venue as…')
                         ->icon('heroicon-o-arrows-pointing-in')

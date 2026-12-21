@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Jams\Schemas;
 use App\Models\Person;
 use App\Models\Venue;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -19,6 +20,7 @@ class JamForm
     {
         return $schema
             ->components([
+                Hidden::make('version'),
                 TextInput::make('name')->required()->maxLength(60),
                 DatePicker::make('starts_on')->label('Date')->required(),
                 TimePicker::make('start_time')->label('Starts')->seconds(false)->helperText('Empty means the jam goes live at 19:00.'),

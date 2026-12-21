@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { TheirWords, useSharedText } from './liveSheet';
 
 const label = 'text-[11px] font-semibold tracking-wide text-muted uppercase';
 
@@ -14,29 +14,26 @@ export function SongNote({ note }: { note: string }) {
 
 /** A line to write the song's note on, for the people running the set. Saved when they leave it; emptied, it goes. */
 export function SongNoteLine({ songTitle, note, onSave }: { songTitle: string; note: string | null; onSave: (note: string | null) => void }) {
-    const [text, setText] = useState(note ?? '');
-
-    useEffect(() => setText(note ?? ''), [note]);
-
-    const save = () => {
+    const shared = useSharedText(note ?? '', (text) => {
         const trimmed = text.trim();
         const next = trimmed === '' ? null : trimmed;
 
         if (next !== note) {
             onSave(next);
         }
-    };
+    });
 
-    return (
+    const line = (
         <label className="-mt-1 flex items-baseline gap-1.5 text-sm">
             <span className={label}>Note</span>
             <input
                 aria-label={`Note on ${songTitle}`}
-                value={text}
+                value={shared.text}
                 maxLength={120}
                 placeholder="Key, capo, intro…"
-                onChange={(event) => setText(event.target.value)}
-                onBlur={save}
+                onChange={(event) => shared.setText(event.target.value)}
+                onFocus={shared.onFocus}
+                onBlur={shared.onBlur}
                 onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                         event.currentTarget.blur();
@@ -45,5 +42,13 @@ export function SongNoteLine({ songTitle, note, onSave }: { songTitle: string; n
                 className="min-w-0 flex-1 border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-sm text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
             />
         </label>
+    );
+
+    // Same shape either way, so the box keeps its focus and what's typed while the choice shows.
+    return (
+        <>
+            {line}
+            {shared.theirs ? <TheirWords theirs={shared.theirs} onKeep={shared.keepYours} onUse={shared.takeTheirs} /> : null}
+        </>
     );
 }

@@ -6,13 +6,16 @@ use App\Actions\Sets\AddSong;
 use App\Actions\Sets\RubOutSet;
 use App\Actions\Sets\StartSet;
 use App\Actions\Sets\UpdateSet;
+use App\Exceptions\StaleVersion;
 use App\Filament\Resources\Jams\Schemas\SheetPickers;
+use App\Filament\Resources\SavedSince;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\Song;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -83,20 +86,27 @@ class SetsRelationManager extends RelationManager
                         ->label('Edit')
                         ->icon('heroicon-o-pencil-square')
                         ->visible(fn (Set $record): bool => ! $record->trashed())
-                        ->fillForm(fn (Set $record): array => $record->only(['name', 'owner_person_id', 'is_taking_names', 'is_featured']))
+                        ->fillForm(fn (Set $record): array => $record->only(['name', 'owner_person_id', 'is_taking_names', 'is_featured', 'version']))
                         ->schema([
+                            Hidden::make('version'),
                             TextInput::make('name')->required()->maxLength(60),
                             SheetPickers::member('owner_person_id', 'Run by')->required(),
                             Toggle::make('is_taking_names')->label('Taking names'),
                             Toggle::make('is_featured')->label('Featured')->helperText('Shows first in the list of sets, with a gold edge. The running order stays the same.'),
                         ])
-                        ->action(function (Set $record, array $data): void {
-                            app(UpdateSet::class)->handle(auth()->user(), $record, $record->version, [
-                                'name' => trim($data['name']),
-                                'owner_person_id' => (int) $data['owner_person_id'],
-                                'is_taking_names' => (bool) $data['is_taking_names'],
-                                'is_featured' => (bool) $data['is_featured'],
-                            ], correcting: true);
+                        ->action(function (Action $action, Set $record, array $data): void {
+                            try {
+                                app(UpdateSet::class)->handle(auth()->user(), $record, (int) ($data['version'] ?? $record->version), [
+                                    'name' => trim($data['name']),
+                                    'owner_person_id' => (int) $data['owner_person_id'],
+                                    'is_taking_names' => (bool) $data['is_taking_names'],
+                                    'is_featured' => (bool) $data['is_featured'],
+                                ], correcting: true);
+                            } catch (StaleVersion) {
+                                SavedSince::refuse('set');
+                                $action->halt();
+                            }
+
                             Notification::make()->title('Saved')->success()->send();
                         }),
                     Action::make('addSong')

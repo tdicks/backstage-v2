@@ -4,7 +4,7 @@ import { PersonChip } from '@/components/PersonChip';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
-import type { SheetSlot } from './queries';
+import { useUndoUnlessChanged, type SheetSlot } from './queries';
 import { field, Line, LineButton, match } from './SetLines';
 import { peopleSearchOptions, type Member } from './setQueries';
 import { quickPicksOptions, useWhoPlays, type FreedPart, type WhoPlaysWrite } from './whoPlays';
@@ -21,10 +21,18 @@ function useChoose(jamId: number) {
     const { offerUndo, tell } = useUndo();
     const whoPlays = useWhoPlays(jamId, tell);
     const write = (change: WhoPlaysWrite) => whoPlays.mutateAsync(change).catch(() => null);
+    const unlessChanged = useUndoUnlessChanged(jamId, tell);
 
-    /** Undo for putting someone on: whoever was on it goes back, or the part is free again. */
-    const putBack = (slot: SheetSlot) => () =>
-        void write(slot.person ? { kind: 'put-on', slotId: slot.id, personId: slot.person.id } : { kind: 'take-off', slotId: slot.id });
+    /**
+     * Undo for putting someone on (`leftWith`): whoever was on it goes back, or the part is free
+     * again, unless someone else has changed it since.
+     */
+    const putBack = (slot: SheetSlot, leftWith: number | null) =>
+        unlessChanged(
+            slot.id,
+            leftWith,
+            () => void write(slot.person ? { kind: 'put-on', slotId: slot.id, personId: slot.person.id } : { kind: 'take-off', slotId: slot.id }),
+        );
 
     /**
      * Undo for a swap or a move: off the new part, back on the freed ones that are still free. Says
@@ -40,7 +48,7 @@ function useChoose(jamId: number) {
         return result;
     };
 
-    return { write, offerUndo, putBack, swapBack };
+    return { write, offerUndo, putBack, swapBack, unlessChanged };
 }
 
 function PickRow({
@@ -125,7 +133,7 @@ type WhoPlaysLineProps = {
  * "Put Jo on" (already agreed in person). Taking the part off the song is in the song's line, not here.
  */
 export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, canAsk = true }: WhoPlaysLineProps) {
-    const { write, offerUndo, putBack, swapBack } = useChoose(jamId);
+    const { write, offerUndo, putBack, swapBack, unlessChanged } = useChoose(jamId);
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const inputId = useId();
@@ -160,10 +168,14 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
             if (updated && freed.length > 0) {
                 offerUndo({
                     message: `${person.name}'s on ${part} · ${freedInWords(freed)}`,
-                    onUndo: () => void swapBack(slot.id, freed).then(() => (slot.person ? putBack(slot)() : undefined)),
+                    onUndo: unlessChanged(
+                        slot.id,
+                        person.id,
+                        () => void swapBack(slot.id, freed).then(() => (slot.person ? putBack(slot, null)() : undefined)),
+                    ),
                 });
             } else if (updated) {
-                offerUndo({ message: `Put ${person.name} on ${part}`, onUndo: putBack(slot) });
+                offerUndo({ message: `Put ${person.name} on ${part}`, onUndo: putBack(slot, person.id) });
             }
         });
         onClose();
@@ -174,7 +186,7 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
 
         void write({ kind: 'write-in', slotId: slot.id, name }).then((updated) => {
             if (updated) {
-                offerUndo({ message: `Wrote ${name} in on ${part}`, onUndo: putBack(slot) });
+                offerUndo({ message: `Wrote ${name} in on ${part}`, onUndo: putBack(slot, updated.person?.id ?? null) });
             }
         });
         onClose();
@@ -293,7 +305,7 @@ type HeldLineProps = {
  * Undo), who's on it (take them off, or swap for someone else), and rubbing the part out.
  */
 export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk = true }: HeldLineProps) {
-    const { write, offerUndo } = useChoose(jamId);
+    const { write, offerUndo, unlessChanged } = useChoose(jamId);
     const part = slot.part.name.toLowerCase();
     const holder = slot.person;
     const waitingOn = slot.asks.map((ask) => ask.person.name).join(' or ');
@@ -314,7 +326,7 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk
                             void write({ kind: 'take-off', slotId: slot.id });
                             offerUndo({
                                 message: `Took ${holder.name} off ${part}`,
-                                onUndo: () => void write({ kind: 'put-on', slotId: slot.id, personId: holder.id }),
+                                onUndo: unlessChanged(slot.id, null, () => void write({ kind: 'put-on', slotId: slot.id, personId: holder.id })),
                             });
                             onClose();
                         }}

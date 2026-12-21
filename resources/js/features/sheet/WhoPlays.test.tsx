@@ -280,6 +280,7 @@ describe('a part that clashes with yours', () => {
 
     it('running a set: suggests someone on a clashing part and moves them, with Undo', async () => {
         const sheet = sheetWith([set([slot(1, 'Lead guitar', jo), slot(3, 'Drums')])]);
+        let current = sheet;
         const calls = fakeApi((call) => {
             const url = new URL(call.url);
 
@@ -288,7 +289,11 @@ describe('a part that clashes with yours', () => {
             }
 
             if (call.method === 'GET') {
-                return json(200, { data: sheet });
+                return json(200, { data: current });
+            }
+
+            if (url.pathname.endsWith('/put-on')) {
+                current = sheetWith([set([slot(1, 'Lead guitar'), slot(3, 'Drums', jo)])]);
             }
 
             return url.pathname.endsWith('/swap-back')

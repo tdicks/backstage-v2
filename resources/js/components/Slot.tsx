@@ -53,6 +53,8 @@ export type SlotProps = {
     part: string;
     /** The part's short name ("Lead Gtr"), shown instead when set. Screen readers still hear `part`. */
     shortPart?: string | null;
+    /** Someone else just changed this note: a brief tint (see .note-changed in app.css). */
+    isChanged?: boolean;
     state: SlotState;
     /**
      * Whose name it is: the person down for "someone" and "cant-work", the person asked for
@@ -104,7 +106,8 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, shortPart, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className }: SlotProps) {
+export function Slot({ part, shortPart, isChanged = false, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className: extraClassName }: SlotProps) {
+    const className = cn(isChanged ? 'note-changed' : null, extraClassName);
     const Icon = icons[state];
     const text = slotText({ state, name });
     const description = [part, text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
