@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
+import { DeskHeading } from '@/components/DeskHeading';
 import { Featuring } from '@/components/Featuring';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
@@ -16,16 +17,6 @@ const lower = (text: string) => text.toLowerCase();
 const keyOf = (item: NeedsYou) => `${item.kind}:${item.id}`;
 
 /** A heading on the desk above a piece of paper, with an optional link or button on the right. */
-/** A heading on the desk above a card, always the height of a tap target so every one sits the same distance above its card. */
-function DeskHeading({ children, action }: { children: ReactNode; action?: ReactNode }) {
-    return (
-        <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-desk-muted">{children}</h2>
-            {action}
-        </div>
-    );
-}
-
 const deskLink = 'inline-flex min-h-11 items-center text-sm font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink';
 
 /** Where an ask is, small under it: "Priya's set · Friday jam". */

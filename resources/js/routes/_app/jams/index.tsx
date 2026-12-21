@@ -15,7 +15,7 @@ function JamsPage() {
     } = useSuspenseQuery(jamsQueryOptions());
 
     return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-6">
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
             <h1 className="font-display text-3xl font-bold text-desk-ink">Jams</h1>
             {jams.length > 0 || canAddJam ? (
                 <JamList jams={jams} canAddJam={canAddJam} />

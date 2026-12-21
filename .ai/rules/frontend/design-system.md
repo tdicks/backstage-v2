@@ -239,7 +239,9 @@ without going further than that (no handwriting, no torn edges).
   2026-12-21).
 - Spacing on the desk is 12px (`gap-3`) between a place's title, its search box, its filter pills
   and what follows, and between a desk heading and its card. Desk headings line up with the cards'
-  left edge; on Home each is a 44px row (`DeskHeading`) whether or not it has a link on the right.
+  left edge and use `DeskHeading` (Home and Jams): a 44px row whether or not it has a link on the
+  right, 8px more above it than the gap between cards, so the first heading on Home and on Jams is
+  in exactly the same place.
 - On tablets and laptops the sheet becomes a grid: songs down the side, parts across the top.
 - The live view (and checking in, which lives on the sheet) keep the same colour meanings and slot shapes.
 

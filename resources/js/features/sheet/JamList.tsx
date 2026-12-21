@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
+import { DeskHeading } from '@/components/DeskHeading';
 import { Featuring } from '@/components/Featuring';
 import { cn } from '@/lib/cn';
 import { jamDate, startTime } from '@/lib/dates';
@@ -82,49 +83,47 @@ export function JamList({ jams, canAddJam = false }: { jams: readonly JamSummary
     const finishedShown = showAllFinished ? finished : finished.slice(0, FINISHED_SHOWN);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
             {live.length > 0 ? (
-                <section aria-labelledby="jams-live" className="flex flex-col gap-3">
-                    <h2 id="jams-live" className="text-sm font-semibold text-desk-muted">
-                        On now
-                    </h2>
-                    {live.map((jam) => (
-                        <JamCard key={jam.id} jam={jam} />
-                    ))}
+                <section aria-labelledby="jams-live">
+                    <DeskHeading id="jams-live">On now</DeskHeading>
+                    <div className="flex flex-col gap-3">
+                        {live.map((jam) => (
+                            <JamCard key={jam.id} jam={jam} />
+                        ))}
+                    </div>
                 </section>
             ) : null}
-            <section aria-labelledby="jams-upcoming" className="flex flex-col gap-3">
-                <h2 id="jams-upcoming" className="text-sm font-semibold text-desk-muted">
-                    Coming up
-                </h2>
-                {upcoming.length > 0 ? (
-                    upcoming.map((jam) => <JamCard key={jam.id} jam={jam} />)
-                ) : writing === null ? (
-                    <p className="text-sm text-desk-muted">No jams coming up yet.</p>
-                ) : null}
-                {writing !== null ? (
-                    <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
-                        <JamDetailsForm
-                            jamId={writing === 'new' ? null : writing}
-                            onCreated={(sheet) => setWriting(sheet.id)}
-                            onDone={() => setWriting(null)}
-                        />
-                    </div>
-                ) : canAddJam ? (
-                    <button
-                        type="button"
-                        onClick={() => setWriting('new')}
-                        className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-                    >
-                        + New jam
-                    </button>
-                ) : null}
+            <section aria-labelledby="jams-upcoming">
+                <DeskHeading id="jams-upcoming">Coming up</DeskHeading>
+                <div className="flex flex-col gap-3">
+                    {upcoming.length > 0 ? (
+                        upcoming.map((jam) => <JamCard key={jam.id} jam={jam} />)
+                    ) : writing === null ? (
+                        <p className="text-sm text-desk-muted">No jams coming up yet.</p>
+                    ) : null}
+                    {writing !== null ? (
+                        <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
+                            <JamDetailsForm
+                                jamId={writing === 'new' ? null : writing}
+                                onCreated={(sheet) => setWriting(sheet.id)}
+                                onDone={() => setWriting(null)}
+                            />
+                        </div>
+                    ) : canAddJam ? (
+                        <button
+                            type="button"
+                            onClick={() => setWriting('new')}
+                            className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                        >
+                            + New jam
+                        </button>
+                    ) : null}
+                </div>
             </section>
             {finished.length > 0 ? (
-                <section aria-labelledby="jams-finished" className="flex flex-col gap-3">
-                    <h2 id="jams-finished" className="text-sm font-semibold text-desk-muted">
-                        Finished
-                    </h2>
+                <section aria-labelledby="jams-finished" className="flex flex-col">
+                    <DeskHeading id="jams-finished">Finished</DeskHeading>
                     <ul className="paper rounded-[4px] px-3">
                         {finishedShown.map((jam) => (
                             <li key={jam.id} className="border-b border-rule last:border-b-0">
