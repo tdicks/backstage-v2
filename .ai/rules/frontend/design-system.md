@@ -20,6 +20,21 @@ song row**, **Person chip**, **Status badge**, **Undo toast**, **Connection mark
 **Confirmation** (irreversible actions only). A feed item, a sheet row and the live view all use
 the same Slot. Extend a building block with a variant before creating a lookalike.
 
+**Same everywhere** (principle, agreed 2026-12-22): people shouldn't have to find a particular
+screen to do something a shared component already does. If you can do it on a set, you can do it
+wherever that set shows: the jam, its own page, the Sets page and Home. The same goes for a song
+on a sheet, in the songbook or on a set's page, and for "Next for you" on Home and in the Now strip.
+- Add a new function to the shared component, not to one screen, so every place gets it. Where a
+  place needs less, hide controls with a prop. Don't copy the component.
+- A place shows only the controls that are relevant there. On a jam, a set is about who plays what:
+  signing up, who plays, ask, swap and opening a song. Changing the set itself (songs, order, name,
+  scheduling, delete) lives on the set's own page.
+- Back links ("‹ …") follow where you came from. The link records its origin in history state, and
+  the back link goes back a step, so scroll and filters come back too. With no origin (a shared
+  link, a notification, a fresh open), the back link opens the thing's natural home instead.
+- Search, filters and order live in the URL, so leaving a place and coming back restores them.
+- Test a shared behaviour in at least two of the places it appears.
+
 Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emerald, clock,
 "Asked Jo": held while they decide), asked you (amber, "Priya asked you" with "I'm in" / "Not this
 time"), sign-ups closed (dotted outline, lock, "Closed"), can't work (red, with the reason). Only people with
