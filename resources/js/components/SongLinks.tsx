@@ -53,9 +53,12 @@ type SongLinksProps = {
     children?: ReactNode;
 };
 
+// On paper the links are plain words with icons, a step quieter than the parts (agreed 2026-12-22,
+// https://claude.ai/artifact/C51aFDj9dk4sJXhM6GyWnV). In the Now strip they stay boxed: on the night
+// they're the main thing there.
 const linkClass = {
-    paper: 'border-muted/45 text-action-ink focus-visible:outline-ink',
-    live: 'border-live-ink/45 text-live-ink focus-visible:outline-live-ink',
+    paper: 'min-h-11 text-action-ink focus-visible:outline-ink',
+    live: 'min-h-10 rounded-[3px] border-[1.5px] border-live-ink/45 px-2.5 text-live-ink focus-visible:outline-live-ink',
 };
 
 /**
@@ -71,7 +74,7 @@ export function SongLinks({ song, tone = 'paper', children }: SongLinksProps) {
     ];
 
     return (
-        <div className="flex w-full flex-wrap items-center gap-2">
+        <div className={cn('flex w-full flex-wrap items-center', tone === 'paper' ? 'gap-x-5' : 'gap-2')}>
             {links.map((link) => (
                 <a
                     key={link.name}
@@ -80,7 +83,7 @@ export function SongLinks({ song, tone = 'paper', children }: SongLinksProps) {
                     rel="noopener noreferrer"
                     aria-label={`${link.name} for ${song.title}`}
                     className={cn(
-                        'inline-flex min-h-10 items-center gap-1.5 rounded-[3px] border-[1.5px] px-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
+                        'inline-flex items-center gap-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
                         linkClass[tone],
                     )}
                 >

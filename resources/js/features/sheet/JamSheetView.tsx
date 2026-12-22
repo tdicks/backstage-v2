@@ -116,6 +116,22 @@ type SongProps = {
     isTitleHidden?: boolean;
 };
 
+/** The rarer tools on an open song: small underlined words, quieter than its links and its parts. */
+function ToolWord({ children, onClick, tone }: { children: ReactNode; onClick: () => void; tone?: 'you' | 'problem' }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                'inline-flex min-h-10 items-center text-[13px] font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
+                tone === 'you' ? 'font-semibold text-you-ink' : tone === 'problem' ? 'text-problem' : 'text-muted',
+            )}
+        >
+            {children}
+        </button>
+    );
+}
+
 export function SongOnSheet({
     jamId,
     set,
@@ -165,7 +181,7 @@ export function SongOnSheet({
     };
     const drawer = isSongShowing ? (
         <div
-            className="line-open flex flex-col gap-2"
+            className="line-open flex flex-col pb-1"
             role="group"
             aria-label={runsSet ? `${song.title}: lyrics, tab, play and changes` : `${song.title}: lyrics, tab and play`}
         >
@@ -176,31 +192,26 @@ export function SongOnSheet({
                         aria-label={`Close ${song.title}`}
                         title="Close"
                         onClick={() => setIsSongOpen(false)}
-                        className="ml-auto inline-grid size-10 place-items-center rounded-[3px] border-[1.5px] border-muted/45 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="-mr-1 ml-auto inline-grid size-11 place-items-center text-muted focus-visible:outline-2 focus-visible:outline-ink"
                     >
                         <XMarkIcon className="size-5" aria-hidden="true" />
                     </button>
                 )}
             </SongLinks>
             {set.abilities.tick_off || runsSet ? (
-                <div className="flex w-full flex-wrap gap-1.5 border-t border-dashed border-rule pt-2">
+                <div className="-mt-1 flex w-full flex-wrap gap-x-4">
                     {set.abilities.tick_off ? (
-                        <LineButton isQuiet tone={song.played_at === null ? 'you' : undefined} onClick={tickOff}>
+                        <ToolWord tone={song.played_at === null ? 'you' : undefined} onClick={tickOff}>
                             {song.played_at === null ? '✓ Played' : 'Not played after all'}
-                        </LineButton>
+                        </ToolWord>
                     ) : null}
                     {runsSet ? (
                         <>
-                            <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>
-                                + Add a part
-                            </LineButton>
+                            <ToolWord onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>+ Add a part</ToolWord>
                             {song.slots.length > 0 ? (
-                                <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>
-                                    − Remove a part
-                                </LineButton>
+                                <ToolWord onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>− Remove a part</ToolWord>
                             ) : null}
-                            <LineButton
-                                isQuiet
+                            <ToolWord
                                 tone="problem"
                                 onClick={() => {
                                     void write({ kind: 'rub-out-song', setSongId: song.id });
@@ -211,7 +222,7 @@ export function SongOnSheet({
                                 }}
                             >
                                 Delete song
-                            </LineButton>
+                            </ToolWord>
                         </>
                     ) : null}
                 </div>

@@ -20,6 +20,12 @@ song row**, **Person chip**, **Status badge**, **Undo toast**, **Connection mark
 **Confirmation** (irreversible actions only). A feed item, a sheet row and the live view all use
 the same Slot. Extend a building block with a variant before creating a lookalike.
 
+**Not an ePOS handheld** (principle, agreed 2026-12-22): a till full of buttons is fine for trained
+staff, not for casual members who want to get something done with minimal fuss. Give each thing on
+screen a weight that matches how often it's used: the main thing (a song's parts) is boldest; secondary
+things (Lyrics · Tab · Play) are plain words with icons, no boxes; rarer tools (+ Add a part, − Remove a
+part, Delete song) are small underlined words. Don't box everything at the same weight.
+
 **Same everywhere** (principle, agreed 2026-12-22): people shouldn't have to find a particular
 screen to do something a shared component already does. If you can do it on a set, you can do it
 wherever that set shows: the jam, its own page, the Sets page and Home. The same goes for a song
@@ -346,8 +352,8 @@ library.
   `SettledAfterFirstShow`); what's there when the page opens just shows. Folding and unfolding a
   played set eases the same way.
 - A song opens from its title row (with its ›), never from the space around its notes, and several can
-  be open at once. Open, it shows `SongLinks` (Lyrics · Tab · Play) with a compact ✕, then the tools for
-  the people running the set, then the parts. `SongLinks` is the one row of song links everywhere: sheet,
+  be open at once. Open, it shows `SongLinks` (Lyrics · Tab · Play, plain links) with a quiet ✕ icon, then the tools
+  for the people running the set as small underlined words (https://claude.ai/artifact/C51aFDj9dk4sJXhM6GyWnV), then the parts. `SongLinks` is the one row of song links everywhere: sheet,
   Sets cards, planned sets, the song page and the Now strip.
 - Loading (agreed 2026-12-22, mock-up https://claude.ai/artifact/Cf7ujVFACQtB9pcWVjqPVs): where data
   loads after a tap, show `Placeholder` (shape `person`, `line` or `card`) instead of words like
