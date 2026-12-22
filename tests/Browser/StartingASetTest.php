@@ -26,7 +26,7 @@ it('lets a member start a set, name it, add a song and rub out a part', function
         ->click('button:text-is("− Remove a part")')
         ->click('[aria-label="Remove drums"]')
         ->assertSee('Removed drums from Valerie')
-        ->click('[aria-expanded="false"]:has-text("Valerie")')
+        // The song stays open after a change, with its links.
         ->assertAttributeContains('a[href*="songsterr.com"]', 'href', 'pattern=Valerie')
         ->screenshot(filename: 'starting-a-set')
         ->assertNoJavaScriptErrors();

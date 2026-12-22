@@ -19,6 +19,7 @@ function song(id: number, title: string, overrides: Partial<SheetSong> = {}): Sh
         note: null,
         lyrics_url: '#',
         tab_url: '#',
+        play_url: '#',
         played_at: null,
         is_skipped: false,
         slots: [],

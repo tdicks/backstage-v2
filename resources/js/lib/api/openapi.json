@@ -9197,6 +9197,9 @@
                     "lyrics_url": {
                         "type": "string"
                     },
+                    "play_url": {
+                        "type": "string"
+                    },
                     "tab_url": {
                         "type": "string"
                     },
@@ -9223,6 +9226,7 @@
                     "artist",
                     "note",
                     "lyrics_url",
+                    "play_url",
                     "tab_url",
                     "played_at",
                     "is_skipped",
@@ -9558,6 +9562,9 @@
                     "lyrics_url": {
                         "type": "string"
                     },
+                    "play_url": {
+                        "type": "string"
+                    },
                     "tab_url": {
                         "type": "string"
                     },
@@ -9864,6 +9871,7 @@
                     "is_standard",
                     "added_by",
                     "lyrics_url",
+                    "play_url",
                     "tab_url",
                     "usual_parts",
                     "your_parts",

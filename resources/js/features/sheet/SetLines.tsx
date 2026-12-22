@@ -66,15 +66,6 @@ export function LineButton({
     );
 }
 
-export function LineLink({ href, children }: { href: string; children: ReactNode }) {
-    return (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={lineButton}>
-            {children}
-            <span aria-hidden="true">&nbsp;↗</span>
-        </a>
-    );
-}
-
 type WrittenAs = SongSearchResult['writtenAs'];
 
 /** The little mark beside things that came from Deezer. */

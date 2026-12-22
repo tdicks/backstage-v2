@@ -190,7 +190,8 @@ describe('songs on a set', function (): void {
             ->assertJsonPath('data.songs.1.slots.*.part.name', ['Vocals', 'Keys'])
             ->assertJsonPath('data.songs.1.slots.*.person', [null, null])
             ->assertJsonPath('data.songs.1.lyrics_url', 'https://genius.com/search?q=Valerie%20Amy%20Winehouse')
-            ->assertJsonPath('data.songs.1.tab_url', 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse');
+            ->assertJsonPath('data.songs.1.tab_url', 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse')
+            ->assertJsonPath('data.songs.1.play_url', 'https://open.spotify.com/search/Valerie%20Amy%20Winehouse');
     });
 
     it('gives a song with no usual parts vocals, guitar, bass and drums', function (): void {

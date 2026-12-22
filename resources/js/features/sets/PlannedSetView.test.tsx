@@ -47,6 +47,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 note: null,
                 lyrics_url: '#',
                 tab_url: '#',
+                play_url: '#',
                 played_at: null,
                 is_skipped: false,
                 slots: [],

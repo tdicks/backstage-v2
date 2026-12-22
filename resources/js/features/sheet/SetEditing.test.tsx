@@ -47,6 +47,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 note: null,
                 lyrics_url: 'https://genius.com/search?q=Valerie%20Amy%20Winehouse',
                 tab_url: 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse',
+                play_url: 'https://open.spotify.com/search/Valerie%20Amy%20Winehouse',
                 played_at: null,
                 is_skipped: false,
                 slots: [slot(1, 'Vocals', jo), slot(2, 'Bass')],
@@ -59,6 +60,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
                 note: null,
                 lyrics_url: '#',
                 tab_url: '#',
+                play_url: '#',
                 played_at: null,
                 is_skipped: false,
                 slots: [],
@@ -167,7 +169,7 @@ describe('Starting and running a set', () => {
         expect(screen.queryByRole('button', { name: '+ Start a new set' })).not.toBeInTheDocument();
     });
 
-    it('opens a song for lyrics and tab, and lets the people running it move or rub it out', async () => {
+    it('opens a song from its title row for lyrics, tab and play, and lets the people running it delete it', async () => {
         const server = sheetWith([yourSet()]);
         const calls = fakeApi((call) => {
             if (call.method === 'DELETE') {
@@ -184,9 +186,10 @@ describe('Starting and running a set', () => {
         await renderSheet(sheetWith([yourSet()]));
 
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
-        const line = screen.getByRole('group', { name: 'Valerie: lyrics, tab and changes' });
-        expect(within(line).getByRole('link', { name: /Lyrics/ })).toHaveAttribute('href', 'https://genius.com/search?q=Valerie%20Amy%20Winehouse');
-        expect(within(line).getByRole('link', { name: /Tab/ })).toHaveAttribute('href', 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse');
+        const line = screen.getByRole('group', { name: 'Valerie: lyrics, tab, play and changes' });
+        expect(within(line).getByRole('link', { name: 'Lyrics for Valerie' })).toHaveAttribute('href', 'https://genius.com/search?q=Valerie%20Amy%20Winehouse');
+        expect(within(line).getByRole('link', { name: 'Tab for Valerie' })).toHaveAttribute('href', 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse');
+        expect(within(line).getByRole('link', { name: 'Play for Valerie' })).toHaveAttribute('href', 'https://open.spotify.com/search/Valerie%20Amy%20Winehouse');
         expect(within(line).queryByRole('button', { name: 'Move up' })).not.toBeInTheDocument();
 
         await userEvent.click(within(line).getByRole('button', { name: 'Delete song' }));
@@ -196,7 +199,27 @@ describe('Starting and running a set', () => {
         expect(writes(calls)).toEqual(['DELETE /api/v1/set-songs/11', 'POST /api/v1/set-songs/11/restore']);
     });
 
-    it('shows only lyrics and tab on a set someone else runs', async () => {
+    it('keeps several songs open at once, with the note always under the title', async () => {
+        const noted = yourSet({ owner: jo, edit_as: null, abilities: { ...yourSet().abilities, manage: false, tick_off: false } });
+        noted.songs[1] = { ...noted.songs[1]!, note: 'Key of E flat' };
+        fakeApi(() => json(200, { data: sheetWith([noted]) }));
+        await renderSheet(sheetWith([noted]));
+
+        expect(screen.getByText('Key of E flat')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^Superstition/ }));
+
+        expect(screen.getByRole('group', { name: 'Valerie: lyrics, tab and play' })).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Superstition: lyrics, tab and play' })).toBeInTheDocument();
+        expect(screen.getByText('Key of E flat')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: /^Superstition/ }));
+        expect(screen.queryByRole('group', { name: 'Superstition: lyrics, tab and play' })).not.toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Valerie: lyrics, tab and play' })).toBeInTheDocument();
+    });
+
+    it('shows only lyrics, tab and play on a set someone else runs, and closes with ✕', async () => {
         const theirs = yourSet({
             owner: jo,
             edit_as: null,
@@ -209,8 +232,13 @@ describe('Starting and running a set', () => {
 
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
 
-        const line = screen.getByRole('group', { name: 'Valerie: lyrics and tab' });
+        const line = screen.getByRole('group', { name: 'Valerie: lyrics, tab and play' });
         expect(within(line).queryByRole('button', { name: 'Delete song' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Valerie/ })).toHaveAttribute('aria-expanded', 'true');
+
+        await userEvent.click(within(line).getByRole('button', { name: 'Close Valerie' }));
+        expect(screen.queryByRole('group', { name: 'Valerie: lyrics, tab and play' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Valerie/ })).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByRole('button', { name: '+ Add a song' })).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: 'Set name' })).not.toBeInTheDocument();
     });
@@ -363,6 +391,7 @@ describe('Adding a song', () => {
                     note: null,
                     lyrics_url: '#',
                     tab_url: '#',
+                    play_url: '#',
                     played_at: null,
                     is_skipped: false,
                     slots: [],
@@ -550,7 +579,7 @@ describe('Adding a song', () => {
         await renderSheet(sheetWith([ticked]));
 
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
-        await userEvent.click(within(screen.getByRole('group', { name: 'Valerie: lyrics, tab and changes' })).getByRole('button', { name: '✓ Played' }));
+        await userEvent.click(within(screen.getByRole('group', { name: 'Valerie: lyrics, tab, play and changes' })).getByRole('button', { name: '✓ Played' }));
 
         expect(await screen.findByText(/^Played /)).toBeInTheDocument();
         expect(screen.getByText('Valerie ticked off as played')).toBeInTheDocument();
@@ -560,7 +589,7 @@ describe('Adding a song', () => {
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/set-songs/11/played', 'DELETE /api/v1/set-songs/11/played']));
         await waitFor(() => expect(screen.queryByText(/^Played /)).not.toBeInTheDocument());
 
-        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        // The song stays open, ready to tick off again.
         expect(screen.getByRole('button', { name: '✓ Played' })).toBeInTheDocument();
     });
 

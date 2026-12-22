@@ -1,7 +1,9 @@
 import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { XMarkIcon } from '@heroicons/react/20/solid';
 import { SetSongRow } from '@/components/SetSongRow';
+import { SongLinks } from '@/components/SongLinks';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
 import { meQueryOptions } from '@/features/auth/queries';
@@ -10,7 +12,7 @@ import { Arrives, SettledAfterFirstShow } from '@/lib/motion';
 import { listInWords } from '@/lib/words';
 import { DeleteJam, JamHeader } from './JamHeader';
 import { useSetWrite, type SetWrite } from './setQueries';
-import { AddPartLine, Line, LineButton, LineLink } from './SetLines';
+import { AddPartLine, Line, LineButton } from './SetLines';
 import { NewSetCard } from './NewSetCard';
 import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
@@ -92,7 +94,7 @@ function AttendanceChoice({ value, onChange }: { value: JamSheet['your_attendanc
 
 /** Which line is open under a song: the song's own line, adding a part, or a slot (to choose who plays, or ask for it). */
 export type OpenLine =
-    | { songId: number; line: 'song' | 'add-part' | 'take-part-off' }
+    | { songId: number; line: 'add-part' | 'take-part-off' }
     | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean }
     | { songId: number; line: 'swap'; slotId: number };
 
@@ -129,6 +131,7 @@ export function SongOnSheet({
 }: SongProps) {
     const { offerUndo, tell } = useUndo();
     const queryClient = useQueryClient();
+    const [isSongOpen, setIsSongOpen] = useState(false);
     const live = useLiveSheet();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
@@ -149,67 +152,76 @@ export function SongOnSheet({
         close();
     };
 
-    let below: ReactNode = null;
-
-    if (open?.line === 'song') {
-        // Lyrics and tab first, everyone's; the rarer tools quieter underneath (agreed 2026-12-20).
-        below = (
-            <Line label={runsSet ? `${song.title}: lyrics, tab and changes` : `${song.title}: lyrics and tab`}>
-                <LineLink href={song.lyrics_url}>Lyrics</LineLink>
-                <LineLink href={song.tab_url}>Tab</LineLink>
-                <span className="ml-auto">
-                    <LineButton onClick={close}>Close</LineButton>
-                </span>
-                {set.abilities.tick_off || runsSet ? (
-                    <div className="flex w-full flex-wrap gap-1.5">
-                        {set.abilities.tick_off ? (
+    // Open, a song shows Lyrics · Tab · Play, then the tools for the people running the set. Several can
+    // be open at once. On a Sets card the card's own row opens the song, so it shows open with no ✕.
+    const isSongShowing = isTitleHidden || isSongOpen;
+    const tickOff = () => {
+        const played = song.played_at === null;
+        void write({ kind: 'tick-off', setSongId: song.id, played });
+        offerUndo({
+            message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
+            onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
+        });
+    };
+    const drawer = isSongShowing ? (
+        <div
+            className="line-open flex flex-col gap-2"
+            role="group"
+            aria-label={runsSet ? `${song.title}: lyrics, tab, play and changes` : `${song.title}: lyrics, tab and play`}
+        >
+            <SongLinks song={song}>
+                {isTitleHidden ? null : (
+                    <button
+                        type="button"
+                        aria-label={`Close ${song.title}`}
+                        title="Close"
+                        onClick={() => setIsSongOpen(false)}
+                        className="ml-auto inline-grid size-10 place-items-center rounded-[3px] border-[1.5px] border-muted/45 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        <XMarkIcon className="size-5" aria-hidden="true" />
+                    </button>
+                )}
+            </SongLinks>
+            {set.abilities.tick_off || runsSet ? (
+                <div className="flex w-full flex-wrap gap-1.5 border-t border-dashed border-rule pt-2">
+                    {set.abilities.tick_off ? (
+                        <LineButton isQuiet tone={song.played_at === null ? 'you' : undefined} onClick={tickOff}>
+                            {song.played_at === null ? '✓ Played' : 'Not played after all'}
+                        </LineButton>
+                    ) : null}
+                    {runsSet ? (
+                        <>
+                            <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>
+                                + Add a part
+                            </LineButton>
+                            {song.slots.length > 0 ? (
+                                <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>
+                                    − Remove a part
+                                </LineButton>
+                            ) : null}
                             <LineButton
                                 isQuiet
-                                tone={song.played_at === null ? 'you' : undefined}
+                                tone="problem"
                                 onClick={() => {
-                                    const played = song.played_at === null;
-                                    void write({ kind: 'tick-off', setSongId: song.id, played });
+                                    void write({ kind: 'rub-out-song', setSongId: song.id });
                                     offerUndo({
-                                        message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
-                                        onUndo: () => void write({ kind: 'tick-off', setSongId: song.id, played: !played }),
+                                        message: `Deleted ${song.title}`,
+                                        onUndo: () => void write({ kind: 'restore-song', setSongId: song.id }),
                                     });
-                                    close();
                                 }}
                             >
-                                {song.played_at === null ? '✓ Played' : 'Not played after all'}
+                                Delete song
                             </LineButton>
-                        ) : null}
-                        {runsSet ? (
-                            <>
-                                <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>
-                                    + Add a part
-                                </LineButton>
-                                {song.slots.length > 0 ? (
-                                    <LineButton isQuiet onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>
-                                        − Remove a part
-                                    </LineButton>
-                                ) : null}
-                                <LineButton
-                                    isQuiet
-                                    tone="problem"
-                                    onClick={() => {
-                                        void write({ kind: 'rub-out-song', setSongId: song.id });
-                                        offerUndo({
-                                            message: `Deleted ${song.title}`,
-                                            onUndo: () => void write({ kind: 'restore-song', setSongId: song.id }),
-                                        });
-                                        close();
-                                    }}
-                                >
-                                    Delete song
-                                </LineButton>
-                            </>
-                        ) : null}
-                    </div>
-                ) : null}
-            </Line>
-        );
-    } else if (open?.line === 'take-part-off') {
+                        </>
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
+    ) : null;
+
+    let below: ReactNode = null;
+
+    if (open?.line === 'take-part-off') {
         below = (
             <Line label={`Remove which part from ${song.title}?`}>
                 {song.slots.map((slot) => (
@@ -218,7 +230,7 @@ export function SongOnSheet({
                         {slot.person ? <span className="ml-1 font-normal text-muted">({slot.person.kind === 'you' ? 'you' : slot.person.name})</span> : null}
                     </LineButton>
                 ))}
-                <LineButton onClick={() => onOpen({ songId: song.id, line: 'song' })}>Cancel</LineButton>
+                <LineButton onClick={close}>Cancel</LineButton>
             </Line>
         );
     } else if (open?.line === 'add-part') {
@@ -309,8 +321,9 @@ export function SongOnSheet({
         <SetSongRow
             title={song.title}
             artist={song.artist}
-            isOpen={open?.line === 'song' || open?.line === 'add-part' || open?.line === 'take-part-off'}
-            onTitlePress={() => onOpen(open?.line === 'song' ? null : { songId: song.id, line: 'song' })}
+            isOpen={isSongShowing || open?.line === 'add-part' || open?.line === 'take-part-off'}
+            onTitlePress={() => setIsSongOpen(!isSongOpen)}
+            drawer={drawer}
             below={below}
             isSaving={isSaving}
             isTitleHidden={isTitleHidden}
@@ -320,7 +333,7 @@ export function SongOnSheet({
             isPast={isLive && (song.played_at !== null || song.is_skipped)}
             alsoOn={alsoOn}
             note={
-                runsSet && open?.line === 'song' ? (
+                runsSet && isSongShowing ? (
                     <SongNoteLine songTitle={song.title} note={song.note} onSave={(note) => void write({ kind: 'note', setSongId: song.id, note })} />
                 ) : song.note ? (
                     <SongNote note={song.note} />

@@ -16,15 +16,16 @@ it("lets the person running a set tick songs off from the song's line, with Undo
 
     visit("/jams/{$set->jam_id}")
         ->click('[aria-expanded="false"]:has-text("Paranoid")')
-        ->click('button:text-is("✓ Played")')
+        ->click('[aria-label="Paranoid: lyrics, tab, play and changes"] button:text-is("✓ Played")')
         ->assertSee('Paranoid ticked off as played')
         ->click('Undo')
         ->assertDontSee('Paranoid ticked off as played')
         ->click('[aria-expanded="false"]:has-text("Enter Sandman")')
-        ->click('button:text-is("✓ Played")')
+        ->click('[aria-label="Enter Sandman: lyrics, tab, play and changes"] button:text-is("✓ Played")')
         ->assertSee('Enter Sandman ticked off as played')
-        ->click('[aria-expanded="false"]:has-text("Enter Sandman")')
-        ->assertPresent('button:text-is("Not played after all")')
+        // Both songs stay open; Sandman now offers to take it back.
+        ->assertPresent('[aria-label="Enter Sandman: lyrics, tab, play and changes"] button:text-is("Not played after all")')
+        ->assertPresent('[aria-label="Paranoid: lyrics, tab, play and changes"] button:text-is("✓ Played")')
         ->screenshot(filename: 'ticking-songs-off')
         ->assertNoJavaScriptErrors();
 

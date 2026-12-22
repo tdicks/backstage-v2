@@ -345,6 +345,10 @@ library.
 - Notes, songs and sets that appear after the sheet has shown ease in (`useArrive`/`Arrives` under
   `SettledAfterFirstShow`); what's there when the page opens just shows. Folding and unfolding a
   played set eases the same way.
+- A song opens from its title row (with its ›), never from the space around its notes, and several can
+  be open at once. Open, it shows `SongLinks` (Lyrics · Tab · Play) with a compact ✕, then the tools for
+  the people running the set, then the parts. `SongLinks` is the one row of song links everywhere: sheet,
+  Sets cards, planned sets, the song page and the Now strip.
 - Loading (agreed 2026-12-22, mock-up https://claude.ai/artifact/Cf7ujVFACQtB9pcWVjqPVs): where data
   loads after a tap, show `Placeholder` (shape `person`, `line` or `card`) instead of words like
   "Opening…". It takes about the final size at once, only shows after 150ms so fast loads don't

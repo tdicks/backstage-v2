@@ -74,6 +74,7 @@ function page(overrides: Partial<SongPage> = {}): SongPage {
         added_by: null,
         lyrics_url: 'https://genius.com/search?q=Superstition',
         tab_url: 'https://www.songsterr.com/?pattern=Superstition',
+        play_url: '#',
         usual_parts: [
             { id: 1, name: 'Vocals' },
             { id: 3, name: 'Bass' },

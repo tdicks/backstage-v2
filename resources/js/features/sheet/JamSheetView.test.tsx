@@ -63,6 +63,7 @@ const sheet: JamSheet = {
                     note: null,
                     lyrics_url: 'https://genius.com/search?q=Valerie',
                     tab_url: 'https://www.songsterr.com/?pattern=Valerie',
+                    play_url: '#',
                     played_at: null,
                     is_skipped: false,
                     slots: [

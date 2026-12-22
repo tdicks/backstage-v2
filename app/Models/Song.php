@@ -82,6 +82,12 @@ class Song extends Model
         return 'https://www.songsterr.com/?'.http_build_query(['pattern' => "{$this->title} {$this->artist}"], '', '&', PHP_QUERY_RFC3986);
     }
 
+    /** A Spotify search for this song, to hear it (agreed 2026-12-21; other sites once lookups are configurable). */
+    public function playUrl(): string
+    {
+        return 'https://open.spotify.com/search/'.rawurlencode("{$this->title} {$this->artist}");
+    }
+
     /** @return HasMany<SetSong, $this> */
     public function setSongs(): HasMany
     {

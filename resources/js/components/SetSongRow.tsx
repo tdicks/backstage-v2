@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { clockTime } from '@/lib/dates';
@@ -10,9 +11,11 @@ export type SetSongRowProps = {
     children: ReactNode;
     /** A line under the slots, e.g. the choices a tapped note opened. */
     below?: ReactNode;
-    /** Tapping the song's name opens its line (lyrics, tab, and tools on your own set). */
+    /** The open song, between its note and its notes: Lyrics · Tab · Play, and tools on your own set. */
+    drawer?: ReactNode;
+    /** The title row (with its ›) opens and closes the song. The space around the notes does nothing. */
     onTitlePress?: () => void;
-    /** The song's own line is showing. */
+    /** The song is open. */
     isOpen?: boolean;
     /** When the song was played (ISO time), or null if it hasn't been ticked off. */
     playedAt?: string | null;
@@ -44,6 +47,7 @@ export function SetSongRow({
     artist,
     children,
     below,
+    drawer,
     onTitlePress,
     isOpen = false,
     playedAt = null,
@@ -88,15 +92,20 @@ export function SetSongRow({
                     type="button"
                     aria-expanded={isOpen}
                     onClick={onTitlePress}
-                    // A full-height tap target that doesn't push the notes down.
-                    className="-mx-1 -my-1.5 flex min-h-11 flex-wrap content-center items-baseline gap-x-2 self-start rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
+                    // A full-width, full-height tap target that doesn't push the notes down.
+                    className="-mx-1 -my-1.5 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
                 >
-                    {name}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{name}</span>
+                    <ChevronRightIcon
+                        className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')}
+                        aria-hidden="true"
+                    />
                 </button>
             ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2">{name}</div>
             )}
             {note}
+            {drawer}
             {isPast && !isOpen && below === null ? null : (
                 // Three notes to a row on a phone (long part names wrap); on wider screens they sit side by side.
                 <div

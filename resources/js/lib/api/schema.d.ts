@@ -1945,6 +1945,7 @@ export interface components {
             artist: string;
             note: string | null;
             lyrics_url: string;
+            play_url: string;
             tab_url: string;
             played_at: string | null;
             is_skipped: boolean;
@@ -2027,6 +2028,7 @@ export interface components {
             is_standard: boolean;
             added_by: components["schemas"]["PersonResource"] | null;
             lyrics_url: string;
+            play_url: string;
             tab_url: string;
             usual_parts: {
                 id: number;

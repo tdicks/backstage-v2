@@ -1,3 +1,4 @@
+import { SongLinks } from '@/components/SongLinks';
 import { CheckIcon } from '@heroicons/react/20/solid';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
@@ -6,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
-import { field, Line, LineButton, LineLink, lineButton, minutes } from '@/features/sheet/SetLines';
+import { field, Line, LineButton, lineButton, minutes } from '@/features/sheet/SetLines';
 import { partsOptions } from '@/features/sheet/setQueries';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
@@ -84,8 +85,7 @@ export function SongPageView({ songId }: { songId: number }) {
             </header>
 
             <div className="flex flex-wrap gap-2">
-                <LineLink href={song.lyrics_url}>Lyrics</LineLink>
-                <LineLink href={song.tab_url}>Tab</LineLink>
+                <SongLinks song={song} />
                 {song.your_sets.length > 0 || song.new_set_jam !== null ? (
                     <button
                         type="button"
