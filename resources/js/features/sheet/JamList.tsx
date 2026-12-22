@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { cameFrom } from '@/components/BackLink';
 import { useState } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { DeskHeading } from '@/components/DeskHeading';
@@ -40,6 +41,7 @@ function JamCard({ jam }: { jam: JamSummary }) {
         <Link
             to="/jams/$jamId"
             params={{ jamId: jam.id }}
+            state={cameFrom('Jams')}
             className={cn(
                 'block rounded-[4px] px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
                 isLive ? 'bg-live text-live-ink' : 'paper',
@@ -130,6 +132,7 @@ export function JamList({ jams, canAddJam = false }: { jams: readonly JamSummary
                                 <Link
                                     to="/jams/$jamId"
                                     params={{ jamId: jam.id }}
+                                    state={cameFrom('Jams')}
                                     className="flex min-h-11 items-center justify-between gap-3 px-1 text-sm focus-visible:outline-2 focus-visible:outline-ink"
                                 >
                                     <span className="font-semibold">{jam.name}</span>

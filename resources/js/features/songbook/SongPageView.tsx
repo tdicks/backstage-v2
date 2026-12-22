@@ -1,4 +1,5 @@
 import { CheckIcon } from '@heroicons/react/20/solid';
+import { cameFrom } from '@/components/BackLink';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -123,7 +124,12 @@ export function SongPageView({ songId }: { songId: number }) {
                             {song.played.recent.map((play) => (
                                 <li key={`${play.played_at}-${play.set}`} className="flex justify-between gap-3">
                                     {play.jam_id !== null ? (
-                                        <Link to="/jams/$jamId" params={{ jamId: play.jam_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
+                                        <Link
+                                            to="/jams/$jamId"
+                                            params={{ jamId: play.jam_id }}
+                                            state={cameFrom(song.title)}
+                                            className="focus-visible:outline-2 focus-visible:outline-ink"
+                                        >
                                             {play.jam} · {play.set}
                                         </Link>
                                     ) : (

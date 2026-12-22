@@ -1,16 +1,46 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
+import { BackLink } from '@/components/BackLink';
 import { UndoProvider } from '@/components/UndoToast';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
-import { songbookPageKeys, type SongbookSong, type SongPage } from './queries';
+import { songbookPageKeys, type SongbookSong, type SongbookTab, type SongPage } from './queries';
 import { SongbookView } from './SongbookView';
 import { SongPageView } from './SongPageView';
 
 afterEach(() => {
     vi.unstubAllGlobals();
 });
+
+/**
+ * The songbook as its route shows it (tab and search in the address), and a song's page with its
+ * back link, so going to a song and back can be tested.
+ */
+function SongbookHere() {
+    const pathname = useRouterState({ select: (state) => state.location.pathname });
+    const search = useSearch({ strict: false }) as { tab?: SongbookTab; q?: string };
+    const navigate = useNavigate();
+
+    if (pathname !== '/songbook') {
+        return <BackLink to="/songbook" label="Songbook" />;
+    }
+
+    return (
+        <SongbookView
+            tab={search.tab ?? 'all'}
+            search={search.q ?? ''}
+            onChange={(next) =>
+                void navigate({
+                    to: '/songbook',
+                    search: { ...(next.tab === 'all' ? {} : { tab: next.tab }), ...(next.search === '' ? {} : { q: next.search }) },
+                    replace: true,
+                })
+            }
+        />
+    );
+}
 
 const writes = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${new URL(call.url).pathname}`);
 
@@ -87,7 +117,7 @@ describe('The songbook list', () => {
         });
         await renderWithProviders(
             <UndoProvider>
-                <SongbookView />
+                <SongbookHere />
             </UndoProvider>,
             { path: '/songbook' },
         );
@@ -107,11 +137,46 @@ describe('The songbook list', () => {
     });
 });
 
+describe('Coming back to the songbook', () => {
+    it('keeps the tab and search after opening a song and going back', async () => {
+        const calls = fakeApi(() =>
+            json(200, {
+                data: [row()],
+                meta: { counts: { all: 2, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
+            }),
+        );
+        await renderWithProviders(
+            <UndoProvider>
+                <SongbookHere />
+            </UndoProvider>,
+            { path: '/songbook' },
+        );
+
+        await userEvent.click(await screen.findByRole('tab', { name: /Standards/ }));
+        await userEvent.type(screen.getByRole('textbox', { name: 'Find a song' }), 'val');
+        await waitFor(() => expect(calls.some((call) => new URL(call.url).searchParams.get('search') === 'val')).toBe(true));
+
+        await userEvent.click(await screen.findByRole('link', { name: /Valerie/ }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Songbook' }));
+
+        expect(await screen.findByRole('textbox', { name: 'Find a song' })).toHaveValue('val');
+        expect(screen.getByRole('tab', { name: /Standards/ })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('link', { name: /Valerie/ })).toBeInTheDocument();
+    });
+
+    it('opens the songbook from a song page that was opened directly', async () => {
+        fakeApi(() => json(200, {}));
+        await renderWithProviders(<SongbookHere />, { path: '/songbook/1' });
+
+        expect(screen.getByRole('link', { name: 'Songbook' })).toHaveAttribute('href', '/songbook');
+    });
+});
+
 describe('Part badges in the songbook list', () => {
     async function renderList() {
         await renderWithProviders(
             <UndoProvider>
-                <SongbookView />
+                <SongbookHere />
             </UndoProvider>,
             { path: '/songbook' },
         );

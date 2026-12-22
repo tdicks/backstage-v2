@@ -1,4 +1,5 @@
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { cameFrom } from '@/components/BackLink';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
 
@@ -62,11 +64,11 @@ function freeSay(parts: string[], hasParts: boolean): string {
 /** A set opens on its jam's sheet, or on its own page while it's planned. */
 function SetLink({ set, className, label, children }: { set: ListedSet; className: string; label?: string; children: ReactNode }) {
     return set.jam === null ? (
-        <Link to="/sets/$setId" params={{ setId: set.id }} aria-label={label} className={className}>
+        <Link to="/sets/$setId" params={{ setId: set.id }} state={cameFrom('Sets')} aria-label={label} className={className}>
             {children}
         </Link>
     ) : (
-        <Link to="/jams/$jamId" params={{ jamId: set.jam.id }} hash={`set-${set.id}`} aria-label={label} className={className}>
+        <Link to="/jams/$jamId" params={{ jamId: set.jam.id }} state={cameFrom('Sets')} hash={`set-${set.id}`} aria-label={label} className={className}>
             {children}
         </Link>
     );
@@ -79,10 +81,28 @@ function SetLink({ set, className, label, children }: { set: ListedSet; classNam
  * at earlier jams. Search finds sets by name, song or who runs them. Each opens on its jam's sheet,
  * or on its own page while it's planned.
  */
-export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFilterChange: (filter: SetsFilter) => void }) {
-    const [typed, setTyped] = useState('');
+export function SetsView({
+    filter,
+    onFilterChange,
+    search: searchInAddress,
+    onSearchChange,
+}: {
+    filter: SetsFilter;
+    onFilterChange: (filter: SetsFilter) => void;
+    search?: string;
+    onSearchChange?: (search: string) => void;
+}) {
+    const [typed, setTyped] = useState(searchInAddress ?? '');
+    // The lookup waits for typing to pause; on its route the address follows every key, so coming
+    // back to Sets finds the search as it was.
     const search = useDebouncedValue(typed.trim());
+    const type = (next: string) => {
+        setTyped(next);
+        onSearchChange?.(next.trim());
+    };
+
     const { data, isPending, error } = useQuery(setsOptions(filter, search));
+    useRestoreScroll(data !== undefined);
     const isSearching = search !== '';
     const { data: pastFound } = useQuery({ ...setsOptions('past', search), enabled: isSearching && filter !== 'past' });
     const { tell } = useUndo();
@@ -96,7 +116,7 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
     const plan = (name: string | null) =>
         void planSet
             .mutateAsync(name)
-            .then((set) => navigate({ to: '/sets/$setId', params: { setId: set.id } }))
+            .then((set) => navigate({ to: '/sets/$setId', params: { setId: set.id }, state: cameFrom('Sets') }))
             .catch(() => null);
 
     const planning = isPlanning ? (
@@ -195,7 +215,7 @@ export function SetsView({ filter, onFilterChange }: { filter: SetsFilter; onFil
                 <span className="sr-only">Find a set</span>
                 <input
                     value={typed}
-                    onChange={(event) => setTyped(event.target.value)}
+                    onChange={(event) => type(event.target.value)}
                     placeholder="Find a set or a song"
                     className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
                 />
@@ -290,8 +310,8 @@ function SetCard({ set }: { set: ListedSet }) {
 
     const openSet = () =>
         void (set.jam === null
-            ? navigate({ to: '/sets/$setId', params: { setId: set.id } })
-            : navigate({ to: '/jams/$jamId', params: { jamId: set.jam.id }, hash: `set-${set.id}` }));
+            ? navigate({ to: '/sets/$setId', params: { setId: set.id }, state: cameFrom('Sets') })
+            : navigate({ to: '/jams/$jamId', params: { jamId: set.jam.id }, hash: `set-${set.id}`, state: cameFrom('Sets') }));
 
     return (
         // The set's name is the link for keyboards and screen readers; the rest of the card is a bigger tap target.

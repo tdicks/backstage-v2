@@ -32,7 +32,11 @@ on a sheet, in the songbook or on a set's page, and for "Next for you" on Home a
 - Back links ("‹ …") follow where you came from. The link records its origin in history state, and
   the back link goes back a step, so scroll and filters come back too. With no origin (a shared
   link, a notification, a fresh open), the back link opens the thing's natural home instead.
-- Search, filters and order live in the URL, so leaving a place and coming back restores them.
+- Search, filters and order live in the URL, so leaving a place and coming back restores them:
+  Songbook `?tab=&q=`, Sets `?filter=&q=`. The address follows every keystroke (`replace`) and only
+  the lookup waits for typing to pause. Links into a page pass `state={cameFrom('Songbook')}` and the
+  page uses `BackLink`. A list that loads its data calls `useRestoreScroll(isShowing)`, because the
+  router restores scroll before the list has rendered.
 - Test a shared behaviour in at least two of the places it appears.
 
 Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emerald, clock,

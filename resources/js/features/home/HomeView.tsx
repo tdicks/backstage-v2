@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { cameFrom } from '@/components/BackLink';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -186,11 +187,11 @@ function SheetLink({ jamId, setId, children }: { jamId: number | null; setId: nu
         'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
     return jamId === null ? (
-        <Link to="/sets/$setId" params={{ setId }} className={className}>
+        <Link to="/sets/$setId" state={cameFrom('Home')} params={{ setId }} className={className}>
             {children}
         </Link>
     ) : (
-        <Link to="/jams/$jamId" params={{ jamId }} hash={`set-${setId}`} className={className}>
+        <Link to="/jams/$jamId" state={cameFrom('Home')} params={{ jamId }} hash={`set-${setId}`} className={className}>
             {children}
         </Link>
     );
@@ -219,15 +220,30 @@ function SinceCard({ since }: { since: Home['since'] }) {
                 {since.map((notice) => (
                     <li key={notice.id} className="border-t border-rule py-2 text-sm first:border-t-0">
                         {notice.jam_id !== null ? (
-                            <Link to="/jams/$jamId" params={{ jamId: notice.jam_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
+                            <Link
+                                to="/jams/$jamId"
+                                state={cameFrom('Home')}
+                                params={{ jamId: notice.jam_id }}
+                                className="focus-visible:outline-2 focus-visible:outline-ink"
+                            >
                                 {notice.text}
                             </Link>
                         ) : notice.set_id !== null ? (
-                            <Link to="/sets/$setId" params={{ setId: notice.set_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
+                            <Link
+                                to="/sets/$setId"
+                                state={cameFrom('Home')}
+                                params={{ setId: notice.set_id }}
+                                className="focus-visible:outline-2 focus-visible:outline-ink"
+                            >
                                 {notice.text}
                             </Link>
                         ) : notice.song_id !== null ? (
-                            <Link to="/songbook/$songId" params={{ songId: notice.song_id }} className="focus-visible:outline-2 focus-visible:outline-ink">
+                            <Link
+                                to="/songbook/$songId"
+                                state={cameFrom('Home')}
+                                params={{ songId: notice.song_id }}
+                                className="focus-visible:outline-2 focus-visible:outline-ink"
+                            >
                                 {notice.text}
                             </Link>
                         ) : (
@@ -281,7 +297,7 @@ function NextJamCard({ jam, parts }: { jam: NonNullable<Home['next_jam']>; parts
         <section aria-labelledby="next-jam">
             <DeskHeading
                 action={
-                    <Link to="/jams/$jamId" params={{ jamId: jam.id }} className={deskLink}>
+                    <Link to="/jams/$jamId" state={cameFrom('Home')} params={{ jamId: jam.id }} className={deskLink}>
                         Open sheet ›
                     </Link>
                 }

@@ -1,4 +1,5 @@
 import { CheckIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { cameFrom } from '@/components/BackLink';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import {
     songbookListOptions,
     songbookPageKeys,
@@ -70,12 +72,20 @@ export function StandardBadge() {
  * Deezer's and "+ Add “x” to the songbook", so a song isn't added twice. Admins answer suggested
  * standards straight from the Suggested tab.
  */
-export function SongbookView() {
-    const [tab, setTab] = useState<SongbookTab>('all');
-    const [typed, setTyped] = useState('');
-    const search = useDebouncedValue(typed.trim());
-    const list = useInfiniteQuery(songbookListOptions(tab, search));
+export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; search: string; onChange: (next: { tab: SongbookTab; search: string }) => void }) {
+    const [typed, setTyped] = useState(search);
+    // The lookup waits for typing to pause; the address follows every key, so opening a song
+    // straight after typing still comes back to the same search.
+    const settledSearch = useDebouncedValue(typed.trim());
+    const type = (next: string) => {
+        setTyped(next);
+        onChange({ tab, search: next.trim() });
+    };
+
+    const setTab = (next: SongbookTab) => onChange({ tab: next, search });
+    const list = useInfiniteQuery(songbookListOptions(tab, settledSearch));
     const songs = list.data?.pages.flatMap((page) => page.songs) ?? [];
+    useRestoreScroll(list.isSuccess);
     const counts: SongbookCounts | undefined = list.data?.pages[0]?.counts;
     const tonight = list.data?.pages[0]?.tonight ?? null;
 
@@ -87,7 +97,7 @@ export function SongbookView() {
                 <span className="sr-only">Find a song</span>
                 <input
                     value={typed}
-                    onChange={(event) => setTyped(event.target.value)}
+                    onChange={(event) => type(event.target.value)}
                     placeholder="Find a song or artist"
                     className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
                 />
@@ -116,7 +126,7 @@ export function SongbookView() {
             {list.isPending ? <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">Opening the songbook…</p> : null}
             {list.isSuccess && songs.length === 0 ? (
                 <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">
-                    {search !== ''
+                    {settledSearch !== ''
                         ? 'Nothing in the songbook matches.'
                         : tab === 'yours'
                           ? "Say what you can play on a song's page and it shows here."
@@ -144,9 +154,9 @@ export function SongbookView() {
                     Show more
                 </button>
             ) : null}
-            {search.length >= 2 && tab === 'all' ? (
+            {settledSearch.length >= 2 && tab === 'all' ? (
                 <div className="paper rounded-[4px] px-4 py-1">
-                    <AddToSongbook typed={search} />
+                    <AddToSongbook typed={settledSearch} />
                 </div>
             ) : null}
         </section>
@@ -189,7 +199,12 @@ function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSugg
 
     return (
         <li className="paper rounded-[4px] px-4 py-3 shadow-(--note-shadow)">
-            <Link to="/songbook/$songId" params={{ songId: song.id }} className="block leading-snug focus-visible:outline-2 focus-visible:outline-ink">
+            <Link
+                to="/songbook/$songId"
+                params={{ songId: song.id }}
+                state={cameFrom('Songbook')}
+                className="block leading-snug focus-visible:outline-2 focus-visible:outline-ink"
+            >
                 <span className="flex items-start gap-2">
                     <span className="min-w-0 flex-1 font-semibold">{song.title}</span>
                     {song.is_standard ? (
@@ -306,7 +321,7 @@ function AddToSongbook({ typed }: { typed: string }) {
     const deezer = useQuery(deezerSongsOptions(typed));
     const deezerSongs = typed.length >= 3 ? (deezer.data?.songs ?? []) : [];
     const addToSongbook = useAddToSongbook();
-    const open = (song: { id: number }) => void navigate({ to: '/songbook/$songId', params: { songId: song.id } });
+    const open = (song: { id: number }) => void navigate({ to: '/songbook/$songId', params: { songId: song.id }, state: cameFrom('Songbook') });
 
     if (isWritingIn) {
         return (

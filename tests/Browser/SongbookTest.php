@@ -98,3 +98,32 @@ it('says what you can play from a part badge, and finds what the people here ton
 
     expect(Capability::query()->where('person_id', $user->person->id)->sole()->part_id)->toBe($part('drums')->id);
 });
+
+it('comes back to the same tab, search and place after opening a song', function (): void {
+    $this->actingAs(User::factory()->create());
+    foreach (range(1, 30) as $number) {
+        Song::factory()->standard()->create(['title' => sprintf('Blues %02d', $number), 'artist' => 'The Testers']);
+    }
+    Song::factory()->create(['title' => 'Blues not a standard', 'artist' => 'The Testers']);
+
+    $page = visit('/songbook')
+        ->on()->mobile()
+        ->click('[role="tab"]:has-text("Standards")')
+        ->type('input[placeholder="Find a song or artist"]', 'blues')
+        ->assertSee('Blues 30')
+        ->assertDontSee('Blues not a standard');
+
+    $page->script('[...document.querySelectorAll("a[href^=\"/songbook/\"]")].find((a) => a.textContent.includes("Blues 25")).scrollIntoView({ block: "center" })');
+    $scrolledTo = $page->script('Math.round(window.scrollY)');
+    expect($scrolledTo)->toBeGreaterThan(300);
+
+    $page->click('a[href^="/songbook/"]:has-text("Blues 25")')
+        ->assertSee('Who knows this song')
+        ->click('button:text-is("Songbook")')
+        ->assertSee('Blues 25')
+        ->assertValue('input[placeholder="Find a song or artist"]', 'blues')
+        ->assertAttribute('[role="tab"]:has-text("Standards")', 'aria-selected', 'true')
+        ->assertNoJavaScriptErrors();
+
+    expect(abs($page->script('Math.round(window.scrollY)') - $scrolledTo))->toBeLessThan(40);
+});
