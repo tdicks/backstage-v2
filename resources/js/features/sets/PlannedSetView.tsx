@@ -1,4 +1,5 @@
 import { LockClosedIcon } from '@heroicons/react/20/solid';
+import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -39,6 +40,7 @@ export function PlannedSetView({ setId }: { setId: number }) {
     const { data: sheet, error, isPending } = useQuery(plannedSetOptions(setId));
     const set = sheet?.sets[0];
     const [open, setOpen] = useState<OpenLine | null>(null);
+    useKeepTappedInPlace(open);
     const { offerUndo, tell } = useUndo();
     const signUp = useSignUp(sheetId, tell);
     const takeNameOff = useTakeNameOff(sheetId, tell);

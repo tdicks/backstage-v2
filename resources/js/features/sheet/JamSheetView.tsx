@@ -1,4 +1,5 @@
 import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
@@ -551,6 +552,7 @@ export function JamSheetView({ jamId }: { jamId: number }) {
     const { data: sheet, dataUpdatedAt } = useSuspenseQuery(jamQueryOptions(jamId));
     const { offerUndo, tell } = useUndo();
     const [open, setOpen] = useState<OpenLine | null>(null);
+    useKeepTappedInPlace(open);
     const [newSetId, setNewSetId] = useState<number | null>(null);
     // A blank set waiting for Start set; nothing is saved until then (agreed 2026-12-21).
     const [isStartingSet, setIsStartingSet] = useState(false);

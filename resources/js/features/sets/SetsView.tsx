@@ -1,4 +1,5 @@
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useQuery } from '@tanstack/react-query';
@@ -420,6 +421,7 @@ function SongParts({ set, setSongId }: { set: ListedSet; setSongId: number }) {
     const scheduled = useQuery({ ...jamQueryOptions(set.jam?.id ?? 0), enabled: set.jam !== null });
     const { data: sheet, error } = set.jam === null ? planned : scheduled;
     const [open, setOpen] = useState<OpenLine | null>(null);
+    useKeepTappedInPlace(open);
     const { offerUndo, tell } = useUndo();
     const signUp = useSignUp(sheetId, tell);
     const takeNameOff = useTakeNameOff(sheetId, tell);

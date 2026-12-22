@@ -38,3 +38,33 @@ it("lets a set owner ask a member to play a part, and the member say they're in"
 
     expect($bass->fresh()->person_id)->toBe($jo->person->id);
 });
+
+it('keeps the part you tap in place when a line further up closes', function (): void {
+    $sam = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam']);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $sam->person->id, 'name' => "Sam's set"]);
+    foreach (range(1, 8) as $number) {
+        $song = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => "Song {$number}"]))->create(['position' => $number]);
+        Slot::factory()->for($song)->forPart('bass')->create(['person_id' => null]);
+        Slot::factory()->for($song)->forPart('drums')->create(['person_id' => null]);
+    }
+
+    $this->actingAs($sam);
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click("[aria-label=\"Who's playing bass on Song 1?\"]")
+        ->assertSee("Who's playing bass?");
+
+    // Safari on iPhone has no scroll anchoring, which hides the jump in Chromium.
+    $page->script("document.documentElement.style.overflowAnchor = 'none'; document.body.style.overflowAnchor = 'none'");
+    $lower = "[aria-label=\"Who's playing drums on Song 6?\"]";
+    $page->script("document.querySelector('[aria-label=\"Who\\'s playing drums on Song 6?\"]').scrollIntoView({ block: 'center' })");
+    $before = $page->script("Math.round(document.querySelector('[aria-label=\"Who\\'s playing drums on Song 6?\"]').getBoundingClientRect().top)");
+
+    $page->click($lower)
+        ->assertSee("Who's playing drums?")
+        ->assertNoJavaScriptErrors();
+
+    $after = $page->script("Math.round(document.querySelector('[aria-label=\"Who\\'s playing drums on Song 6?\"]').getBoundingClientRect().top)");
+    expect(abs($after - $before))->toBeLessThan(4);
+});
