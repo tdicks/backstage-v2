@@ -107,8 +107,21 @@ words ("Sam got there first").
 
 Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first),
 Finished (latest first, five shown, then "Show all"). Each card says what's in it for you in sky
-("You're on 4 songs · Going"). A jam's sheet opens with its date and host, "Are you going?", a
-row of set names to jump to, then the sets in running order. Jams imported from v1 have no venue
+("You're on 4 songs · Going"). A jam's sheet opens with its header (below), filter tabs and a
+row of set names to jump to when there's more than one set, then the sets in running order.
+
+Jam header (agreed 2026-12-22, mock-up https://claude.ai/artifact/1Qs8VMduVWB3BLf6fEeNTe, "not an
+ePOS handheld"): the jam's name is the page's h1 on the desk, with a small dot and words for where
+it stands ("Taking names", "Sign-ups closed", "On now", "Finished"), no box. Under it one slim paper
+box: a when-and-where row ("Fri 15 Jan · 8pm · The Crown · in 4 days", ›) that opens the details,
+always starting closed; the description; then "Are you going?". The details hold the address,
+"Hosted by", Maps · Calendar (an .ics from `/api/v1/jams/{id}/calendar`) · Share (the phone's share
+sheet, else "Link copied"), and for hosts small underlined words: Change details, Close/Open
+sign-ups (Undo), Delete jam (type-the-name Confirmation). "Are you going?" is the one bold thing
+until it's answered (Going filled, Not going plain, a few faces and "14 going"); answered, it folds
+to one line, "✓ Going · (faces) 14 going", with a small Change. On the night it becomes "Are you
+here?". Filter tabs on the desk, "All sets · You're on · Open parts" with counts (Open parts only
+while taking names), live in the address as `?show=`. Jams imported from v1 have no venue
 or start time and show the date only until an admin adds them.
 
 Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens a card in place
@@ -117,10 +130,9 @@ there's a date; "Members hear about it once it's added."), then "Added Friday ja
 drops it (agreed 2026-12-21, mock-up https://claude.ai/artifact/VHtGR2o3RzzvK8jkZZtspm). The name
 defaults to the weekday ("Friday jam") and the admin hosts. Once added, every line saves as you leave it. Venues are a
 saved list (name and address) picked as one-tap chips; "+ New venue" asks for "Address, for the map".
-The sheet shows the venue with "Open in Maps", a plain Google Maps search link (no key, nothing
-loaded until tapped). Admins tap any faintly underlined part of the header to change it in place,
-"Close sign-ups" offers Undo, and "Delete this jam" sits at the bottom behind a type-the-name
-Confirmation.
+The details show the venue with Maps, a plain Google Maps search link (no key, nothing loaded
+until tapped). Admins tap the faintly underlined name or description to change it in place, or
+Change details for the rest.
 
 Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet puts a
 blank set there (`NewSetCard`), the name line ready to type with "{Name}'s set" suggested and "Only you
@@ -222,7 +234,7 @@ without going further than that (no handwriting, no torn edges).
   dashed "+ ..." buttons and jump links use `desk-action` (amber), and its focus rings
   `outline-desk-ink`. Never put `text-muted`, `text-ink` or `action-*` colours straight on the desk.
 - Everything you read or write on is paper: the jam header (with "Are you going?"), each set, jam
-  cards, the finished jams list, the login form, "Delete this jam". `paper` sets ink as the text
+  cards, the finished jams list, the login form. `paper` sets ink as the text
   colour, so paper inside the desk needs nothing else.
 - Set cards use the `paper` utility: warm stock, fine grain, faint mottling, a lift off the desk.
 - Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE; two

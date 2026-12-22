@@ -37,6 +37,7 @@ const sheet: JamSheet = {
     your_attendance: null,
     your_check_in: null,
     door: null,
+    going: { count: 0, faces: [] },
     abilities: { set_attendance: true, check_in: false, check_in_others: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false },
     tonight: null,
     sets: [
@@ -119,13 +120,13 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-async function renderSheet() {
+async function renderSheet(shown: JamSheet = sheet) {
     const queryClient = createTestQueryClient();
-    queryClient.setQueryData(sheetKeys.jam(sheet.id), sheet);
+    queryClient.setQueryData(sheetKeys.jam(shown.id), shown);
 
     await renderWithProviders(
         <UndoProvider>
-            <JamSheetView jamId={sheet.id} />
+            <JamSheetView jamId={shown.id} />
         </UndoProvider>,
         { queryClient },
     );
@@ -136,11 +137,31 @@ async function renderSheet() {
 const writes = () => calls.filter((call) => call.method !== 'GET');
 
 describe('JamSheetView', () => {
+    it("filters the sets: all, the ones you're on, and ones with open parts", async () => {
+        const [early] = sheet.sets;
+        const full = { ...early!, id: 2, name: 'Full house', songs: early!.songs.map((song) => ({ ...song, id: 200 + song.id, slots: song.slots.map((one) => ({ ...one, id: 500 + one.id, person: { id: 9, name: 'Lee', kind: 'someone' as const, attendance: null, is_here: false } })) })) };
+        await renderSheet({ ...sheet, sets: [early!, full] });
+
+        const tabs = screen.getByRole('group', { name: 'Show' });
+        expect(within(tabs).getByRole('button', { name: 'All sets 2' })).toHaveAttribute('aria-pressed', 'true');
+
+        await userEvent.click(within(tabs).getByRole('button', { name: /^Open parts/ }));
+        expect(screen.getByRole('article', { name: 'Early doors' })).toBeInTheDocument();
+        expect(screen.queryByRole('article', { name: 'Full house' })).not.toBeInTheDocument();
+
+        await userEvent.click(within(tabs).getByRole('button', { name: /^You’re on/ }));
+        expect(screen.getByRole('article', { name: 'Early doors' })).toBeInTheDocument();
+        expect(screen.queryByRole('article', { name: 'Full house' })).not.toBeInTheDocument();
+
+        await userEvent.click(within(tabs).getByRole('button', { name: /^All sets/ }));
+        expect(screen.getByRole('article', { name: 'Full house' })).toBeInTheDocument();
+    });
+
     it('shows the jam, its sets and who is down, with problems in words', async () => {
         await renderSheet();
 
         expect(screen.getByRole('heading', { name: 'Friday jam' })).toBeInTheDocument();
-        expect(screen.getByText(/hosted by Lee/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Sat 9 Jan/ })).toHaveAttribute('aria-expanded', 'false');
         const set = screen.getByRole('article', { name: 'Early doors' });
         expect(within(set).getByRole('group', { name: 'Vocals, Priya, Not going' })).toBeInTheDocument();
         expect(within(set).getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
@@ -211,7 +232,13 @@ describe('JamSheetView', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Going' }));
 
-        expect(screen.getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true');
+        // Answered, the question folds to one line with a small Change.
+        const line = screen.getByRole('group', { name: 'Are you going?' });
+        expect(within(line).getByText('✓ Going')).toBeInTheDocument();
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3/attendance'), method: 'PUT', body: { status: 'coming' } }]);
+
+        await userEvent.click(within(line).getByRole('button', { name: 'Change' }));
+        expect(screen.getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Not going' })).toHaveAttribute('aria-pressed', 'false');
     });
 });

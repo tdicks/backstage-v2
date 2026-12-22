@@ -96,6 +96,7 @@ describe('JamList for admins', () => {
         your_attendance: null,
         your_check_in: null,
         door: null,
+        going: { count: 0, faces: [] },
         abilities: { set_attendance: true, check_in: false, check_in_others: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false },
         tonight: null,
         sets: [],

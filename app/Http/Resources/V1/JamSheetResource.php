@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Gate;
 class JamSheetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, going: array{count: int, faces: list<PersonResource>}, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
@@ -59,6 +59,7 @@ class JamSheetResource extends JsonResource
             ],
             'tonight' => $this->tonight(),
             'door' => $this->door($request),
+            'going' => $this->going($personId),
             'sets' => SheetSetResource::collection($this->sets),
         ];
     }
@@ -114,6 +115,27 @@ class JamSheetResource extends JsonResource
             'going' => $attendances
                 ->filter(fn (Attendance $attendance): bool => $attendance->checked_in_at === null && $attendance->status === AttendanceStatus::Coming)
                 ->map($person)
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * How many said they're going (you included), and a few of the others' faces for beside the count.
+     *
+     * @return array{count: int, faces: list<PersonResource>}
+     */
+    private function going(?int $personId): array
+    {
+        $coming = $this->attendances->filter(fn (Attendance $attendance): bool => $attendance->status === AttendanceStatus::Coming);
+
+        return [
+            'count' => $coming->count(),
+            'faces' => $coming
+                ->filter(fn (Attendance $attendance): bool => $attendance->person_id !== $personId && $attendance->person !== null && ! $attendance->person->isAnonymised())
+                ->sortBy(fn (Attendance $attendance): string => mb_strtolower($attendance->person->name))
+                ->take(3)
+                ->map(fn (Attendance $attendance): PersonResource => new PersonResource($attendance->person->setRelation('attendances', collect([$attendance]))))
                 ->values()
                 ->all(),
         ];

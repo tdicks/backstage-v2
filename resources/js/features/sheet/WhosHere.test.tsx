@@ -110,6 +110,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         tonight: null,
         door: { here: [{ person: jo, at: '19:40' }], going: [you, marcus] },
         sets: [priyasSet()],
+        going: { count: 0, faces: [] },
         ...overrides,
     };
 }

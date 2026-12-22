@@ -1457,6 +1457,73 @@
                 }
             }
         },
+        "/jams/{jam}/calendar": {
+            "get": {
+                "operationId": "v1.jams.calendar",
+                "summary": "The jam as a calendar file (.ics), for \"Calendar\" in the jam's details. A jam with no start\ntime is an all-day entry. Nothing about who's going is in it",
+                "tags": [
+                    "JamCalendar"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/calendar; charset=utf-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me/parts": {
             "put": {
                 "operationId": "v1.me.parts.update",
@@ -8338,6 +8405,25 @@
                             "going"
                         ]
                     },
+                    "going": {
+                        "type": "object",
+                        "properties": {
+                            "count": {
+                                "type": "integer",
+                                "minimum": 0
+                            },
+                            "faces": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "count",
+                            "faces"
+                        ]
+                    },
                     "sets": {
                         "type": "array",
                         "items": {
@@ -8361,6 +8447,7 @@
                     "abilities",
                     "tonight",
                     "door",
+                    "going",
                     "sets"
                 ],
                 "title": "JamSheetResource"

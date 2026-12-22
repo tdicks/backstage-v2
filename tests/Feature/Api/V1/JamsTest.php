@@ -87,6 +87,21 @@ describe('the jams list', function (): void {
 });
 
 describe("a jam's sheet", function (): void {
+    it("says how many are going, with a few of the others' faces", function (): void {
+        $user = User::factory()->create();
+        $jam = Jam::factory()->create();
+        Attendance::factory()->for($jam)->for($user->person)->create();
+        foreach (['Zed', 'Ann', 'Bo', 'Cy'] as $name) {
+            Attendance::factory()->for($jam)->for(Person::factory()->create(['name' => $name]))->create();
+        }
+        Attendance::factory()->for($jam)->notComing()->create();
+
+        $this->actingAs($user)->getJson(route('api.v1.jams.show', $jam))
+            ->assertOk()
+            ->assertJsonPath('data.going.count', 5)
+            ->assertJsonPath('data.going.faces.*.name', ['Ann', 'Bo', 'Cy']);
+    });
+
     it('shows the sets in order with their songs, slots and who is down', function (): void {
         $user = User::factory()->create();
         $host = Person::factory()->account()->create(['name' => 'Lee']);

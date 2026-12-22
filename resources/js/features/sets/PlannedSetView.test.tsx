@@ -180,6 +180,7 @@ describe('Taking a set off its jam', () => {
             your_attendance: null,
             your_check_in: null,
             door: null,
+            going: { count: 0, faces: [] },
             abilities: {
                 set_attendance: false,
                 check_in: false,

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
-import { DeleteJam, JamHeader } from './JamHeader';
+import { daysAway, JamHeader } from './JamHeader';
 import { sheetKeys, type JamSheet, type Venue } from './queries';
 import { fakeApi, json, type Call } from './testServer';
 
@@ -41,6 +41,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
             arrange: false,
         },
         tonight: null,
+        going: { count: 0, faces: [] },
         sets: [],
         ...overrides,
     };
@@ -66,7 +67,6 @@ async function renderHeader(jam: JamSheet, respond: (call: Call) => Response = (
     await renderWithProviders(
         <UndoProvider>
             <JamHeader sheet={jam} />
-            {jam.abilities.delete ? <DeleteJam sheet={jam} /> : null}
         </UndoProvider>,
         { queryClient },
     );
@@ -74,26 +74,53 @@ async function renderHeader(jam: JamSheet, respond: (call: Call) => Response = (
     return { calls, writes: () => calls.filter((call) => call.method !== 'GET') };
 }
 
+const openDetails = () => userEvent.click(screen.getByRole('button', { name: /^Fri 15 Jan (2027 )?· 8pm/ }));
+
 describe('JamHeader', () => {
-    it('shows when and where, with a link that opens the venue in a maps app', async () => {
+    it('puts the name on the desk with where it stands, and when and where in one row', async () => {
         await renderHeader(sheet());
 
-        expect(screen.getByText(/Fri 15 Jan/)).toBeInTheDocument();
-        expect(screen.getByText('8pm')).toBeInTheDocument();
-        expect(screen.getByText('The Crown')).toBeInTheDocument();
-        expect(screen.getByText('12 High St, Kingston')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Open in Maps' })).toHaveAttribute('href', crown.map_url);
+        expect(screen.getByRole('heading', { level: 1, name: 'Friday jam' })).toBeInTheDocument();
+        expect(screen.getByText('Taking names')).toBeInTheDocument();
+        const row = screen.getByRole('button', { name: /^Fri 15 Jan (2027 )?· 8pm ?· The Crown/ });
+        expect(row).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByText(/12 High St/)).not.toBeInTheDocument();
+    });
+
+    it('opens the details: the address, Maps, Calendar and Share', async () => {
+        await renderHeader(sheet());
+        await openDetails();
+
+        const details = screen.getByRole('group', { name: 'Friday jam: details' });
+        expect(within(details).getByText(/12 High St, Kingston/)).toBeInTheDocument();
+        expect(within(details).getByText('Hosted by Lee')).toBeInTheDocument();
+        expect(within(details).getByRole('link', { name: 'Maps' })).toHaveAttribute('href', crown.map_url);
+        expect(within(details).getByRole('link', { name: 'Add Friday jam to your calendar' })).toHaveAttribute('href', '/api/v1/jams/3/calendar');
+        expect(within(details).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    });
+
+    it('shares the link, or copies it where sharing is not offered', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+        await renderHeader(sheet());
+        await openDetails();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+        expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/jams/3`);
+        expect(await screen.findByText('Link copied')).toBeInTheDocument();
     });
 
     it('gives members nothing to change', async () => {
         await renderHeader(sheet());
+        await openDetails();
 
         expect(screen.queryByRole('button', { name: /Change/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Close sign-ups' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Delete this jam' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Delete jam' })).not.toBeInTheDocument();
     });
 
-    it('lets an admin change a line in place, sending the version they saw', async () => {
+    it('lets an admin change the name in place, sending the version they saw', async () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object), version: 5 } }));
 
@@ -108,11 +135,12 @@ describe('JamHeader', () => {
         expect(await screen.findByText('Saved')).toBeInTheDocument();
     });
 
-    it('picks another saved venue with one tap', async () => {
+    it('picks another saved venue with one tap, from Change details', async () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, () => json(200, { data: { ...jam, venue: hopPole, version: 5 } }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Change the venue, The Crown' }));
+        await openDetails();
+        await userEvent.click(screen.getByRole('button', { name: 'Change details' }));
         await userEvent.click(await screen.findByRole('button', { name: 'The Hop Pole' }));
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3'), method: 'PATCH', body: { venue_id: 6, version: 4 } }]);
@@ -122,6 +150,7 @@ describe('JamHeader', () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object) } }));
 
+        await openDetails();
         await userEvent.click(screen.getByRole('button', { name: 'Close sign-ups' }));
 
         expect(writes()[0]?.body).toEqual({ is_taking_names: false, version: 4 });
@@ -132,7 +161,8 @@ describe('JamHeader', () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, () => new Response(null, { status: 204 }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Delete this jam' }));
+        await openDetails();
+        await userEvent.click(screen.getByRole('button', { name: 'Delete jam' }));
         const dialog = screen.getByRole('dialog', { name: 'Delete Friday jam?' });
         const confirm = within(dialog).getByRole('button', { name: 'Delete jam' });
         expect(confirm).toBeDisabled();
@@ -141,5 +171,15 @@ describe('JamHeader', () => {
         await userEvent.click(confirm);
 
         expect(writes()).toEqual([{ url: expect.stringMatching(/\/api\/v1\/jams\/3\?name=Friday(%20|\+)jam$/), method: 'DELETE', body: null }]);
+    });
+
+    it('says how soon a jam is, for the next fortnight only', () => {
+        const today = new Date(2027, 0, 11);
+
+        expect(daysAway('2027-01-11', today)).toBe('today');
+        expect(daysAway('2027-01-12', today)).toBe('tomorrow');
+        expect(daysAway('2027-01-15', today)).toBe('in 4 days');
+        expect(daysAway('2027-01-30', today)).toBeNull();
+        expect(daysAway('2027-01-10', today)).toBeNull();
     });
 });

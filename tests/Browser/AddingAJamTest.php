@@ -22,6 +22,8 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
         ->click('Done')
         ->assertSee('8pm · The Crown')
         ->click('Friday jam')
+        // The address and Maps are in the jam's details, behind its when-and-where row.
+        ->click('header button[aria-expanded="false"]')
         ->assertSee('12 High St, Kingston')
         ->assertAttributeContains('a[href*="google.com/maps"]', 'href', 'query=The%20Crown')
         ->screenshot(filename: 'jam-venue')
@@ -41,7 +43,9 @@ it("doesn't offer members a way to add or change jams", function (): void {
         ->assertSee('Friday jam')
         ->assertDontSee('+ New jam')
         ->click('Friday jam')
+        ->click('header button[aria-expanded="false"]')
+        ->assertSee('Share')
         ->assertDontSee('Close sign-ups')
-        ->assertDontSee('Delete this jam')
+        ->assertDontSee('Delete jam')
         ->assertNoJavaScriptErrors();
 });

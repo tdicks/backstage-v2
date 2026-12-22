@@ -23,8 +23,8 @@ it('opens a jam from the list, signs up, says who is coming, and takes the name 
         ->assertSee('Early doors')
         ->click('[aria-label="Sign up for bass on Valerie"]')
         ->assertPresent('[aria-label="Take your name off bass on Valerie"]')
-        ->click('Going')
-        ->assertAttribute('[aria-pressed="true"]', 'aria-pressed', 'true')
+        ->click('button:text-is("Going")')
+        ->assertSee('✓ Going')
         ->screenshot(filename: 'jam-sheet')
         ->click('[aria-label="Take your name off bass on Valerie"]')
         ->assertSee('Removed you from bass on Valerie')
@@ -33,4 +33,28 @@ it('opens a jam from the list, signs up, says who is coming, and takes the name 
 
     expect($bass->fresh()->person_id)->toBeNull()
         ->and($jam->attendances()->sole()->person_id)->toBe($user->person->id);
+});
+
+it('keeps the jam header calm: details behind the when-and-where row, and the set filter in the address', function (): void {
+    $this->actingAs(User::factory()->create());
+    $jam = Jam::factory()->create(['name' => 'Friday jam']);
+    $early = Set::factory()->for($jam)->create(['name' => 'Early doors']);
+    $late = Set::factory()->for($jam)->create(['name' => 'Late night']);
+    $valerie = SetSong::factory()->for($early)->for(Song::factory()->create(['title' => 'Valerie']))->create();
+    Slot::factory()->for($valerie)->forPart('bass')->free()->create(['position' => 1]);
+    $jolene = SetSong::factory()->for($late)->for(Song::factory()->create(['title' => 'Jolene']))->create();
+    Slot::factory()->for($jolene)->forPart('vocals')->takenBy(Person::factory()->account()->create(['name' => 'Priya']))->create(['position' => 1]);
+
+    visit("/jams/{$jam->id}")
+        ->assertSee('Friday jam')
+        ->assertSee('Are you going?')
+        ->assertDontSee('Calendar')
+        ->click('header button[aria-expanded="false"]')
+        ->assertAttribute('a[href$="/calendar"]', 'href', "/api/v1/jams/{$jam->id}/calendar")
+        ->click('button:has-text("Open parts")')
+        ->assertQueryStringHas('show', 'open')
+        ->assertSee('Valerie')
+        ->assertDontSee('Jolene')
+        ->screenshot(filename: 'jam-header')
+        ->assertNoJavaScriptErrors();
 });
