@@ -1,4 +1,5 @@
 import { CheckIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -86,6 +87,7 @@ export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; sear
     const list = useInfiniteQuery(songbookListOptions(tab, settledSearch));
     const songs = list.data?.pages.flatMap((page) => page.songs) ?? [];
     useRestoreScroll(list.isSuccess);
+    const songsFadeIn = useFadeInAfterLoading(list.isPending);
     const counts: SongbookCounts | undefined = list.data?.pages[0]?.counts;
     const tonight = list.data?.pages[0]?.tonight ?? null;
 
@@ -123,7 +125,7 @@ export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; sear
                     ))}
             </div>
             {/* A card per song, with a gap between (agreed 2026-12-20). */}
-            {list.isPending ? <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">Opening the songbook…</p> : null}
+            {list.isPending ? <Placeholder label="Opening the songbook" rows={4} shape="card" /> : null}
             {list.isSuccess && songs.length === 0 ? (
                 <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">
                     {settledSearch !== ''
@@ -139,7 +141,7 @@ export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; sear
                     play, most first. Counts are people {tonight.counting === 'here' ? 'here' : 'going'}.
                 </p>
             ) : null}
-            <ul aria-label="Songs" className="flex flex-col gap-2">
+            <ul aria-label="Songs" className={cn('flex flex-col gap-2', songsFadeIn)}>
                 {songs.map((song) => (
                     <SongRow key={song.id} song={song} isSuggestedTab={tab === 'suggested'} tonight={tab === 'tonight' ? tonight : null} />
                 ))}

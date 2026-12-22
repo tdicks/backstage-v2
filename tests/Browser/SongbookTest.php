@@ -113,6 +113,8 @@ it('comes back to the same tab, search and place after opening a song', function
         ->assertSee('Blues 30')
         ->assertDontSee('Blues not a standard');
 
+    // Let the list finish fading in over its placeholders.
+    $page->script('new Promise((resolve) => setTimeout(resolve, 400))');
     $page->script('[...document.querySelectorAll("a[href^=\"/songbook/\"]")].find((a) => a.textContent.includes("Blues 25")).scrollIntoView({ block: "center" })');
     $scrolledTo = $page->script('Math.round(window.scrollY)');
     expect($scrolledTo)->toBeGreaterThan(300);

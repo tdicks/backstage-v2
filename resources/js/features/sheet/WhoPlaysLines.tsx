@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { useId, useState } from 'react';
 import { PersonChip } from '@/components/PersonChip';
 import { useUndo } from '@/components/UndoToast';
@@ -139,7 +140,8 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
     const inputId = useId();
     const part = slot.part.name.toLowerCase();
     const isSearching = search.trim().length >= 2;
-    const { data: picks = [] } = useQuery(quickPicksOptions(slot.id));
+    const { data: picks = [], isPending: isFindingPicks } = useQuery(quickPicksOptions(slot.id));
+    const picksFadeIn = useFadeInAfterLoading(isFindingPicks);
     const { data: found = [] } = useQuery(peopleSearchOptions(search.trim(), jamId));
     const skip = new Set([slot.person?.id, ...slot.asks.map((ask) => ask.person.id)]);
     const choices: Choice[] = isSearching
@@ -194,7 +196,7 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
 
     const list =
         choices.length > 0 ? (
-            <ul className="flex w-full flex-col gap-1" aria-label={isSearching ? 'Members' : 'Suggestions'}>
+            <ul className={cn('flex w-full flex-col gap-1', isSearching ? null : picksFadeIn)} aria-label={isSearching ? 'Members' : 'Suggestions'}>
                 {choices.map((choice) => (
                     <PickRow
                         key={choice.person.id}
@@ -220,7 +222,7 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
                     Swap to {part}
                 </LineButton>
             ) : null}
-            {isSearching ? null : list}
+            {isSearching ? null : isFindingPicks ? <Placeholder label={`Finding people for ${part}`} rows={4} shape="person" className="w-full" /> : list}
             <label htmlFor={inputId} className="sr-only">
                 Type a name
             </label>

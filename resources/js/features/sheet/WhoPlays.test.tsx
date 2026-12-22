@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -129,6 +129,32 @@ const lastWrite = (calls: Call[]) => calls.filter((call) => call.method !== 'GET
 const writes = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${new URL(call.url).pathname}`);
 
 describe("Who's playing?", () => {
+    it('starts finding people as the press starts, and holds their place until they arrive', async () => {
+        let answerPicks: (response: Response) => void = () => undefined;
+        const calls = fakeApi((call) =>
+            new URL(call.url).pathname.endsWith('/picks')
+                ? new Promise<Response>((resolve) => {
+                      answerPicks = resolve;
+                  })
+                : json(200, { data: sheetWith([set([slot(2, 'Bass')])]) }),
+        );
+        await renderSheet(sheetWith([set([slot(2, 'Bass')])]));
+        const bass = screen.getByRole('button', { name: "Who's playing bass on Valerie?" });
+
+        fireEvent.pointerDown(bass);
+        await waitFor(() => expect(calls.filter((call) => call.url.endsWith('/slots/2/picks'))).toHaveLength(1));
+
+        await userEvent.click(bass);
+        const line = screen.getByRole('group', { name: "Who's playing bass?" });
+        expect(within(line).getByRole('status', { name: 'Finding people for bass' })).toBeInTheDocument();
+
+        answerPicks(json(200, { data: [{ person: jo, reason: 'Played it in March' }] }));
+
+        expect(await within(line).findByRole('button', { name: 'Jo, Played it in March' })).toBeInTheDocument();
+        expect(within(line).queryByRole('status')).not.toBeInTheDocument();
+        expect(calls.filter((call) => call.url.endsWith('/slots/2/picks'))).toHaveLength(1);
+    });
+
     it('suggests people with why, and asks the one you pick, with Undo', async () => {
         const asked = slot(2, 'Bass', null, [{ id: 40, person: jo, asked_by: sam }]);
         const calls = serve(sheetWith([set([slot(2, 'Bass')])]), (call) => (call.method === 'POST' ? asked : slot(2, 'Bass')));

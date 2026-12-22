@@ -1,4 +1,5 @@
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -133,7 +134,7 @@ export function SetsView({
     let body: ReactNode;
 
     if (isPending) {
-        body = <p className="text-desk-muted">Opening sets…</p>;
+        body = <Placeholder label="Opening sets" rows={3} shape="card" />;
     } else if (data === undefined) {
         body = <p className="text-desk-muted">{messageOf(error, "Couldn't open sets.")}</p>;
     } else if (isSearching) {
@@ -429,7 +430,11 @@ function SongParts({ set, setSongId }: { set: ListedSet; setSongId: number }) {
     let body: ReactNode;
 
     if (sheet === undefined) {
-        body = <p className="pb-2.5 text-sm text-muted">{error ? messageOf(error, "Couldn't open the parts.") : 'Opening…'}</p>;
+        body = error ? (
+            <p className="pb-2.5 text-sm text-muted">{messageOf(error, "Couldn't open the parts.")}</p>
+        ) : (
+            <Placeholder label={`Opening the parts`} rows={1} shape="person" className="pb-2.5" />
+        );
     } else if (shown === undefined || song === undefined) {
         body = <p className="pb-2.5 text-sm text-muted">Not on this set any more.</p>;
     } else if (song.slots.length === 0) {

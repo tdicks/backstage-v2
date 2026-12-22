@@ -1,4 +1,4 @@
-import { useIsMutating, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
@@ -12,7 +12,7 @@ import { useSetWrite, type SetWrite } from './setQueries';
 import { AddPartLine, Line, LineButton, LineLink } from './SetLines';
 import { NewSetCard } from './NewSetCard';
 import { SetOnSheet } from './SetOnSheet';
-import { askedNames } from './whoPlays';
+import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
@@ -127,6 +127,7 @@ export function SongOnSheet({
     isTitleHidden = false,
 }: SongProps) {
     const { offerUndo, tell } = useUndo();
+    const queryClient = useQueryClient();
     const live = useLiveSheet();
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
@@ -408,6 +409,7 @@ export function SongOnSheet({
                             state={state}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`Who's playing ${part} on ${song.title}?`}
+                            onPressStart={() => void queryClient.prefetchQuery(quickPicksOptions(slot.id))}
                             onPress={() => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] })}
                         />
                     );

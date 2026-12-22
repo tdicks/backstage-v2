@@ -298,6 +298,28 @@ html:active-view-transition-type(back)::view-transition-old(page) {
     animation: arrive 200ms ease-out;
 }
 
+/* Placeholders where loading data will appear pulse gently (static under Reduce Motion). */
+@keyframes placeholder-pulse {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+.placeholder-pulse {
+    animation: placeholder-pulse 1.2s ease-in-out infinite;
+}
+
+/* What loaded fades in over its placeholders (a fade only, so it's kept under Reduce Motion). */
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.fade-in {
+    animation: fade-in 200ms ease-out;
+}
+
 /* The tick on a note you just signed up for. */
 @keyframes tick-pop {
     from {
@@ -341,6 +363,7 @@ html:active-view-transition-type(back)::view-transition-old(page) {
 
     .line-open,
     .arrive,
+    .placeholder-pulse,
     .tick-pop {
         animation: none;
     }

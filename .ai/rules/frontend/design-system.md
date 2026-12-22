@@ -345,5 +345,10 @@ library.
 - Notes, songs and sets that appear after the sheet has shown ease in (`useArrive`/`Arrives` under
   `SettledAfterFirstShow`); what's there when the page opens just shows. Folding and unfolding a
   played set eases the same way.
+- Loading (agreed 2026-12-22, mock-up https://claude.ai/artifact/Cf7ujVFACQtB9pcWVjqPVs): where data
+  loads after a tap, show `Placeholder` (shape `person`, `line` or `card`) instead of words like
+  "Opening…". It takes about the final size at once, only shows after 150ms so fast loads don't
+  flicker, and pulses gently. The content then fades in (`useFadeInAfterLoading`, opacity only).
+  Start the fetch as the press starts (`Slot`'s `onPressStart`), as the set runner's picks do.
 - Under reduced motion: no slides, growth, pops or arrivals; pages and the toast only fade, and
   the changed-note tint is static.

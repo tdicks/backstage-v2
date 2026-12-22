@@ -1,4 +1,5 @@
 import { LockClosedIcon } from '@heroicons/react/20/solid';
+import { Placeholder } from '@/components/Placeholder';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
@@ -55,7 +56,7 @@ export function PlannedSetView({ setId }: { setId: number }) {
     }, [onJam, setId, navigate]);
 
     if (isPending) {
-        return <p className="text-desk-muted">Opening the set…</p>;
+        return <Placeholder label="Opening the set" rows={1} shape="card" />;
     }
 
     if (sheet === undefined) {

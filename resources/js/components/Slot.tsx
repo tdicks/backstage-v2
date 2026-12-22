@@ -72,6 +72,8 @@ export type SlotProps = {
     /** What tapping does, in natural words, e.g. "Sign up for guitar". Without it the slot is read-only. */
     actionLabel?: string;
     onPress?: () => void;
+    /** As the press starts (before it lands), so what the press opens can start loading. */
+    onPressStart?: () => void;
     /** Only for "asked-you": shows "I'm in" and "Not this time". */
     onAnswer?: (answer: SlotAnswer) => void;
     /** Only for "asked-for": one button per person asking, then "Keep it". */
@@ -106,7 +108,7 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, shortPart, isChanged = false, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onAnswer, choices, isWaiting = false, className: extraClassName }: SlotProps) {
+export function Slot({ part, shortPart, isChanged = false, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onPressStart, onAnswer, choices, isWaiting = false, className: extraClassName }: SlotProps) {
     const className = cn(isChanged ? 'note-changed' : null, extraClassName);
     // The tick pops in when the note becomes yours, not when the page opens with it already yours.
     const firstState = useRef(state);
@@ -208,6 +210,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
             <button
                 type="button"
                 onClick={onPress}
+                onPointerDown={onPressStart}
                 aria-label={actionLabel ? [actionLabel, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
                 aria-expanded={isOpen}
                 title={isNew ? 'New since you last looked' : undefined}

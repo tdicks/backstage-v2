@@ -1,4 +1,5 @@
 import { CheckIcon } from '@heroicons/react/20/solid';
+import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -44,7 +45,7 @@ export function SongPageView({ songId }: { songId: number }) {
     const [line, setLine] = useState<'add-to-set' | null>(null);
 
     if (isPending) {
-        return <p className="text-desk-muted">Opening the song…</p>;
+        return <Placeholder label="Opening the song" rows={1} shape="card" />;
     }
 
     if (song === undefined) {
