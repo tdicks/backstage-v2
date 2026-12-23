@@ -18,6 +18,8 @@ import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, HandOverLine, Line, LineButton } from './SetLines';
 import { ordinal, type SetTonight } from './tonight';
+import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
+import { plainButton } from '@/components/buttons';
 import { useNotPlayedAfterAll } from './tonightQueries';
 
 const textButton = 'min-h-11 text-body font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
@@ -320,26 +322,33 @@ export function SetOnSheet({
 
     // Removing a collaborator is asked for, so tapping a name never removes anyone (agreed 2026-12-21).
     const removeHelper = isRemovingHelper ? (
-        <Line label="Remove which collaborator?" className="border-t-0 pt-1">
-            {set.helpers.map((helper) => (
-                <LineButton
-                    key={helper.id}
-                    isQuiet
-                    tone="problem"
-                    onClick={() => {
-                        setIsRemovingHelper(false);
-                        void write({ kind: 'remove-helper', setId: set.id, personId: helper.id });
-                        offerUndo({
-                            message: `Removed ${helper.name} from ${set.name}`,
-                            onUndo: () => void write({ kind: 'add-helper', setId: set.id, personId: helper.id }),
-                        });
-                    }}
-                >
-                    {helper.name}
-                </LineButton>
-            ))}
-            <LineButton onClick={() => setIsRemovingHelper(false)}>Cancel</LineButton>
-        </Line>
+        <Tray label="Remove which collaborator?" className="mt-0 mb-2">
+            <TrayRows>
+                {set.helpers.map((helper) => (
+                    <TrayRow
+                        key={helper.id}
+                        mark="−"
+                        tone="problem"
+                        label={`Remove ${helper.name}`}
+                        title={helper.name}
+                        detail="Can’t edit the set any more"
+                        onClick={() => {
+                            setIsRemovingHelper(false);
+                            void write({ kind: 'remove-helper', setId: set.id, personId: helper.id });
+                            offerUndo({
+                                message: `Removed ${helper.name} from ${set.name}`,
+                                onUndo: () => void write({ kind: 'add-helper', setId: set.id, personId: helper.id }),
+                            });
+                        }}
+                    />
+                ))}
+            </TrayRows>
+            <TrayPair>
+                <button type="button" onClick={() => setIsRemovingHelper(false)} className={plainButton}>
+                    Keep everyone
+                </button>
+            </TrayPair>
+        </Tray>
     ) : null;
 
     const handOver = isHandingOver ? (

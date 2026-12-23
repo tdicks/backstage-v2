@@ -396,7 +396,7 @@ describe('Collaborators', () => {
         await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
         await userEvent.click(screen.getByRole('button', { name: '− Remove a collaborator' }));
         const line = screen.getByRole('group', { name: 'Remove which collaborator?' });
-        await userEvent.click(within(line).getByRole('button', { name: 'Jo' }));
+        await userEvent.click(within(line).getByRole('button', { name: 'Remove Jo' }));
 
         expect(await screen.findByText("Removed Jo from Sam's set")).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));

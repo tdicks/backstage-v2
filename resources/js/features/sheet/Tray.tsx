@@ -2,10 +2,14 @@ import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-/** Where the tray's point sits: under the tapped note, or the song's ⌄ when the tray came from there. */
-function pointFor(tray: HTMLElement, at: 'note' | 'song'): number | null {
+/** What the tray's point aims at: the tapped note, the song's ⌄, or a button marked `data-tray-opener` beside the tray. */
+type TrayPoint = 'note' | 'song' | 'opener';
+
+/** Where the tray's point sits, or null when there's nothing open to aim at. */
+function pointFor(tray: HTMLElement, at: TrayPoint): number | null {
     const row = tray.closest('li');
     const target =
+        (at === 'opener' ? tray.parentElement?.querySelector<HTMLElement>('[data-tray-opener][aria-expanded="true"]') : null) ??
         (at === 'note' ? row?.querySelector<HTMLElement>('[data-note][aria-expanded="true"]') : null) ??
         row?.querySelector<HTMLElement>('[aria-expanded="true"] [data-song-toggle]') ??
         null;
@@ -27,7 +31,7 @@ function pointFor(tray: HTMLElement, at: 'note' | 'song'): number | null {
  * the question in bold at the top. A decision puts the button pair in it (`TrayPair`); a list puts rows.
  * It never looks like a note, so its choices can't pass for parts.
  */
-export function Tray({ label, children, className, pointAt = 'note' }: { label: string; children: ReactNode; className?: string; pointAt?: 'note' | 'song' }) {
+export function Tray({ label, children, className, pointAt = 'note' }: { label: string; children: ReactNode; className?: string; pointAt?: TrayPoint }) {
     const ref = useRef<HTMLDivElement>(null);
     const [point, setPoint] = useState<number | null>(null);
 
@@ -94,6 +98,7 @@ export function TrayRow({
     label,
     isExpanded,
     isDim = false,
+    isDisabled = false,
     below,
 }: {
     mark: ReactNode;
@@ -105,6 +110,7 @@ export function TrayRow({
     label?: string;
     isExpanded?: boolean;
     isDim?: boolean;
+    isDisabled?: boolean;
     /** Under the row once it's chosen, e.g. its button pair. */
     below?: ReactNode;
 }) {
@@ -118,8 +124,9 @@ export function TrayRow({
                 aria-label={label ?? (typeof title === 'string' ? title : undefined)}
                 aria-describedby={detail ? detailId : undefined}
                 aria-expanded={isExpanded}
+                disabled={isDisabled}
                 onClick={onClick}
-                className="flex min-h-12 w-full items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
+                className="flex min-h-12 w-full items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink disabled:cursor-default"
             >
                 <span aria-hidden="true" className={cn('grid size-7 flex-none place-items-center rounded-full text-tag font-bold', markTones[tone])}>
                     {mark}

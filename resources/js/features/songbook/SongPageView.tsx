@@ -12,6 +12,7 @@ import { partsOptions } from '@/features/sheet/setQueries';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { addToSet, rubOutSet, rubOutSetSong, songbookPageKeys, songPageOptions, startSetWith, useSongWrite, type SongPage, type SongWrite } from './queries';
+import { Tray, TrayRow, TrayRows } from '@/features/sheet/Tray';
 import { StandardBadge } from './SongbookView';
 
 const chip =
@@ -90,6 +91,7 @@ export function SongPageView({ songId }: { songId: number }) {
                     <button
                         type="button"
                         aria-expanded={line === 'add-to-set'}
+                        data-tray-opener=""
                         onClick={() => setLine(line === 'add-to-set' ? null : 'add-to-set')}
                         className={cn(lineButton, 'border-dashed border-action-quiet text-action-ink')}
                     >
@@ -364,52 +366,51 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
     };
 
     return (
-        <Line label={`Add ${song.title} to`}>
-            <ul className="flex w-full flex-col gap-2">
+        <Tray label={`Add ${song.title} to`} pointAt="opener" className="mt-0">
+            <TrayRows>
                 {song.your_sets.map((set) => (
-                    <li key={set.id}>
-                        <button
-                            type="button"
-                            disabled={set.is_on_it || isBusy}
-                            aria-label={set.is_on_it ? `${set.name}: already on it` : `Add to ${set.name}`}
-                            onClick={() =>
-                                void run(async () => {
-                                    const setSongId = await addToSet(set.id, song.id, song.title);
-                                    offerUndo({
-                                        message: `Added ${song.title} to ${set.name}${set.also_on ? ` · also on ${set.also_on}` : ''}`,
-                                        onUndo: () => void (setSongId === null ? undefined : rubOutSetSong(setSongId).then(refresh)),
-                                    });
-                                })
-                            }
-                            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[3px] border border-line px-3 py-2 text-left text-body focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-55"
-                        >
-                            <span>
-                                <span className="font-semibold">{set.name}</span>
-                                <span className="mt-1 block text-detail text-muted">
-                                    {set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not on a jam yet'}
-                                    {set.is_on_it ? ' · already on it' : set.also_on ? ` · also on ${set.also_on} there` : ''}
-                                </span>
-                            </span>
-                            {set.is_on_it ? null : <span className="font-semibold text-action-ink">Add</span>}
-                        </button>
-                    </li>
+                    <TrayRow
+                        key={set.id}
+                        mark="+"
+                        tone="go"
+                        isDim={set.is_on_it}
+                        isDisabled={set.is_on_it || isBusy}
+                        label={set.is_on_it ? `${set.name}: already on it` : `Add to ${set.name}`}
+                        title={set.name}
+                        detail={
+                            (set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not on a jam yet') +
+                            (set.is_on_it ? ' · already on it' : set.also_on ? ` · also on ${set.also_on} there` : '')
+                        }
+                        onClick={() =>
+                            void run(async () => {
+                                const setSongId = await addToSet(set.id, song.id, song.title);
+                                offerUndo({
+                                    message: `Added ${song.title} to ${set.name}${set.also_on ? ` · also on ${set.also_on}` : ''}`,
+                                    onUndo: () => void (setSongId === null ? undefined : rubOutSetSong(setSongId).then(refresh)),
+                                });
+                            })
+                        }
+                    />
                 ))}
-            </ul>
-            {song.new_set_jam !== null ? (
-                <LineButton
-                    onClick={() =>
-                        void run(async () => {
-                            const jam = song.new_set_jam!;
-                            const setId = await startSetWith(jam.id, song.id);
-                            offerUndo({ message: `Started a set at ${jam.name} with ${song.title}`, onUndo: () => void rubOutSet(setId).then(refresh) });
-                        })
-                    }
-                >
-                    + Start a new set at {song.new_set_jam.name}
-                </LineButton>
-            ) : null}
-            <LineButton onClick={onClose}>Close</LineButton>
-        </Line>
+                {song.new_set_jam !== null ? (
+                    <TrayRow
+                        mark="+"
+                        tone="go"
+                        isDisabled={isBusy}
+                        label={`+ Start a new set at ${song.new_set_jam.name}`}
+                        title="Start a new set"
+                        detail={`At ${song.new_set_jam.name}`}
+                        onClick={() =>
+                            void run(async () => {
+                                const jam = song.new_set_jam!;
+                                const setId = await startSetWith(jam.id, song.id);
+                                offerUndo({ message: `Started a set at ${jam.name} with ${song.title}`, onUndo: () => void rubOutSet(setId).then(refresh) });
+                            })
+                        }
+                    />
+                ) : null}
+            </TrayRows>
+        </Tray>
     );
 }
 

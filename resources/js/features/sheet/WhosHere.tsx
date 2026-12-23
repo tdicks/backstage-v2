@@ -7,7 +7,9 @@ import { homeKeys } from '@/features/home/queries';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
 import { messageOf, sheetKeys, type JamSheet } from './queries';
-import { field, Line, LineButton, match } from './SetLines';
+import { field } from './SetLines';
+import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
+import { filledButton, plainButton } from '@/components/buttons';
 import { peopleSearchOptions } from './setQueries';
 
 type Door = NonNullable<JamSheet['door']>;
@@ -230,12 +232,24 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                             </ul>
                         </>
                     ) : null}
-                    {canCheckIn && adding === null ? (
+                    {canCheckIn ? (
                         <div className="mt-1 flex flex-wrap gap-2">
-                            <button type="button" className={cn(addButton)} onClick={() => setAdding('member')}>
+                            <button
+                                type="button"
+                                aria-expanded={adding === 'member'}
+                                data-tray-opener=""
+                                className={cn(addButton)}
+                                onClick={() => setAdding(adding === 'member' ? null : 'member')}
+                            >
                                 + Check someone in
                             </button>
-                            <button type="button" className={cn(addButton)} onClick={() => setAdding('guest')}>
+                            <button
+                                type="button"
+                                aria-expanded={adding === 'guest'}
+                                data-tray-opener=""
+                                className={cn(addButton)}
+                                onClick={() => setAdding(adding === 'guest' ? null : 'guest')}
+                            >
                                 + Write in a guest
                             </button>
                         </div>
@@ -245,7 +259,6 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                             jamId={sheet.id}
                             exclude={door.here.map((entry) => entry.person.id)}
                             onPick={(person) => checkInPerson(person.id, person.name)}
-                            onClose={() => setAdding(null)}
                         />
                     ) : null}
                     {adding === 'guest' ? (
@@ -272,50 +285,51 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
 const addButton =
     'inline-flex min-h-10 items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-detail font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
-function CheckSomeoneInLine({
-    jamId,
-    exclude,
-    onPick,
-    onClose,
-}: {
-    jamId: number;
-    exclude: number[];
-    onPick: (person: { id: number; name: string }) => void;
-    onClose: () => void;
-}) {
+function CheckSomeoneInLine({ jamId, exclude, onPick }: { jamId: number; exclude: number[]; onPick: (person: { id: number; name: string }) => void }) {
     const [search, setSearch] = useState('');
     const { data: people = [] } = useQuery(peopleSearchOptions(search, jamId));
     const inputId = useId();
     const found = people.filter((person) => !exclude.includes(person.id));
 
+    // Going first, then maybe, then who hasn't said, then not going.
+    const rank = { coming: 0, maybe: 1, null: 2, not_coming: 3 } as const;
+    const said = { coming: 'Going', maybe: 'Maybe', not_coming: 'Not going' } as const;
+    const sorted = [...found].sort((one, other) => rank[one.attendance ?? 'null'] - rank[other.attendance ?? 'null']);
+
     return (
-        <Line label="Check someone in">
+        <Tray label="Check someone in" pointAt="opener">
             <label htmlFor={inputId} className="sr-only">
                 Type a member's name
             </label>
-            <input id={inputId} autoFocus value={search} placeholder="Type a name" onChange={(event) => setSearch(event.target.value)} className={field} />
+            <input
+                id={inputId}
+                autoFocus
+                value={search}
+                placeholder="Type a name"
+                onChange={(event) => setSearch(event.target.value)}
+                className={cn(field, 'my-2')}
+            />
             {search.trim().length >= 2 ? (
-                <ul className="flex w-full flex-col gap-1" aria-label="Members">
-                    {found.map((person) => (
-                        <li key={person.id}>
-                            <button
-                                type="button"
-                                className={match}
-                                onClick={() => {
-                                    onPick(person);
-                                    setSearch('');
-                                }}
-                            >
-                                <span className="font-semibold">{person.name}</span>
-                                <span className="text-muted">Check in</span>
-                            </button>
-                        </li>
+                <TrayRows label="Members">
+                    {sorted.map((person) => (
+                        <TrayRow
+                            key={person.id}
+                            mark={person.name.trim().charAt(0).toUpperCase()}
+                            tone={person.attendance === 'coming' ? 'others' : 'plain'}
+                            isDim={person.attendance === 'not_coming'}
+                            label={`Check ${person.name} in`}
+                            title={person.name}
+                            detail={person.attendance ? said[person.attendance] : 'Hasn’t said'}
+                            onClick={() => {
+                                onPick(person);
+                                setSearch('');
+                            }}
+                        />
                     ))}
-                    {found.length === 0 ? <li className="text-body text-muted">No members called that.</li> : null}
-                </ul>
+                    {found.length === 0 ? <li className="py-2 text-body text-muted">No members called that.</li> : null}
+                </TrayRows>
             ) : null}
-            <LineButton onClick={onClose}>Done</LineButton>
-        </Line>
+        </Tray>
     );
 }
 
@@ -325,7 +339,7 @@ function WriteInGuestLine({ onWrite, onClose }: { onWrite: (name: string) => voi
     const trimmed = name.trim();
 
     return (
-        <Line label="Write in a guest">
+        <Tray label="Write in a guest" pointAt="opener">
             <label htmlFor={inputId} className="sr-only">
                 Guest's name
             </label>
@@ -341,14 +355,16 @@ function WriteInGuestLine({ onWrite, onClose }: { onWrite: (name: string) => voi
                         onWrite(trimmed);
                     }
                 }}
-                className={field}
+                className={cn(field, 'mt-2')}
             />
-            {trimmed !== '' ? (
-                <LineButton tone="go" onClick={() => onWrite(trimmed)}>
-                    Check {trimmed} in
-                </LineButton>
-            ) : null}
-            <LineButton onClick={onClose}>Cancel</LineButton>
-        </Line>
+            <TrayPair>
+                <button type="button" onClick={onClose} className={plainButton}>
+                    Cancel
+                </button>
+                <button type="button" disabled={trimmed === ''} onClick={() => onWrite(trimmed)} className={cn(filledButton, 'disabled:opacity-55')}>
+                    {trimmed === '' ? 'Check in' : `Check ${trimmed} in`}
+                </button>
+            </TrayPair>
+        </Tray>
     );
 }

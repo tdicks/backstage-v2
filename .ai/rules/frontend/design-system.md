@@ -326,7 +326,9 @@ says how things are, never an action ("unschedule" is inside the row, not under 
   under the row (Put Jo on, then Ask Jo). The tray points at the tapped note, or with
   `pointAt="song"` at the song's ⌄. No Cancel or Close: tapping the note again closes it.
   Under notes: Swap to drums, asking for a part, Who's playing, a held part's choices, Remove which
-  part. `Line`/`LineButton` still serve check-in, collaborators, the song page and forms.
+  part, adding a song to a set (`pointAt="opener"`: aims at the button marked `data-tray-opener`), checking
+  someone in, writing in a guest, removing a collaborator. `Line`/`LineButton` still hold single
+  actions inside an open row (Unschedule, Not played after all, the Run by actions) and form fields.
 
 ## Text styles (agreed 2026-12-23)
 Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;
