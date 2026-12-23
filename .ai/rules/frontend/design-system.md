@@ -177,7 +177,7 @@ mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh): "**Your set**, with 
 "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more", names bold, you first in `you-ink`; past
 three collaborators the rest fold into "N more", a button on the sheet and plain text on the Sets page
 (the card there is a link). Tapping a name does nothing yet (a person card is planned). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
-with Close; for the people running the set, quieter dashed tools underneath (`LineButton isQuiet`):
+with Close; for the people running the set, small underlined tool words underneath (`ToolWord`):
 "✓ Played", "+ Add a part", "− Remove a part" (picks which part, with who's on it) and "Delete
 song" (moving songs is Song order in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
 Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (Remove {part}). Every delete or remove
@@ -332,8 +332,15 @@ says how things are, never an action ("unschedule" is inside the row, not under 
   `pointAt="song"` at the song's ⌄. No Cancel or Close: tapping the note again closes it.
   Under notes: Swap to drums, asking for a part, Who's playing, a held part's choices, Remove which
   part, adding a song to a set (`pointAt="opener"`: aims at the button marked `data-tray-opener`), checking
-  someone in, writing in a guest, removing a collaborator. `Line`/`LineButton` still hold single
-  actions inside an open row (Unschedule, Not played after all, the Run by actions) and form fields.
+  someone in, writing in a guest, the Run by trays, adding a part (on a set and a song's usual parts).
+  A word that opens a tray (`ToolWord isExpanded`) darkens while open and the tray points at it.
+
+The last outlined boxes (agreed 2026-12-23, mock-up https://claude.ai/artifact/AteRC3GuPo9Hnz6EM7nHUu):
+an outlined box is never a button; the only outlined boxes left are multi-pick chips, which toggle.
+A tool inside an open row or under a song is a small underlined word (`components/ToolWord`).
+One action inside an open option row is its sentence, then a bold plain word at the right
+(`RowAction`: Unschedule, Not played after all); it acts at once, with Undo. A decision is the button
+pair. A dashed amber box always starts with "+": it adds something. `LineButton` is gone.
 
 ## Text styles (agreed 2026-12-23)
 Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;
