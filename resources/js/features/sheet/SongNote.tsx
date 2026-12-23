@@ -39,7 +39,7 @@ export function SongNoteLine({ songTitle, note, onSave }: { songTitle: string; n
                         event.currentTarget.blur();
                     }
                 }}
-                className="min-w-0 flex-1 border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-sm text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
+                className="min-w-0 flex-1 border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-base text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
             />
         </label>
     );

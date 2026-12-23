@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -23,7 +23,7 @@ import { useNotPlayedAfterAll } from './tonightQueries';
 const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
 const fieldClass =
-    'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
+    'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
 const labelClass = 'mt-1.5 mb-1 block text-[12.5px] font-semibold text-muted';
 
 /** What's typed in "Name and description" and not saved yet; kept while the row or the cog is closed. */
@@ -186,7 +186,7 @@ type SetOnSheetProps = {
     where?: ReactNode;
     /** Card: "Open set ›" at the end of the name's line. */
     openLink?: ReactNode;
-    /** Page, planned set: what "Not on a jam yet ›" opens, i.e. the jams to schedule it on. */
+    /** Page, planned set: what "Not on a jam yet ⌄" opens, i.e. the jams to schedule it on. */
     scheduleChoices?: ReactNode;
     /**
      * Page: whether Options is open and which row, kept by the page so they stay as they are when
@@ -657,7 +657,7 @@ export type SetOptionsState = {
 
 /**
  * A row in a set's Options (calmer style, agreed 2026-12-23): how things are now in a word or two,
- * a quiet detail under it, and › to open what changes it.
+ * a quiet detail under it, and ⌄ to unfold what changes it.
  */
 function OptionRow({
     label,
@@ -684,7 +684,7 @@ function OptionRow({
                     <span className="block text-[14.5px] font-semibold">{label}</span>
                     {detail ? <span className="block truncate text-[12.5px] text-muted">{detail}</span> : null}
                 </span>
-                <ChevronRightIcon className={cn('size-[18px] flex-none text-muted transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
+                <ChevronDownIcon className={cn('size-[18px] flex-none text-muted transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
             </button>
             {isOpen && children ? <div className="pb-2">{children}</div> : null}
         </div>

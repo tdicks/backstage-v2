@@ -1,4 +1,4 @@
-import { ArrowUpOnSquareIcon, CalendarIcon, ChevronRightIcon, MapPinIcon } from '@heroicons/react/20/solid';
+import { ArrowUpOnSquareIcon, CalendarIcon, ChevronDownIcon, MapPinIcon } from '@heroicons/react/20/solid';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { Confirmation } from '@/components/Confirmation';
@@ -143,8 +143,8 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                         {sheet.venue ? <span>{` · ${sheet.venue.name}`}</span> : null}
                         {away ? <span className="text-muted">{` · ${away}`}</span> : null}
                     </span>
-                    <ChevronRightIcon
-                        className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')}
+                    <ChevronDownIcon
+                        className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
                         aria-hidden="true"
                     />
                 </button>

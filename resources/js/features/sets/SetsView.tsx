@@ -1,4 +1,4 @@
-import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
@@ -390,8 +390,8 @@ function SetCard({ set }: { set: ListedSet }) {
                                             {freeSay(song.free_parts, song.part_count > 0)}
                                         </span>
                                     )}
-                                    <ChevronRightIcon
-                                        className={cn('size-4 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')}
+                                    <ChevronDownIcon
+                                        className={cn('size-4 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
                                         aria-hidden="true"
                                     />
                                 </button>
