@@ -120,7 +120,8 @@ it('finds sets by name, song or who runs them', function (): void {
     $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
     Set::factory()->for($jam)->create(['name' => 'Funk hour']);
     $priyas = Set::factory()->for($jam)->create(['name' => 'Late one', 'owner_person_id' => Person::factory()->create(['name' => 'Priya'])->id]);
-    setSongWith(Set::factory()->for($jam)->create(['name' => 'Covers']), 'Superstition', [['drums', null]]);
+    // A made-up artist could be called Funk, so it's pinned.
+    setSongWith(Set::factory()->for($jam)->create(['name' => 'Covers']), 'Superstition', [['drums', null]])->song->update(['artist' => 'Stevie Wonder']);
 
     $names = fn (string $search) => collect($this->actingAs($user)->getJson(route('api.v1.sets.index', ['filter' => 'everyone', 'search' => $search]))->json('data'))->pluck('name')->all();
 
