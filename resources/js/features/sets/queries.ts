@@ -124,9 +124,8 @@ export function useMoveSet(onProblem: (message: string) => void) {
                 sheet ? { ...sheet, sets: sheet.sets.filter((candidate) => candidate.id !== set.id) } : sheet,
             );
 
-            if (move.toJamId === null) {
-                queryClient.setQueryData(sheetKeys.jam(plannedSheetId(set.id)), standInSheet(set));
-            }
+            // The set's page reads where the set is from here, so it follows the set either way.
+            queryClient.setQueryData(sheetKeys.jam(plannedSheetId(set.id)), standInSheet(set));
         },
         onError: (error) => onProblem(messageOf(error, "Couldn't move that set.")),
         onSettled: (_set, _error, move) => {

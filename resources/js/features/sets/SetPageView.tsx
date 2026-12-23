@@ -1,0 +1,261 @@
+import { LockClosedIcon } from '@heroicons/react/20/solid';
+import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
+import { Placeholder } from '@/components/Placeholder';
+import { cameFrom } from '@/components/BackLink';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useUndo } from '@/components/UndoToast';
+import { meQueryOptions } from '@/features/auth/queries';
+import { SongOnSheet, type OpenLine } from '@/features/sheet/JamSheetView';
+import { asShown } from '@/features/sheet/editAs';
+import { LiveSheetProvider } from '@/features/sheet/liveSheet';
+import {
+    jamQueryOptions,
+    jamsQueryOptions,
+    messageOf,
+    useSignUp,
+    useTakeNameOff,
+    useUndoUnlessChanged,
+    type JamSheet,
+    type SheetSet,
+    type SheetSlot,
+    type SheetSong,
+} from '@/features/sheet/queries';
+import { otherSetsWith } from '@/features/sheet/sameSong';
+import { SetOnSheet } from '@/features/sheet/SetOnSheet';
+import { ordinal, tonightBySet } from '@/features/sheet/tonight';
+import { jamDate } from '@/lib/dates';
+import { setStatus, StatusDot } from '@/lib/status';
+import { listInWords } from '@/lib/words';
+import { plannedSetOptions, useMoveSet } from './queries';
+
+/** "Only you and Jo can see this set until scheduled": whoever runs the set, collaborates, is on a part or is asked to play one. */
+function whoSees(set: SheetSet): string {
+    const names = new Map<number, string>();
+
+    const onParts = set.songs.flatMap((song) => song.slots.flatMap((slot) => [slot.person, ...slot.asks.map((ask) => ask.person)]));
+
+    for (const person of [set.owner, ...set.helpers, ...onParts]) {
+        if (person && person.kind !== 'guest' && person.kind !== 'you') {
+            names.set(person.id, person.name.split(' ')[0] ?? person.name);
+        }
+    }
+
+    const others = [...names.values()];
+    const said = others.length > 3 ? [`${others.length} others`] : others;
+
+    return `Only ${listInWords(['you', ...said])} can see this set until scheduled`;
+}
+
+/**
+ * A set's own page, the same for every set, planned or on a jam (agreed 2026-12-23, mock-up
+ * https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa): its name on the desk with where it stands,
+ * a box saying where it sits with what it's about and who runs it, then its songs. A set on a jam
+ * is read from that jam's sheet, so a change here shows on the jam and arrives live like it does
+ * there; a planned set has its own one-set sheet.
+ */
+export function SetPageView({ setId }: { setId: number }) {
+    const { data: placed, error, isPending } = useQuery(plannedSetOptions(setId));
+    const jamId = placed?.sets[0]?.jam_id ?? null;
+
+    if (isPending) {
+        return <Placeholder label="Opening the set" rows={1} shape="card" />;
+    }
+
+    if (placed === undefined) {
+        return <p className="text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
+    }
+
+    return jamId === null ? <PlannedSet setId={setId} sheet={placed} /> : <SetOnJam setId={setId} jamId={jamId} />;
+}
+
+/** A scheduled set, from its jam's sheet. */
+function SetOnJam({ setId, jamId }: { setId: number; jamId: number }) {
+    const queryClient = useQueryClient();
+    const { data: sheet, error, isPending } = useQuery(jamQueryOptions(jamId));
+    const { data: me } = useQuery(meQueryOptions());
+    const set = sheet?.sets.find((candidate) => candidate.id === setId);
+
+    // Gone from the jam (unscheduled, moved or deleted, here or by someone else): find where it is now.
+    const isMissing = sheet !== undefined && set === undefined;
+    useEffect(() => {
+        if (isMissing) {
+            void queryClient.invalidateQueries({ queryKey: plannedSetOptions(setId).queryKey });
+        }
+    }, [isMissing, queryClient, setId]);
+
+    if (isPending || isMissing) {
+        return <Placeholder label="Opening the set" rows={1} shape="card" />;
+    }
+
+    if (sheet === undefined || set === undefined) {
+        return <p className="text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
+    }
+
+    return (
+        <LiveSheetProvider jamId={sheet.id} me={me ? { id: me.id, name: me.name } : undefined}>
+            <SetPage sheet={sheet} actual={set} />
+        </LiveSheetProvider>
+    );
+}
+
+/** The page itself: the set's card laid out as a page, with its songs. */
+function SetPage({ sheet, actual, children }: { sheet: JamSheet; actual: SheetSet; children?: ReactNode }) {
+    const [open, setOpen] = useState<OpenLine | null>(null);
+    useKeepTappedInPlace(open);
+    const [isEditing, setIsEditing] = useState(false);
+    const { offerUndo, tell } = useUndo();
+    const signUp = useSignUp(sheet.id, tell);
+    const takeNameOff = useTakeNameOff(sheet.id, tell);
+    const unlessChanged = useUndoUnlessChanged(sheet.id, tell);
+    const set = asShown(actual, isEditing);
+    const isPlanned = set.jam_id === null;
+    const tonight = isPlanned ? undefined : tonightBySet(sheet).get(set.id);
+    const isLive = sheet.status === 'in_session';
+    const now = sheet.tonight?.now ?? null;
+    const place = sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1;
+
+    const takeOff = (song: SheetSong, slot: SheetSlot) => {
+        takeNameOff.mutate({ slotId: slot.id });
+        setOpen(null);
+        offerUndo({
+            message: `Removed you from ${slot.part.name.toLowerCase()} on ${song.title}`,
+            onUndo: unlessChanged(slot.id, null, () => signUp.mutate({ slotId: slot.id })),
+        });
+    };
+
+    const alsoOnFor = (song: SheetSong) => {
+        const others = isPlanned || sheet.status === 'finished' ? [] : otherSetsWith(sheet, song.song_id, set.id);
+
+        return others.length > 0 ? `Also on ${listInWords(others.map((other) => other.set.name))}` : null;
+    };
+
+    const where = isPlanned ? (
+        <span>
+            <b className="font-semibold">Planned</b> · not on a jam yet
+        </span>
+    ) : (
+        <span>
+            <Link
+                to="/jams/$jamId"
+                params={{ jamId: sheet.id }}
+                state={cameFrom(set.name)}
+                className="font-semibold underline decoration-muted/45 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
+            >
+                {sheet.name}
+            </Link>
+            {' · '}
+            {jamDate(sheet.starts_on)}
+            {tonight === undefined && place > 0 && sheet.status !== 'finished' ? ` · ${ordinal(place)} up` : null}
+        </span>
+    );
+
+    return (
+        <div className="flex flex-col gap-3">
+            <SetOnSheet
+                layout="page"
+                jamId={sheet.id}
+                set={set}
+                isJamTakingNames={isPlanned ? false : sheet.is_taking_names && sheet.status !== 'finished'}
+                tonight={tonight}
+                isEditing={isEditing}
+                onEditingChange={setIsEditing}
+                status={
+                    <StatusDot
+                        status={setStatus(
+                            { is_planned: isPlanned, is_taking_names: set.is_taking_names_on_set },
+                            isPlanned ? null : { status: sheet.status, is_taking_names: sheet.is_taking_names },
+                        )}
+                        className="text-desk-ink"
+                    />
+                }
+                where={where}
+                note={
+                    isPlanned ? (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
+                            <LockClosedIcon className="size-3.5 flex-none" aria-hidden="true" />
+                            {whoSees(set)}
+                        </p>
+                    ) : undefined
+                }
+            >
+                {set.songs.map((song) => (
+                    <SongOnSheet
+                        key={song.id}
+                        jamId={sheet.id}
+                        set={set}
+                        song={song}
+                        open={open?.songId === song.id ? open : null}
+                        onOpen={setOpen}
+                        onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                        onTakeOff={(slot) => takeOff(song, slot)}
+                        isNow={now?.set_song_id === song.id}
+                        isLive={isLive}
+                        alsoOn={alsoOnFor(song)}
+                    />
+                ))}
+            </SetOnSheet>
+            {children}
+        </div>
+    );
+}
+
+/** A planned set, on its own one-set sheet, with "Schedule for a jam" for whoever runs it. */
+function PlannedSet({ setId, sheet }: { setId: number; sheet: JamSheet }) {
+    const set = sheet.sets[0];
+    const { offerUndo, tell } = useUndo();
+    const moveSet = useMoveSet(tell);
+    const { data: jams } = useQuery({ ...jamsQueryOptions(), enabled: set?.abilities.put_on_jam === true });
+    const upcoming = (jams?.jams ?? []).filter((jam) => jam.status !== 'finished').sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+
+    if (set === undefined) {
+        return <p className="text-desk-muted">Deleted.</p>;
+    }
+
+    // It stays on this page, now on the jam; Undo brings it back to planned.
+    const putOn = (jam: { id: number; name: string }) =>
+        void moveSet
+            .mutateAsync({ setId, fromJamId: null, toJamId: jam.id })
+            .then(() =>
+                offerUndo({
+                    message: `Scheduled ${set.name} for ${jam.name}`,
+                    onUndo: () => moveSet.mutate({ setId, fromJamId: jam.id, toJamId: null }),
+                }),
+            )
+            .catch(() => null);
+
+    return (
+        <SetPage sheet={sheet} actual={set}>
+            {set.abilities.put_on_jam ? (
+                <section aria-label="Schedule for a jam" className="paper rounded-[4px] px-4 py-3">
+                    <h2 className="font-semibold">Schedule for a jam</h2>
+                    {jams === undefined ? (
+                        <p className="mt-1 text-sm text-muted">Finding jams…</p>
+                    ) : upcoming.length === 0 ? (
+                        <p className="mt-1 text-sm text-muted">No jams coming up yet.</p>
+                    ) : (
+                        <ul className="mt-1">
+                            {upcoming.map((jam) => (
+                                <li key={jam.id} className="border-t border-rule first:border-t-0">
+                                    <button
+                                        type="button"
+                                        disabled={moveSet.isPending}
+                                        onClick={() => putOn(jam)}
+                                        aria-label={`Schedule for ${jam.name}, ${jamDate(jam.starts_on)}`}
+                                        className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
+                                    >
+                                        <span className="min-w-0">
+                                            {jamDate(jam.starts_on)} · {jam.name}
+                                        </span>
+                                        <span className="flex-none font-semibold text-action-ink">Schedule →</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            ) : null}
+        </SetPage>
+    );
+}

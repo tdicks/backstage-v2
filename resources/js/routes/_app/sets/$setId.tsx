@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { BackLink } from '@/components/BackLink';
-import { PlannedSetView } from '@/features/sets/PlannedSetView';
+import { SetPageView } from '@/features/sets/SetPageView';
 import { plannedSetOptions } from '@/features/sets/queries';
 import { waitBriefly } from '@/lib/motion';
 
@@ -10,16 +10,17 @@ export const Route = createFileRoute('/_app/sets/$setId')({
         stringify: ({ setId }) => ({ setId: String(setId) }),
     },
     loader: ({ context, params }) => waitBriefly(context.queryClient.prefetchQuery(plannedSetOptions(params.setId))),
-    component: PlannedSetPage,
+    component: SetPage,
 });
 
-function PlannedSetPage() {
+/** Every set's own page; back goes to where it was opened from, or Sets. */
+function SetPage() {
     const { setId } = Route.useParams();
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
             <BackLink to="/sets" label="Sets" />
-            <PlannedSetView key={setId} setId={setId} />
+            <SetPageView key={setId} setId={setId} />
         </div>
     );
 }

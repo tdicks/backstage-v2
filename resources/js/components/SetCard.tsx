@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { FreeParts } from './FreeParts';
 import { StatusBadge } from './StatusBadge';
@@ -41,6 +41,18 @@ export type SetCardProps = {
     options?: ReactNode;
     /** In place of the whole card's body, e.g. while reordering its songs. */
     replaces?: ReactNode;
+    /**
+     * `card` on a jam's sheet; `page` on the set's own page (agreed 2026-12-23, mock-up
+     * https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa): the name on the desk with `status`, a box
+     * saying `where` it sits with what it's about and who runs it, then a Songs heading over the songs.
+     */
+    layout?: 'card' | 'page';
+    /** Page: beside the name, e.g. "● Sign-ups open". */
+    status?: ReactNode;
+    /** Page: the box's first line, e.g. "Friday jam · Fri 9 Jan · 2nd up". */
+    where?: ReactNode;
+    /** Card: at the end of the name's line, e.g. "Open set ›". */
+    openLink?: ReactNode;
 };
 
 /** A set on the sheet: its name with how many parts are free (or "Closed"), who runs the set under that, and its songs. */
@@ -64,11 +76,77 @@ export function SetCard({
     description,
     options,
     replaces,
+    layout = 'card',
+    status,
+    where,
+    openLink,
 }: SetCardProps) {
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
 
     const runBy = isYours || organiser;
+
+    if (layout === 'page') {
+        const songCount = Children.count(children);
+        const summary = [
+            songCount === 1 ? '1 song' : `${songCount} songs`,
+            isClosed ? 'closed' : showsFreeParts ? (freeParts.free === 0 ? 'full' : `${freeParts.free} free`) : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+
+        return (
+            <div className="flex flex-col gap-3">
+                <div>
+                    {isFeatured ? (
+                        <p className="text-[11.5px] font-bold tracking-[0.05em] text-desk-action uppercase">
+                            <span aria-hidden="true">★</span> Featured
+                        </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <div className="min-w-0">{heading ?? <h1 className="font-display text-3xl leading-tight font-bold text-desk-ink">{title}</h1>}</div>
+                        {status}
+                    </div>
+                </div>
+                <section
+                    aria-label={`About ${title}`}
+                    className={cn('paper relative rounded-[4px] px-4 py-3', isFeatured && 'ring-2 ring-feature', editingBar && 'ring-[2.5px] ring-action')}
+                >
+                    {editingBar}
+                    <div className="flex items-start gap-2.5">
+                        <div className="min-w-0 flex-1 text-sm">{where}</div>
+                        {badge}
+                        {action}
+                        {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
+                    </div>
+                    {description}
+                    {runBy ? (
+                        <div className="mt-1.5">
+                            <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} />
+                        </div>
+                    ) : null}
+                    {options ? <div className="mt-2">{options}</div> : null}
+                    {note}
+                </section>
+                {replaces ? (
+                    <article className="paper overflow-hidden rounded-[4px]" aria-label={title}>
+                        {replaces}
+                    </article>
+                ) : (
+                    <>
+                        <div className="-mb-1 flex items-baseline justify-between gap-3 px-0.5 text-desk-ink">
+                            <h2 className="text-[15px] font-semibold">Songs</h2>
+                            <span className="text-[13px] text-desk-muted">{summary}</span>
+                        </div>
+                        <article className="paper rounded-[4px] px-4 py-1" aria-label={title}>
+                            <ol>{children}</ol>
+                            {footer}
+                        </article>
+                    </>
+                )}
+            </div>
+        );
+    }
 
     if (replaces) {
         return (
@@ -111,6 +189,7 @@ export function SetCard({
                             </span>
                         ) : null)}
                     {action}
+                    {openLink}
                 </div>
                 {runBy || runByAction ? (
                     <div className="mt-1 flex items-start gap-2.5">

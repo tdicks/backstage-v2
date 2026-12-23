@@ -6,7 +6,7 @@ import { JamSheetView } from '@/features/sheet/JamSheetView';
 import { sheetKeys, type JamSheet, type JamSummary, type SheetSet } from '@/features/sheet/queries';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
-import { PlannedSetView } from './PlannedSetView';
+import { SetPageView } from './SetPageView';
 import { SetsView } from './SetsView';
 
 const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
@@ -78,6 +78,41 @@ function jam(id: number, name: string, startsOn: string, status: JamSummary['sta
     };
 }
 
+/** Friday jam's sheet with these sets on it. */
+function fridayJam(sets: SheetSet[]): JamSheet {
+    return {
+        id: 3,
+        version: 1,
+        name: 'Friday jam',
+        starts_on: '2027-01-09',
+        start_time: null,
+        venue: null,
+        description: null,
+        status: 'upcoming',
+        is_taking_names: true,
+        host: null,
+        your_attendance: null,
+        your_check_in: null,
+        door: null,
+        going: { count: 0, faces: [] },
+        abilities: {
+            set_attendance: false,
+            check_in: false,
+            check_in_others: false,
+            update: false,
+            delete: false,
+            start_set: false,
+            start_jam: false,
+            finish_jam: false,
+            reopen_jam: false,
+            move_on: false,
+            arrange: false,
+        },
+        tonight: null,
+        sets,
+    };
+}
+
 const writes = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${new URL(call.url).pathname}`);
 
 afterEach(() => {
@@ -92,6 +127,10 @@ describe('A planned set', () => {
                 return json(200, { data: set });
             }
 
+            if (call.url.endsWith('/jams/3')) {
+                return json(200, { data: fridayJam([{ ...set, is_planned: false, jam_id: 3, is_taking_names: true }]) });
+            }
+
             if (call.url.includes('/jams') && call.method === 'GET') {
                 return json(200, {
                     data: [jam(4, 'Jazz night', '2027-01-16'), jam(3, 'Friday jam', '2027-01-09'), jam(2, 'Last jam', '2026-12-01', 'finished')],
@@ -103,12 +142,16 @@ describe('A planned set', () => {
         });
         await renderWithProviders(
             <UndoProvider>
-                <PlannedSetView setId={5} />
+                <SetPageView setId={5} />
             </UndoProvider>,
             { path: '/sets/5' },
         );
 
         expect(await screen.findByText('Only you and Jo can see this set until scheduled')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('');
+        expect(screen.getByRole('textbox', { name: 'Set name' })).toHaveValue('Soul corner');
+        expect(screen.getByText('Planned', { selector: 'span' })).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Planned · not on a jam yet');
         expect(screen.getByText('Respect')).toBeInTheDocument();
 
         const jams = await screen.findAllByRole('button', { name: /^Schedule for / });
@@ -121,6 +164,80 @@ describe('A planned set', () => {
 
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/sets/5/jam']));
         expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ jam_id: 3 });
+
+        // Still its page, now on the jam.
+        expect(await screen.findByText('Scheduled Soul corner for Friday jam')).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: 'Friday jam' })).toBeInTheDocument();
+        expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
+        expect(screen.queryByText(/can see this set until scheduled/)).not.toBeInTheDocument();
+    });
+});
+
+describe('A set on a jam', () => {
+    it('has the same page: its name and status on the desk, where it sits, and its songs from the jam', async () => {
+        const opener = plannedSet({ id: 4, name: 'Openers', is_planned: false, jam_id: 3, is_taking_names: true, songs: [] });
+        const set = plannedSet({
+            is_planned: false,
+            jam_id: 3,
+            is_taking_names: true,
+            description: 'Soul and funk, nothing too fast.',
+            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true },
+        });
+        const sheet = fridayJam([opener, set]);
+        let current = set;
+        const calls = fakeApi((call) => {
+            if (call.method === 'DELETE') {
+                sheet.sets = [opener];
+                current = { ...set, is_planned: true, jam_id: null, is_taking_names: false };
+
+                return json(200, { data: current });
+            }
+
+            if (call.url.endsWith('/sets/5')) {
+                return json(200, { data: current });
+            }
+
+            return json(200, { data: sheet });
+        });
+        await renderWithProviders(
+            <UndoProvider>
+                <SetPageView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        const about = await screen.findByRole('region', { name: 'About Soul corner' });
+        expect(about).toHaveTextContent('Friday jam · Sat 9 Jan 2027 · 2nd up');
+        expect(about).toHaveTextContent('Soul and funk, nothing too fast.');
+        expect(about).toHaveTextContent('Your set, with Jo Bloggs');
+        expect(within(about).getByRole('link', { name: 'Friday jam' })).toHaveAttribute('href', '/jams/3');
+        expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Songs' })).toBeInTheDocument();
+        expect(within(screen.getByRole('article', { name: 'Soul corner' })).getByText('Respect')).toBeInTheDocument();
+        expect(screen.queryByText('Openers')).not.toBeInTheDocument();
+
+        await userEvent.click(within(about).getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
+
+        expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
+        expect(await screen.findByText('Planned', { selector: 'span' })).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Planned · not on a jam yet');
+        expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam']);
+    });
+
+    it('is opened from "Open set ›" on the jam', async () => {
+        const set = plannedSet({ is_planned: false, jam_id: 3, is_taking_names: true });
+        fakeApi(() => json(200, { data: fridayJam([set]) }));
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(sheetKeys.jam(3), fridayJam([set]));
+        await renderWithProviders(
+            <UndoProvider>
+                <JamSheetView jamId={3} />
+            </UndoProvider>,
+            { queryClient },
+        );
+
+        expect(await screen.findByRole('link', { name: 'Open Soul corner' })).toHaveAttribute('href', '/sets/5');
     });
 });
 
@@ -147,7 +264,7 @@ describe('Choosing who plays on a planned set', () => {
         });
         await renderWithProviders(
             <UndoProvider>
-                <PlannedSetView setId={5} />
+                <SetPageView setId={5} />
             </UndoProvider>,
             { path: '/sets/5' },
         );

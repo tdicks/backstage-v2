@@ -49,8 +49,9 @@ it('plans a set, puts it on a jam, and takes it back off with Undo', function ()
         ->assertSee('Respect')
         ->screenshot(filename: 'planned-set')
         ->click('button[aria-label^="Schedule for Friday jam"]')
-        ->assertPathIs("/jams/{$jam->id}")
         ->assertSee('Scheduled Soul corner for Friday jam')
+        ->assertPathIs("/sets/{$set->id}")
+        ->assertSee('Sign-ups open')
         ->assertSee('Respect');
 
     expect($set->fresh()->jam_id)->toBe($jam->id);
@@ -61,6 +62,34 @@ it('plans a set, puts it on a jam, and takes it back off with Undo', function ()
         ->assertNoJavaScriptErrors();
 
     expect($set->fresh()->jam_id)->toBeNull();
+});
+
+it('opens a set on a jam on its own page, and goes back to the jam', function (): void {
+    $user = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addWeek()->toDateString()]);
+    Set::factory()->for($jam)->create(['name' => 'Openers', 'owner_person_id' => Person::factory()->create(['name' => 'Priya'])->id, 'position' => 1]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $user->person->id, 'position' => 2, 'description' => 'Soul and funk, nothing too fast.']);
+    $respect = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => 'Respect', 'artist' => 'Aretha Franklin'])->id]);
+    Slot::factory()->for($respect)->forPart('bass')->create();
+    Slot::factory()->for($respect)->forPart('vocals')->create(['person_id' => $user->person->id]);
+    $this->actingAs($user);
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Openers')
+        ->screenshot(filename: 'jam-open-set')
+        ->click('a[aria-label="Open Soul corner"]')
+        ->assertPathIs("/sets/{$set->id}")
+        ->assertSee('Sign-ups open')
+        ->assertSee('2nd up')
+        ->assertSee('Soul and funk, nothing too fast.')
+        ->assertSee('1 song · 1 free')
+        ->assertDontSee('Openers')
+        ->screenshot(filename: 'set-page')
+        ->click('button:text-is("Friday jam")')
+        ->assertPathIs("/jams/{$jam->id}")
+        ->assertSee('Openers')
+        ->assertNoJavaScriptErrors();
 });
 
 it("opens a song's notes on the Sets page, and the rest of the card opens the set", function (): void {

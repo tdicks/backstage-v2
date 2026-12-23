@@ -2,6 +2,8 @@ import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tans
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { XMarkIcon } from '@heroicons/react/20/solid';
+import { Link } from '@tanstack/react-router';
+import { cameFrom } from '@/components/BackLink';
 import { SetSongRow } from '@/components/SetSongRow';
 import { SongLinks } from '@/components/SongLinks';
 import { Slot, type SlotState } from '@/components/Slot';
@@ -749,6 +751,7 @@ export function JamSheetView({
                                     set={set}
                                     isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
                                     tonight={tonight.get(set.id)}
+                                    openLink={<OpenSetLink set={set} from={sheet.name} />}
                                     isEditing={isEditing}
                                     onEditingChange={(isNowEditing) =>
                                         setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
@@ -824,6 +827,21 @@ export function JamSheetView({
                 )}
             </SettledAfterFirstShow>
         </LiveSheetProvider>
+    );
+}
+
+/** "Open set ›" on a set on the sheet: its own page, where the set itself is changed (agreed 2026-12-23). */
+function OpenSetLink({ set, from }: { set: SheetSet; from: string }) {
+    return (
+        <Link
+            to="/sets/$setId"
+            params={{ setId: set.id }}
+            state={cameFrom(from)}
+            aria-label={`Open ${set.name}`}
+            className="-mr-1 inline-flex min-h-8 shrink-0 items-center px-1 text-[13.5px] font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+        >
+            Open set&nbsp;›
+        </Link>
     );
 }
 

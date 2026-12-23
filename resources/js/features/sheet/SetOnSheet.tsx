@@ -20,7 +20,7 @@ import { useNotPlayedAfterAll } from './tonightQueries';
 const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
 /** The set's name: a line to write on for its owner, saved when they leave it. */
-function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRename: (name: string) => void }) {
+function SetName({ set, isNew, isPage, onRename }: { set: SheetSet; isNew: boolean; isPage: boolean; onRename: (name: string) => void }) {
     const [name, setName] = useState(set.name);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -43,8 +43,10 @@ function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRe
         }
     };
 
+    const Heading = isPage ? 'h1' : 'h2';
+
     return (
-        <h2 className="font-display text-lg leading-tight font-bold">
+        <Heading className={cn('font-display leading-tight font-bold', isPage ? 'text-3xl' : 'text-lg')}>
             <input
                 ref={inputRef}
                 aria-label="Set name"
@@ -57,9 +59,14 @@ function SetName({ set, isNew, onRename }: { set: SheetSet; isNew: boolean; onRe
                         event.currentTarget.blur();
                     }
                 }}
-                className="w-full border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 font-display text-lg font-bold text-ink focus-visible:border-you-ink focus-visible:outline-none"
+                className={cn(
+                    'w-full border-0 border-b-[1.5px] border-dashed bg-transparent p-0 font-display font-bold focus-visible:outline-none',
+                    isPage
+                        ? 'field-sizing-content max-w-full min-w-24 border-desk-muted/45 text-3xl text-desk-ink focus-visible:border-desk-ink'
+                        : 'border-muted/45 text-lg text-ink focus-visible:border-you-ink',
+                )}
             />
-        </h2>
+        </Heading>
     );
 }
 
@@ -150,6 +157,15 @@ type SetOnSheetProps = {
     /** Between the header and the songs, e.g. who can see a planned set. */
     note?: ReactNode;
 
+    /** On the jam's sheet (`card`) or on the set's own page (`page`): see SetCard. */
+    layout?: 'card' | 'page';
+    /** Page: beside the name. */
+    status?: ReactNode;
+    /** Page: where the set sits, first in its box. */
+    where?: ReactNode;
+    /** Card: "Open set ›" at the end of the name's line. */
+    openLink?: ReactNode;
+
     /** The set's songs (SetSongRow items). */
     children: ReactNode;
 };
@@ -169,6 +185,10 @@ export function SetOnSheet({
     isEditing = false,
     onEditingChange = () => {},
     note,
+    layout = 'card',
+    status,
+    where,
+    openLink,
     children,
 }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
@@ -427,10 +447,19 @@ export function SetOnSheet({
 
     return (
         <SetCard
+            layout={layout}
+            status={status}
+            where={where}
+            openLink={openLink}
             title={set.name}
             heading={
                 abilities.rename ? (
-                    <SetName set={set} isNew={isNew} onRename={(name) => void write({ kind: 'update', setId: set.id, changes: { name } })} />
+                    <SetName
+                        set={set}
+                        isNew={isNew}
+                        isPage={layout === 'page'}
+                        onRename={(name) => void write({ kind: 'update', setId: set.id, changes: { name } })}
+                    />
                 ) : undefined
             }
             organiser={set.owner.name}

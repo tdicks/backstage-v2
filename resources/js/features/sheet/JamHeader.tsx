@@ -5,23 +5,9 @@ import { Confirmation } from '@/components/Confirmation';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { jamDate, startTime } from '@/lib/dates';
+import { jamStatus } from '@/lib/status';
 import { JamDetailsForm, type JamField } from './JamDetailsForm';
 import { messageOf, useDeleteJam, useUpdateJam, type JamSheet } from './queries';
-
-type StatusDot = { label: string; dot: string; isLive?: boolean };
-
-/** Beside the jam's name: a small coloured dot and a word or two, no box (agreed 2026-12-22). */
-function jamStatus(sheet: JamSheet): StatusDot {
-    if (sheet.status === 'in_session') {
-        return { label: 'On now', dot: 'bg-emerald-400', isLive: true };
-    }
-
-    if (sheet.status === 'finished') {
-        return { label: 'Finished', dot: 'bg-desk-muted' };
-    }
-
-    return sheet.is_taking_names ? { label: 'Sign-ups open', dot: 'bg-desk-action' } : { label: 'Sign-ups closed', dot: 'bg-desk-muted' };
-}
 
 /** "today", "tomorrow" or "in 4 days" for a jam in the next fortnight; nothing otherwise. */
 export function daysAway(isoDate: string, today: Date = new Date()): string | null {

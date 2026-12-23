@@ -131,7 +131,10 @@ row of set names to jump to when there's more than one set, then the sets in run
 
 Jam header (agreed 2026-12-22, mock-up https://claude.ai/artifact/1Qs8VMduVWB3BLf6fEeNTe, "not an
 ePOS handheld"): the jam's name is the page's h1 on the desk, with a small dot and words for where
-it stands ("Sign-ups open", "Sign-ups closed", "On now", "Finished"), no box. Under it one slim paper
+it stands ("Sign-ups open", "Sign-ups closed", "On now", "Finished"), no box. The dot and words
+come from `lib/status.tsx` (`jamStatus`, `setStatus`, `StatusDot`) everywhere they show (the jam
+header, Home's next jam card, a set's page), in mid tones that read the same on desk and paper
+(amber-400 open, emerald-500 on now, slate-400 closed, finished or planned; 2026-12-23). Under it one slim paper
 box: a when-and-where row ("Fri 15 Jan · 8pm · The Crown · in 4 days", ›) that opens the details,
 always starting closed; the description; then "Are you going?". The details hold the address,
 "Hosted by", Maps · Calendar (an .ics from `/api/v1/jams/{id}/calendar`) · Share (the phone's share
@@ -341,12 +344,19 @@ Cards for sets you run or help with list each song's free parts ("drums free", "
 "full"); a planned set lists its part counts ("4 parts"); sets you only play in list just the songs
 you're on, with your parts in blue. While searching the cards fold to one line each ("Funk hour ·
 Valerie"), with matching past sets under "Past · n". A set opens its jam's sheet at `#set-{id}`,
-which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page
-(`/sets/{id}`): the same set card as on a sheet (songs, parts, who plays, Options without
-sign-ups; free parts tappable as on a jam, with Me and Ask for the people running it), a lock line
-saying who can see it ("Only you and Jo can see this set until scheduled", counting people asked), and
-"Schedule for a jam" listing jams that haven't finished. Scheduling goes to that sheet with Undo
-back to the planned page; on a sheet, Options has "Unschedule" (with Undo).
+which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page.
+
+Every set has its own page, `/sets/{id}`, planned or on a jam (Sets at the centre, agreed
+2026-12-23, mock-up https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa). It is `SetOnSheet` with
+`layout="page"`: the name is the h1 on the desk (a line to write on for its owner) with the status
+dot, then a paper box with where it sits ("Friday jam · Wed 30 Dec · 2nd up", the jam's name
+linking to it; or "Planned · not on a jam yet"), Options, what it's about and who runs it. Under
+that a "Songs" desk heading ("3 songs · 2 free") over a card of its songs. A set on a jam is read
+from that jam's sheet (`jamQueryOptions`, inside `LiveSheetProvider`), so changes show on both and
+arrive live; a planned set reads its own one-set sheet, with a lock line saying who can see it
+("Only you and Jo can see this set until scheduled", counting people asked) and "Schedule for a
+jam". Scheduling or unscheduling stays on the page, with Undo. On a jam each set has "Open set ›"
+at the end of its name's line, opening its page with "‹ Friday jam" to come back.
 
 On a card (agreed 2026-12-21, mock-up https://claude.ai/artifact/4Wmxc9sFNq58Biu6ZAC2Pn) each song
 row is a toggle (›) that opens its notes underneath (`SongParts`, reading the jam's sheet or the

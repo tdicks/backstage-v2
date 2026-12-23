@@ -9,6 +9,7 @@ import { DeskHeading } from '@/components/DeskHeading';
 import { Featuring } from '@/components/Featuring';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
+import { jamStatus } from '@/lib/status';
 import { ago, jamDate, startTime } from '@/lib/dates';
 import { jamQueryOptions, messageOf, useSetAttendance } from '@/features/sheet/queries';
 import { GoingLine } from '@/features/sheet/GoingLine';
@@ -342,13 +343,6 @@ function NextForYou({ jamId }: { jamId: number }) {
     ) : null;
 }
 
-const jamStatusWords = (jam: NonNullable<Home['next_jam']>) =>
-    jam.status === 'in_session'
-        ? { label: 'On now', dot: 'bg-emerald-500' }
-        : jam.is_taking_names
-          ? { label: 'Sign-ups open', dot: 'bg-action' }
-          : { label: 'Sign-ups closed', dot: 'bg-muted' };
-
 /**
  * Your next jam as the top of its sheet in miniature (agreed 2026-12-23, mock-up
  * https://claude.ai/artifact/CehhCLdfr4hzKLu2YUUbrW): where it stands, its name, when and where, and
@@ -359,7 +353,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
     const { tell } = useUndo();
     const setAttendance = useSetAttendance(jam.id, tell);
     const isLive = jam.status === 'in_session';
-    const status = jamStatusWords(jam);
+    const status = jamStatus(jam);
     const away = isLive ? null : daysAway(jam.starts_on);
     const when = isLive
         ? `Started ${jam.start_time ? startTime(jam.start_time) : 'today'}`
@@ -379,7 +373,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
                 >
                     <span className="min-w-0 flex-1">
                         <span className={cn('flex items-center gap-1.5 text-xs font-semibold', isLive ? 'text-emerald-800' : 'text-muted')}>
-                            <span className={cn('size-1.5 rounded-full', status.dot)} aria-hidden="true" />
+                            <span className={cn('size-2 rounded-full', status.dot)} aria-hidden="true" />
                             {status.label}
                         </span>
                         <b className="block font-display text-lg leading-tight font-bold">{jam.name}</b>
