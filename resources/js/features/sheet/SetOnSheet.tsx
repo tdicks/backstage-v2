@@ -17,9 +17,9 @@ import { ReorderSongs } from './ReorderSongs';
 import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, HandOverLine, Line, LineButton } from './SetLines';
+import { ToolWord } from '@/components/ToolWord';
 import { ordinal, type SetTonight } from './tonight';
-import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
-import { plainButton } from '@/components/buttons';
+import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll } from './tonightQueries';
 
 const textButton = 'min-h-11 text-body font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
@@ -227,9 +227,12 @@ export function SetOnSheet({
 }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
     const setWrite = useSetWrite(jamId, tell);
-    const [isAddingHelper, setIsAddingHelper] = useState(false);
-    const [isRemovingHelper, setIsRemovingHelper] = useState(false);
-    const [isHandingOver, setIsHandingOver] = useState(false);
+    // One collaborator tool open at a time; tapping its word again closes it.
+    const [helperTool, setHelperTool] = useState<'add' | 'remove' | 'hand-over' | null>(null);
+    const isAddingHelper = helperTool === 'add';
+    const isRemovingHelper = helperTool === 'remove';
+    const isHandingOver = helperTool === 'hand-over';
+    const toggleHelperTool = (tool: 'add' | 'remove' | 'hand-over') => setHelperTool(helperTool === tool ? null : tool);
     // The set's own controls fold into a cog until asked for (agreed 2026-12-23); one row open at a
     // time, and a change keeps both open, so several changes can be made in a row.
     const localShowing = useState(false);
@@ -308,8 +311,8 @@ export function SetOnSheet({
 
     const addHelper = isAddingHelper ? (
         <AddHelperLine
+            setName={set.name}
             exclude={[set.owner.id, ...set.helpers.map((helper) => helper.id)]}
-            onClose={() => setIsAddingHelper(false)}
             onAdd={(person) => {
                 void write({ kind: 'add-helper', setId: set.id, personId: person.id });
                 offerUndo({
@@ -322,7 +325,7 @@ export function SetOnSheet({
 
     // Removing a collaborator is asked for, so tapping a name never removes anyone (agreed 2026-12-21).
     const removeHelper = isRemovingHelper ? (
-        <Tray label="Remove which collaborator?" className="mt-0 mb-2">
+        <Tray label="Remove which collaborator?" pointAt="opener" className="mt-0 mb-2">
             <TrayRows>
                 {set.helpers.map((helper) => (
                     <TrayRow
@@ -333,7 +336,7 @@ export function SetOnSheet({
                         title={helper.name}
                         detail="Can’t edit the set any more"
                         onClick={() => {
-                            setIsRemovingHelper(false);
+                            setHelperTool(null);
                             void write({ kind: 'remove-helper', setId: set.id, personId: helper.id });
                             offerUndo({
                                 message: `Removed ${helper.name} from ${set.name}`,
@@ -343,11 +346,6 @@ export function SetOnSheet({
                     />
                 ))}
             </TrayRows>
-            <TrayPair>
-                <button type="button" onClick={() => setIsRemovingHelper(false)} className={plainButton}>
-                    Keep everyone
-                </button>
-            </TrayPair>
         </Tray>
     ) : null;
 
@@ -356,12 +354,11 @@ export function SetOnSheet({
             setName={set.name}
             owner={set.owner}
             collaborators={set.helpers}
-            onClose={() => setIsHandingOver(false)}
             onHandOver={(person) => {
                 const previous = set.owner;
                 const wasCollaborator = set.helpers.some((helper) => helper.id === person.id);
 
-                setIsHandingOver(false);
+                setHelperTool(null);
                 void write({ kind: 'hand-over', setId: set.id, personId: person.id });
                 offerUndo({
                     message: `${person.name} runs ${set.name} now`,
@@ -494,40 +491,38 @@ export function SetOnSheet({
             ) : null}
             {abilities.manage_helpers || abilities.leave || abilities.hand_over ? (
                 <OptionRow label="Run by" detail={listInWords(runners)} isOpen={openRow === 'runby'} onClick={() => toggleRow('runby')}>
-                    {addHelper ?? removeHelper ?? handOver ?? (
-                        <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
-                            {abilities.manage_helpers ? (
-                                <LineButton isQuiet onClick={() => setIsAddingHelper(true)}>
-                                    + Add a collaborator
-                                </LineButton>
-                            ) : null}
-                            {abilities.manage_helpers && set.helpers.length > 0 ? (
-                                <LineButton isQuiet onClick={() => setIsRemovingHelper(true)}>
-                                    − Remove a collaborator
-                                </LineButton>
-                            ) : null}
-                            {abilities.hand_over ? (
-                                <LineButton isQuiet onClick={() => setIsHandingOver(true)}>
-                                    Hand over to…
-                                </LineButton>
-                            ) : null}
-                            {abilities.leave ? (
-                                <LineButton
-                                    isQuiet
-                                    onClick={() => {
-                                        const you = set.helpers.find((helper) => helper.kind === 'you');
+                    <div className="-mt-2 flex flex-wrap gap-x-4">
+                        {abilities.manage_helpers ? (
+                            <ToolWord isExpanded={isAddingHelper} onClick={() => toggleHelperTool('add')}>
+                                + Add a collaborator
+                            </ToolWord>
+                        ) : null}
+                        {abilities.manage_helpers && set.helpers.length > 0 ? (
+                            <ToolWord isExpanded={isRemovingHelper} onClick={() => toggleHelperTool('remove')}>
+                                − Remove a collaborator
+                            </ToolWord>
+                        ) : null}
+                        {abilities.hand_over ? (
+                            <ToolWord isExpanded={isHandingOver} onClick={() => toggleHelperTool('hand-over')}>
+                                Hand over to…
+                            </ToolWord>
+                        ) : null}
+                        {abilities.leave ? (
+                            <ToolWord
+                                onClick={() => {
+                                    const you = set.helpers.find((helper) => helper.kind === 'you');
 
-                                        if (you) {
-                                            void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
-                                            tell(`You're no longer a collaborator on ${set.name}`);
-                                        }
-                                    }}
-                                >
-                                    Stop collaborating
-                                </LineButton>
-                            ) : null}
-                        </Line>
-                    )}
+                                    if (you) {
+                                        void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
+                                        tell(`You're no longer a collaborator on ${set.name}`);
+                                    }
+                                }}
+                            >
+                                Stop collaborating
+                            </ToolWord>
+                        ) : null}
+                    </div>
+                    {addHelper ?? removeHelper ?? handOver}
                 </OptionRow>
             ) : null}
             {set.is_planned && scheduleChoices ? (

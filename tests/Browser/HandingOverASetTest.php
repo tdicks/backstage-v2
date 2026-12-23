@@ -17,7 +17,7 @@ it('hands a set to a collaborator from Run by, and takes it back on Undo', funct
         ->click('[aria-label="Set options"]')
         ->click('button:has-text("Run by")')
         ->click('button:text-is("Hand over to…")')
-        ->click('button:has-text("· collaborator")')
+        ->click('button[aria-label="Jo Bloggs"]')
         ->assertSee('You stay on as a collaborator.')
         ->screenshot(filename: 'handing-over-a-set')
         ->click('button:text-is("Hand over")')

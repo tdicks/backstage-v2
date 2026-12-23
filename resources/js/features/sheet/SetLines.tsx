@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { Tray, TrayRow, TrayRows } from './Tray';
+import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { messageOf } from './queries';
 import type { SameSongNote } from './sameSong';
@@ -367,41 +367,45 @@ export function AddPartLine({
     );
 }
 
-/** "+ Add a collaborator": find a member to collaborate on the set. */
-export function AddHelperLine({ exclude, onAdd, onClose }: { exclude: number[]; onAdd: (person: Member) => void; onClose: () => void }) {
+/** "+ Add a collaborator": a tray to find members by name, one tap each with Undo. Closed by tapping the word again. */
+export function AddHelperLine({ setName, exclude, onAdd }: { setName: string; exclude: number[]; onAdd: (person: Member) => void }) {
     const [search, setSearch] = useState('');
     const { data: people = [] } = useQuery(peopleSearchOptions(search));
     const inputId = useId();
     const found = people.filter((person) => !exclude.includes(person.id));
 
     return (
-        <Line label="Who's collaborating on this set?" className="mt-2.5">
+        <Tray label={`Who's collaborating on ${setName}?`} pointAt="opener" className="mt-0 mb-2">
             <label htmlFor={inputId} className="sr-only">
                 Type a member's name
             </label>
-            <input id={inputId} autoFocus value={search} onChange={(event) => setSearch(event.target.value)} className={field} />
+            <input
+                id={inputId}
+                autoFocus
+                value={search}
+                placeholder="Type a name"
+                onChange={(event) => setSearch(event.target.value)}
+                className={cn(field, 'my-2')}
+            />
             {search.trim().length >= 2 ? (
-                <ul className="flex w-full flex-col gap-1" aria-label="Members">
+                <TrayRows label="Members">
                     {found.map((person) => (
-                        <li key={person.id}>
-                            <button
-                                type="button"
-                                className={match}
-                                onClick={() => {
-                                    onAdd(person);
-                                    setSearch('');
-                                }}
-                            >
-                                <span className="font-semibold">{person.name}</span>
-                                <span className="text-muted">Add</span>
-                            </button>
-                        </li>
+                        <TrayRow
+                            key={person.id}
+                            mark={person.name.charAt(0)}
+                            tone="others"
+                            title={person.name}
+                            label={`Add ${person.name}`}
+                            onClick={() => {
+                                onAdd(person);
+                                setSearch('');
+                            }}
+                        />
                     ))}
-                    {found.length === 0 ? <li className="text-body text-muted">No members called that.</li> : null}
-                </ul>
+                    {found.length === 0 ? <li className="py-3 text-body text-muted">No members called that.</li> : null}
+                </TrayRows>
             ) : null}
-            <LineButton onClick={onClose}>Done</LineButton>
-        </Line>
+        </Tray>
     );
 }
 
@@ -416,13 +420,11 @@ export function HandOverLine({
     owner,
     collaborators,
     onHandOver,
-    onClose,
 }: {
     setName: string;
     owner: Member;
     collaborators: Member[];
     onHandOver: (person: Member) => void;
-    onClose: () => void;
 }) {
     const [search, setSearch] = useState('');
     const [picked, setPicked] = useState<Member | null>(null);
@@ -430,60 +432,51 @@ export function HandOverLine({
     const inputId = useId();
     const others = collaborators.filter((person) => person.kind !== 'you');
     const found = people.filter((person) => person.id !== owner.id && !collaborators.some((collaborator) => collaborator.id === person.id));
-    const pick = (person: Member) => (
-        <li key={person.id}>
-            <button type="button" className={match} aria-pressed={picked?.id === person.id} onClick={() => setPicked(person)}>
-                <span>
-                    <span className="font-semibold">{person.name}</span>
-                    {others.includes(person) ? (
-                        <>
-                            {' '}
-                            <span className="text-muted">· collaborator</span>
-                        </>
-                    ) : null}
-                </span>
-            </button>
-        </li>
-    );
+    const pick = (person: Member) => {
+        const isPicked = picked?.id === person.id;
 
-    if (picked !== null) {
         return (
-            <div role="group" aria-label={`Hand ${setName} to ${picked.name}?`} className="line-open rounded-[4px] bg-action/8 px-3 py-2.5 text-body">
-                <p className="font-semibold">
-                    Hand {setName} to {picked.name}?
-                </p>
-                <p>{owner.kind === 'you' ? 'You stay' : `${owner.name} stays`} on as a collaborator.</p>
-                {/* Like every pair: Cancel, then the filled button, at the right. */}
-                <div className="mt-2 flex items-center justify-end gap-4">
-                    <button type="button" onClick={onClose} className="min-h-10 px-1 font-semibold focus-visible:outline-2 focus-visible:outline-ink">
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onHandOver(picked)}
-                        className="inline-flex min-h-10 items-center rounded-[4px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                    >
-                        Hand over
-                    </button>
-                </div>
-            </div>
+            <TrayRow
+                key={person.id}
+                mark={person.name.charAt(0)}
+                tone="others"
+                title={person.name}
+                detail={others.includes(person) ? 'Collaborator' : undefined}
+                isExpanded={isPicked}
+                isDim={picked !== null}
+                onClick={() => setPicked(isPicked ? null : person)}
+                below={
+                    isPicked ? (
+                        <div role="group" aria-label={`Hand ${setName} to ${person.name}?`} className="pb-2 text-body">
+                            <p>{owner.kind === 'you' ? 'You stay' : `${owner.name} stays`} on as a collaborator.</p>
+                            <TrayPair>
+                                <button type="button" onClick={() => setPicked(null)} className={plainButton}>
+                                    Cancel
+                                </button>
+                                <button type="button" onClick={() => onHandOver(person)} className={filledButton}>
+                                    Hand over
+                                </button>
+                            </TrayPair>
+                        </div>
+                    ) : null
+                }
+            />
         );
-    }
+    };
 
     return (
-        <Line label={`Who should run ${setName}?`} className="border-t-0 pt-0">
-            {others.length > 0 ? <ul className="flex w-full flex-col gap-1">{others.map(pick)}</ul> : null}
+        <Tray label={`Who should run ${setName}?`} pointAt="opener" className="mt-0 mb-2">
+            {others.length > 0 ? <TrayRows>{others.map(pick)}</TrayRows> : null}
             <label htmlFor={inputId} className="sr-only">
                 Find someone
             </label>
-            <input id={inputId} placeholder="Find someone" value={search} onChange={(event) => setSearch(event.target.value)} className={field} />
+            <input id={inputId} placeholder="Find someone" value={search} onChange={(event) => setSearch(event.target.value)} className={cn(field, 'my-2')} />
             {search.trim().length >= 2 ? (
-                <ul className="flex w-full flex-col gap-1" aria-label="Members">
+                <TrayRows label="Members">
                     {found.map(pick)}
-                    {found.length === 0 ? <li className="text-body text-muted">No members called that.</li> : null}
-                </ul>
+                    {found.length === 0 ? <li className="py-3 text-body text-muted">No members called that.</li> : null}
+                </TrayRows>
             ) : null}
-            <LineButton onClick={onClose}>Cancel</LineButton>
-        </Line>
+        </Tray>
     );
 }

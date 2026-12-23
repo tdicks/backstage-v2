@@ -415,6 +415,33 @@ describe('Collaborators', () => {
         expect(writes(calls)).toEqual([]);
     });
 
+    it('adds a collaborator from a tray under the word, one tool open at a time', async () => {
+        const lee = { id: 12, name: 'Lee', kind: 'someone', attendance: null, is_here: false } as const;
+        const calls = fakeApi((call) => {
+            if (new URL(call.url).pathname.endsWith('/people')) {
+                return json(200, { data: [you, lee] });
+            }
+
+            return json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo] })]) : yourSet({ helpers: [jo, lee] }) });
+        });
+        await renderSetPage(sheetWith([yourSet({ helpers: [jo] })]));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
+        await userEvent.click(screen.getByRole('button', { name: '− Remove a collaborator' }));
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a collaborator' }));
+        expect(screen.queryByRole('group', { name: 'Remove which collaborator?' })).not.toBeInTheDocument();
+        const tray = screen.getByRole('group', { name: "Who's collaborating on Sam's set?" });
+        expect(within(tray).queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+        await userEvent.type(within(tray).getByLabelText("Type a member's name"), 'Le');
+        await userEvent.click(await within(tray).findByRole('button', { name: 'Add Lee' }));
+
+        expect(await screen.findByText("Added Lee as a collaborator on Sam's set")).toBeInTheDocument();
+        expect(writes(calls)).toEqual(['POST /api/v1/sets/1/helpers']);
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a collaborator' }));
+        expect(screen.queryByRole('group', { name: "Who's collaborating on Sam's set?" })).not.toBeInTheDocument();
+    });
+
     it('removes a collaborator from Options, with Undo', async () => {
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo, priya] })]) : yourSet({ helpers: [priya] }) }));
         await renderSetPage(sheetWith([yourSet({ helpers: [jo, priya] })]));
@@ -486,7 +513,9 @@ describe('Handing a set over', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Hand over to…' }));
-        await userEvent.click(within(screen.getByRole('group', { name: "Who should run Sam's set?" })).getByRole('button', { name: 'Jo · collaborator' }));
+        const jos = within(screen.getByRole('group', { name: "Who should run Sam's set?" })).getByRole('button', { name: 'Jo' });
+        expect(jos).toHaveAccessibleDescription('Collaborator');
+        await userEvent.click(jos);
 
         const confirm = screen.getByRole('group', { name: "Hand Sam's set to Jo?" });
         expect(confirm).toHaveTextContent('You stay on as a collaborator.');
