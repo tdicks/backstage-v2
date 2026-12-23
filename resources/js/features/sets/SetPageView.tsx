@@ -72,11 +72,11 @@ export function SetPageView({ setId }: { setId: number }) {
 
     // Deleted (or no longer shared with you) while the page was open: it's gone, whatever was on show.
     if (placed !== undefined && error instanceof ApiError && error.status === 404) {
-        return <p className="text-desk-muted">This set isn't here any more.</p>;
+        return <p className="text-body text-desk-muted">This set isn't here any more.</p>;
     }
 
     if (placed === undefined) {
-        return <p className="text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
+        return <p className="text-body text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
     }
 
     // A planned set has its own live channel (agreed 2026-12-23); a scheduled one hears its jam's.
@@ -111,7 +111,7 @@ function SetOnJam({ setId, jamId, kept }: { setId: number; jamId: number; kept: 
     }
 
     if (sheet === undefined || set === undefined) {
-        return <p className="text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
+        return <p className="text-body text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
     }
 
     return (
@@ -213,7 +213,7 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
                 onRestored={() => void navigate({ to: '/sets/$setId', params: { setId: set.id }, state: from === undefined ? undefined : cameFrom(from) })}
                 note={
                     isPlanned ? (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
+                        <p className="mt-2 flex items-center gap-1 text-detail text-muted">
                             <LockClosedIcon className="size-3.5 flex-none" aria-hidden="true" />
                             {whoSees(set)}
                         </p>
@@ -249,7 +249,7 @@ function PlannedSet({ setId, sheet, kept }: { setId: number; sheet: JamSheet; ke
     const upcoming = (jams?.jams ?? []).filter((jam) => jam.status !== 'finished').sort((a, b) => a.starts_on.localeCompare(b.starts_on));
 
     if (set === undefined) {
-        return <p className="text-desk-muted">Deleted.</p>;
+        return <p className="text-body text-desk-muted">Deleted.</p>;
     }
 
     // It stays on this page, now on the jam; Undo brings it back to planned.
@@ -272,9 +272,9 @@ function PlannedSet({ setId, sheet, kept }: { setId: number; sheet: JamSheet; ke
             scheduleChoices={
                 set.abilities.put_on_jam ? (
                     jams === undefined ? (
-                        <p className="text-sm text-muted">Finding jams…</p>
+                        <p className="text-body text-muted">Finding jams…</p>
                     ) : upcoming.length === 0 ? (
-                        <p className="text-sm text-muted">No jams coming up yet.</p>
+                        <p className="text-body text-muted">No jams coming up yet.</p>
                     ) : (
                         <ul aria-label="Schedule for a jam">
                             {upcoming.map((jam) => (
@@ -284,7 +284,7 @@ function PlannedSet({ setId, sheet, kept }: { setId: number; sheet: JamSheet; ke
                                         disabled={moveSet.isPending}
                                         onClick={() => putOn(jam)}
                                         aria-label={`Schedule for ${jam.name}, ${jamDate(jam.starts_on)}`}
-                                        className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
+                                        className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
                                     >
                                         <span className="min-w-0">
                                             {jamDate(jam.starts_on)} · {jam.name}

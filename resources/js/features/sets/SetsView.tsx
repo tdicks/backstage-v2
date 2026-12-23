@@ -19,7 +19,7 @@ import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
 
-const chip = 'rounded-full px-2 py-px text-xs font-semibold whitespace-nowrap';
+const chip = 'rounded-full px-2 py-px text-tag whitespace-nowrap';
 
 const filters: { filter: SetsFilter; label: string }[] = [
     { filter: 'yours', label: 'Yours' },
@@ -133,19 +133,19 @@ export function SetsView({
     if (isPending) {
         body = <Placeholder label="Opening sets" rows={3} shape="card" />;
     } else if (data === undefined) {
-        body = <p className="text-desk-muted">{messageOf(error, "Couldn't open sets.")}</p>;
+        body = <p className="text-body text-desk-muted">{messageOf(error, "Couldn't open sets.")}</p>;
     } else if (isSearching) {
         const past = filter === 'past' ? [] : (pastFound?.sets ?? []);
 
         body = (
             <>
-                <h2 className="mt-1 text-[13px] font-semibold text-desk-ink/85">
+                <h2 className="mt-1 text-detail font-semibold text-desk-ink/85">
                     {data.sets.length === 0 ? `No sets with “${search}”` : `${data.sets.length} ${data.sets.length === 1 ? 'set' : 'sets'} with “${search}”`}
                 </h2>
                 {data.sets.length > 0 ? <FoundList sets={data.sets} search={search} label="Sets found" /> : null}
                 {past.length > 0 ? (
                     <>
-                        <h2 className="mt-3 text-[13px] font-semibold text-desk-ink/85">Past · {past.length}</h2>
+                        <h2 className="mt-3 text-detail font-semibold text-desk-ink/85">Past · {past.length}</h2>
                         <FoundList sets={past} search={search} label="Past sets found" />
                     </>
                 ) : null}
@@ -154,12 +154,12 @@ export function SetsView({
     } else if (filter === 'past') {
         body =
             data.sets.length === 0 ? (
-                <p className="text-sm text-desk-muted">No past sets yet.</p>
+                <p className="text-body text-desk-muted">No past sets yet.</p>
             ) : (
                 <>
                     <FoundList sets={data.sets} search="" label="Past sets" />
                     {data.pastCount > data.sets.length ? (
-                        <p className="text-sm text-desk-muted">
+                        <p className="text-body text-desk-muted">
                             The latest {data.sets.length} of {data.pastCount}.
                         </p>
                     ) : null}
@@ -180,7 +180,7 @@ export function SetsView({
                 {data.sets.length === 0 ? (
                     <div className="paper rounded-[4px] px-4 py-3">
                         <p className="font-semibold">{filter === 'planned' ? 'No planned sets' : 'No sets yet'}</p>
-                        <p className="mt-1 text-sm text-muted">
+                        <p className="mt-1 text-body text-muted">
                             {filter === 'planned'
                                 ? "Plan a set before there's a jam for it. Only you and the people on it see it until it's on one."
                                 : "Sets you run, help with or play in show here. Start one on a jam's sheet, or plan one for later."}
@@ -207,7 +207,7 @@ export function SetsView({
 
     return (
         <section className="flex flex-col gap-3">
-            <h1 className="font-display text-3xl font-bold text-desk-ink">Sets</h1>
+            <h1 className="text-title text-desk-ink">Sets</h1>
             <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
                 <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
                 <span className="sr-only">Find a set</span>
@@ -215,10 +215,10 @@ export function SetsView({
                     value={typed}
                     onChange={(event) => type(event.target.value)}
                     placeholder="Find a set or a song"
-                    className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
+                    className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
                 />
             </label>
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Sets">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Sets">
                 {filters.map((each) => (
                     <button
                         key={each.filter}
@@ -227,13 +227,13 @@ export function SetsView({
                         aria-selected={filter === each.filter}
                         onClick={() => onFilterChange(each.filter)}
                         className={cn(
-                            'inline-flex min-h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
+                            'inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
                             filter === each.filter ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
                         )}
                     >
                         {each.label}
                         {each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? (
-                            <span className="rounded-full bg-desk-action/25 px-1.5 text-xs">
+                            <span className="rounded-full bg-desk-action/25 px-2 text-tag">
                                 <span className="sr-only">, </span>
                                 {data?.plannedCount}
                             </span>
@@ -249,8 +249,8 @@ export function SetsView({
 function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     return (
         <>
-            <h2 className="mt-3 text-[13px] font-semibold text-desk-ink/85">{title}</h2>
-            <ul aria-label={title} className="flex flex-col gap-2.5">
+            <h2 className="mt-3 text-detail font-semibold text-desk-ink/85">{title}</h2>
+            <ul aria-label={title} className="flex flex-col gap-4">
                 {sets.map((set) => (
                     <li key={set.id}>
                         <SetCard set={set} />
@@ -275,13 +275,13 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
                     <li key={set.id} className="border-t border-rule first:border-t-0">
                         <SetLink
                             set={set}
-                            className="flex min-h-11 items-center justify-between gap-3 text-sm focus-visible:outline-2 focus-visible:outline-ink"
+                            className="flex min-h-11 items-center justify-between gap-3 text-body focus-visible:outline-2 focus-visible:outline-ink"
                         >
                             <span className="min-w-0">
                                 <span className="font-semibold">{set.name}</span>
                                 {said.length > 0 ? <span className="text-muted"> · {said.join(' · ')}</span> : null}
                             </span>
-                            <span className="flex-none text-[13px] text-muted">
+                            <span className="flex-none text-detail text-muted">
                                 {set.when === 'past' && set.jam
                                     ? `${jamDate(set.jam.starts_on)} · ${set.played_count} of ${set.song_count} played`
                                     : whenSay(set)}
@@ -322,7 +322,7 @@ function SetCard({ set }: { set: ListedSet }) {
             )}
         >
             {set.is_featured ? (
-                <span className="block text-[11.5px] font-bold tracking-[0.05em] text-action-ink uppercase">
+                <span className="block text-tag font-bold tracking-[0.05em] text-action-ink uppercase">
                     <span aria-hidden="true" className="text-feature">
                         ★
                     </span>{' '}
@@ -334,11 +334,11 @@ function SetCard({ set }: { set: ListedSet }) {
                     <SetLink
                         set={set}
                         label={isPlanned ? `${set.name}, planned` : `${set.name}, ${set.jam?.name ?? ''}`}
-                        className="block font-display text-lg leading-tight font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="block text-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         {set.name}
                     </SetLink>
-                    <span className="block text-[13px] text-muted">
+                    <span className="mt-1 block text-detail text-muted">
                         {isPlanned ? `Planned · ${set.song_count} ${set.song_count === 1 ? 'song' : 'songs'}` : `${set.jam?.name ?? ''} · ${whenSay(set)}`}
                     </span>
                 </span>
@@ -369,21 +369,21 @@ function SetCard({ set }: { set: ListedSet }) {
                                     type="button"
                                     aria-expanded={isOpen}
                                     onClick={() => setOpenSongs(isOpen ? openSongs.filter((id) => id !== song.id) : [...openSongs, song.id])}
-                                    className="flex min-h-11 w-full items-center gap-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
+                                    className="flex min-h-11 w-full items-center gap-3 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
                                 >
                                     <span className="min-w-0 flex-1 font-semibold">{song.title}</span>
                                     {set.role === 'plays' ? (
-                                        <span className="max-w-[55%] flex-none text-right text-[13px] font-semibold text-you-ink">
+                                        <span className="max-w-[55%] flex-none text-right text-detail font-semibold text-you-ink">
                                             {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
                                         </span>
                                     ) : isPlanned ? (
-                                        <span className="max-w-[55%] flex-none text-right text-[13px] text-muted">
+                                        <span className="max-w-[55%] flex-none text-right text-detail text-muted">
                                             {song.part_count === 0 ? 'no parts yet' : `${song.part_count} ${song.part_count === 1 ? 'part' : 'parts'}`}
                                         </span>
                                     ) : (
                                         <span
                                             className={cn(
-                                                'max-w-[55%] flex-none text-right text-[13px]',
+                                                'max-w-[55%] flex-none text-right text-detail',
                                                 song.free_parts.length > 0 ? 'font-semibold text-action-ink' : 'text-muted',
                                             )}
                                         >
@@ -401,7 +401,7 @@ function SetCard({ set }: { set: ListedSet }) {
                     })}
                 </ul>
             ) : (
-                <span className="mt-2 block text-sm text-muted">No songs yet</span>
+                <span className="mt-2 block text-body text-muted">No songs yet</span>
             )}
         </div>
     );
@@ -426,14 +426,14 @@ function SongParts({ set, setSongId }: { set: ListedSet; setSongId: number }) {
 
     if (sheet === undefined) {
         body = error ? (
-            <p className="pb-2.5 text-sm text-muted">{messageOf(error, "Couldn't open the parts.")}</p>
+            <p className="pb-3 text-body text-muted">{messageOf(error, "Couldn't open the parts.")}</p>
         ) : (
-            <Placeholder label={`Opening the parts`} rows={1} shape="person" className="pb-2.5" />
+            <Placeholder label={`Opening the parts`} rows={1} shape="person" className="pb-3" />
         );
     } else if (shown === undefined || song === undefined) {
-        body = <p className="pb-2.5 text-sm text-muted">Not on this set any more.</p>;
+        body = <p className="pb-3 text-body text-muted">Not on this set any more.</p>;
     } else if (song.slots.length === 0) {
-        body = <p className="pb-2.5 text-sm text-muted">No parts yet. Open the set to add some.</p>;
+        body = <p className="pb-3 text-body text-muted">No parts yet. Open the set to add some.</p>;
     } else {
         body = (
             <ul aria-label={`${song.title} parts`} className="arrive -mt-1">
