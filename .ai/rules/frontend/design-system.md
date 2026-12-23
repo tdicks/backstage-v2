@@ -308,6 +308,12 @@ without going further than that (no handwriting, no torn edges).
   Removing is red words at the bottom. Rows 44px or more.
 - The tapped note gets a ring; tapping it again closes the choices, so no Close or Cancel button.
 
+- Built as `Tray` (features/sheet/Tray.tsx, mock-up https://claude.ai/artifact/5kEekwFc3BrMBLpZ4R691S):
+  a tinted tray with a point aiming at the tapped note (`data-note` with `aria-expanded`), the
+  question in bold at the top. Decisions put `TrayPair` in it (plain word, then the filled button).
+  Done: Swap to drums, asking for someone's part. Lists (rows) next; `Line`/`LineButton` go once
+  nothing uses them.
+
 ## Text styles (agreed 2026-12-23)
 Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;
 colour stays separate. Defined as `@utility` in `app.css`, registered with tailwind-merge in

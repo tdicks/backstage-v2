@@ -9,6 +9,8 @@ import { useUndoUnlessChanged, type SheetSlot } from './queries';
 import { field, Line, LineButton, match } from './SetLines';
 import { peopleSearchOptions, type Member } from './setQueries';
 import { quickPicksOptions, useWhoPlays, type FreedPart, type WhoPlaysWrite } from './whoPlays';
+import { filledButton, plainButton } from '@/components/buttons';
+import { Tray, TrayPair } from './Tray';
 
 type Choice = { person: Member; reason: string; frees?: string | null };
 
@@ -277,17 +279,21 @@ export function SwapToLine({
     };
 
     return (
-        <Line label={`Swap to ${part}?`}>
-            <p className="w-full text-body">
+        <Tray label={`Swap to ${part}?`}>
+            <p className="mt-1 text-body">
                 You're on <strong className="font-semibold">{listInWords(freeing)}</strong> for this song. Taking {part} will{' '}
                 {freeing.length === 1 ? 'free it up' : 'free up those parts'} for someone else.
             </p>
-            {keeping.length > 0 ? <p className="-mt-1 w-full text-detail text-muted">You'd keep {listInWords(keeping)}.</p> : null}
-            <LineButton tone="you" onClick={swap}>
-                Swap to {part}
-            </LineButton>
-            <LineButton onClick={onClose}>Keep my parts</LineButton>
-        </Line>
+            {keeping.length > 0 ? <p className="text-detail text-muted">You'd keep {listInWords(keeping)}.</p> : null}
+            <TrayPair>
+                <button type="button" onClick={onClose} className={plainButton}>
+                    Keep my parts
+                </button>
+                <button type="button" onClick={swap} className={filledButton}>
+                    Swap to {part}
+                </button>
+            </TrayPair>
+        </Tray>
     );
 }
 

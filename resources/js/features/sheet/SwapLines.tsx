@@ -4,6 +4,8 @@ import { listInWords } from '@/lib/words';
 import type { SheetSlot } from './queries';
 import { Line, LineButton } from './SetLines';
 import { useWhoPlays, type WhoPlaysWrite } from './whoPlays';
+import { filledButton, plainButton } from '@/components/buttons';
+import { Tray, TrayPair } from './Tray';
 
 /** Writes a change; failures (and "This part changed") are told by the hook. */
 function useSwapWrite(jamId: number) {
@@ -75,22 +77,31 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
         const isWaiting = yourAsk(only) !== undefined;
 
         return (
-            <Line label={isWaiting ? `Waiting on ${holder} for ${part}` : `${holder}'s on ${part}`}>
-                {isWaiting ? <LineButton onClick={() => stopAsking(only)}>Stop asking</LineButton> : null}
-                {!isWaiting && only.abilities.ask_to_swap ? (
-                    <LineButton tone="go" label={`Ask ${holder} for ${part} on ${songTitle}`} onClick={() => ask(only)}>
-                        Ask {holder} for {part}
-                    </LineButton>
-                ) : null}
-                {!isWaiting && only.ask_to_swap_refusal ? <p className="w-full text-body text-muted">{only.ask_to_swap_refusal}</p> : null}
+            <Tray label={isWaiting ? `Waiting on ${holder} for ${part}` : `${holder}'s on ${part}`}>
+                {!isWaiting && only.ask_to_swap_refusal ? <p className="mt-1 text-body text-muted">{only.ask_to_swap_refusal}</p> : null}
                 {only.abilities.ask_to_swap && only.would_free.length > 0 ? (
-                    <p className="w-full text-body text-muted">
+                    <p className="mt-1 text-body text-muted">
                         You're on {listInWords(only.would_free.map((freed) => freed.part.toLowerCase()))} for this song. If {holder} says yes, you'll come off{' '}
                         {only.would_free.length === 1 ? 'it' : 'those parts'}.
                     </p>
                 ) : null}
-                <LineButton onClick={onClose}>Close</LineButton>
-            </Line>
+                <TrayPair>
+                    {isWaiting ? (
+                        <button type="button" onClick={() => stopAsking(only)} className={plainButton}>
+                            Stop asking
+                        </button>
+                    ) : (
+                        <button type="button" onClick={onClose} className={plainButton}>
+                            {only.abilities.ask_to_swap ? 'Cancel' : 'Close'}
+                        </button>
+                    )}
+                    {!isWaiting && only.abilities.ask_to_swap ? (
+                        <button type="button" aria-label={`Ask ${holder} for ${part} on ${songTitle}`} onClick={() => ask(only)} className={filledButton}>
+                            Ask {holder} for {part}
+                        </button>
+                    ) : null}
+                </TrayPair>
+            </Tray>
         );
     }
 

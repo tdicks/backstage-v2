@@ -213,6 +213,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
                 onPointerDown={onPressStart}
                 aria-label={actionLabel ? [actionLabel, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
                 aria-expanded={isOpen}
+                data-note=""
                 title={isNew ? 'New since you last looked' : undefined}
                 className={cn(slotStyles({ state, interactive: true }), isOpen ? 'outline-2 outline-offset-2 outline-you-ink' : null, className)}
             >
