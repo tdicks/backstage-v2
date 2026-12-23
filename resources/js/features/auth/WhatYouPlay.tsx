@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { partsOptions } from '@/features/sheet/setQueries';
 import { useSetMyParts } from './queries';
+import { filledButton, plainButton } from '@/components/buttons';
 
 /**
  * "What do you play?" straight after joining. Optional: Skip leaves it empty. It feeds the
@@ -20,8 +21,8 @@ export function WhatYouPlay({ name, onDone }: { name: string; onDone: () => void
     return (
         <div className="flex flex-col gap-4">
             <div>
-                <h2 className="font-display text-xl font-bold">You're in, {name}</h2>
-                <p className="text-sm text-muted">What do you play? People running sets can then think of you.</p>
+                <h2 className="text-heading">You're in, {name}</h2>
+                <p className="text-body text-muted">What do you play? People running sets can then think of you.</p>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="What do you play?">
                 {standard.map((part) => {
@@ -34,7 +35,7 @@ export function WhatYouPlay({ name, onDone }: { name: string; onDone: () => void
                             aria-pressed={isPicked}
                             onClick={() => toggle(part.id)}
                             className={cn(
-                                'inline-flex min-h-11 items-center gap-1 rounded-[4px] border-[1.5px] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                                'inline-flex min-h-11 items-center gap-1 rounded-[4px] border-[1.5px] px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                                 isPicked ? 'border-you-ink bg-you-soft text-you-ink' : 'border-muted/45 text-ink',
                             )}
                         >
@@ -45,21 +46,21 @@ export function WhatYouPlay({ name, onDone }: { name: string; onDone: () => void
                 })}
             </div>
             {setMyParts.isError ? (
-                <p role="alert" className="text-sm text-problem-ink">
+                <p role="alert" className="text-body text-problem-ink">
                     Couldn't save that. Try again, or skip for now.
                 </p>
             ) : null}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex items-center justify-end gap-4">
+                <button type="button" onClick={onDone} className={plainButton}>
+                    Skip for now
+                </button>
                 <button
                     type="button"
                     disabled={setMyParts.isPending}
                     onClick={() => (picked.length === 0 ? onDone() : setMyParts.mutate(picked, { onSuccess: onDone }))}
-                    className="min-h-12 flex-1 rounded-lg bg-ink font-bold text-surface disabled:opacity-60"
+                    className={filledButton}
                 >
                     Done
-                </button>
-                <button type="button" onClick={onDone} className="min-h-12 rounded-lg border-[1.5px] border-muted/45 px-4 font-semibold">
-                    Skip for now
                 </button>
             </div>
         </div>

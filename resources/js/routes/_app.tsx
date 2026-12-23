@@ -37,7 +37,7 @@ function AppLayout() {
             <div className="min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0">
                 <header className="stays-put-top hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
                     <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
-                        <span className="font-display text-xl font-bold">Backstage</span>
+                        <span className="text-heading">Backstage</span>
                         <div className="flex-1">
                             <PlaceNav />
                         </div>

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { isValidationError } from '@/lib/api/client';
 import { AuthField } from './AuthField';
 import { useRegister, type Me } from './queries';
+import { filledButton } from '@/components/buttons';
 
 type Field = 'name' | 'email' | 'password';
 
@@ -35,10 +36,10 @@ export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFo
     return (
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             {invite && inviterName ? (
-                <p className="rounded-[4px] bg-you-soft px-3 py-2 text-sm font-semibold text-you-ink">✓ {inviterName} invited you</p>
+                <p className="rounded-[4px] bg-you-soft px-3 py-2 text-body font-semibold text-you-ink">✓ {inviterName} invited you</p>
             ) : null}
             {inviteError ? (
-                <p role="alert" className="text-sm text-problem-ink">
+                <p role="alert" className="text-body text-problem-ink">
                     {inviteError}{' '}
                     {onDropInvite ? (
                         <button type="button" onClick={onDropInvite} className="font-semibold underline">
@@ -48,8 +49,8 @@ export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFo
                 </p>
             ) : null}
             <div>
-                <h2 className="font-display text-xl font-bold">Join Backstage</h2>
-                <p className="text-sm text-muted">For signing up to play at jams.</p>
+                <h2 className="text-heading">Join Backstage</h2>
+                <p className="text-body text-muted">For signing up to play at jams.</p>
             </div>
             <AuthField
                 label="Your name"
@@ -91,11 +92,11 @@ export function JoinForm({ onJoined, invite, inviterName, onDropInvite }: JoinFo
                 />
             )}
             {otherError ? (
-                <p role="alert" className="text-sm text-problem-ink">
+                <p role="alert" className="text-body text-problem-ink">
                     {otherError}
                 </p>
             ) : null}
-            <button type="submit" disabled={register.isPending} className="min-h-12 rounded-lg bg-ink font-bold text-surface disabled:opacity-60">
+            <button type="submit" disabled={register.isPending} className={filledButton}>
                 {register.isPending ? 'Joining…' : 'Join'}
             </button>
         </form>

@@ -43,7 +43,7 @@ function ForgotPasswordPage() {
                     </div>
                     <AuthField label="Email" type="email" autoComplete="email" value={email} error={fieldError(forgot.error, 'email')} onChange={setEmail} />
                     {otherProblem(forgot.error) ? (
-                        <p role="alert" className="text-sm text-problem-ink">
+                        <p role="alert" className="text-body text-problem-ink">
                             {otherProblem(forgot.error)}
                         </p>
                     ) : null}
@@ -65,7 +65,7 @@ function ForgotPasswordPage() {
                         .
                     </Said>
                     {otherProblem(forgot.error) ? (
-                        <p role="alert" className="text-sm text-problem-ink">
+                        <p role="alert" className="text-body text-problem-ink">
                             {otherProblem(forgot.error)}
                         </p>
                     ) : null}

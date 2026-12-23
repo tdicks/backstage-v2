@@ -19,8 +19,8 @@ export function AuthField({ label, hint, type, autoComplete, value, error, onCha
     const isPassword = type === 'password';
 
     return (
-        <div className="flex flex-col gap-1.5">
-            <label htmlFor={id} className="text-sm font-semibold">
+        <div className="flex flex-col gap-2">
+            <label htmlFor={id} className="text-body font-semibold">
                 {label}
                 {hint ? <span className="font-normal text-muted"> {hint}</span> : null}
             </label>
@@ -33,7 +33,7 @@ export function AuthField({ label, hint, type, autoComplete, value, error, onCha
                     onChange={(event) => onChange(event.target.value)}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
-                    className="min-h-11 w-full rounded-lg border border-line bg-white/70 px-3 text-base aria-invalid:border-[1.5px] aria-invalid:border-problem-ink"
+                    className="min-h-11 w-full rounded-[3px] border border-line bg-white/70 px-3 text-input aria-invalid:border-[1.5px] aria-invalid:border-problem-ink"
                     style={isPassword ? { paddingRight: '4.5rem' } : undefined}
                 />
                 {isPassword ? (
@@ -42,14 +42,14 @@ export function AuthField({ label, hint, type, autoComplete, value, error, onCha
                         onClick={() => setIsShown((shown) => !shown)}
                         aria-pressed={isShown}
                         aria-label={isShown ? 'Hide password' : 'Show password'}
-                        className="absolute inset-y-0 right-0 min-w-16 px-3 text-sm font-semibold text-you-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+                        className="absolute inset-y-0 right-0 min-w-16 px-3 text-body font-semibold text-you-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                     >
                         {isShown ? 'Hide' : 'Show'}
                     </button>
                 ) : null}
             </div>
             {error ? (
-                <span id={errorId} className="text-sm text-problem-ink">
+                <span id={errorId} className="text-body text-problem-ink">
                     {error}
                 </span>
             ) : null}

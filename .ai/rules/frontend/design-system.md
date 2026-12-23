@@ -293,6 +293,8 @@ without going further than that (no handwriting, no torn edges).
 ## Filled buttons and spacing (agreed 2026-12-23)
 - One filled colour: amber (`bg-action`), everywhere, sign-in and join included. No black filled
   buttons.
+- Use `filledButton` and `plainButton` from `components/buttons.ts` for the button pair (plain word
+  first, then filled, both at the right); don't restyle a filled button by hand.
 - Spacing follows Apple and Google: layout (between rows, cards, sections, card padding) in steps of
   8px, small pieces (slots, chips, icons) in steps of 4px. No 2, 6, 10 or 14px. Tap targets 44px or
   more (Apple's 44pt).

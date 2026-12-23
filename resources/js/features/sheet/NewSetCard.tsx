@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { filledButton, plainButton } from '@/components/buttons';
 
 type NewSetCardProps = {
     /** What it's called if nothing is written: "Sam's set". */
@@ -45,7 +46,7 @@ export function NewSetCard({ suggestedName, actionLabel, note, isSaving, onSave,
             }}
             className="paper rounded-[4px] px-4 py-3 outline-[1.5px] -outline-offset-[1.5px] outline-action-quiet outline-dashed"
         >
-            <h2 className="font-display text-lg leading-tight font-bold">
+            <h2 className="text-heading">
                 <input
                     aria-label="Set name"
                     autoFocus
@@ -54,23 +55,15 @@ export function NewSetCard({ suggestedName, actionLabel, note, isSaving, onSave,
                     maxLength={80}
                     placeholder={suggestedName}
                     onChange={(event) => setName(event.target.value)}
-                    className="w-full border-0 border-b-2 border-you-ink bg-transparent p-0 pb-0.5 font-display text-lg font-bold text-ink placeholder:text-muted focus-visible:outline-none"
+                    className="w-full border-0 border-b-2 border-you-ink bg-transparent p-0 pb-1 text-heading text-ink placeholder:text-muted focus-visible:outline-none"
                 />
             </h2>
-            {note ? <p className="mt-2 text-[13px] text-muted">{note}</p> : null}
+            {note ? <p className="mt-2 text-detail text-muted">{note}</p> : null}
             <div className="mt-3 flex items-center justify-end gap-4">
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    className="min-h-11 px-1 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
-                >
+                <button type="button" onClick={onCancel} className={plainButton}>
                     Cancel
                 </button>
-                <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="min-h-11 rounded-[4px] bg-ink px-5 font-semibold text-surface disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
+                <button type="submit" disabled={isSaving} className={filledButton}>
                     {actionLabel}
                 </button>
             </div>

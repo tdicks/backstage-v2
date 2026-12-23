@@ -17,17 +17,13 @@ import { daysAway } from '@/features/sheet/JamHeader';
 import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useClearSince, useHomeWrite, type Gap, type Home, type NeedsYou } from './queries';
+import { filledButton as primaryButton, plainButton } from '@/components/buttons';
 
 const lower = (text: string) => text.toLowerCase();
 const keyOf = (item: NeedsYou) => `${item.kind}:${item.id}`;
 
 /** A heading on the desk above a piece of paper, with an optional link or button on the right. */
 const deskLink = 'inline-flex min-h-11 items-center text-body font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink';
-
-/** The one bold answer on a card, and the other answer as a plain word ("not an ePOS handheld", agreed 2026-12-23). */
-const primaryButton =
-    'inline-flex min-h-11 items-center rounded-[4px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-45';
-const plainButton = 'inline-flex min-h-11 items-center px-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-45';
 
 /** Where an ask is, small under it: "Priya's set · Friday jam". */
 function where(item: { set: string; jam: string | null }): string {

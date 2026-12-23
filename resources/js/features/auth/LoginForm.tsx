@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { isValidationError } from '@/lib/api/client';
 import { AuthField } from './AuthField';
 import { useLogin, type Me } from './queries';
+import { filledButton } from '@/components/buttons';
 
 type LoginFormProps = {
     onLoggedIn: (me: Me) => void;
@@ -36,21 +37,21 @@ export function LoginForm({ onLoggedIn }: LoginFormProps) {
                 onChange={setPassword}
             />
             {otherError && (
-                <p role="alert" className="text-sm text-problem-ink">
+                <p role="alert" className="text-body text-problem-ink">
                     {otherError}
                 </p>
             )}
             <button
                 type="submit"
                 disabled={login.isPending}
-                className="min-h-12 rounded-lg bg-ink font-bold text-surface disabled:opacity-60"
+                className={filledButton}
             >
                 {login.isPending ? 'Logging in…' : 'Log in'}
             </button>
             <Link
                 to="/forgot-password"
                 search={email.trim() ? { email: email.trim() } : {}}
-                className="self-start text-sm font-semibold text-you-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ink"
+                className="inline-flex min-h-11 items-center self-start text-body font-semibold text-you-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ink"
             >
                 Email me a link to log in
             </Link>

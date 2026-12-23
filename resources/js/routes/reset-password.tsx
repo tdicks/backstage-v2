@@ -63,7 +63,7 @@ function ResetPasswordPage() {
                         onChange={setPassword}
                     />
                     {otherProblem(reset.error) ? (
-                        <p role="alert" className="text-sm text-problem-ink">
+                        <p role="alert" className="text-body text-problem-ink">
                             {otherProblem(reset.error)}
                         </p>
                     ) : null}

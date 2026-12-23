@@ -75,7 +75,7 @@ function ConfirmEmailPage() {
                 ✉️
             </p>
             <CardTitle>{wasInvited ? 'Confirm your email to carry on' : 'Check your email to finish joining'}</CardTitle>
-            {link === 'expired' ? <p className="text-sm font-semibold text-problem-ink">That link has run out. Send yourself a new one.</p> : null}
+            {link === 'expired' ? <p className="text-body font-semibold text-problem-ink">That link has run out. Send yourself a new one.</p> : null}
             <Said>
                 {wasInvited ? 'It’s been two weeks since you joined. Tap the link we sent to ' : 'We sent a link to '}
                 <b className="text-ink">{me.email}</b>
@@ -90,7 +90,7 @@ function ConfirmEmailPage() {
                 {sent ? 'Sent. Check your email' : 'Send the link again'}
             </button>
             {otherProblem(resend.error) ? (
-                <p role="alert" className="text-sm text-problem-ink">
+                <p role="alert" className="text-body text-problem-ink">
                     {otherProblem(resend.error)}
                 </p>
             ) : null}
@@ -106,7 +106,7 @@ function ConfirmEmailPage() {
                             onChange={setEmail}
                         />
                         {otherProblem(updateEmail.error) ? (
-                            <p role="alert" className="text-sm text-problem-ink">
+                            <p role="alert" className="text-body text-problem-ink">
                                 {otherProblem(updateEmail.error)}
                             </p>
                         ) : null}

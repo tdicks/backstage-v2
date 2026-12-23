@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { weekday } from '@/lib/dates';
 import { jamQueryOptions, messageOf, useAddJam, useDeleteJam, useUpdateJam, type JamChanges, type JamSheet } from './queries';
 import { lineInput, VenuePicker } from './VenuePicker';
+import { filledButton, plainButton } from '@/components/buttons';
 
 export type JamField = 'name' | 'starts_on' | 'start_time' | 'venue' | 'description';
 
@@ -15,7 +16,7 @@ const emptyDraft: Draft = { name: '', start_time: '', venue_id: null, descriptio
 function Line({ label, htmlFor, id, children }: { label: string; htmlFor?: string; id?: string; children: ReactNode }) {
     return (
         <div className="flex flex-col gap-1">
-            <label id={id} htmlFor={htmlFor} className="text-xs font-semibold text-muted">
+            <label id={id} htmlFor={htmlFor} className="text-detail font-semibold text-muted">
                 {label}
             </label>
             {children}
@@ -151,7 +152,7 @@ export function JamDetailsForm({ jamId, focus = 'starts_on', onCreated, onDone }
                     value={values.name}
                     autoFocus={focus === 'name'}
                     placeholder={values.starts_on ? `${weekday(values.starts_on)} jam` : 'Named after the day'}
-                    className="font-display text-xl font-bold"
+                    className="text-heading"
                     onSave={(name) => {
                         if (isNew) {
                             setDraft((current) => ({ ...current, name }));
@@ -210,38 +211,29 @@ export function JamDetailsForm({ jamId, focus = 'starts_on', onCreated, onDone }
                     onSave={(description) => change({ description: description === '' ? null : description })}
                 />
             </Line>
-            {problem ? <p className="text-sm text-problem">{problem}</p> : null}
+            {problem ? <p className="text-body text-problem">{problem}</p> : null}
             {isNew ? (
                 // Nothing is saved, and nobody hears, until Add jam (agreed 2026-12-21).
-                <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-3">
-                        <button
-                            type="button"
-                            onClick={onDone}
-                            className="min-h-11 px-1 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
-                        >
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-end gap-4">
+                        <button type="button" onClick={onDone} className={plainButton}>
                             Cancel
                         </button>
-                        <button
-                            type="button"
-                            disabled={draftDate === '' || addJam.isPending}
-                            onClick={() => create(draftDate)}
-                            className="min-h-11 rounded-[4px] bg-ink px-5 font-semibold text-surface disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                        >
+                        <button type="button" disabled={draftDate === '' || addJam.isPending} onClick={() => create(draftDate)} className={filledButton}>
                             {addJam.isPending ? 'Adding…' : 'Add jam'}
                         </button>
                     </div>
-                    <p className="text-xs text-muted">Members hear about this jam once added.</p>
+                    <p className="text-right text-detail text-muted">Members hear about this jam once added.</p>
                 </div>
             ) : (
                 <div className="flex items-center gap-3">
-                    <span aria-live="polite" className="text-xs font-semibold text-others-ink">
+                    <span aria-live="polite" className="text-detail font-semibold text-others-ink">
                         {saving ? 'Saving…' : saved ? 'Saved' : ''}
                     </span>
                     <button
                         type="button"
                         onClick={onDone}
-                        className="ml-auto min-h-11 px-3 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
+                        className="ml-auto min-h-11 px-3 text-body font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ink"
                     >
                         Done
                     </button>

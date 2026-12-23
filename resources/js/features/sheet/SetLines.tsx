@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { messageOf } from './queries';
 import type { SameSongNote } from './sameSong';
+import { filledButton, plainButton } from '@/components/buttons';
 import {
     artistSuggestionsOptions,
     deezerSongsOptions,
@@ -137,26 +138,30 @@ export function NewSong({
 
     return (
         <Line>
-            <label htmlFor={titleId} className="w-full text-xs font-semibold text-muted">
+            <label htmlFor={titleId} className="w-full text-detail font-semibold text-muted">
                 Song
             </label>
             <input id={titleId} value={title} onChange={(event) => setTitle(event.target.value)} className={field} />
-            <label htmlFor={artistId} className="w-full text-xs font-semibold text-muted">
+            <label htmlFor={artistId} className="w-full text-detail font-semibold text-muted">
                 Artist
             </label>
             <input id={artistId} autoFocus={writtenAs === null} value={artist} onChange={(event) => setArtist(event.target.value)} className={field} />
             <ArtistSuggestions typed={artist} onPick={setArtist} />
-            <p className="w-full text-sm text-muted">It starts with vocals, guitar, bass and drums; change the parts on the sheet.</p>
-            {addToSongbook.isError ? <p className="w-full text-sm text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</p> : null}
-            <button
-                type="button"
-                disabled={title.trim() === '' || artist.trim() === '' || addToSongbook.isPending}
-                onClick={() => addToSongbook.mutate({ title: title.trim(), artist: artist.trim() }, { onSuccess: onAdded })}
-                className={cn(lineButton, 'border-ink bg-ink text-page disabled:opacity-45')}
-            >
-                Add to the songbook
-            </button>
-            <LineButton onClick={onCancel}>Cancel</LineButton>
+            <p className="w-full text-body text-muted">It starts with vocals, guitar, bass and drums; change the parts on the sheet.</p>
+            {addToSongbook.isError ? <p className="w-full text-body text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</p> : null}
+            <span className="flex w-full items-center justify-end gap-4">
+                <button type="button" onClick={onCancel} className={plainButton}>
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    disabled={title.trim() === '' || artist.trim() === '' || addToSongbook.isPending}
+                    onClick={() => addToSongbook.mutate({ title: title.trim(), artist: artist.trim() }, { onSuccess: onAdded })}
+                    className={filledButton}
+                >
+                    Add to the songbook
+                </button>
+            </span>
         </Line>
     );
 }

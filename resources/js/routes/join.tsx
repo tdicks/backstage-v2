@@ -5,6 +5,7 @@ import { AuthPage, Said, deskLink } from '@/features/auth/AuthPage';
 import { JoinForm } from '@/features/auth/JoinForm';
 import { authKeys, inviterOptions, type Me } from '@/features/auth/queries';
 import { WhatYouPlay } from '@/features/auth/WhatYouPlay';
+import { filledButton } from '@/components/buttons';
 
 type JoinSearch = { invite?: string };
 
@@ -60,7 +61,7 @@ function JoinPage() {
             ) : inviteRanOut ? (
                 <>
                     <Said>That invite has run out. Ask whoever gave it to you for tonight’s, or join on your own and confirm your email first.</Said>
-                    <button type="button" onClick={dropInvite} className="min-h-12 rounded-lg bg-ink font-bold text-surface">
+                    <button type="button" onClick={dropInvite} className={filledButton}>
                         Join on my own
                     </button>
                 </>
