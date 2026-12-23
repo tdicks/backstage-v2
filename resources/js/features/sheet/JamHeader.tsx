@@ -121,17 +121,20 @@ export function JamHeader({ sheet, children, onStartSet }: { sheet: JamSheet; ch
 
     return (
         <>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-desk-ink">
-                <h1 className="text-title">
-                    <Changeable canChange={canChange} label={`Change the name, ${sheet.name}`} onChange={() => setEditing('name')}>
-                        {sheet.name}
-                    </Changeable>
-                </h1>
-                <span className="inline-flex items-center gap-2 text-detail font-semibold">
-                    <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-emerald-400/25')} aria-hidden="true" />
-                    {status.label}
-                </span>
-                {onStartSet ? <NewSetPlus label="Start a new set" onClick={onStartSet} /> : null}
+            {/* The + keeps the top right, level with the title's first line, however long the name (agreed 2026-12-23). */}
+            <div className="flex items-start gap-2 text-desk-ink">
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h1 className="text-title">
+                        <Changeable canChange={canChange} label={`Change the name, ${sheet.name}`} onChange={() => setEditing('name')}>
+                            {sheet.name}
+                        </Changeable>
+                    </h1>
+                    <span className="inline-flex items-center gap-2 text-detail font-semibold">
+                        <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-emerald-400/25')} aria-hidden="true" />
+                        {status.label}
+                    </span>
+                </div>
+                {onStartSet ? <NewSetPlus label="Start a new set" onClick={onStartSet} className="mt-0.5 self-start" /> : null}
             </div>
             <header className="paper flex flex-col rounded-[4px] px-4 pt-1 pb-3">
                 <button

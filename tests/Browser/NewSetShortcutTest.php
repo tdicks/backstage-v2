@@ -42,3 +42,21 @@ it('has no + on a finished jam', function (): void {
         ->assertSee('Friday jam')
         ->assertMissing('button[aria-label="Start a new set"]');
 });
+
+it('keeps the + at the top right beside a long jam name', function (): void {
+    $this->actingAs(User::factory()->create());
+    $jam = Jam::factory()->create(['name' => 'Shred The Jamuary Blues', 'starts_on' => today()->addWeek()]);
+
+    $page = visit("/jams/{$jam->id}")->on()->mobile()->assertSee('Shred The Jamuary Blues');
+
+    $place = $page->script(<<<'JS'
+        (() => {
+            const plus = document.querySelector('button[aria-label="Start a new set"]').getBoundingClientRect();
+            const title = document.querySelector('h1').getBoundingClientRect();
+            return { topGap: Math.round(plus.top - title.top), rightGap: Math.round(window.innerWidth - plus.right) };
+        })()
+        JS);
+
+    expect($place['topGap'])->toBeLessThan(10)
+        ->and($place['rightGap'])->toBeLessThan(16);
+});
