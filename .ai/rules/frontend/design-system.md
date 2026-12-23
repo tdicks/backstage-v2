@@ -135,9 +135,11 @@ it stands ("Sign-ups open", "Sign-ups closed", "On now", "Finished"), no box. Th
 come from `lib/status.tsx` (`jamStatus`, `setStatus`, `StatusDot`) everywhere they show (the jam
 header, Home's next jam card, a set's page), in mid tones that read the same on desk and paper
 (amber-400 open, emerald-500 on now, slate-400 closed, finished or planned; 2026-12-23). Under it one slim paper
-box: a when-and-where row ("Fri 15 Jan · 8pm · The Crown · in 4 days", ›) that opens the details,
-always starting closed; the description; then "Are you going?". The details hold the address,
-"Hosted by", Maps · Calendar (an .ics from `/api/v1/jams/{id}/calendar`) · Share (the phone's share
+box: the facts a line each with their icons, as on the jam and set cards (agreed 2026-12-23, mock-up
+https://claude.ai/artifact/MePkVYTZ7VFDrR3sVBGJN2): calendar "**Fri 15 Jan** · 8pm · in 4 days" (on the
+night a clock, "**Tonight** · started 8pm"), pin "The Crown", person "Hosted by **Sam**", with the ⌄
+at the right. Tapping them opens the details, always starting closed; the pin line gains the address.
+Then the description, then "Are you going?". The details hold Maps · Calendar (an .ics from `/api/v1/jams/{id}/calendar`) · Share (the phone's share
 sheet, else "Link copied"), and for hosts small underlined words: Change details, Close/Open
 sign-ups (Undo), Delete jam (type-the-name Confirmation). "Are you going?" is the one bold thing
 until it's answered (Going filled, Not going plain, a few faces and "14 going"); answered, it folds
@@ -341,6 +343,10 @@ A tool inside an open row or under a song is a small underlined word (`component
 One action inside an open option row is its sentence, then a bold plain word at the right
 (`RowAction`: Unschedule, Not played after all); it acts at once, with Undo. A decision is the button
 pair. A dashed amber box always starts with "+": it adds something. `LineButton` is gone.
+The + shortcut (`components/NewSetPlus`): a thin desk-amber plus, no circle or outline, at the top
+right of the page (beside "Sets"; on a jam's page on the "‹ Jams" row). It opens "+ Plan a set" or
+"+ Start a new set" lower down and brings the card to the middle. Only for people who can start a set;
+none on a finished jam.
 
 ## Text styles (agreed 2026-12-23)
 Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;

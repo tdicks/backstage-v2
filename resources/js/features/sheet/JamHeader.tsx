@@ -1,4 +1,6 @@
 import { ArrowUpOnSquareIcon, CalendarIcon, ChevronDownIcon, MapPinIcon } from '@heroicons/react/20/solid';
+import { CalendarIcon as CalendarFactIcon, ClockIcon, MapPinIcon as MapPinFactIcon, UserIcon } from '@heroicons/react/24/outline';
+import { Fact } from '@/components/Fact';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { Confirmation } from '@/components/Confirmation';
@@ -112,7 +114,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
         }
     };
 
-    const when = [jamDate(sheet.starts_on), sheet.start_time ? startTime(sheet.start_time) : null].filter(Boolean).join(' · ');
+    const when = jamDate(sheet.starts_on);
     const isLive = sheet.status === 'in_session';
     const away = sheet.status === 'upcoming' ? daysAway(sheet.starts_on) : null;
     const host = sheet.host ? (sheet.host.kind === 'you' ? 'you' : sheet.host.name) : null;
@@ -132,16 +134,31 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                 </span>
             </div>
             <header className="paper flex flex-col rounded-[4px] px-4 pt-1 pb-3">
+                {/* One fact a line, with its icon, as on the jam and set cards (agreed 2026-12-23, mock-up https://claude.ai/artifact/MePkVYTZ7VFDrR3sVBGJN2). Tapping them opens the details. */}
                 <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setIsOpen(!isOpen)}
-                    className="-mx-1 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
+                    className="-mx-1 flex min-h-11 items-start gap-2 rounded-[2px] px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
                 >
-                    <span className="min-w-0 flex-1">
-                        <b className="font-semibold">{isLive ? `Tonight${sheet.start_time ? ` · started ${startTime(sheet.start_time)}` : ''}` : when}</b>
-                        {sheet.venue ? <span>{` · ${sheet.venue.name}`}</span> : null}
-                        {away ? <span className="text-muted">{` · ${away}`}</span> : null}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                        <Fact Icon={isLive ? ClockIcon : CalendarFactIcon}>
+                            <b className="font-semibold">{isLive ? 'Tonight' : when}</b>
+                            {isLive && sheet.start_time ? ` · started ${startTime(sheet.start_time)}` : null}
+                            {!isLive && sheet.start_time ? ` · ${startTime(sheet.start_time)}` : null}
+                            {away ? <span className="text-muted">{` · ${away}`}</span> : null}
+                        </Fact>
+                        {sheet.venue ? (
+                            <Fact Icon={MapPinFactIcon}>
+                                {sheet.venue.name}
+                                {isOpen && sheet.venue.address ? <span className="text-muted">{`, ${sheet.venue.address}`}</span> : null}
+                            </Fact>
+                        ) : null}
+                        {host ? (
+                            <Fact Icon={UserIcon}>
+                                Hosted by <b className="font-semibold">{host}</b>
+                            </Fact>
+                        ) : null}
                     </span>
                     <ChevronDownIcon
                         className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
@@ -156,19 +173,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                     </p>
                 ) : null}
                 {isOpen ? (
-                    <div className="line-open mb-2 flex flex-col border-t border-rule pt-2" role="group" aria-label={`${sheet.name}: details`}>
-                        {sheet.venue || host ? (
-                            <p className="text-body">
-                                {sheet.venue ? (
-                                    <>
-                                        <b className="font-semibold">{sheet.venue.name}</b>
-                                        {sheet.venue.address ? `, ${sheet.venue.address}` : null}
-                                        <br />
-                                    </>
-                                ) : null}
-                                {host ? <span className="text-muted">Hosted by {host}</span> : null}
-                            </p>
-                        ) : null}
+                    <div className="line-open mb-2 flex flex-col border-t border-rule pt-1" role="group" aria-label={`${sheet.name}: details`}>
                         <div className="flex flex-wrap gap-x-4">
                             {sheet.venue ? (
                                 <a href={sheet.venue.map_url} target="_blank" rel="noopener noreferrer" className={detailLink}>

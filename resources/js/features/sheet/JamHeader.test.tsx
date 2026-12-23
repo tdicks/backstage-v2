@@ -77,23 +77,34 @@ async function renderHeader(jam: JamSheet, respond: (call: Call) => Response = (
 const openDetails = () => userEvent.click(screen.getByRole('button', { name: /^Fri 15 Jan (2027 )?· 8pm/ }));
 
 describe('JamHeader', () => {
-    it('puts the name on the desk with where it stands, and when and where in one row', async () => {
+    it('puts the name on the desk with where it stands, and when, where and who hosts a line each', async () => {
         await renderHeader(sheet());
 
         expect(screen.getByRole('heading', { level: 1, name: 'Friday jam' })).toBeInTheDocument();
         expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
-        const row = screen.getByRole('button', { name: /^Fri 15 Jan (2027 )?· 8pm ?· The Crown/ });
-        expect(row).toHaveAttribute('aria-expanded', 'false');
+        const facts = screen.getByRole('button', { name: /^Fri 15 Jan (2027 )?· 8pm/ });
+        expect(facts).toHaveAttribute('aria-expanded', 'false');
+        expect(within(facts).getByText('The Crown')).toBeInTheDocument();
+        expect(facts).toHaveTextContent('Hosted by Lee');
+        expect(facts.querySelectorAll('svg')).toHaveLength(4);
         expect(screen.queryByText(/12 High St/)).not.toBeInTheDocument();
     });
 
-    it('opens the details: the address, Maps, Calendar and Share', async () => {
+    it('says Tonight on the night, with when it started, and keeps where and who hosts', async () => {
+        await renderHeader(sheet({ status: 'in_session' }));
+
+        const facts = screen.getByRole('button', { name: /^Tonight · started 8pm/ });
+        expect(facts).toHaveTextContent('The Crown');
+        expect(facts).toHaveTextContent('Hosted by Lee');
+        expect(facts).not.toHaveTextContent('days');
+    });
+
+    it('opens the details: the address on the pin line, Maps, Calendar and Share', async () => {
         await renderHeader(sheet());
         await openDetails();
 
+        expect(screen.getByText(/12 High St, Kingston/)).toBeInTheDocument();
         const details = screen.getByRole('group', { name: 'Friday jam: details' });
-        expect(within(details).getByText(/12 High St, Kingston/)).toBeInTheDocument();
-        expect(within(details).getByText('Hosted by Lee')).toBeInTheDocument();
         expect(within(details).getByRole('link', { name: 'Maps' })).toHaveAttribute('href', crown.map_url);
         expect(within(details).getByRole('link', { name: 'Add Friday jam to your calendar' })).toHaveAttribute('href', '/api/v1/jams/3/calendar');
         expect(within(details).getByRole('button', { name: 'Share' })).toBeInTheDocument();
