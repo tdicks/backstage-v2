@@ -112,7 +112,7 @@ row of set names to jump to when there's more than one set, then the sets in run
 
 Jam header (agreed 2026-12-22, mock-up https://claude.ai/artifact/1Qs8VMduVWB3BLf6fEeNTe, "not an
 ePOS handheld"): the jam's name is the page's h1 on the desk, with a small dot and words for where
-it stands ("Taking names", "Sign-ups closed", "On now", "Finished"), no box. Under it one slim paper
+it stands ("Sign-ups open", "Sign-ups closed", "On now", "Finished"), no box. Under it one slim paper
 box: a when-and-where row ("Fri 15 Jan · 8pm · The Crown · in 4 days", ›) that opens the details,
 always starting closed; the description; then "Are you going?". The details hold the address,
 "Hosted by", Maps · Calendar (an .ics from `/api/v1/jams/{id}/calendar`) · Share (the phone's share

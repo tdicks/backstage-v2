@@ -20,7 +20,7 @@ function jamStatus(sheet: JamSheet): StatusDot {
         return { label: 'Finished', dot: 'bg-desk-muted' };
     }
 
-    return sheet.is_taking_names ? { label: 'Taking names', dot: 'bg-desk-action' } : { label: 'Sign-ups closed', dot: 'bg-desk-muted' };
+    return sheet.is_taking_names ? { label: 'Sign-ups open', dot: 'bg-desk-action' } : { label: 'Sign-ups closed', dot: 'bg-desk-muted' };
 }
 
 /** "today", "tomorrow" or "in 4 days" for a jam in the next fortnight; nothing otherwise. */

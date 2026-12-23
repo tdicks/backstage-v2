@@ -81,7 +81,7 @@ describe('JamHeader', () => {
         await renderHeader(sheet());
 
         expect(screen.getByRole('heading', { level: 1, name: 'Friday jam' })).toBeInTheDocument();
-        expect(screen.getByText('Taking names')).toBeInTheDocument();
+        expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
         const row = screen.getByRole('button', { name: /^Fri 15 Jan (2027 )?· 8pm ?· The Crown/ });
         expect(row).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByText(/12 High St/)).not.toBeInTheDocument();
