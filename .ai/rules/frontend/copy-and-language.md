@@ -38,5 +38,5 @@ technical; screens, notifications and error messages may not.
   issue #3, 2026-12-21.
 - Who runs a set is one sentence with bold names: "**Your set**, with **Jo** and **Sam**",
   "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more" (you first; after three, "N more", which
-  opens the rest on the sheet). Tapping a name removes nobody; removing a collaborator is under Options.
+  opens the rest on the sheet). Tapping a name removes nobody; removing a collaborator is under the set's options (the cog).
 - Abilities keys in the API use the same verbs in snake_case (`sign_up`, `take_name_off`).

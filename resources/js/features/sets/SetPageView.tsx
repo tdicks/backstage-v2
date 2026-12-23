@@ -3,7 +3,7 @@ import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { meQueryOptions } from '@/features/auth/queries';
@@ -23,7 +23,7 @@ import {
     type SheetSong,
 } from '@/features/sheet/queries';
 import { otherSetsWith } from '@/features/sheet/sameSong';
-import { SetOnSheet } from '@/features/sheet/SetOnSheet';
+import { SetOnSheet, type OptionRowName, type SetOptionsState } from '@/features/sheet/SetOnSheet';
 import { ordinal, tonightBySet } from '@/features/sheet/tonight';
 import { jamDate } from '@/lib/dates';
 import { setStatus, StatusDot } from '@/lib/status';
@@ -57,6 +57,11 @@ function whoSees(set: SheetSet): string {
  */
 export function SetPageView({ setId }: { setId: number }) {
     const { data: placed, error, isPending } = useQuery(plannedSetOptions(setId));
+    // Kept here, so the cog, its open row and editing stay as they are when a change moves the set.
+    const showing = useState(false);
+    const row = useState<OptionRowName | null>(null);
+    const editing = useState(false);
+    const kept: KeptState = { options: { showing, row }, editing };
     const jamId = placed?.sets[0]?.jam_id ?? null;
 
     if (isPending) {
@@ -67,11 +72,13 @@ export function SetPageView({ setId }: { setId: number }) {
         return <p className="text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
     }
 
-    return jamId === null ? <PlannedSet setId={setId} sheet={placed} /> : <SetOnJam setId={setId} jamId={jamId} />;
+    return jamId === null ? <PlannedSet setId={setId} sheet={placed} kept={kept} /> : <SetOnJam setId={setId} jamId={jamId} kept={kept} />;
 }
 
+type KeptState = { options: SetOptionsState; editing: [boolean, (isEditing: boolean) => void] };
+
 /** A scheduled set, from its jam's sheet. */
-function SetOnJam({ setId, jamId }: { setId: number; jamId: number }) {
+function SetOnJam({ setId, jamId, kept }: { setId: number; jamId: number; kept: KeptState }) {
     const queryClient = useQueryClient();
     const { data: sheet, error, isPending } = useQuery(jamQueryOptions(jamId));
     const { data: me } = useQuery(meQueryOptions());
@@ -95,16 +102,20 @@ function SetOnJam({ setId, jamId }: { setId: number; jamId: number }) {
 
     return (
         <LiveSheetProvider jamId={sheet.id} me={me ? { id: me.id, name: me.name } : undefined}>
-            <SetPage sheet={sheet} actual={set} />
+            <SetPage sheet={sheet} actual={set} kept={kept} />
         </LiveSheetProvider>
     );
 }
 
 /** The page itself: the set's card laid out as a page, with its songs. */
-function SetPage({ sheet, actual, scheduleChoices }: { sheet: JamSheet; actual: SheetSet; scheduleChoices?: ReactNode }) {
+function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; actual: SheetSet; kept: KeptState; scheduleChoices?: ReactNode }) {
     const [open, setOpen] = useState<OpenLine | null>(null);
     useKeepTappedInPlace(open);
-    const [isEditing, setIsEditing] = useState(false);
+    const [isEditing, setIsEditing] = kept.editing;
+    const router = useRouter();
+    const navigate = useNavigate();
+    const canGoBack = useCanGoBack();
+    const from = useRouterState({ select: (state) => state.location.state.from });
     const { offerUndo, tell } = useUndo();
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
@@ -129,6 +140,17 @@ function SetPage({ sheet, actual, scheduleChoices }: { sheet: JamSheet; actual: 
         const others = isPlanned || sheet.status === 'finished' ? [] : otherSetsWith(sheet, song.song_id, set.id);
 
         return others.length > 0 ? `Also on ${listInWords(others.map((other) => other.set.name))}` : null;
+    };
+
+    // Deleted here: back where the page was opened from, or its natural home.
+    const leave = () => {
+        if (from !== undefined && canGoBack) {
+            router.history.back();
+        } else if (isPlanned) {
+            void navigate({ to: '/sets' });
+        } else {
+            void navigate({ to: '/jams/$jamId', params: { jamId: sheet.id } });
+        }
     };
 
     const where = isPlanned ? (
@@ -172,6 +194,9 @@ function SetPage({ sheet, actual, scheduleChoices }: { sheet: JamSheet; actual: 
                 }
                 where={where}
                 scheduleChoices={scheduleChoices}
+                optionsState={kept.options}
+                onDeleted={leave}
+                onRestored={() => void navigate({ to: '/sets/$setId', params: { setId: set.id }, state: from === undefined ? undefined : cameFrom(from) })}
                 note={
                     isPlanned ? (
                         <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
@@ -202,7 +227,7 @@ function SetPage({ sheet, actual, scheduleChoices }: { sheet: JamSheet; actual: 
 }
 
 /** A planned set, on its own one-set sheet; whoever runs it schedules it from Options. */
-function PlannedSet({ setId, sheet }: { setId: number; sheet: JamSheet }) {
+function PlannedSet({ setId, sheet, kept }: { setId: number; sheet: JamSheet; kept: KeptState }) {
     const set = sheet.sets[0];
     const { offerUndo, tell } = useUndo();
     const moveSet = useMoveSet(tell);
@@ -229,6 +254,7 @@ function PlannedSet({ setId, sheet }: { setId: number; sheet: JamSheet }) {
         <SetPage
             sheet={sheet}
             actual={set}
+            kept={kept}
             scheduleChoices={
                 set.abilities.put_on_jam ? (
                     jams === undefined ? (

@@ -127,20 +127,36 @@ describe('A set’s description', () => {
         expect(screen.queryByRole('textbox', { name: 'What Soul corner is about' })).not.toBeInTheDocument();
     });
 
-    it('is written from Options and saved on leaving it', async () => {
-        const calls = fakeApi((call) =>
-            json(200, { data: call.method === 'GET' ? sheetWith(soulCorner()) : soulCorner({ description: 'Bring your harmonies.' }) }),
-        );
+    it('is written in a box in Options with its name, each saved on leaving it, with Options left open', async () => {
+        let current = soulCorner();
+        const calls = fakeApi((call) => {
+            if (call.method === 'PATCH') {
+                current = { ...current, ...(call.body as object), version: current.version + 1 };
+            }
+
+            return json(200, { data: call.method === 'GET' ? sheetWith(current) : current });
+        });
         await renderSetPage(sheetWith(soulCorner()));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
-        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionNo description yet/ }));
-        const description = screen.getByRole('textbox', { name: 'What Soul corner is about' });
-        expect(description).toHaveFocus();
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description yet/ }));
+        const description = screen.getByRole('textbox', { name: 'Description' });
+        expect(screen.getByText('200 left')).toBeInTheDocument();
         await userEvent.type(description, 'Bring your harmonies.');
-        await userEvent.tab();
+        expect(screen.getByText('179 left')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('textbox', { name: 'Name' }));
 
         await waitFor(() => expect(bodies(calls, 'PATCH')).toEqual([{ version: 1, description: 'Bring your harmonies.' }]));
+        expect(await screen.findByText('Saved the description of Soul corner')).toBeInTheDocument();
+
+        const name = screen.getByRole('textbox', { name: 'Name' });
+        await userEvent.clear(name);
+        await userEvent.type(name, 'Harmony hour{Enter}');
+
+        await waitFor(() => expect(bodies(calls, 'PATCH').at(-1)).toEqual({ version: 2, name: 'Harmony hour' }));
+        expect(await screen.findByText('Renamed Soul corner to Harmony hour')).toBeInTheDocument();
+        // Still open for the next change.
+        expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Bring your harmonies.');
     });
 });
 
@@ -174,7 +190,7 @@ describe('Reorder songs', () => {
         await renderSetPage(sheetWith(set));
         const options = () => screen.getByRole('group', { name: 'Soul corner options' });
 
-        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Song order/ }));
 
         const order = within(options()).getByRole('group', { name: 'Song order of Soul corner' });

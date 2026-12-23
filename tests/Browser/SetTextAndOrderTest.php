@@ -16,14 +16,15 @@ it('lets the person running a set describe it, note a song and reorder the songs
     $this->actingAs($user);
 
     $page = visit("/sets/{$set->id}")
-        ->click('button:text-is("Options")')
+        ->click('[aria-label="Set options"]')
         ->click('button:has-text("Name and description")')
-        ->type('[aria-label="What Soul corner is about"]', 'Mellow soul to warm the room up.')
+        ->type('[name="description"]', 'Mellow soul to warm the room up.')
+        ->click('[aria-label="Set options"]')
         ->click('[aria-expanded="false"]:has-text("Respect")')
         ->type('[aria-label="Note on Respect"]', 'Key of C')
         ->click('[aria-expanded="true"]:has-text("Respect")')
         ->assertSee('Key of C')
-        ->click('button:text-is("Options")')
+        ->click('[aria-label="Set options"]')
         ->click('button:has-text("Song order")')
         ->assertSee('Drag ≡ or use the arrows')
         ->click('[aria-label="Move Sunshine up"]')

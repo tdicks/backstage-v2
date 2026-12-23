@@ -163,11 +163,11 @@ Undo; Cancel, Escape, or tapping away with nothing written drops it (agreed 2026
 set" on Sets works the same with "Plan set". The owner taps the dashed-underlined name to rename it later. Under the songs: "+ Add a song" (search the
 songbook, or "+ Add “x” to the songbook" with "Artist"; typing both, "Megadeth - Symphony of
 Destruction", finds the song either way round, or starts the new song split into the two fields, using
-the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Artist" shows artist chips, Deezer ones marked), and nothing else at the bottom. "Options ▾" sits at the right of the line with who runs the set (so a
-long set needn't be scrolled; agreed 2026-12-21, mock-up https://claude.ai/artifact/YBCKkYAwkHTVDS5JXhB4en)
+the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Artist" shows artist chips, Deezer ones marked), and nothing else at the bottom. The cog (`Cog6ToothIcon`, "Set options") sits at the right of the line with who runs the set (so a
+long set needn't be scrolled; agreed 2026-12-21, cog 2026-12-23)
 and opens its rows on the set's page (see "The set itself is changed only on its page" below; agreed 2026-12-20: the set's controls aren't on show all the time). The
-description (max 200) sits under who runs the set for everyone; the people running the set write it in
-place on a dashed line, saved when they leave it, emptied it goes. A song's note (max 120) shows as
+description (max 200) sits under who runs the set for everyone as plain text; it is written in Options
+(see below), saved when they leave the box, emptied it goes. A song's note (max 120) shows as
 "NOTE In A minor" under its title; the people running the set write it on a line that replaces it
 while the song's line is open, saved on leaving it. Song order (`ReorderSongs`, in its Options row)
 is one line per song: a ≡ grip to drag (pointer events, no library) and ↑ ↓ buttons. Each move saves
@@ -258,7 +258,7 @@ without going further than that (no handwriting, no torn edges).
 - Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE; two
   lines since 2026-12-21, https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM, so long names fit): the
   name on its own line (it wraps), how many parts are free ("5 free", `FreeParts`) on the right, then
-  the Edit button for the jam's host and admins; who runs the set goes on the second line, as a sentence. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
+  "Manage set ›"; who runs the set goes on the second line, as a sentence. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
   half or more red (`problem-soft`), a quarter or more amber (`action-soft`), less green
   (`others-soft`); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
   finished one. A closed set shows "🔒 Closed" in that place, but only when that differs from the jam
@@ -317,7 +317,7 @@ carries meaning has an accessible label.
 ## Sets
 **Feature sets** (agreed 2026-12-21, mock-up https://claude.ai/artifact/5wLTnMYK5sduCoFtFSm1US): the
 jam's host or an admin features a set from its Options ("★ Feature this set" / "Stop featuring",
-with Undo; for someone else's set, after Edit). A featured set shows first in the jam's list of sets
+with Undo; the Featured switch in Options, see below). A featured set shows first in the jam's list of sets
 and its row of set links, with a gold edge (`ring-feature` and a 5px `bg-feature` band on the left)
 and "★ Featured" above its name; the running order, and so "3rd up", stays as it is, because
 featured sets are usually played mid-evening when most people are there. The same edge and label on
@@ -344,27 +344,47 @@ which scrolls to it and unfolds it if the night has moved past it; a planned set
 
 Every set has its own page, `/sets/{id}`, planned or on a jam (Sets at the centre, agreed
 2026-12-23, mock-up https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa). It is `SetOnSheet` with
-`layout="page"`: the name is the h1 on the desk (a line to write on for its owner) with the status
+`layout="page"`: the name is the h1 on the desk (plain text: it's changed in Options) with the status
 dot, then a paper box with where it sits ("Friday jam · Wed 30 Dec · 2nd up", the jam's name
-linking to it; or "Planned · not on a jam yet"), Options, what it's about and who runs it. Under
+linking to it; or "Planned · not on a jam yet"), the cog, what it's about and who runs it. Under
 that a "Songs" desk heading ("3 songs · 2 free") over a card of its songs. A set on a jam is read
 from that jam's sheet (`jamQueryOptions`, inside `LiveSheetProvider`), so changes show on both and
 arrive live; a planned set reads its own one-set sheet, with a lock line saying who can see it
 ("Only you and Jo can see this set until scheduled", counting people asked) and "Schedule for a
-jam" (in Options). Scheduling or unscheduling stays on the page, with Undo. On a jam each set has "Open set ›"
-at the end of its name's line, opening its page with "‹ Friday jam" to come back.
+jam" (in Options). Scheduling or unscheduling stays on the page, with Undo. On a jam each set has "Manage set ›"
+(sets you can change, or the host or an admin can) or "View set ›" (agreed 2026-12-23) at the end
+of its name's line, opening its page with "‹ Friday jam" to come back.
 
-The set itself is changed only on its page (agreed 2026-12-23): on a jam a set's card is about who
-plays what, with no Options, renaming, description writing, Edit or "+ Add a song". "+ Start a new
-set" on a jam asks for the name, then opens the new set's page. On the page "Options ▾" opens rows
-in the calmer style (`OptionRow`): how things are in bold, a quiet detail, and › to open what changes
-it, one row open at a time: "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet ·
-Schedule it on a jam", opening the jams), "Sign-ups open/closed", "Song order" (opens in its row: one line a song with ≡ to drag and ↑ ↓, each move saved with "Moved X up" and Undo putting back the order from when the row opened; no Done),
-"Run by" (add/remove a collaborator, "Hand over to…" for the owner or the host/admin in Edit: collaborators first then "Find someone", then "Hand Soul corner to Jo? You stay on as a collaborator." with a filled "Hand over" and Cancel, then "Jo runs Soul corner now" with Undo, mock-up https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk; Stop collaborating), "Name and description" (writes the
-description; renaming stays on the title), "★ Featured/Not featured" for the host or an admin, and
-"Played" on a finished jam. "Delete set" is a small grey word under the rows, with Undo. "+ Add a
-song" is the page's one filled button. What each row opens is to be reviewed separately
-(`p4-set-option-controls`).
+The set itself is changed only on its page (agreed 2026-12-23, controls mock-up
+https://claude.ai/artifact/JrJg2t5UEzLRdpyCDCzhnK): on a jam a set's card is about who plays what,
+with no options, renaming, description writing or "+ Add a song". "+ Start a new set" on a jam asks
+for the name, then opens the new set's page. On the page the cog opens rows in the calmer style
+(`OptionRow`: how things are in bold, a quiet detail, › to open what changes it; one row open at a
+time). A change keeps the cog and its open row as they are, so several changes can be made in a
+row; the page keeps that state (`optionsState`), so it survives scheduling and unscheduling. The rows,
+in order:
+
+- "Name and description" (collaborators: "Description"): a Name field (owner, host, admin; max 80)
+  and a Description box (max 200, "N left"), each saved on leaving it with Undo ("Renamed X to Y",
+  "Saved the description of X"). The page's title and description are plain text.
+- "Sign-ups" and, for the host or an admin, "Featured": On/Off switches in their row (the
+  Notifications settings switch), each with Undo.
+- "Song order": opens in its row, one line a song with ≡ to drag and ↑ ↓, each move saved with
+  "Moved X up" and Undo putting back the order from when the row opened; no Done.
+- "Run by": add/remove a collaborator, "Hand over to…" for the owner or the host/admin:
+  collaborators first then "Find someone", then "Hand Soul corner to Jo? You stay on as a
+  collaborator." with a filled "Hand over" and Cancel, then "Jo runs Soul corner now" with Undo
+  (mock-up https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk); Stop collaborating.
+- "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet · Schedule it on a jam", opening
+  the upcoming jams). Moving straight to another jam isn't offered yet: Unschedule turns the row into
+  the jam list.
+- "Played" on a finished jam.
+- "Delete set", a small grey word under the rows: the page goes back where it was opened from (or
+  the jam, or Sets), and Undo brings the set back and opens its page again.
+
+For the jam's host or an admin on someone else's set the cog is the way into editing: opening it
+shows "Editing as host" (amber, shield icon) over the card, closing it ends editing. No Edit or Done
+button, and no "who gets told" wording. "+ Add a song" is the page's one filled button.
 
 On a card (agreed 2026-12-21, mock-up https://claude.ai/artifact/4Wmxc9sFNq58Biu6ZAC2Pn) each song
 row is a toggle (›) that opens its notes underneath (`SongParts`, reading the jam's sheet or the

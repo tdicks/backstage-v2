@@ -14,7 +14,7 @@ it('hands a set to a collaborator from Run by, and takes it back on Undo', funct
 
     $page = visit("/sets/{$set->id}")
         ->on()->mobile()
-        ->click('button:text-is("Options")')
+        ->click('[aria-label="Set options"]')
         ->click('button:has-text("Run by")')
         ->click('button:text-is("Hand over to…")')
         ->click('button:has-text("· collaborator")')

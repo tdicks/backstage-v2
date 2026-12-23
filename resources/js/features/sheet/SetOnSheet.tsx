@@ -1,4 +1,5 @@
 import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
@@ -20,19 +21,15 @@ import { useNotPlayedAfterAll } from './tonightQueries';
 
 const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
-/** The set's name: a line to write on for its owner, saved when they leave it. */
-function SetName({ set, isNew, isPage, onRename }: { set: SheetSet; isNew: boolean; isPage: boolean; onRename: (name: string) => void }) {
+const fieldClass =
+    'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
+const labelClass = 'mt-1.5 mb-1 block text-[12.5px] font-semibold text-muted';
+
+/** The set's name, in Options (owner, host, admin): saved when they leave it; emptied it goes back. */
+function NameField({ set, onRename }: { set: SheetSet; onRename: (name: string) => void }) {
     const [name, setName] = useState(set.name);
-    const inputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => setName(set.name), [set.name]);
-
-    useEffect(() => {
-        if (isNew) {
-            inputRef.current?.focus();
-            inputRef.current?.select();
-        }
-    }, [isNew]);
 
     const save = () => {
         const trimmed = name.trim();
@@ -44,15 +41,13 @@ function SetName({ set, isNew, isPage, onRename }: { set: SheetSet; isNew: boole
         }
     };
 
-    const Heading = isPage ? 'h1' : 'h2';
-
     return (
-        <Heading className={cn('font-display leading-tight font-bold', isPage ? 'text-3xl' : 'text-lg')}>
+        <label className="block">
+            <span className={labelClass}>Name</span>
             <input
-                ref={inputRef}
-                aria-label="Set name"
+                name="name"
                 value={name}
-                size={1}
+                maxLength={80}
                 onChange={(event) => setName(event.target.value)}
                 onBlur={save}
                 onKeyDown={(event) => {
@@ -60,34 +55,17 @@ function SetName({ set, isNew, isPage, onRename }: { set: SheetSet; isNew: boole
                         event.currentTarget.blur();
                     }
                 }}
-                className={cn(
-                    'w-full border-0 border-b-[1.5px] border-dashed bg-transparent p-0 font-display font-bold focus-visible:outline-none',
-                    isPage
-                        ? 'field-sizing-content max-w-full min-w-24 border-desk-muted/45 text-3xl text-desk-ink focus-visible:border-desk-ink'
-                        : 'border-muted/45 text-lg text-ink focus-visible:border-you-ink',
-                )}
+                className={cn(fieldClass, 'min-h-11')}
             />
-        </Heading>
+        </label>
     );
 }
 
 /**
- * What the set's about, under who runs it. The people running it write it in place, up to a
- * couple of lines; it saves when they leave it, and emptied it goes.
+ * What the set's about, in Options (the people running it): up to 200 characters, saved when they
+ * leave it, emptied it goes. Someone else typing here at the same time is shown, as before.
  */
-function SetDescription({
-    set,
-    canWrite,
-    isStarting,
-    onSave,
-    onStop,
-}: {
-    set: SheetSet;
-    canWrite: boolean;
-    isStarting: boolean;
-    onSave: (description: string | null) => void;
-    onStop: () => void;
-}) {
+function DescriptionField({ set, onSave }: { set: SheetSet; onSave: (description: string | null) => void }) {
     const shared = useSharedText(set.description ?? '', (text) => {
         const trimmed = text.trim();
         const next = trimmed === '' ? null : trimmed;
@@ -95,49 +73,56 @@ function SetDescription({
         if (next !== set.description) {
             onSave(next);
         }
-
-        onStop();
     });
-    const inputRef = useRef<HTMLTextAreaElement>(null);
+    const left = 200 - shared.text.length;
 
-    useEffect(() => {
-        if (isStarting) {
-            inputRef.current?.focus();
-        }
-    }, [isStarting]);
-
-    // What's been typed stays on show while it saves, so nothing under it jumps.
-    if (!canWrite || (set.description === null && !isStarting && shared.text.trim() === '' && shared.theirs === null)) {
-        return set.description ? <p className="mt-1.5 text-sm leading-snug whitespace-pre-line">{set.description}</p> : null;
-    }
-
-    const box = (
-        <textarea
-            ref={inputRef}
-            aria-label={`What ${set.name} is about`}
-            value={shared.text}
-            rows={1}
-            maxLength={200}
-            placeholder="What's this set about?"
-            onChange={(event) => shared.setText(event.target.value)}
-            onFocus={shared.onFocus}
-            onBlur={shared.onBlur}
-            onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    event.currentTarget.blur();
-                }
-            }}
-            className="field-sizing-content mt-1.5 block w-full resize-none border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-sm leading-snug text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
-        />
-    );
-
-    // Same shape either way, so the box keeps its focus and what's typed while the choice shows.
     return (
-        <>
-            {box}
+        <div>
+            <label className="block">
+                <span className={labelClass}>Description</span>
+                <textarea
+                    name="description"
+                    value={shared.text}
+                    rows={3}
+                    maxLength={200}
+                    placeholder="What's this set about?"
+                    onChange={(event) => shared.setText(event.target.value)}
+                    onFocus={shared.onFocus}
+                    onBlur={shared.onBlur}
+                    className={cn(fieldClass, 'min-h-20 resize-y leading-snug placeholder:text-muted/70')}
+                />
+            </label>
+            <p className="mt-0.5 text-right text-xs text-muted" aria-live="polite">
+                {left} left
+            </p>
             {shared.theirs ? <TheirWords theirs={shared.theirs} onKeep={shared.keepYours} onUse={shared.takeTheirs} /> : null}
-        </>
+        </div>
+    );
+}
+
+/** On or off in one tap, like the Notifications settings: the row says what it is, the switch how it is. */
+function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: string; isOn: boolean; onToggle: () => void }) {
+    return (
+        <div className="flex min-h-13 items-center gap-2.5 border-t border-rule py-1.5 first:border-t-0">
+            <span className="min-w-0 flex-1">
+                <span className="block text-[14.5px] font-semibold">{label}</span>
+                <span className="block text-[12.5px] text-muted">{detail}</span>
+            </span>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={isOn}
+                aria-label={label}
+                onClick={onToggle}
+                className={cn(
+                    'inline-flex min-h-10 min-w-14 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] px-3 text-sm font-semibold',
+                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                    isOn ? 'border-ink bg-ink text-page' : 'border-muted/45 text-muted',
+                )}
+            >
+                {isOn ? 'On' : 'Off'}
+            </button>
+        </div>
     );
 }
 
@@ -146,12 +131,10 @@ type SetOnSheetProps = {
     set: SheetSet;
     /** Whether the jam as a whole is taking names, so the set only flags a difference. */
     isJamTakingNames?: boolean;
-    /** Just started: the name is ready to write over. */
-    isNew?: boolean;
     /** Where the set stands tonight, on the jam's day. */
     tonight?: SetTonight;
 
-    /** The jam's host or an admin has tapped Edit on someone else's set. */
+    /** The jam's host or an admin has opened the cog on someone else's set. */
     isEditing?: boolean;
     onEditingChange?: (isEditing: boolean) => void;
 
@@ -168,22 +151,30 @@ type SetOnSheetProps = {
     openLink?: ReactNode;
     /** Page, planned set: what "Not on a jam yet ›" opens, i.e. the jams to schedule it on. */
     scheduleChoices?: ReactNode;
+    /**
+     * Page: whether Options is open and which row, kept by the page so they stay as they are when
+     * a change moves the set (scheduling, unscheduling) and the page draws it afresh.
+     */
+    optionsState?: SetOptionsState;
+    /** Page: the set was deleted here, so leave its page; and Undo brought it back. */
+    onDeleted?: () => void;
+    onRestored?: () => void;
 
     /** The set's songs (SetSongRow items). */
     children: ReactNode;
 };
 
 /**
- * A set on a jam's sheet. For the people running this set, the name can be written over (owner), what
- * it's about written under who runs it, songs added at the end, and under Options (on the line with
- * who runs the set, so a long set needn't be scrolled) collaborators added or removed, songs
- * reordered, sign-ups closed and the set deleted, all with Undo.
+ * A set, on a jam's sheet (`card`: who plays what) or on its own page (`page`). On its page the
+ * people running it add songs, and under the cog (agreed 2026-12-23, mock-up
+ * https://claude.ai/artifact/JrJg2t5UEzLRdpyCDCzhnK) change its name and description, sign-ups,
+ * song order, who runs it, where it's scheduled, or delete it, all with Undo. A change keeps the
+ * cog and its open row as they are.
  */
 export function SetOnSheet({
     jamId,
     set,
     isJamTakingNames = true,
-    isNew = false,
     tonight,
     isEditing = false,
     onEditingChange = () => {},
@@ -193,6 +184,9 @@ export function SetOnSheet({
     where,
     openLink,
     scheduleChoices,
+    optionsState,
+    onDeleted,
+    onRestored,
     children,
 }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
@@ -200,19 +194,19 @@ export function SetOnSheet({
     const [isAddingHelper, setIsAddingHelper] = useState(false);
     const [isRemovingHelper, setIsRemovingHelper] = useState(false);
     const [isHandingOver, setIsHandingOver] = useState(false);
-    // The set's own controls fold into one quiet button until asked for, at the top (agreed 2026-12-21).
-    const [isShowingOptions, setIsShowingOptions] = useState(false);
-    const [isWritingDescription, setIsWritingDescription] = useState(false);
-    // One Options row open at a time (agreed 2026-12-23): each says how things are and opens on tap.
-    const [openRow, setOpenRow] = useState<OptionRowName | null>(null);
+    // The set's own controls fold into a cog until asked for (agreed 2026-12-23); one row open at a
+    // time, and a change keeps both open, so several changes can be made in a row.
+    const localShowing = useState(false);
+    const localRow = useState<OptionRowName | null>(null);
+    const [isShowingOptions, setIsShowingOptions] = optionsState?.showing ?? localShowing;
+    const [openRow, setOpenRow] = optionsState?.row ?? localRow;
     const isPage = layout === 'page';
-    // The order before Reorder songs, for its Undo.
     // The song order when its row opened, for Undo.
     const orderAtOpen = useRef<number[]>([]);
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
     const live = useLiveSheet();
-    const isBusy = isEditing || isShowingOptions || isWritingDescription || isAddingHelper || isRemovingHelper || isHandingOver;
+    const isBusy = isEditing || isShowingOptions || isAddingHelper || isRemovingHelper || isHandingOver;
     const othersEditing = live.editorsOf(set.id);
 
     // Others see "Jo is editing" while this set is open to edit here (no locks, agreed 2026-12-21).
@@ -234,7 +228,8 @@ export function SetOnSheet({
 
     const hasOptions =
         isPage &&
-        (abilities.manage ||
+        (set.edit_as !== null ||
+            abilities.manage ||
             abilities.leave ||
             abilities.manage_helpers ||
             abilities.take_off_jam ||
@@ -270,10 +265,6 @@ export function SetOnSheet({
             </div>
         ) : null;
 
-    const close = () => {
-        setOpenRow(null);
-        setIsShowingOptions(false);
-    };
     const toggleRow = (row: OptionRowName) => setOpenRow(openRow === row ? null : row);
     const place = sheet ? sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1 : 0;
     const runners = [set.owner, ...set.helpers].map((person) => (person.kind === 'you' ? 'you' : person.name));
@@ -339,7 +330,6 @@ export function SetOnSheet({
     const unschedule = () => {
         const move = { setId: set.id, fromJamId: jamId, toJamId: null };
 
-        close();
         void moveSet
             .mutateAsync(move)
             .then(() =>
@@ -354,7 +344,6 @@ export function SetOnSheet({
     const toggleSignUps = () => {
         const wasTaking = set.is_taking_names_on_set;
 
-        close();
         void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
         offerUndo({
             message: wasTaking ? `Closed sign-ups on ${set.name}` : `Sign-ups open again on ${set.name}`,
@@ -365,7 +354,6 @@ export function SetOnSheet({
     const toggleFeatured = () => {
         const wasFeatured = set.is_featured;
 
-        close();
         void write({ kind: 'update', setId: set.id, changes: { is_featured: !wasFeatured } });
         offerUndo({
             message: wasFeatured ? `Stopped featuring ${set.name}` : `Featured ${set.name}`,
@@ -373,40 +361,59 @@ export function SetOnSheet({
         });
     };
 
+    const rename = (name: string) => {
+        const before = set.name;
+
+        void write({ kind: 'update', setId: set.id, changes: { name } });
+        offerUndo({ message: `Renamed ${before} to ${name}`, onUndo: () => void write({ kind: 'update', setId: set.id, changes: { name: before } }) });
+    };
+
+    const describe = (description: string | null) => {
+        const before = set.description;
+
+        void write({ kind: 'update', setId: set.id, changes: { description } });
+        offerUndo({
+            message: description === null ? `Removed the description of ${set.name}` : `Saved the description of ${set.name}`,
+            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { description: before } }),
+        });
+    };
+
+    // From its page, deleting a set leaves the page; Undo brings it back and opens it again.
+    const deleteSet = () => {
+        setIsShowingOptions(false);
+        setOpenRow(null);
+        onDeleted?.();
+        void write({ kind: 'rub-out-set', setId: set.id });
+        offerUndo({ message: `Deleted ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }).then(() => onRestored?.()) });
+    };
+
     const options = isShowingOptions ? (
         <div role="group" aria-label={`${set.name} options`} className="line-open border-t border-dashed border-rule">
-            {set.is_planned && scheduleChoices ? (
-                <OptionRow label="Not on a jam yet" detail="Schedule it on a jam" isOpen={openRow === 'place'} onClick={() => toggleRow('place')}>
-                    {scheduleChoices}
-                </OptionRow>
-            ) : null}
-            {!set.is_planned && abilities.take_off_jam ? (
+            {abilities.manage ? (
                 <OptionRow
-                    label={sheet ? `On ${sheet.name}` : 'On a jam'}
-                    detail={[place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : null, 'unschedule'].filter(Boolean).join(' · ')}
-                    isOpen={openRow === 'place'}
-                    onClick={() => toggleRow('place')}
+                    label={abilities.rename ? 'Name and description' : 'Description'}
+                    detail={
+                        openRow === 'text'
+                            ? 'Saved when you leave a box'
+                            : [abilities.rename ? set.name : null, set.description ?? 'No description yet'].filter(Boolean).join(' · ')
+                    }
+                    isOpen={openRow === 'text'}
+                    onClick={() => toggleRow('text')}
                 >
-                    <Line label={`Take ${set.name} off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} className="border-t-0 pt-0">
-                        <LineButton isQuiet onClick={unschedule}>
-                            Unschedule
-                        </LineButton>
-                    </Line>
+                    {abilities.rename ? <NameField set={set} onRename={rename} /> : null}
+                    <DescriptionField set={set} onSave={describe} />
                 </OptionRow>
             ) : null}
             {abilities.manage && !set.is_planned ? (
-                <OptionRow
-                    label={set.is_taking_names_on_set ? 'Sign-ups open' : 'Sign-ups closed'}
+                <SwitchRow
+                    label="Sign-ups"
                     detail={set.is_taking_names_on_set ? 'Anyone can put their name down' : 'Only the people running it can put names down'}
-                    isOpen={openRow === 'signups'}
-                    onClick={() => toggleRow('signups')}
-                >
-                    <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
-                        <LineButton isQuiet onClick={toggleSignUps}>
-                            {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
-                        </LineButton>
-                    </Line>
-                </OptionRow>
+                    isOn={set.is_taking_names_on_set}
+                    onToggle={toggleSignUps}
+                />
+            ) : null}
+            {abilities.feature ? (
+                <SwitchRow label="Featured" detail="Shows first on the jam, with a gold edge" isOn={set.is_featured} onToggle={toggleFeatured} />
             ) : null}
             {abilities.manage && set.songs.length > 1 ? (
                 <OptionRow
@@ -462,7 +469,6 @@ export function SetOnSheet({
                                         const you = set.helpers.find((helper) => helper.kind === 'you');
 
                                         if (you) {
-                                            close();
                                             void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
                                             tell(`You're no longer a collaborator on ${set.name}`);
                                         }
@@ -475,26 +481,21 @@ export function SetOnSheet({
                     )}
                 </OptionRow>
             ) : null}
-            {abilities.manage ? (
-                <OptionRow
-                    label={abilities.rename ? 'Name and description' : 'Description'}
-                    detail={set.description ?? 'No description yet'}
-                    onClick={() => {
-                        close();
-                        setIsWritingDescription(true);
-                    }}
-                />
+            {set.is_planned && scheduleChoices ? (
+                <OptionRow label="Not on a jam yet" detail="Schedule it on a jam" isOpen={openRow === 'place'} onClick={() => toggleRow('place')}>
+                    {scheduleChoices}
+                </OptionRow>
             ) : null}
-            {abilities.feature ? (
+            {!set.is_planned && abilities.take_off_jam ? (
                 <OptionRow
-                    label={set.is_featured ? '★ Featured' : 'Not featured'}
-                    detail="A featured set shows first on the jam, with a gold edge"
-                    isOpen={openRow === 'feature'}
-                    onClick={() => toggleRow('feature')}
+                    label={sheet ? `On ${sheet.name}` : 'On a jam'}
+                    detail={[place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : null, 'unschedule'].filter(Boolean).join(' · ')}
+                    isOpen={openRow === 'place'}
+                    onClick={() => toggleRow('place')}
                 >
-                    <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
-                        <LineButton isQuiet onClick={toggleFeatured}>
-                            {set.is_featured ? 'Stop featuring' : '★ Feature this set'}
+                    <Line label={`Take ${set.name} off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} className="border-t-0 pt-0">
+                        <LineButton isQuiet onClick={unschedule}>
+                            Unschedule
                         </LineButton>
                     </Line>
                 </OptionRow>
@@ -502,13 +503,7 @@ export function SetOnSheet({
             {canResetPlayed ? (
                 <OptionRow label="Played" detail="Put it back as not played" isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
                     <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
-                        <LineButton
-                            isQuiet
-                            onClick={() => {
-                                close();
-                                notPlayedAfterAll(set);
-                            }}
-                        >
+                        <LineButton isQuiet onClick={() => notPlayedAfterAll(set)}>
                             Not played after all
                         </LineButton>
                     </Line>
@@ -516,15 +511,7 @@ export function SetOnSheet({
             ) : null}
             {abilities.manage ? (
                 <div className="flex justify-end border-t border-rule pt-1">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            close();
-                            void write({ kind: 'rub-out-set', setId: set.id });
-                            offerUndo({ message: `Deleted ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
-                        }}
-                        className={cn(textButton, 'min-h-10 text-[13px] font-normal text-muted')}
-                    >
+                    <button type="button" onClick={deleteSet} className={cn(textButton, 'min-h-10 text-[13px] font-normal text-muted')}>
                         Delete set
                     </button>
                 </div>
@@ -539,16 +526,6 @@ export function SetOnSheet({
             where={where}
             openLink={openLink}
             title={set.name}
-            heading={
-                isPage && abilities.rename ? (
-                    <SetName
-                        set={set}
-                        isNew={isNew}
-                        isPage={layout === 'page'}
-                        onRename={(name) => void write({ kind: 'update', setId: set.id, changes: { name } })}
-                    />
-                ) : undefined
-            }
             organiser={set.owner.name}
             isYours={set.owner.kind === 'you'}
             isFeatured={set.is_featured}
@@ -558,19 +535,6 @@ export function SetOnSheet({
             footer={footer}
             badge={tonight ? <TonightBadge tonight={tonight} /> : undefined}
             freeParts={freePartsOf(set)}
-            action={
-                isPage && set.edit_as !== null && !isEditing ? (
-                    <button
-                        type="button"
-                        aria-label={`Edit ${set.name}`}
-                        onClick={() => onEditingChange(true)}
-                        className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-[3px] border border-action px-2 text-xs font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                    >
-                        <ShieldIcon />
-                        Edit
-                    </button>
-                ) : undefined
-            }
             note={
                 othersEditing.length > 0 || note ? (
                     <>
@@ -588,39 +552,35 @@ export function SetOnSheet({
                 hasOptions ? (
                     <button
                         type="button"
+                        aria-label="Set options"
                         aria-expanded={isShowingOptions}
-                        className={cn(textButton, 'min-h-8', isShowingOptions ? 'no-underline' : 'text-muted')}
+                        className={cn(
+                            '-my-2 -mr-2.5 inline-flex size-11 flex-none items-center justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink',
+                            isShowingOptions ? 'bg-ink/8 text-ink' : 'text-muted',
+                        )}
                         onClick={() => {
-                            setIsShowingOptions(!isShowingOptions);
+                            const willShow = !isShowingOptions;
+
+                            setIsShowingOptions(willShow);
                             setOpenRow(null);
+
+                            // For the jam's host or an admin, the cog is the way into editing someone else's set.
+                            if (set.edit_as !== null) {
+                                onEditingChange(willShow);
+                            }
                         }}
                     >
-                        Options <span aria-hidden="true">{isShowingOptions ? '▴' : '▾'}</span>
+                        <Cog6ToothIcon className="size-[22px]" aria-hidden="true" />
                     </button>
                 ) : undefined
             }
-            description={
-                <SetDescription
-                    set={set}
-                    canWrite={isPage && abilities.manage}
-                    isStarting={isWritingDescription}
-                    onSave={(description) => void write({ kind: 'update', setId: set.id, changes: { description } })}
-                    onStop={() => setIsWritingDescription(false)}
-                />
-            }
+            description={set.description ? <p className="mt-1.5 text-sm leading-snug whitespace-pre-line">{set.description}</p> : undefined}
             options={options}
             editingBar={
                 set.edit_as !== null && isEditing ? (
-                    <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1 text-xs font-semibold text-action-ink">
+                    <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1.5 text-xs font-semibold text-action-ink">
                         <ShieldIcon />
                         <span>Editing as {set.edit_as}</span>
-                        <button
-                            type="button"
-                            onClick={() => onEditingChange(false)}
-                            className="ml-auto inline-flex min-h-7 items-center rounded-[3px] bg-ink px-3 text-xs font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                        >
-                            Done
-                        </button>
                     </p>
                 ) : undefined
             }
@@ -644,7 +604,13 @@ function TonightBadge({ tonight }: { tonight: SetTonight }) {
     }
 }
 
-type OptionRowName = 'place' | 'signups' | 'order' | 'runby' | 'feature' | 'played';
+export type OptionRowName = 'text' | 'place' | 'order' | 'runby' | 'played';
+
+/** Whether a set's Options is open and which row, when the page keeps them. */
+export type SetOptionsState = {
+    showing: [boolean, (isShowing: boolean) => void];
+    row: [OptionRowName | null, (row: OptionRowName | null) => void];
+};
 
 /**
  * A row in a set's Options (calmer style, agreed 2026-12-23): how things are now in a word or two,

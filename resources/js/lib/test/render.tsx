@@ -11,11 +11,16 @@ export function createTestQueryClient(): QueryClient {
 
 /**
  * Renders a component inside a query client and a minimal router at the given path,
- * so Links and router hooks work.
+ * so Links and router hooks work. `around` wraps the router, for what the app keeps across pages
+ * (the Undo toasts).
  */
 export async function renderWithProviders(
     ui: ReactNode,
-    { path = '/', queryClient = createTestQueryClient() }: { path?: string; queryClient?: QueryClient } = {},
+    {
+        path = '/',
+        queryClient = createTestQueryClient(),
+        around = (children) => children,
+    }: { path?: string; queryClient?: QueryClient; around?: (children: ReactNode) => ReactNode } = {},
 ): Promise<RenderResult> {
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
     const paths = [
@@ -45,9 +50,5 @@ export async function renderWithProviders(
 
     await router.load();
 
-    return render(
-        <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router as never} />
-        </QueryClientProvider>,
-    );
+    return render(<QueryClientProvider client={queryClient}>{around(<RouterProvider router={router as never} />)}</QueryClientProvider>);
 }

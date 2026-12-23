@@ -149,13 +149,14 @@ describe('A planned set', () => {
         );
 
         expect(await screen.findByText('Only you and Jo can see this set until scheduled')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('');
-        expect(screen.getByRole('textbox', { name: 'Set name' })).toHaveValue('Soul corner');
+        // The name reads as plain text on the page; it's changed in Options.
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Soul corner');
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
         expect(screen.getByText('Planned', { selector: 'span' })).toBeInTheDocument();
         expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Planned · not on a jam yet');
         expect(screen.getByText('Respect')).toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         expect(screen.queryByRole('button', { name: /^Sign-ups/ })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Not on a jam yetSchedule it on a jam' }));
 
@@ -218,7 +219,7 @@ describe('A set on a jam', () => {
         expect(within(screen.getByRole('article', { name: 'Soul corner' })).getByText('Respect')).toBeInTheDocument();
         expect(screen.queryByText('Openers')).not.toBeInTheDocument();
 
-        await userEvent.click(within(about).getByRole('button', { name: 'Options' }));
+        await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: 'On Friday jam2nd up of 2 · unschedule' }));
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
@@ -228,7 +229,7 @@ describe('A set on a jam', () => {
         expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam']);
     });
 
-    it('is opened from "Open set ›" on the jam', async () => {
+    it('is opened from "Manage set ›" on the jam', async () => {
         const set = plannedSet({ is_planned: false, jam_id: 3, is_taking_names: true });
         fakeApi(() => json(200, { data: fridayJam([set]) }));
         const queryClient = createTestQueryClient();
@@ -240,7 +241,7 @@ describe('A set on a jam', () => {
             { queryClient },
         );
 
-        expect(await screen.findByRole('link', { name: 'Open Soul corner' })).toHaveAttribute('href', '/sets/5');
+        expect(await screen.findByRole('link', { name: 'Manage Soul corner' })).toHaveAttribute('href', '/sets/5');
     });
 });
 
@@ -346,7 +347,7 @@ describe('Taking a set off its jam', () => {
         });
         await renderSetPage(structuredClone(sheet));
 
-        await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^On Friday jam/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 

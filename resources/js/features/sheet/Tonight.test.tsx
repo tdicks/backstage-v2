@@ -291,7 +291,7 @@ describe('The Now strip', () => {
         const calls = fakeApi(() => json(200, { data: finished, meta: { was: { set: { played_at: null, skipped_at: null }, songs: [], running_order: [] } } }));
         await renderSetPage(finished, 1);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^PlayedPut it back as not played/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Not played after all' }));
 

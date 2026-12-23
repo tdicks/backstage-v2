@@ -834,16 +834,19 @@ export function JamSheetView({
 }
 
 /** "Open set ›" on a set on the sheet: its own page, where the set itself is changed (agreed 2026-12-23). */
+/** "Manage set ›" on sets you can change (or the host or an admin can), "View set ›" on others (agreed 2026-12-23). */
 function OpenSetLink({ set, from }: { set: SheetSet; from: string }) {
+    const canManage = set.abilities.manage || set.abilities.leave || set.abilities.feature || set.edit_as !== null;
+
     return (
         <Link
             to="/sets/$setId"
             params={{ setId: set.id }}
             state={cameFrom(from)}
-            aria-label={`Open ${set.name}`}
+            aria-label={`${canManage ? 'Manage' : 'View'} ${set.name}`}
             className="-mr-1 inline-flex min-h-8 shrink-0 items-center px-1 text-[13.5px] font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
         >
-            Open set&nbsp;›
+            {canManage ? 'Manage' : 'View'} set&nbsp;›
         </Link>
     );
 }

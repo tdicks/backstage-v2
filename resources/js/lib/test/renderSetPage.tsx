@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import { UndoProvider } from '@/components/UndoToast';
 import { plannedSetOptions } from '@/features/sets/queries';
 import { SetPageView } from '@/features/sets/SetPageView';
@@ -16,12 +17,19 @@ export async function renderSetPage(sheet: JamSheet, setId = sheet.sets[0]?.id ?
     queryClient.setQueryData(sheetKeys.jam(sheet.id), { ...sheet, sets });
     queryClient.setQueryData(plannedSetOptions(setId).queryKey, { ...sheet, id: -setId, sets: set ? [set] : [] });
 
+    // The Undo toasts sit outside the pages, as in the app, so one offered before leaving a page stays.
     await renderWithProviders(
-        <UndoProvider>
+        <>
             <SetPageView setId={setId} />
-        </UndoProvider>,
-        { path: `/sets/${setId}`, queryClient },
+            <Where />
+        </>,
+        { path: `/sets/${setId}`, queryClient, around: (children) => <UndoProvider>{children}</UndoProvider> },
     );
 
     return queryClient;
+}
+
+/** Where the page is now ("At /jams/3"), to see where a change took it. */
+function Where() {
+    return <p>At {useRouterState({ select: (state) => state.location.pathname })}</p>;
 }

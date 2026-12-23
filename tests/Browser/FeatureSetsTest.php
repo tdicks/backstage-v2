@@ -14,12 +14,9 @@ it("lets the jam's host feature a set, which shows first with a gold edge but ke
 
     visit("/sets/{$soul->id}")
         ->on()->mobile()
-        ->click('[aria-label="Edit Soul corner"]')
-        ->click('button:text-is("Options")')
-        ->click('button:has-text("Not featured")')
-        ->click('button:text-is("★ Feature this set")')
+        ->click('[aria-label="Set options"]')
+        ->click('[role="switch"][aria-label="Featured"]')
         ->assertSee('Featured Soul corner')
-        ->click('button:text-is("Done")')
         ->assertNoJavaScriptErrors();
 
     expect($soul->fresh())->is_featured->toBeTrue()->position->toBe(2);
