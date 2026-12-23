@@ -80,13 +80,14 @@ describe('Sets', () => {
         const funk = within(tonight).getByRole('link', { name: 'Funk hour, Friday jam' });
         expect(funk).toHaveAttribute('href', '/sets/1');
         const funkCard = cardOf(funk);
-        expect(funkCard).toHaveTextContent('Friday jam · tonight · 3rd up');
+        expect(funkCard).toHaveTextContent('Friday jam');
+        expect(funkCard).toHaveTextContent('Tonight · 3rd up');
         expect(funkCard).toHaveTextContent('Your set, with Sam');
         expect(within(funkCard).getByText('drums free')).toBeInTheDocument();
         expect(within(funkCard).getByText('full')).toBeInTheDocument();
 
         const priyas = cardOf(within(tonight).getByRole('link', { name: "Priya's set, Friday jam" }));
-        expect(priyas).toHaveTextContent('on now');
+        expect(priyas).toHaveTextContent('On now');
         expect(priyas).toHaveTextContent('Priya’s set');
         expect(within(priyas).getByText("You're on 1 song")).toBeInTheDocument();
         expect(within(priyas).getByText('bass and backing vocals')).toBeInTheDocument();
@@ -111,12 +112,12 @@ describe('Sets', () => {
         );
 
         const comingUp = await screen.findByRole('list', { name: 'Coming up' });
-        expect(cardOf(within(comingUp).getByRole('link', { name: 'Soul corner, January jam' }))).toHaveTextContent('January jam · Fri 8 Jan');
+        expect(cardOf(within(comingUp).getByRole('link', { name: 'Soul corner, January jam' }))).toHaveTextContent('January jamFri 8 Jan');
         expect(screen.queryByRole('list', { name: /Tonight/ })).not.toBeInTheDocument();
 
         const planned = within(screen.getByRole('list', { name: 'Planned · not on a jam yet' })).getByRole('link', { name: 'Funk ideas, planned' });
         expect(planned).toHaveAttribute('href', '/sets/8');
-        expect(cardOf(planned)).toHaveTextContent('Planned · 1 song');
+        expect(cardOf(planned)).toHaveTextContent('Not on a jam yet · 1 song');
         expect(within(cardOf(planned)).getByText('4 parts')).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: /^Planned, ?1$/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Plan a set' })).toBeInTheDocument();

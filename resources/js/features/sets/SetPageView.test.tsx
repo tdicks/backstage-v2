@@ -153,7 +153,7 @@ describe('A planned set', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Soul corner');
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
         expect(screen.getByText('Planned', { selector: 'span' })).toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Planned · not on a jam yet');
+        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Not on a jam yet');
         expect(screen.getByText('Respect')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
@@ -232,7 +232,7 @@ describe('A set on a jam', () => {
         );
 
         const about = await screen.findByRole('region', { name: 'About Soul corner' });
-        expect(about).toHaveTextContent('Friday jam · Sat 9 Jan 2027 · 2nd up');
+        expect(about).toHaveTextContent('Friday jamSat 9 Jan 2027 · 2nd up');
         expect(about).toHaveTextContent('Soul and funk, nothing too fast.');
         expect(about).toHaveTextContent('Your set, with Jo Bloggs');
         expect(within(about).getByRole('link', { name: 'Friday jam' })).toHaveAttribute('href', '/jams/3');
@@ -247,7 +247,7 @@ describe('A set on a jam', () => {
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
         expect(await screen.findByText('Planned', { selector: 'span' })).toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Planned · not on a jam yet');
+        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Not on a jam yet');
         expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam']);
     });
 

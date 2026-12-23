@@ -3,6 +3,8 @@ import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
+import { Fact } from '@/components/Fact';
 import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
@@ -168,23 +170,26 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
     };
 
     const where = isPlanned ? (
-        <span>
-            <b className="font-semibold">Planned</b> · not on a jam yet
-        </span>
+        <Fact Icon={TicketIcon} className="text-muted">
+            Not on a jam yet
+        </Fact>
     ) : (
-        <span>
-            <Link
-                to="/jams/$jamId"
-                params={{ jamId: sheet.id }}
-                state={cameFrom(set.name)}
-                className="font-semibold underline decoration-muted/45 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
-            >
-                {sheet.name}
-            </Link>
-            {' · '}
-            {jamDate(sheet.starts_on)}
-            {tonight === undefined && place > 0 && sheet.status !== 'finished' ? ` · ${ordinal(place)} up` : null}
-        </span>
+        <>
+            <Fact Icon={TicketIcon}>
+                <Link
+                    to="/jams/$jamId"
+                    params={{ jamId: sheet.id }}
+                    state={cameFrom(set.name)}
+                    className="font-semibold underline decoration-muted/45 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
+                >
+                    {sheet.name}
+                </Link>
+            </Fact>
+            <Fact Icon={CalendarIcon}>
+                {jamDate(sheet.starts_on)}
+                {tonight === undefined && place > 0 && sheet.status !== 'finished' ? ` · ${ordinal(place)} up` : null}
+            </Fact>
+        </>
     );
 
     return (

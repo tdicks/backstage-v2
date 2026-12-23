@@ -117,7 +117,7 @@ it("opens a song's notes on the Sets page, and the rest of the card opens the se
 
     expect($bass->fresh()->person_id)->toBeNull();
 
-    $page->click('text=Planned · 1 song')
+    $page->click('text=Not on a jam yet · 1 song')
         ->assertPathIs("/sets/{$planned->id}")
         ->assertNoJavaScriptErrors();
 });

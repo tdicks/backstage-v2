@@ -1,4 +1,6 @@
+import { UserGroupIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Fragment, useState } from 'react';
+import { Fact } from './Fact';
 
 export type Runner = { id: number | string; name: string; isYou?: boolean };
 
@@ -11,7 +13,8 @@ function Name({ runner }: { runner: Runner }) {
 /**
  * "Your set, with Jo and Sam" or "Priya's set, with you, Jo, Sam and 4 more": who runs a set in
  * one line, names in bold (agreed 2026-12-21, mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh).
- * After three collaborators the rest fold into "N more", which opens them when `canExpand`.
+ * After three collaborators the rest fold into "N more", which opens them when `canExpand`. The
+ * person icon (people, with collaborators) marks it as who runs the set (agreed 2026-12-23).
  */
 export function WhoRuns({ owner, collaborators = [], canExpand = true }: { owner: Runner; collaborators?: Runner[]; canExpand?: boolean }) {
     const [isOpen, setIsOpen] = useState(false);
@@ -22,7 +25,7 @@ export function WhoRuns({ owner, collaborators = [], canExpand = true }: { owner
     const hidden = sorted.length - shown.length;
 
     return (
-        <span className="block text-detail text-muted">
+        <Fact Icon={sorted.length > 0 ? UserGroupIcon : UserIcon} className="text-muted">
             {owner.isYou ? (
                 <b className="font-semibold text-you-ink">Your set</b>
             ) : (
@@ -53,6 +56,6 @@ export function WhoRuns({ owner, collaborators = [], canExpand = true }: { owner
                     )}
                 </>
             ) : null}
-        </span>
+        </Fact>
     );
 }

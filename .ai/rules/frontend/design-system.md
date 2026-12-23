@@ -356,6 +356,13 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
   leaves out going there because its going line says it, and puts its question in `children`.
 - The card stays paper on the night; green is for the live tray. Finished jams keep their short rows.
 
+## Set card facts (agreed 2026-12-23, mock-up https://claude.ai/artifact/4XYPc9jiUGWBdyZz38ddng)
+- Under a set's name, `Fact` lines: ticket = its jam ("Not on a jam yet · 6 songs" while planned),
+  calendar = when ("Tonight · 2nd up", "On now" in green, the jam's date), person = who runs it
+  (people when there are collaborators; `WhoRuns` carries the icon).
+- On Sets and a set's own page all three show; on a jam's sheet only who runs it. Short rows
+  (Everyone's, Past) keep plain words with no icons.
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a

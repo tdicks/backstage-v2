@@ -47,7 +47,7 @@ export type SetCardProps = {
     layout?: 'card' | 'page';
     /** Page: beside the name, e.g. "● Sign-ups open". */
     status?: ReactNode;
-    /** Page: the box's first line, e.g. "Friday jam · Fri 9 Jan · 2nd up". */
+    /** Page: the box's first lines, which jam and when (`Fact`s). */
     where?: ReactNode;
     /** Card: at the end of the name's line, e.g. "Open set ›". */
     openLink?: ReactNode;
@@ -116,12 +116,12 @@ export function SetCard({
                         {action}
                         {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                     </div>
-                    {description}
                     {runBy ? (
-                        <div className="mt-2">
+                        <div className="mt-1">
                             <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} />
                         </div>
                     ) : null}
+                    {description}
                     {options ? <div className="mt-2">{options}</div> : null}
                     {note}
                 </section>

@@ -1,8 +1,9 @@
 import { CalendarIcon, MapPinIcon, QueueListIcon } from '@heroicons/react/24/outline';
 import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { Link } from '@tanstack/react-router';
-import type { ComponentType, ReactNode, SVGProps } from 'react';
+import type { ReactNode } from 'react';
 import { cameFrom } from '@/components/BackLink';
+import { Fact } from '@/components/Fact';
 import { daysAway } from '@/features/sheet/JamHeader';
 import type { JamSummary } from '@/features/sheet/queries';
 import { jamDate, startTime } from '@/lib/dates';
@@ -13,16 +14,6 @@ type Place = 'Home' | 'Jams';
 
 function songs(count: number): string {
     return count === 1 ? '1 song' : `${count} songs`;
-}
-
-/** One fact under the jam's name, with the icon that means it (calendar = when, pin = where, list = sets). */
-function Fact({ Icon, children }: { Icon: ComponentType<SVGProps<SVGSVGElement>>; children: ReactNode }) {
-    return (
-        <span className="mt-1 flex items-center gap-2 text-body">
-            <Icon className="size-4 flex-none text-muted" aria-hidden="true" />
-            <span className="min-w-0">{children}</span>
-        </span>
-    );
 }
 
 /** "4 sets · 2 parts free" while sign-ups are open, or "4 sets, featuring Soul corner". */

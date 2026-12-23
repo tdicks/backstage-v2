@@ -18,6 +18,8 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
+import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
+import { Fact } from '@/components/Fact';
 
 const chip = 'rounded-full px-2 py-px text-tag whitespace-nowrap';
 
@@ -28,7 +30,7 @@ const filters: { filter: SetsFilter; label: string }[] = [
     { filter: 'past', label: 'Past' },
 ];
 
-/** "tonight · 3rd up", "on now", "played", "planned", or the jam's date. */
+/** For a short row: "tonight · 3rd up", "on now", "played", "planned", or the jam's date. */
 function whenSay(set: ListedSet): string {
     if (set.jam === null) {
         return 'planned';
@@ -47,6 +49,24 @@ function whenSay(set: ListedSet): string {
             return 'skipped tonight';
         default:
             return set.place?.place ? `tonight · ${ordinal(set.place.place)} up` : 'tonight';
+    }
+}
+
+/** The calendar line on a scheduled set: "Tonight · 3rd up", "On now" in green, "Tonight · played", or the jam's date. */
+function WhenLine({ set, jam }: { set: ListedSet; jam: NonNullable<ListedSet['jam']> }) {
+    if (set.when !== 'tonight') {
+        return <>{jamDate(jam.starts_on)}</>;
+    }
+
+    switch (set.place?.state) {
+        case 'on_now':
+            return <span className="font-semibold text-emerald-700">On now</span>;
+        case 'played':
+            return <>Tonight · played</>;
+        case 'skipped':
+            return <>Skipped tonight</>;
+        default:
+            return <>{set.place?.place ? `Tonight · ${ordinal(set.place.place)} up` : 'Tonight'}</>;
     }
 }
 
@@ -338,9 +358,6 @@ function SetCard({ set }: { set: ListedSet }) {
                     >
                         {set.name}
                     </SetLink>
-                    <span className="mt-1 block text-detail text-muted">
-                        {isPlanned ? `Planned · ${set.song_count} ${set.song_count === 1 ? 'song' : 'songs'}` : `${set.jam?.name ?? ''} · ${whenSay(set)}`}
-                    </span>
                 </span>
                 {set.role === 'plays' ? (
                     <span className={cn(chip, 'flex-none bg-you-soft text-you-ink')}>
@@ -348,7 +365,19 @@ function SetCard({ set }: { set: ListedSet }) {
                     </span>
                 ) : null}
             </span>
-            <span className="mt-1 block">
+            <span className="mt-2 block">
+                {set.jam === null ? (
+                    <Fact Icon={TicketIcon} className="text-muted">
+                        Not on a jam yet · {set.song_count} {set.song_count === 1 ? 'song' : 'songs'}
+                    </Fact>
+                ) : (
+                    <>
+                        <Fact Icon={TicketIcon}>{set.jam.name}</Fact>
+                        <Fact Icon={CalendarIcon}>
+                            <WhenLine set={set} jam={set.jam} />
+                        </Fact>
+                    </>
+                )}
                 <WhoRuns
                     owner={{ id: 'owner', name: set.run_by ?? '', isYou: set.role === 'runs' }}
                     collaborators={[
