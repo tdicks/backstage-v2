@@ -939,9 +939,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The songbook: standards first, then A to Z. Tabs: all, standards, yours (songs you said you can
-         *     play) and, for admins, suggested (songs suggested as standards). `meta.counts` has each tab's
-         *     size; suggested is null for everyone but admins
+         * The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),
+         *     tonight (songs the people at tonight's jam can play) and, for admins, suggested (songs
+         *     suggested as standards). Orders (agreed 2026-12-22): az by title, artist (then title), played
+         *     (most performed first, ties to the latest), known (most people who can play it first; on
+         *     tonight only the people there). Titles and artists sort without a leading "The", titles also
+         *     without "A" or "An". `meta.counts` has each tab's size (suggested is null for everyone but
+         *     admins); `meta.letters` says which page each first letter starts on, for the letter rail
          */
         get: operations["v1.songbook.index"];
         put?: never;
@@ -2156,6 +2160,8 @@ export interface components {
                 can_play: number;
                 is_yours: boolean;
             }[];
+            sort_letter: string | null;
+            artist_song_count: number | null;
             suggestion: {
                 by: string[];
                 by_backstage: boolean;
@@ -4995,6 +5001,7 @@ export interface operations {
             query?: {
                 tab?: "all" | "standards" | "suggested" | "yours" | "tonight";
                 search?: string | null;
+                order?: "az" | "artist" | "played" | "known";
                 page?: number;
             };
             header?: never;
@@ -5042,6 +5049,10 @@ export interface operations {
                                 suggested: number | null;
                                 tonight: number | null;
                             };
+                            letters: {
+                                letter: string;
+                                page: number;
+                            }[];
                             tonight: {
                                 jam_id: number;
                                 name: string;

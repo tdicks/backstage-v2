@@ -29,7 +29,7 @@ it('finds a song, says what you can play on it and adds it to your set', functio
         ->on()->mobile()
         ->assertSee('Valerie')
         ->type('input[placeholder="Find a song or artist"]', 'stevie')
-        ->assertSee('Played once')
+        ->assertSee('Performed once · 1 know this')
         ->assertDontSee('Valerie')
         ->screenshot(filename: 'songbook-list')
         ->click('a[href^="/songbook/"]:has-text("Superstition")')
@@ -64,7 +64,7 @@ it('lets an admin answer suggested standards', function (): void {
     expect($song->fresh()->is_standard)->toBeTrue();
 });
 
-it('says what you can play from a part badge, and finds what the people here tonight can play', function (): void {
+it('says what you play under who knows it, and finds what the people here tonight know', function (): void {
     $user = User::factory()->create();
     $part = fn (string $key): Part => Part::query()->where('key', $key)->sole();
     $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam']);
@@ -82,21 +82,52 @@ it('says what you can play from a part badge, and finds what the people here ton
     foreach (['vocals', 'lead_guitar', 'bass'] as $key) {
         Capability::factory()->create(['person_id' => $jo->id, 'song_id' => $song->id, 'part_id' => $part($key)->id]);
     }
+    Capability::factory()->create(['person_id' => $user->person->id, 'song_id' => $song->id, 'part_id' => $part('drums')->id]);
     $this->actingAs($user);
 
     visit('/songbook')
         ->on()->mobile()
-        ->assertSee('1 know this song')
-        ->click('[aria-label="Drums: 0 can play this"]')
-        ->assertSee('You can play I Believe in a Thing Called Love on drums')
-        ->assertPresent('[aria-label="Drums: 1 can play this"][aria-pressed="true"]')
+        ->assertSee('Never performed · 2 know this')
+        ->assertSee('✓ You play drums')
+        ->assertDontSee('can play this')
         ->click('[role="tab"]:has-text("Here tonight")')
-        ->assertSee('Songs the 2 people here tonight can play')
-        ->assertSee('full band')
+        ->assertSee('Counting the 2 people here.')
+        ->assertSee('2 here know this · full band')
         ->screenshot(filename: 'songbook-tonight')
         ->assertNoJavaScriptErrors();
+});
 
-    expect(Capability::query()->where('person_id', $user->person->id)->sole()->part_id)->toBe($part('drums')->id);
+it('jumps to a letter not loaded yet, and changes the order from the word beside the count', function (): void {
+    $this->actingAs(User::factory()->create());
+    foreach (range(1, 55) as $number) {
+        Song::factory()->create(['title' => sprintf('Apple %02d', $number), 'artist' => 'The Testers']);
+    }
+    $zebra = Song::factory()->create(['title' => 'Zebra', 'artist' => 'Stripes']);
+    SetSong::factory()->for(Set::factory()->for(Jam::factory()->finished()))->create(['song_id' => $zebra->id, 'played_at' => now()->subWeek()]);
+
+    $page = visit('/songbook')
+        ->on()->mobile()
+        ->assertSee('56 songs')
+        ->assertSee('Apple 01')
+        ->assertDontSee('Zebra')
+        ->click('[aria-label="Jump to Z"]')
+        ->assertSee('Zebra')
+        ->screenshot(filename: 'songbook-letters');
+
+    // Z is last, so the page scrolls as far as it goes and its heading comes on screen.
+    expect($page->script('window.scrollY'))->toBeGreaterThan(2000)
+        ->and($page->script('document.getElementById("songbook-letter-Z").getBoundingClientRect().top < window.innerHeight'))->toBeTrue();
+
+    $page->click('[aria-label="Order: A–Z"]')
+        ->click('[aria-label="Order"] button:text-is("Top performed")')
+        ->assertPresent('[aria-label="Order: Top performed"]')
+        ->assertMissing('[aria-label="Jump to a letter"]')
+        ->assertSee('Performed once')
+        ->screenshot(filename: 'songbook-order')
+        ->assertNoJavaScriptErrors();
+
+    expect($page->script('new URL(location.href).searchParams.get("order")'))->toBe('played')
+        ->and($page->script('document.querySelector("main a[href^=\\"/songbook/\\"]").textContent'))->toContain('Zebra');
 });
 
 it('comes back to the same tab, search and place after opening a song', function (): void {

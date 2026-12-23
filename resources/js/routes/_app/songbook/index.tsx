@@ -1,32 +1,34 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { songbookListOptions, type SongbookTab } from '@/features/songbook/queries';
+import { songbookListOptions, type SongbookOrder, type SongbookTab } from '@/features/songbook/queries';
 import { SongbookView } from '@/features/songbook/SongbookView';
 import { waitBriefly } from '@/lib/motion';
 
-type SongbookSearch = { tab?: Exclude<SongbookTab, 'all'>; q?: string };
+type SongbookSearch = { tab?: Exclude<SongbookTab, 'all'>; q?: string; order?: Exclude<SongbookOrder, 'az'> };
 
 const tabsInUrl: readonly string[] = ['tonight', 'standards', 'suggested', 'yours'];
+const ordersInUrl: readonly string[] = ['artist', 'played', 'known'];
 
 export const Route = createFileRoute('/_app/songbook/')({
-    // The tab and search live in the address, so coming back from a song finds them as they were.
+    // The tab, search and order live in the address, so coming back from a song finds them as they were.
     validateSearch: (search: Record<string, unknown>): SongbookSearch => ({
         ...(typeof search.tab === 'string' && tabsInUrl.includes(search.tab) ? { tab: search.tab as SongbookSearch['tab'] } : {}),
         ...(typeof search.q === 'string' && search.q.trim() !== '' ? { q: search.q } : {}),
+        ...(typeof search.order === 'string' && ordersInUrl.includes(search.order) ? { order: search.order as SongbookSearch['order'] } : {}),
     }),
-    // Only on the way in: tabs and search on the page don't wait.
+    // Only on the way in: tabs, search and order on the page don't wait.
     loader: ({ context, cause, location }) => {
         if (cause !== 'enter') {
             return;
         }
-        const { tab = 'all', q = '' } = location.search as SongbookSearch;
+        const { tab = 'all', q = '', order = 'az' } = location.search as SongbookSearch;
 
-        return waitBriefly(context.queryClient.prefetchInfiniteQuery(songbookListOptions(tab, q)));
+        return waitBriefly(context.queryClient.prefetchInfiniteQuery(songbookListOptions(tab, q, order)));
     },
     component: SongbookPage,
 });
 
 function SongbookPage() {
-    const { tab = 'all', q = '' } = Route.useSearch();
+    const { tab = 'all', q = '', order = 'az' } = Route.useSearch();
     const navigate = Route.useNavigate();
 
     return (
@@ -34,9 +36,14 @@ function SongbookPage() {
             <SongbookView
                 tab={tab}
                 search={q}
+                order={order}
                 onChange={(next) =>
                     void navigate({
-                        search: { ...(next.tab === 'all' ? {} : { tab: next.tab }), ...(next.search === '' ? {} : { q: next.search }) },
+                        search: {
+                            ...(next.tab === 'all' ? {} : { tab: next.tab }),
+                            ...(next.search === '' ? {} : { q: next.search }),
+                            ...(next.order === 'az' ? {} : { order: next.order }),
+                        },
                         replace: true,
                     })
                 }

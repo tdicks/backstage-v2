@@ -6,7 +6,7 @@ import { BackLink } from '@/components/BackLink';
 import { UndoProvider } from '@/components/UndoToast';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
-import { songbookPageKeys, type SongbookSong, type SongbookTab, type SongPage } from './queries';
+import { songbookPageKeys, type SongbookOrder, type SongbookSong, type SongbookTab, type SongPage } from './queries';
 import { SongbookView } from './SongbookView';
 import { SongPageView } from './SongPageView';
 
@@ -20,7 +20,7 @@ afterEach(() => {
  */
 function SongbookHere() {
     const pathname = useRouterState({ select: (state) => state.location.pathname });
-    const search = useSearch({ strict: false }) as { tab?: SongbookTab; q?: string };
+    const search = useSearch({ strict: false }) as { tab?: SongbookTab; q?: string; order?: SongbookOrder };
     const navigate = useNavigate();
 
     if (pathname !== '/songbook') {
@@ -31,10 +31,15 @@ function SongbookHere() {
         <SongbookView
             tab={search.tab ?? 'all'}
             search={search.q ?? ''}
+            order={search.order ?? 'az'}
             onChange={(next) =>
                 void navigate({
                     to: '/songbook',
-                    search: { ...(next.tab === 'all' ? {} : { tab: next.tab }), ...(next.search === '' ? {} : { q: next.search }) },
+                    search: {
+                        ...(next.tab === 'all' ? {} : { tab: next.tab }),
+                        ...(next.search === '' ? {} : { q: next.search }),
+                        ...(next.order === 'az' ? {} : { order: next.order }),
+                    },
                     replace: true,
                 })
             }
@@ -59,9 +64,26 @@ function row(overrides: Partial<SongbookSong> = {}): SongbookSong {
             { id: 3, name: 'Bass', short_name: null, can_play: 1, is_yours: true },
             { id: 4, name: 'Drums', short_name: null, can_play: 0, is_yours: false },
         ],
+        sort_letter: 'V',
+        artist_song_count: null,
         suggestion: null,
         ...overrides,
     };
+}
+
+/** A page of the list as the API sends it. */
+function listOf(songs: SongbookSong[], meta: Record<string, unknown> = {}) {
+    return json(200, {
+        data: songs,
+        meta: {
+            counts: { all: 2, standards: 1, yours: 1, suggested: null, tonight: null },
+            tonight: null,
+            letters: [...new Set(songs.map((song) => song.sort_letter))].filter(Boolean).map((letter) => ({ letter, page: 1 })),
+            total: songs.length,
+            last_page: 1,
+            ...meta,
+        },
+    });
 }
 
 function page(overrides: Partial<SongPage> = {}): SongPage {
@@ -105,47 +127,148 @@ async function renderSong(song: SongPage) {
 }
 
 describe('The songbook list', () => {
-    it('lists songs with how often they were played and what you can play, and switches tabs', async () => {
-        const calls = fakeApi((call) => {
-            const tab = new URL(call.url).searchParams.get('tab');
-            const songs =
-                tab === 'yours' ? [row({ id: 2, title: 'Rehab', is_standard: false, played_count: 0, last_played_at: null, your_parts: ['Bass'] })] : [row()];
-
-            return json(200, {
-                data: songs,
-                meta: { counts: { all: 2, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
-            });
-        });
+    async function renderList() {
         await renderWithProviders(
             <UndoProvider>
                 <SongbookHere />
             </UndoProvider>,
             { path: '/songbook' },
         );
+    }
+
+    it('lists songs on a card per letter, with how often each was performed, who knows it and what you play', async () => {
+        const calls = fakeApi((call) => {
+            const tab = new URL(call.url).searchParams.get('tab');
+
+            return tab === 'yours'
+                ? listOf([row({ id: 2, title: 'Rehab', is_standard: false, played_count: 0, can_play: 1, your_parts: ['Bass'], sort_letter: 'R' })])
+                : listOf([
+                      row({
+                          id: 2,
+                          title: 'Rehab',
+                          is_standard: false,
+                          played_count: 1,
+                          can_play: 0,
+                          your_parts: ['Bass', 'Lead guitar', 'Vocals'],
+                          sort_letter: 'R',
+                      }),
+                      row(),
+                  ]);
+        });
+        await renderList();
 
         const valerie = await screen.findByRole('link', { name: /Valerie/ });
-        expect(valerie).toHaveTextContent('Played 9 times · last');
+        expect(valerie).toHaveTextContent('Performed 9 times · 3 know this');
+        expect(valerie).not.toHaveTextContent('You play');
         expect(within(valerie).getByText('Standard')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Rehab/ })).toHaveTextContent('Performed once · nobody knows this✓ You play bass, lead guitar and vocals');
+        expect(within(screen.getByRole('list', { name: 'Songs under V' })).getByRole('link', { name: /Valerie/ })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'R' })).toBeInTheDocument();
+        expect(screen.getByText('2 songs')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /can play this/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('tab', { name: /Suggested/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('tab', { name: /Here tonight/ })).not.toBeInTheDocument();
-        expect(screen.getByText('3 know this song')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('tab', { name: /You can play/ }));
 
-        expect(await screen.findByRole('link', { name: /Rehab/ })).toHaveTextContent('Never played');
-        expect(screen.getByRole('button', { name: 'Bass: 1 can play this' })).toHaveAttribute('aria-pressed', 'true');
+        expect(await screen.findByRole('link', { name: /Rehab/ })).toHaveTextContent('Never performed · 1 know this✓ You play bass');
         expect(calls.some((call) => new URL(call.url).searchParams.get('tab') === 'yours')).toBe(true);
+    });
+
+    it('changes the order from the word beside the count, keeping it in the address', async () => {
+        const calls = fakeApi((call) =>
+            new URL(call.url).searchParams.get('order') === 'artist'
+                ? listOf([
+                      row({ id: 1, title: 'Rehab', sort_letter: 'A', artist_song_count: 2 }),
+                      row({ id: 2, title: 'Valerie', sort_letter: 'A', artist_song_count: 2 }),
+                      row({ id: 3, title: 'Creep', artist: 'Radiohead', sort_letter: 'R', artist_song_count: 1 }),
+                  ])
+                : listOf([row()]),
+        );
+        await renderList();
+
+        const order = await screen.findByRole('button', { name: 'Order: A–Z' });
+        expect(order).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(order);
+        await userEvent.click(within(screen.getByRole('group', { name: 'Order' })).getByRole('button', { name: 'Artist' }));
+
+        expect(await screen.findByRole('heading', { name: 'Amy Winehouse 2 songs' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Radiohead 1 song' })).toBeInTheDocument();
+        const amy = screen.getByRole('list', { name: 'Songs by Amy Winehouse' });
+        expect(within(amy).getAllByRole('link')).toHaveLength(2);
+        // Under the artist's heading, the row leaves the artist out.
+        expect(within(amy).queryByText('Amy Winehouse')).not.toBeInTheDocument();
+        expect(screen.queryByRole('group', { name: 'Order' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Order: Artist' })).toBeInTheDocument();
+        expect(calls.some((call) => new URL(call.url).searchParams.get('order') === 'artist')).toBe(true);
+
+        await userEvent.click(screen.getByRole('link', { name: /Creep/ }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Songbook' }));
+
+        expect(await screen.findByRole('button', { name: 'Order: Artist' })).toBeInTheDocument();
+    });
+
+    it('darkens the figure the list is sorted by, on one card with no letters', async () => {
+        fakeApi(() => listOf([row({ sort_letter: null })], { letters: [] }));
+        await renderWithProviders(
+            <UndoProvider>
+                <SongbookView tab="all" search="" order="played" onChange={() => {}} />
+            </UndoProvider>,
+        );
+
+        const performed = await screen.findByText('Performed 9 times');
+        expect(performed.className).toContain('text-ink');
+        expect(performed.parentElement).toHaveTextContent('Performed 9 times · 3 know this');
+        expect(screen.queryByText('3 know this', { selector: '.text-ink' })).not.toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Songs' })).toBeInTheDocument();
+        expect(screen.queryByRole('navigation', { name: 'Jump to a letter' })).not.toBeInTheDocument();
+    });
+
+    it('jumps to a letter, loading the pages before it first', async () => {
+        const scrolledTo: string[] = [];
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolledTo.push(this.id);
+        };
+        const calls = fakeApi((call) =>
+            new URL(call.url).searchParams.get('page') === '2'
+                ? listOf([row({ id: 3, title: 'Zombie', sort_letter: 'Z' })], { page: 2, last_page: 2, letters: [] })
+                : listOf([row()], {
+                      last_page: 2,
+                      letters: [
+                          { letter: 'V', page: 1 },
+                          { letter: 'Z', page: 2 },
+                      ],
+                  }),
+        );
+        await renderList();
+
+        await userEvent.click(within(await screen.findByRole('navigation', { name: 'Jump to a letter' })).getByRole('button', { name: 'Jump to Z' }));
+
+        expect(await screen.findByRole('link', { name: /Zombie/ })).toBeInTheDocument();
+        await waitFor(() => expect(scrolledTo).toEqual(['songbook-letter-Z']));
+        expect(calls.filter((call) => new URL(call.url).searchParams.get('page') === '2')).toHaveLength(1);
+    });
+
+    it('lists what the people here tonight know, and what each song still needs', async () => {
+        fakeApi(() =>
+            listOf([row({ can_play: 2, your_parts: ['Bass'] }), row({ id: 2, title: 'Rehab', can_play: 9, parts: [] })], {
+                counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: 1 },
+                tonight: { jam_id: 4, name: 'Friday jam', people: 11, counting: 'here' },
+            }),
+        );
+        await renderList();
+
+        await userEvent.click(await screen.findByRole('tab', { name: /Here tonight/ }));
+
+        expect(await screen.findByText('Counting the 11 people here.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Valerie/ })).toHaveTextContent('2 here know this · needs drums✓ You play bass');
+        expect(screen.getByRole('link', { name: /Rehab/ })).toHaveTextContent('9 here know this · full band');
     });
 });
 
 describe('Coming back to the songbook', () => {
     it('keeps the tab and search after opening a song and going back', async () => {
-        const calls = fakeApi(() =>
-            json(200, {
-                data: [row()],
-                meta: { counts: { all: 2, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
-            }),
-        );
+        const calls = fakeApi(() => listOf([row()]));
         await renderWithProviders(
             <UndoProvider>
                 <SongbookHere />
@@ -170,93 +293,6 @@ describe('Coming back to the songbook', () => {
         await renderWithProviders(<SongbookHere />, { path: '/songbook/1' });
 
         expect(screen.getByRole('link', { name: 'Songbook' })).toHaveAttribute('href', '/songbook');
-    });
-});
-
-describe('Part badges in the songbook list', () => {
-    async function renderList() {
-        await renderWithProviders(
-            <UndoProvider>
-                <SongbookHere />
-            </UndoProvider>,
-            { path: '/songbook' },
-        );
-    }
-
-    it('shows how many can play each part, and says you can play one when you tap it, with Undo', async () => {
-        const calls = fakeApi((call) =>
-            call.method === 'PUT'
-                ? json(200, { data: page({ id: 1 }) })
-                : json(200, {
-                      data: [row()],
-                      meta: { counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
-                  }),
-        );
-        await renderList();
-
-        const drums = await screen.findByRole('button', { name: 'Drums: 0 can play this' });
-        expect(drums).toHaveAttribute('aria-pressed', 'false');
-        expect(screen.getByRole('button', { name: 'Vocals: 2 can play this' })).toHaveAttribute('aria-pressed', 'false');
-
-        await userEvent.click(drums);
-
-        expect(await screen.findByText('You can play Valerie on drums')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-
-        await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/songs/1/my-parts', 'PUT /api/v1/songs/1/my-parts']));
-        expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ part_ids: [3, 4] }, { part_ids: [3] }]);
-    });
-
-    it("shows a part's short name on its badge, keeping the full name for screen readers", async () => {
-        fakeApi(() =>
-            json(200, {
-                data: [row({ parts: [{ id: 2, name: 'Lead guitar', short_name: 'Lead Gtr', can_play: 1, is_yours: false }] })],
-                meta: { counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
-            }),
-        );
-        await renderList();
-
-        const badge = await screen.findByRole('button', { name: 'Lead guitar: 1 can play this' });
-        expect(badge).toHaveTextContent('Lead Gtr1');
-    });
-
-    it('shows the badge as yours straight away, before the server answers', async () => {
-        fakeApi((call) =>
-            call.method === 'PUT'
-                ? new Promise<Response>(() => {})
-                : json(200, {
-                      data: [row()],
-                      meta: { counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: null }, tonight: null, last_page: 1 },
-                  }),
-        );
-        await renderList();
-
-        await userEvent.click(await screen.findByRole('button', { name: 'Drums: 0 can play this' }));
-
-        expect(await screen.findByRole('button', { name: 'Drums: 1 can play this' })).toHaveAttribute('aria-pressed', 'true');
-        // You already play bass on it, so you were counted already.
-        expect(screen.getByText('3 know this song')).toBeInTheDocument();
-    });
-
-    it('lists what the people here tonight can play, and what each song still needs', async () => {
-        fakeApi(() =>
-            json(200, {
-                data: [row({ can_play: 2 })],
-                meta: {
-                    counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: 1 },
-                    tonight: { jam_id: 4, name: 'Friday jam', people: 11, counting: 'here' },
-                    last_page: 1,
-                },
-            }),
-        );
-        await renderList();
-
-        await userEvent.click(await screen.findByRole('tab', { name: /Here tonight/ }));
-
-        expect(await screen.findByText(/Songs the 11 people here tonight can play, most first/)).toBeInTheDocument();
-        expect(screen.getByText('2 here know this song')).toBeInTheDocument();
-        expect(screen.getByText('needs drums')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Drums: 0 here can play this' })).toBeInTheDocument();
     });
 });
 

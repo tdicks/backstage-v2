@@ -4484,7 +4484,7 @@
         "/songbook": {
             "get": {
                 "operationId": "v1.songbook.index",
-                "summary": "The songbook: standards first, then A to Z. Tabs: all, standards, yours (songs you said you can\nplay) and, for admins, suggested (songs suggested as standards). `meta.counts` has each tab's\nsize; suggested is null for everyone but admins",
+                "summary": "The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),\ntonight (songs the people at tonight's jam can play) and, for admins, suggested (songs\nsuggested as standards). Orders (agreed 2026-12-22): az by title, artist (then title), played\n(most performed first, ties to the latest), known (most people who can play it first; on\ntonight only the people there). Titles and artists sort without a leading \"The\", titles also\nwithout \"A\" or \"An\". `meta.counts` has each tab's size (suggested is null for everyone but\nadmins); `meta.letters` says which page each first letter starts on, for the letter rail",
                 "tags": [
                     "Songbook"
                 ],
@@ -4512,6 +4512,19 @@
                                 "null"
                             ],
                             "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "az",
+                                "artist",
+                                "played",
+                                "known"
+                            ]
                         }
                     },
                     {
@@ -4679,6 +4692,24 @@
                                                         "tonight"
                                                     ]
                                                 },
+                                                "letters": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "letter": {
+                                                                "type": "string"
+                                                            },
+                                                            "page": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "letter",
+                                                            "page"
+                                                        ]
+                                                    }
+                                                },
                                                 "tonight": {
                                                     "type": [
                                                         "object",
@@ -4727,6 +4758,7 @@
                                                 "to",
                                                 "total",
                                                 "counts",
+                                                "letters",
                                                 "tonight"
                                             ]
                                         }
@@ -10132,6 +10164,18 @@
                             ]
                         }
                     },
+                    "sort_letter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "artist_song_count": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "suggestion": {
                         "type": [
                             "object",
@@ -10171,6 +10215,8 @@
                     "your_parts",
                     "can_play",
                     "parts",
+                    "sort_letter",
+                    "artist_song_count",
                     "suggestion"
                 ],
                 "title": "SongbookSongResource"

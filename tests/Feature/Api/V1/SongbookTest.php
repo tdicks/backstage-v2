@@ -28,7 +28,7 @@ function playedAtJams(Song $song, int $jams): void
 }
 
 describe('the list', function (): void {
-    it('lists standards first with play counts and what you can play, and counts each tab', function (): void {
+    it('lists songs A to Z with play counts and what you can play, and counts each tab', function (): void {
         $user = User::factory()->create();
         $rehab = Song::factory()->create(['title' => 'Rehab', 'artist' => 'Amy Winehouse']);
         $valerie = Song::factory()->standard()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
@@ -37,11 +37,11 @@ describe('the list', function (): void {
 
         $this->actingAs($user)->getJson(route('api.v1.songbook.index'))
             ->assertOk()
-            ->assertJsonPath('data.0.title', 'Valerie')
-            ->assertJsonPath('data.0.is_standard', true)
-            ->assertJsonPath('data.0.played_count', 2)
-            ->assertJsonPath('data.1.title', 'Rehab')
-            ->assertJsonPath('data.1.your_parts', ['Bass'])
+            ->assertJsonPath('data.0.title', 'Rehab')
+            ->assertJsonPath('data.0.your_parts', ['Bass'])
+            ->assertJsonPath('data.1.title', 'Valerie')
+            ->assertJsonPath('data.1.is_standard', true)
+            ->assertJsonPath('data.1.played_count', 2)
             ->assertJsonPath('meta.counts', ['all' => 2, 'standards' => 1, 'yours' => 1, 'suggested' => null, 'tonight' => null])
             ->assertJsonPath('meta.tonight', null);
 
@@ -51,6 +51,73 @@ describe('the list', function (): void {
         $this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'standards', 'search' => 'amy']))
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Valerie');
+    });
+
+    it('sorts A to Z without "The", "A" or "An", with the page each letter starts on', function (): void {
+        foreach (['The Bitter End', 'A Forest', 'An Echo', 'Creep', '99 Problems'] as $title) {
+            Song::factory()->create(['title' => $title]);
+        }
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songbook.index'))
+            ->assertJsonPath('data.*.title', ['99 Problems', 'The Bitter End', 'Creep', 'An Echo', 'A Forest'])
+            ->assertJsonPath('data.*.sort_letter', ['#', 'B', 'C', 'E', 'F'])
+            ->assertJsonPath('meta.letters', [
+                ['letter' => '#', 'page' => 1], ['letter' => 'B', 'page' => 1], ['letter' => 'C', 'page' => 1], ['letter' => 'E', 'page' => 1], ['letter' => 'F', 'page' => 1],
+            ]);
+    });
+
+    it('gives the page a letter starts on when the list runs over several pages', function (): void {
+        Song::factory()->count(50)->sequence(fn ($sequence): array => ['title' => 'Apple '.str_pad((string) $sequence->index, 2, '0', STR_PAD_LEFT)])->create();
+        Song::factory()->create(['title' => 'Zebra']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songbook.index'))
+            ->assertJsonPath('meta.letters', [['letter' => 'A', 'page' => 1], ['letter' => 'Z', 'page' => 2]]);
+    });
+
+    it('sorts by artist without "The", then by title', function (): void {
+        Song::factory()->create(['title' => 'Somebody Told Me', 'artist' => 'The Killers']);
+        Song::factory()->create(['title' => 'Mr. Brightside', 'artist' => 'The Killers']);
+        Song::factory()->create(['title' => 'Back In Black', 'artist' => 'AC/DC']);
+        Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songbook.index', ['order' => 'artist']))
+            ->assertJsonPath('data.*.title', ['Back In Black', 'Valerie', 'Mr. Brightside', 'Somebody Told Me'])
+            ->assertJsonPath('data.*.sort_letter', ['A', 'A', 'K', 'K'])
+            ->assertJsonPath('data.*.artist_song_count', [1, 1, 2, 2])
+            ->assertJsonPath('meta.letters', [['letter' => 'A', 'page' => 1], ['letter' => 'K', 'page' => 1]]);
+    });
+
+    it('sorts by most performed, ties going to the one played most recently', function (): void {
+        $once = Song::factory()->create(['title' => 'Once']);
+        $twiceLongAgo = Song::factory()->create(['title' => 'Twice long ago']);
+        $twiceLately = Song::factory()->create(['title' => 'Twice lately']);
+        Song::factory()->create(['title' => 'Never']);
+        playedAtJams($once, 1);
+        foreach ([[$twiceLongAgo, 20], [$twiceLongAgo, 21], [$twiceLately, 1], [$twiceLately, 22]] as [$song, $weeksAgo]) {
+            SetSong::factory()->for(Set::factory()->for(Jam::factory()->finished()))->create(['song_id' => $song->id, 'played_at' => now()->subWeeks($weeksAgo)]);
+        }
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.songbook.index', ['order' => 'played']))
+            ->assertJsonPath('data.*.title', ['Twice lately', 'Twice long ago', 'Once', 'Never'])
+            ->assertJsonPath('data.0.sort_letter', null)
+            ->assertJsonPath('meta.letters', []);
+    });
+
+    it('sorts by how many people can play it, counting each person once', function (): void {
+        $user = User::factory()->create();
+        $jo = User::factory()->create()->person;
+        $known = Song::factory()->create(['title' => 'Known']);
+        $lesser = Song::factory()->create(['title' => 'Lesser known']);
+        Song::factory()->create(['title' => 'Unknown']);
+        canPlay($user->person->id, $known, 'bass');
+        canPlay($jo->id, $known, 'vocals');
+        canPlay($jo->id, $lesser, 'vocals');
+        canPlay($jo->id, $lesser, 'lead_guitar');
+
+        $this->actingAs($user)->getJson(route('api.v1.songbook.index', ['order' => 'known']))
+            ->assertJsonPath('data.*.title', ['Known', 'Lesser known', 'Unknown'])
+            ->assertJsonPath('data.0.can_play', 2)
+            ->assertJsonPath('data.1.can_play', 1);
     });
 
     it('shows admins the suggested songs, with who suggested them', function (): void {
@@ -103,7 +170,7 @@ describe('part badges and tonight', function (): void {
         expect($names->all())->toBe(AddSong::defaultParts()->pluck('name')->all());
     });
 
-    it('lists what the people here tonight can play, most of them first, counting only them', function (): void {
+    it('lists what the people here tonight can play, best known among them first, counting only them', function (): void {
         $user = User::factory()->create();
         $jo = User::factory()->create()->person;
         $away = User::factory()->create()->person;
@@ -120,7 +187,7 @@ describe('part badges and tonight', function (): void {
         canPlay($away->id, $nobody, 'vocals');
         canPlay($away->id, $rehab, 'drums');
 
-        $this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'tonight']))
+        $this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'tonight', 'order' => 'known']))
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.title', 'Rehab')
             ->assertJsonPath('data.0.can_play', 2)

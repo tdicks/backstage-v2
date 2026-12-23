@@ -17,16 +17,24 @@ use App\Models\Song;
 use App\Support\Songbook\PartCoverage;
 use App\Support\Songbook\SongNormaliser;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class SongbookController extends Controller
 {
+    /** Songs a page of the songbook holds. */
+    private const PER_PAGE = 50;
+
     /**
-     * The songbook: standards first, then A to Z. Tabs: all, standards, yours (songs you said you can
-     * play) and, for admins, suggested (songs suggested as standards). `meta.counts` has each tab's
-     * size; suggested is null for everyone but admins.
+     * The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),
+     * tonight (songs the people at tonight's jam can play) and, for admins, suggested (songs
+     * suggested as standards). Orders (agreed 2026-12-22): az by title, artist (then title), played
+     * (most performed first, ties to the latest), known (most people who can play it first; on
+     * tonight only the people there). Titles and artists sort without a leading "The", titles also
+     * without "A" or "An". `meta.counts` has each tab's size (suggested is null for everyone but
+     * admins); `meta.letters` says which page each first letter starts on, for the letter rail.
      */
     public function index(SongbookRequest $request, SongNormaliser $normaliser): AnonymousResourceCollection
     {
@@ -50,24 +58,43 @@ class SongbookController extends Controller
             'tonight' => fn (Builder $query): Builder => $query->whereHas('capabilities', fn (Builder $capabilities) => $capabilities->whereIn('person_id', $hereIds)),
         ];
 
-        $songs = $tabs[$tab](Song::query())
+        $order = $request->order();
+        $listed = fn (): Builder => $tabs[$tab](Song::query())
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
                 ->where('normalised_title', 'like', '%'.$normaliser->title($search).'%')
-                ->orWhere('normalised_artist', 'like', '%'.$normaliser->artist($search).'%')))
-            ->withPlays()
+                ->orWhere('normalised_artist', 'like', '%'.$normaliser->artist($search).'%')));
+        $inOrder = fn (Builder $query): Builder => match ($order) {
+            'artist' => $query->orderBy('normalised_artist')->orderByRaw(self::TITLE_KEY)->orderBy('songs.id'),
+            'played' => $query->orderByDesc('played_count')->orderByDesc('last_played_at')->orderByRaw(self::TITLE_KEY)->orderBy('songs.id'),
+            'known' => $query->orderByDesc('known_count')->orderByRaw(self::TITLE_KEY)->orderBy('songs.id'),
+            default => $query->orderByRaw(self::TITLE_KEY)->orderBy('songs.id'),
+        };
+        $knownCount = fn (Builder $query): Builder => $query->withCount(['capabilities as known_count' => fn (Builder $capabilities) => $capabilities
+            ->when($tab === 'tonight', fn (Builder $here) => $here->whereIn('person_id', $hereIds))
+            ->whereHas('person', fn (Builder $person) => $person->whereNull('anonymised_at')->whereNull('merged_into_person_id'))
+            ->select(DB::raw('count(distinct person_id)'))]);
+
+        $songs = $inOrder($knownCount($listed()->withPlays()))
             ->with([
                 'capabilities' => fn ($capabilities) => $capabilities->where('person_id', $personId)->with('part'),
                 ...($tab === 'suggested' ? ['standardSuggestions' => fn ($suggestions) => $suggestions->whereNull('answered_at')->with('person')] : []),
             ])
-            ->when($tab === 'tonight', fn (Builder $query) => $query
-                ->withCount(['capabilities as tonight_count' => fn (Builder $capabilities) => $capabilities
-                    ->whereIn('person_id', $hereIds)
-                    ->select(DB::raw('count(distinct person_id)'))])
-                ->orderByDesc('tonight_count'))
-            ->orderByDesc('is_standard')
-            ->orderBy('title')
-            ->paginate(50)
+            ->paginate(self::PER_PAGE)
             ->withQueryString();
+
+        // A–Z and Artist sort the whole list once more, lightly, for the rail's letters and each
+        // artist's song count.
+        $everyListed = in_array($order, ['az', 'artist'], true)
+            ? $inOrder($listed()->select(['songs.id', 'songs.normalised_title', 'songs.normalised_artist']))->get()
+            : new Collection;
+        $letterOf = fn (Song $song): string => self::firstLetter($order === 'artist'
+            ? (string) $song->normalised_artist
+            : (string) preg_replace('/^an? /', '', (string) $song->normalised_title));
+        $songsByArtist = $everyListed->countBy(fn (Song $song): string => (string) $song->normalised_artist);
+        $songs->getCollection()->each(function (Song $song) use ($order, $letterOf, $songsByArtist): void {
+            $song->setAttribute('sort_letter', in_array($order, ['az', 'artist'], true) ? $letterOf($song) : null);
+            $song->setAttribute('artist_song_count', $order === 'artist' ? $songsByArtist->get((string) $song->normalised_artist, 1) : null);
+        });
 
         $coverage = PartCoverage::forSongs($songs->getCollection(), $personId, $tab === 'tonight' ? $hereIds : null);
         $songs->getCollection()->each(fn (Song $song) => $song->setAttribute('part_coverage', $coverage[$song->id]));
@@ -78,12 +105,28 @@ class SongbookController extends Controller
             'yours' => $tabs['yours'](Song::query())->count(),
             'suggested' => $user->is_admin ? $tabs['suggested'](Song::query())->count() : null,
             'tonight' => $people === null ? null : $tabs['tonight'](Song::query())->count(),
-        ], 'tonight' => $tonight === null || $people === null ? null : [
-            'jam_id' => $tonight->id,
-            'name' => $tonight->name,
-            'people' => count($people['person_ids']),
-            'counting' => $people['counting'],
-        ]]]);
+        ], 'letters' => $everyListed->values()
+            ->map(fn (Song $song, int $index): array => ['letter' => $letterOf($song), 'page' => intdiv($index, self::PER_PAGE) + 1])
+            ->unique('letter')
+            ->values()
+            ->all(),
+            'tonight' => $tonight === null || $people === null ? null : [
+                'jam_id' => $tonight->id,
+                'name' => $tonight->name,
+                'people' => count($people['person_ids']),
+                'counting' => $people['counting'],
+            ]]]);
+    }
+
+    /** The title as it sorts: normalised (so already without "The"), and without "A" or "An". */
+    private const TITLE_KEY = "case when normalised_title like 'a %' then substr(normalised_title, 3) when normalised_title like 'an %' then substr(normalised_title, 4) else normalised_title end";
+
+    /** A sort key's first letter, upper case, or "#" when it starts with anything else. */
+    private static function firstLetter(string $key): string
+    {
+        $first = strtoupper(substr($key, 0, 1));
+
+        return ctype_alpha($first) ? $first : '#';
     }
 
     /**

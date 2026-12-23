@@ -39,11 +39,26 @@ on a sheet, in the songbook or on a set's page, and for "Next for you" on Home a
   the back link goes back a step, so scroll and filters come back too. With no origin (a shared
   link, a notification, a fresh open), the back link opens the thing's natural home instead.
 - Search, filters and order live in the URL, so leaving a place and coming back restores them:
-  Songbook `?tab=&q=`, Sets `?filter=&q=`. The address follows every keystroke (`replace`) and only
+  Songbook `?tab=&q=&order=`, Sets `?filter=&q=`. The address follows every keystroke (`replace`) and only
   the lookup waits for typing to pause. Links into a page pass `state={cameFrom('Songbook')}` and the
   page uses `BackLink`. A list that loads its data calls `useRestoreScroll(isShowing)`, because the
   router restores scroll before the list has rendered.
 - Test a shared behaviour in at least two of the places it appears.
+
+Songbook list (calmer style, agreed 2026-12-23, mock-up https://claude.ai/artifact/HqTMqjzVVNR7UPAicuZxRG):
+the chips choose which songs. Beside "212 songs", a small underlined "A–Z ▾" chooses the order: A–Z,
+Artist, Top performed, Best known. It opens a paper row of the four choices in place; picking one
+closes it. A–Z ignores a leading "The", "A" or "An"; Artist ignores "The" and then sorts by title.
+Top performed breaks ties by the latest performance. Best known counts each person once; on Here
+tonight it counts only the people there. A–Z gets one paper card per letter under a desk heading.
+Artist gets one card per artist, headed "Amy Winehouse 2 songs", and the row drops the artist. The
+counted orders use one card. Rows give the title (with a quiet "★ Standard"), the artist, then
+"Performed 6 times · 7 know this", with the sorted-by figure in ink. Here tonight reads "9 here know
+this · full band / needs drums" under "Counting the 11 people here.". Last, only when it applies,
+comes "✓ You play bass and vocals" in your colour on its own line. The list has no part badges and
+no faces: you say what you play on the song's page. A–Z and Artist get a light letter rail listing
+only the letters present (`meta.letters`, with the page each starts on). Tapping a letter that
+isn't loaded yet loads the pages up to it, then scrolls there.
 
 Slot states: free (amber), you (sky), someone else (emerald), asked (dashed emerald, clock,
 "Asked Jo": held while they decide), asked you (amber, "Priya asked you" with "I'm in" / "Not this
@@ -57,7 +72,7 @@ many parts you're down for, and it needed a pick-your-parts line to take your na
 of your notes takes your name off that part straight away, with Undo; tapping someone else's asks
 for that part. Long part names hyphenate (`lang="en"`, `hyphens-auto`) rather than spill.
 A part's short name (`short_name`, up to 10 characters: about one line of a note on a 375px phone)
-shows on the notes and songbook badges; screen readers and every sentence (toasts, notices, "Who's
+shows on the notes; screen readers and every sentence (toasts, notices, "Who's
 playing lead guitar?", What you play) use the full name. Write-ins and the back office match a
 name against every part's name and short name.
 

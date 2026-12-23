@@ -1,28 +1,27 @@
-import { CheckIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
 import { DeezerMark, match, minutes, NewSong } from '@/features/sheet/SetLines';
 import { deezerSongsOptions, songSearchOptions, useAddToSongbook, type DeezerSong } from '@/features/sheet/setQueries';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
-import { jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import {
     songbookListOptions,
     songbookPageKeys,
-    useSayICanPlay,
     type SongbookCounts,
+    type SongbookLetter,
+    type SongbookOrder,
     type SongbookSong,
     type SongbookTab,
     type SongbookTonight,
-    type SongPart,
 } from './queries';
 
 const tabs: { tab: SongbookTab; label: string }[] = [
@@ -33,18 +32,19 @@ const tabs: { tab: SongbookTab; label: string }[] = [
     { tab: 'yours', label: 'You can play' },
 ];
 
+const orders: { order: SongbookOrder; label: string }[] = [
+    { order: 'az', label: 'A–Z' },
+    { order: 'artist', label: 'Artist' },
+    { order: 'played', label: 'Top performed' },
+    { order: 'known', label: 'Best known' },
+];
+
 const lineButton =
     'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
-/** "Played 3 times · last Fri 14 Nov", or "Never played". */
-export function playedSay(count: number, lastPlayedAt: string | null): string {
-    if (count === 0) {
-        return 'Never played';
-    }
-
-    const times = count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`;
-
-    return lastPlayedAt === null ? `Played ${times}` : `Played ${times} · last ${jamDate(lastPlayedAt.slice(0, 10))}`;
+/** "Performed 3 times", "Performed once", or "Never performed": how often a song was played at our jams. */
+export function performedSay(count: number): string {
+    return count === 0 ? 'Never performed' : count === 1 ? 'Performed once' : `Performed ${count} times`;
 }
 
 /** "Suggested by Priya and Sam", from the people and/or Backstage. */
@@ -69,27 +69,63 @@ export function StandardBadge() {
 }
 
 /**
- * Songbook: every song, standards first. Search by song or who it's by; under the matches come
- * Deezer's and "+ Add “x” to the songbook", so a song isn't added twice. Admins answer suggested
- * standards straight from the Suggested tab.
+ * Songbook (calmer style, agreed 2026-12-23, mock-up https://claude.ai/artifact/HqTMqjzVVNR7UPAicuZxRG):
+ * the chips choose which songs, and a small "A–Z ▾" beside the count chooses their order. Songs
+ * sit as rows on a card per letter (A–Z), per artist (Artist), or one card (the counted orders),
+ * with a letter rail for the lettered orders. Search by song or who it's by; under the matches
+ * come Deezer's and "+ Add “x” to the songbook", so a song isn't added twice. Admins answer
+ * suggested standards straight from the Suggested tab.
  */
-export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; search: string; onChange: (next: { tab: SongbookTab; search: string }) => void }) {
+export function SongbookView({
+    tab,
+    search,
+    order = 'az',
+    onChange,
+}: {
+    tab: SongbookTab;
+    search: string;
+    order?: SongbookOrder;
+    onChange: (next: { tab: SongbookTab; search: string; order: SongbookOrder }) => void;
+}) {
     const [typed, setTyped] = useState(search);
+    const [isChoosingOrder, setIsChoosingOrder] = useState(false);
     // The lookup waits for typing to pause; the address follows every key, so opening a song
     // straight after typing still comes back to the same search.
     const settledSearch = useDebouncedValue(typed.trim());
     const type = (next: string) => {
         setTyped(next);
-        onChange({ tab, search: next.trim() });
+        onChange({ tab, search: next.trim(), order });
     };
 
-    const setTab = (next: SongbookTab) => onChange({ tab: next, search });
-    const list = useInfiniteQuery(songbookListOptions(tab, settledSearch));
+    const setTab = (next: SongbookTab) => onChange({ tab: next, search, order });
+    const setOrder = (next: SongbookOrder) => {
+        setIsChoosingOrder(false);
+        onChange({ tab, search, order: next });
+    };
+    const list = useInfiniteQuery(songbookListOptions(tab, settledSearch, order));
     const songs = list.data?.pages.flatMap((page) => page.songs) ?? [];
     useRestoreScroll(list.isSuccess);
     const songsFadeIn = useFadeInAfterLoading(list.isPending);
-    const counts: SongbookCounts | undefined = list.data?.pages[0]?.counts;
-    const tonight = list.data?.pages[0]?.tonight ?? null;
+    const firstPage = list.data?.pages[0];
+    const counts: SongbookCounts | undefined = firstPage?.counts;
+    const tonight = firstPage?.tonight ?? null;
+    const letters = firstPage?.letters ?? [];
+    const orderLabel = orders.find((each) => each.order === order)?.label ?? 'A–Z';
+
+    /** Loads the pages up to the one a letter starts on, then scrolls to its heading. */
+    const jumpTo = async ({ letter, page }: SongbookLetter) => {
+        let loaded = list.data?.pages.length ?? 0;
+
+        while (loaded < page) {
+            const result = await list.fetchNextPage();
+            loaded = result.data?.pages.length ?? page;
+            if (!result.hasNextPage) {
+                break;
+            }
+        }
+
+        requestAnimationFrame(() => document.getElementById(letterId(letter))?.scrollIntoView({ block: 'start' }));
+    };
 
     return (
         <section className="flex flex-col gap-3">
@@ -124,7 +160,40 @@ export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; sear
                         </button>
                     ))}
             </div>
-            {/* A card per song, with a gap between (agreed 2026-12-20). */}
+            <div className="-mt-1 flex min-h-9 items-center justify-between gap-3 px-0.5 text-[13px] text-desk-ink">
+                <span className="text-desk-muted">{firstPage ? (firstPage.total === 1 ? '1 song' : `${firstPage.total} songs`) : null}</span>
+                <button
+                    type="button"
+                    aria-expanded={isChoosingOrder}
+                    aria-label={`Order: ${orderLabel}`}
+                    onClick={() => setIsChoosingOrder((open) => !open)}
+                    className={cn(
+                        'inline-flex min-h-9 items-center gap-0.5 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                        isChoosingOrder && 'no-underline',
+                    )}
+                >
+                    {orderLabel}
+                    <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
+                </button>
+            </div>
+            {isChoosingOrder ? (
+                <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-3 rounded-[4px] px-3 text-[13.5px]">
+                    {orders.map((each) => (
+                        <button
+                            key={each.order}
+                            type="button"
+                            aria-pressed={order === each.order}
+                            onClick={() => setOrder(each.order)}
+                            className={cn(
+                                'min-h-10 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
+                            )}
+                        >
+                            {each.label}
+                        </button>
+                    ))}
+                </div>
+            ) : null}
             {list.isPending ? <Placeholder label="Opening the songbook" rows={4} shape="card" /> : null}
             {list.isSuccess && songs.length === 0 ? (
                 <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">
@@ -136,16 +205,50 @@ export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; sear
                 </p>
             ) : null}
             {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
-                <p className="text-[13px] text-desk-muted">
-                    Songs the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'} tonight can
-                    play, most first. Counts are people {tonight.counting === 'here' ? 'here' : 'going'}.
+                <p className="-mt-1 px-0.5 text-[13px] text-desk-muted">
+                    Counting the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'}.
                 </p>
             ) : null}
-            <ul aria-label="Songs" className={cn('flex flex-col gap-2', songsFadeIn)}>
-                {songs.map((song) => (
-                    <SongRow key={song.id} song={song} isSuggestedTab={tab === 'suggested'} tonight={tab === 'tonight' ? tonight : null} />
-                ))}
-            </ul>
+            {songs.length > 0 ? (
+                <div className={cn('relative', letters.length > 0 && 'pr-5', songsFadeIn)}>
+                    <div className="flex flex-col">
+                        {groupsOf(songs, order).map((group) => (
+                            <div key={group.key} className="flex flex-col">
+                                {group.heading}
+                                <ul aria-label={group.label} className="paper rounded-[4px] px-3.5">
+                                    {group.songs.map((song) => (
+                                        <SongRow
+                                            key={song.id}
+                                            song={song}
+                                            order={order}
+                                            isSuggestedTab={tab === 'suggested'}
+                                            tonight={tab === 'tonight' ? tonight : null}
+                                        />
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
+                    </div>
+                    {letters.length > 0 ? (
+                        <nav aria-label="Jump to a letter" className="absolute inset-y-0 right-0 w-4">
+                            <ul className="sticky top-4 flex flex-col items-center text-[10px] font-semibold text-desk-ink/60">
+                                {letters.map((each) => (
+                                    <li key={each.letter}>
+                                        <button
+                                            type="button"
+                                            aria-label={`Jump to ${each.letter}`}
+                                            onClick={() => void jumpTo(each)}
+                                            className="flex min-h-[1.15rem] w-4 items-center justify-center focus-visible:outline-2 focus-visible:outline-desk-ink"
+                                        >
+                                            {each.letter}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    ) : null}
+                </div>
+            ) : null}
             {list.hasNextPage ? (
                 <button
                     type="button"
@@ -165,113 +268,140 @@ export function SongbookView({ tab, search, onChange }: { tab: SongbookTab; sear
     );
 }
 
+const letterId = (letter: string): string => `songbook-letter-${letter === '#' ? 'other' : letter}`;
+
+type SongGroup = { key: string; label: string; heading: ReactNode; songs: SongbookSong[] };
+
 /**
- * One song: the title opens its page; under it a badge per part with how many can play it
- * (amber nobody, green someone, blue with a tick when you can). Tapping a badge says you can, or
- * can't, play that part, with Undo. On the Here tonight tab counts are of people at the jam.
+ * The cards the list is made of: one per letter in A–Z, one per artist in Artist (the first
+ * artist of each letter carries the letter's anchor), and a single card for the counted orders.
  */
-function SongRow({ song, isSuggestedTab, tonight }: { song: SongbookSong; isSuggestedTab: boolean; tonight: SongbookTonight | null }) {
-    const say = useSayICanPlay();
-    const { offerUndo, tell } = useUndo();
-    const who = tonight === null ? '' : tonight.counting === 'here' ? ' here' : ' going';
+function groupsOf(songs: SongbookSong[], order: SongbookOrder): SongGroup[] {
+    if (order !== 'az' && order !== 'artist') {
+        return [{ key: 'all', label: 'Songs', heading: null, songs }];
+    }
 
-    const toggle = (part: SongPart) => {
-        const yours = song.parts.filter((each) => each.is_yours).map((each) => each.id);
-        const canPlay = !part.is_yours;
-        const words = `${song.title} on ${part.name.toLowerCase()}`;
+    const groups: SongGroup[] = [];
+    const anchored = new Set<string>();
+    const headingClass = 'mx-0.5 mt-3.5 mb-1.5 scroll-mt-4 text-[12.5px] font-semibold text-desk-ink/75 first:mt-0';
 
-        say.mutate(
-            { songId: song.id, partIds: canPlay ? [...yours, part.id] : yours.filter((id) => id !== part.id), partId: part.id, canPlay },
-            {
-                onSuccess: () =>
-                    offerUndo({
-                        message: canPlay ? `You can play ${words}` : `You can't play ${words}`,
-                        onUndo: () =>
-                            say.mutate(
-                                { songId: song.id, partIds: yours, partId: part.id, canPlay: !canPlay },
-                                { onError: (problem) => tell(messageOf(problem, "Couldn't undo that.")) },
-                            ),
-                    }),
-                onError: (problem) => tell(messageOf(problem, "Couldn't save that.")),
-            },
-        );
-    };
+    for (const song of songs) {
+        const letter = song.sort_letter ?? '#';
+        const key = order === 'az' ? letter : `${letter}:${song.artist}`;
+        const last = groups.at(-1);
 
+        if (last?.key === key) {
+            last.songs.push(song);
+            continue;
+        }
+
+        const id = anchored.has(letter) ? undefined : letterId(letter);
+        anchored.add(letter);
+        const count = song.artist_song_count ?? 1;
+        groups.push({
+            key,
+            label: order === 'az' ? `Songs under ${letter}` : `Songs by ${song.artist}`,
+            heading:
+                order === 'az' ? (
+                    <h2 id={id} className={headingClass}>
+                        {letter}
+                    </h2>
+                ) : (
+                    <h2 id={id} className={headingClass}>
+                        {song.artist} <span className="ml-1 font-normal opacity-85">{count === 1 ? '1 song' : `${count} songs`}</span>
+                    </h2>
+                ),
+            songs: [song],
+        });
+    }
+
+    return groups;
+}
+
+/**
+ * One song (calmer style): title with a quiet ★ Standard, the artist (left out under an artist's
+ * heading), then "Performed 6 times · 7 know this" with the figure the list is sorted by in ink;
+ * on Here tonight, "9 here know this · full band" or "needs drums". Last, on its own line and only
+ * when it applies, "✓ You play bass and vocals" in your colour. Saying what you play is on the
+ * song's page (the badges left the list 2026-12-23).
+ */
+function SongRow({
+    song,
+    order,
+    isSuggestedTab,
+    tonight,
+}: {
+    song: SongbookSong;
+    order: SongbookOrder;
+    isSuggestedTab: boolean;
+    tonight: SongbookTonight | null;
+}) {
+    const sortedBy = (isSorted: boolean, words: string) => (isSorted ? <span className="font-semibold text-ink">{words}</span> : words);
+    const know = (who: string) => (song.can_play === 0 ? `nobody${who} knows this` : `${song.can_play}${who} know this`);
     const gaps = song.parts.filter((part) => part.can_play === 0).map((part) => part.name.toLowerCase());
+    const figures =
+        tonight !== null ? (
+            <>
+                <span className="font-semibold text-ink">{capitalised(know(tonight.counting === 'here' ? ' here' : ' going'))}</span>
+                {' · '}
+                {gaps.length === 0 ? (
+                    <span className="font-semibold text-live">full band</span>
+                ) : (
+                    <span className="font-semibold text-action-ink">needs {listInWords(gaps)}</span>
+                )}
+            </>
+        ) : (
+            <>
+                {sortedBy(order === 'played', performedSay(song.played_count))}
+                {' · '}
+                {sortedBy(order === 'known', know(''))}
+            </>
+        );
 
     return (
-        <li className="paper rounded-[4px] px-4 py-3 shadow-(--note-shadow)">
+        <li className="border-b border-rule last:border-b-0">
             <Link
                 to="/songbook/$songId"
                 params={{ songId: song.id }}
                 state={cameFrom('Songbook')}
-                className="block leading-snug focus-visible:outline-2 focus-visible:outline-ink"
+                className="flex items-center gap-2.5 py-2.5 focus-visible:outline-2 focus-visible:outline-ink"
             >
-                <span className="flex items-start gap-2">
-                    <span className="min-w-0 flex-1 font-semibold">{song.title}</span>
-                    {song.is_standard ? (
-                        <span className="flex-none pt-0.5">
-                            <StandardBadge />
+                <span className="min-w-0 flex-1 leading-snug">
+                    <span className="flex items-baseline gap-2">
+                        <span className="min-w-0 flex-1 text-[15px] font-semibold">{song.title}</span>
+                        {song.is_standard ? <QuietStandard /> : null}
+                    </span>
+                    {order === 'artist' ? null : <span className="block text-[13px] text-muted">{song.artist}</span>}
+                    <span className="block text-[13px] text-muted">{figures}</span>
+                    {song.your_parts.length > 0 ? (
+                        <span className="block text-[13px] font-semibold text-you-ink">
+                            ✓ You play {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
                         </span>
                     ) : null}
                 </span>
-                <span className="block text-[13px] text-muted">
-                    {song.artist} · {playedSay(song.played_count, song.last_played_at)}
-                </span>
+                <ChevronRightIcon className="size-[18px] flex-none text-muted/70" aria-hidden="true" />
             </Link>
-            {song.parts.length > 0 ? (
-                <div className="mt-1.5 flex flex-wrap gap-x-1 gap-y-2" role="group" aria-label={`Parts on ${song.title}`}>
-                    {song.parts.map((part) => (
-                        <button
-                            key={part.id}
-                            type="button"
-                            aria-pressed={part.is_yours}
-                            aria-label={`${part.name}: ${part.can_play}${who} can play this`}
-                            onClick={() => toggle(part)}
-                            className={cn(
-                                // A small badge with a taller tap target around it.
-                                "relative inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-semibold after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                                part.is_yours
-                                    ? 'bg-you-soft text-you-ink'
-                                    : part.can_play === 0
-                                      ? 'bg-action-soft text-action-ink'
-                                      : 'bg-others-soft text-others-ink',
-                            )}
-                        >
-                            {part.is_yours ? <CheckIcon className="size-3.5" aria-hidden="true" /> : null}
-                            {part.short_name ?? part.name}
-                            <span className="font-bold opacity-75">{part.can_play}</span>
-                        </button>
-                    ))}
-                </div>
-            ) : null}
-            <p className="mt-1 text-[13px] text-muted">
-                {tonight !== null ? (
-                    <>
-                        <b className="font-semibold text-live">
-                            {song.can_play}
-                            {who} know this song
-                        </b>
-                        {' · '}
-                        {gaps.length === 0 ? (
-                            <span className="font-semibold text-live">full band</span>
-                        ) : (
-                            <span className="font-semibold text-action-ink">needs {listInWords(gaps)}</span>
-                        )}
-                    </>
-                ) : song.can_play > 0 ? (
-                    `${song.can_play} know this song`
-                ) : (
-                    'Nobody knows this song yet'
-                )}
-            </p>
             {isSuggestedTab && song.suggestion ? (
-                <>
+                <div className="pb-2.5">
                     {suggestedBy(song.suggestion)}
                     <SuggestionAnswers song={song} />
-                </>
+                </div>
             ) : null}
         </li>
+    );
+}
+
+const capitalised = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
+
+/** A standard in a list row: a quiet ★ and the word, where the bordered badge would be too loud. */
+function QuietStandard() {
+    return (
+        <span className="flex-none text-xs text-muted">
+            <span className="text-action-ink" aria-hidden="true">
+                ★{' '}
+            </span>
+            Standard
+        </span>
     );
 }
 
