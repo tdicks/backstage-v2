@@ -9009,7 +9009,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "A planned set's own page, for news about a set with no jam (not once it's rubbed out)."
+                        "description": "The set's own page, for news about one set (not once it's deleted)."
                     },
                     "created_at": {
                         "type": "string"

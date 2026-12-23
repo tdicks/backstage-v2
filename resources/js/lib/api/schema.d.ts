@@ -1867,7 +1867,7 @@ export interface components {
             bold: string[];
             jam_id: number | null;
             song_id: number | null;
-            /** @description A planned set's own page, for news about a set with no jam (not once it's rubbed out). */
+            /** @description The set's own page, for news about one set (not once it's deleted). */
             set_id: number | null;
             created_at: string;
         };
