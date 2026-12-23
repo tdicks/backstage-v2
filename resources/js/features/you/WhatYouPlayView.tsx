@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn';
 import { useWriteInMyPart } from './account';
 
 const chip =
-    'inline-flex min-h-11 items-center gap-1 rounded-[4px] border-[1.5px] px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-11 items-center gap-1 rounded-[4px] border-[1.5px] px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 function playersSay(players: number | undefined): string {
     if (!players) {
@@ -111,8 +111,8 @@ export function WhatYouPlayView({ me }: { me: Me }) {
     return (
         <div className="paper flex flex-col gap-5 rounded-[4px] p-5">
             <div>
-                <h2 className="font-display text-xl font-bold">What you play</h2>
-                <p className="text-sm text-muted">Helps people running sets think of you.</p>
+                <h2 className="text-heading">What you play</h2>
+                <p className="text-body text-muted">Helps people running sets think of you.</p>
             </div>
             <div>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="What you play">
@@ -133,7 +133,7 @@ export function WhatYouPlayView({ me }: { me: Me }) {
                         );
                     })}
                 </div>
-                <p role="status" className="mt-2 min-h-5 text-sm font-semibold">
+                <p role="status" className="mt-2 min-h-6 text-body font-semibold">
                     {problem ? (
                         <span className="text-problem-ink">{problem}</span>
                     ) : saved ? (
@@ -163,7 +163,7 @@ export function WhatYouPlayView({ me }: { me: Me }) {
                                     className="flex min-h-11 w-full items-center gap-2 px-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                                 >
                                     {part.name}
-                                    <span className="ml-auto text-xs text-muted">{playersSay(part.players)}</span>
+                                    <span className="ml-auto text-detail text-muted">{playersSay(part.players)}</span>
                                 </button>
                             </li>
                         ))}
@@ -181,7 +181,7 @@ export function WhatYouPlayView({ me }: { me: Me }) {
                     </ul>
                 ) : null}
             </form>
-            <p className="border-t border-rule pt-3 text-sm text-muted">
+            <p className="border-t border-rule pt-3 text-body text-muted">
                 Shows as “Plays bass” when someone running a set picks who plays bass. It isn't shown anywhere else.
             </p>
         </div>

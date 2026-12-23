@@ -5,7 +5,7 @@ import type { Me } from '@/features/auth/queries';
 import { useResendConfirmation } from './account';
 
 const noteButton =
-    'inline-flex min-h-10 items-center rounded-[3px] border-[1.5px] border-action-ink/45 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-ink';
+    'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-action-ink/45 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-ink';
 
 /** "Days left" for someone who joined with an invite. */
 function deadline(confirmBy: string | null): string {
@@ -21,8 +21,8 @@ function deadline(confirmBy: string | null): string {
 /** After joining with an invite and confirming: a password means logging in anywhere without an emailed link. */
 function ChoosePasswordNote() {
     return (
-        <section aria-label="Choose a password" className="rounded-[4px] bg-action-soft px-4 py-3 text-sm text-action-ink">
-            <h2 className="text-base font-bold">Choose a password</h2>
+        <section aria-label="Choose a password" className="rounded-[4px] bg-action-soft px-4 py-3 text-body text-action-ink">
+            <h2 className="font-bold">Choose a password</h2>
             <p>So you can log in on another phone or computer.</p>
             <div className="mt-2">
                 <Link to="/you/details" className={noteButton}>
@@ -46,8 +46,8 @@ export function ConfirmEmailNote({ me }: { me: Me }) {
     }
 
     return (
-        <section aria-label="Confirm your email" className="rounded-[4px] bg-action-soft px-4 py-3 text-sm text-action-ink">
-            <h2 className="text-base font-bold">Confirm your email</h2>
+        <section aria-label="Confirm your email" className="rounded-[4px] bg-action-soft px-4 py-3 text-body text-action-ink">
+            <h2 className="font-bold">Confirm your email</h2>
             <p>
                 We sent a link to {me.email}.{deadline(me.confirm_by)}
             </p>

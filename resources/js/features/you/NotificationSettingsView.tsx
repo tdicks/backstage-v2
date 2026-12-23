@@ -35,7 +35,7 @@ function ThisPhone({ publicKey }: { publicKey: string | null }) {
 
     const off = () => turnOff.mutate(undefined, { onSettled: async () => setState(await phoneState()) });
 
-    const say = (text: string) => <p className="text-sm text-muted">{text}</p>;
+    const say = (text: string) => <p className="text-body text-muted">{text}</p>;
 
     return (
         <div className="flex flex-col gap-2 border-t border-rule pt-3">
@@ -65,7 +65,7 @@ function ThisPhone({ publicKey }: { publicKey: string | null }) {
                     </div>
                 </>
             )}
-            {problem ? <p className="text-sm text-problem">{problem}</p> : null}
+            {problem ? <p className="text-body text-problem">{problem}</p> : null}
         </div>
     );
 }
@@ -77,17 +77,17 @@ export function NotificationSettingsView({ settings }: { settings: NotificationS
     return (
         <section className="paper flex flex-col gap-3 rounded-[4px] px-4 py-3" aria-labelledby="notifications">
             <div>
-                <h2 id="notifications" className="font-display text-lg font-bold">
+                <h2 id="notifications" className="text-heading">
                     Notifications
                 </h2>
-                <p className="text-sm text-muted">Home always shows everything. Choose what also comes to your phone.</p>
+                <p className="text-body text-muted">Home always shows everything. Choose what also comes to your phone.</p>
             </div>
             <ul>
                 {settings.groups.map((setting) => (
-                    <li key={setting.group} className="flex items-center justify-between gap-3 border-t border-rule py-2.5 first:border-t-0">
-                        <span className="min-w-0 text-sm">
+                    <li key={setting.group} className="flex items-center justify-between gap-3 border-t border-rule py-3 first:border-t-0">
+                        <span className="min-w-0 text-body">
                             <b>{setting.label}</b>
-                            <span className="block text-xs text-muted">{setting.description}</span>
+                            <span className="mt-1 block text-detail text-muted">{setting.description}</span>
                         </span>
                         <Switch
                             isOn={setting.phone}

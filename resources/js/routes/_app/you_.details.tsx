@@ -28,7 +28,7 @@ function DetailsPage() {
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-2">
             <Link
                 to="/you"
-                className="inline-flex min-h-11 items-center self-start px-1 text-sm font-semibold text-desk-muted focus-visible:outline-2 focus-visible:outline-desk-ink"
+                className="inline-flex min-h-11 items-center self-start px-1 text-body font-semibold text-desk-muted focus-visible:outline-2 focus-visible:outline-desk-ink"
             >
                 ‹ You
             </Link>
@@ -38,7 +38,7 @@ function DetailsPage() {
                     me={me}
                     emailNotice={
                         said ? (
-                            <p role="status" className={`text-sm font-semibold ${said.tone}`}>
+                            <p role="status" className={`text-body font-semibold ${said.tone}`}>
                                 {said.text}
                             </p>
                         ) : undefined

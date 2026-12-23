@@ -57,8 +57,8 @@ export function InviteView({ invite }: { invite: Invite }) {
 
     return (
         <div className="paper flex flex-col items-center gap-3 rounded-[4px] p-5 text-center">
-            <h2 className="font-display text-xl font-bold">Invite someone</h2>
-            <p className="text-sm text-muted">Let them scan this, or send them the link. They can join straight away and confirm their email later.</p>
+            <h2 className="text-heading">Invite someone</h2>
+            <p className="text-body text-muted">Let them scan this, or send them the link. They can join straight away and confirm their email later.</p>
             <div
                 role="img"
                 aria-label="QR code for your invite link"
@@ -69,11 +69,11 @@ export function InviteView({ invite }: { invite: Invite }) {
                 Share link
             </button>
             {said ? (
-                <p role="status" className="text-sm break-all">
+                <p role="status" className="text-body break-all">
                     {said}
                 </p>
             ) : null}
-            <p className="text-xs text-muted">Works {timeLeft(invite.expires_at)}, for anyone you show it to.</p>
+            <p className="text-detail text-muted">Works {timeLeft(invite.expires_at)}, for anyone you show it to.</p>
         </div>
     );
 }
