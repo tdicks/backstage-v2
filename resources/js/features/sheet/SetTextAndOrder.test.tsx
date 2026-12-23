@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
+import { renderSetPage } from '@/lib/test/renderSetPage';
 import { fakeApi, json, type Call } from './testServer';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSong } from './queries';
@@ -126,14 +127,14 @@ describe('A set’s description', () => {
         expect(screen.queryByRole('textbox', { name: 'What Soul corner is about' })).not.toBeInTheDocument();
     });
 
-    it('is added from Options and saved on leaving it', async () => {
+    it('is written from Options and saved on leaving it', async () => {
         const calls = fakeApi((call) =>
             json(200, { data: call.method === 'GET' ? sheetWith(soulCorner()) : soulCorner({ description: 'Bring your harmonies.' }) }),
         );
-        await renderSheet(sheetWith(soulCorner()));
+        await renderSetPage(sheetWith(soulCorner()));
 
         await userEvent.click(screen.getByRole('button', { name: 'Options' }));
-        await userEvent.click(screen.getByRole('button', { name: '+ Add a description' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionNo description yet/ }));
         const description = screen.getByRole('textbox', { name: 'What Soul corner is about' });
         expect(description).toHaveFocus();
         await userEvent.type(description, 'Bring your harmonies.');
@@ -170,10 +171,10 @@ describe('Reorder songs', () => {
 
             return json(200, { data: call.method === 'GET' ? sheetWith(set) : set });
         });
-        await renderSheet(sheetWith(set));
+        await renderSetPage(sheetWith(set));
 
         await userEvent.click(screen.getByRole('button', { name: 'Options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Reorder songs' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Song order/ }));
 
         const reordering = screen.getByRole('group', { name: 'Reordering Soul corner' });
         expect(within(reordering).getByRole('button', { name: 'Move Valerie up' })).toBeDisabled();

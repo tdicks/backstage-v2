@@ -47,6 +47,8 @@ it('plans a set, puts it on a jam, and takes it back off with Undo', function ()
         ->assertPathIs("/sets/{$set->id}")
         ->assertSee('Only you can see this set until scheduled')
         ->assertSee('Respect')
+        ->click('button:text-is("Options")')
+        ->click('button:has-text("Not on a jam yet")')
         ->screenshot(filename: 'planned-set')
         ->click('button[aria-label^="Schedule for Friday jam"]')
         ->assertSee('Scheduled Soul corner for Friday jam')
@@ -58,7 +60,7 @@ it('plans a set, puts it on a jam, and takes it back off with Undo', function ()
 
     $page->click('button:text-is("Undo"):visible')
         ->assertPathIs("/sets/{$set->id}")
-        ->assertSee('Schedule for a jam')
+        ->assertSee('not on a jam yet')
         ->assertNoJavaScriptErrors();
 
     expect($set->fresh()->jam_id)->toBeNull();

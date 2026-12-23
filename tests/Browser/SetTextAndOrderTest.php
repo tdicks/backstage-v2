@@ -15,16 +15,16 @@ it('lets the person running a set describe it, note a song and reorder the songs
         ->for($set)->for(Song::factory()->create(['title' => $title]))->create(['position' => $index + 1]));
     $this->actingAs($user);
 
-    $page = visit("/jams/{$jam->id}")
-        ->click('button:has-text("Options")')
-        ->click('button:text-is("+ Add a description")')
+    $page = visit("/sets/{$set->id}")
+        ->click('button:text-is("Options")')
+        ->click('button:has-text("Name and description")')
         ->type('[aria-label="What Soul corner is about"]', 'Mellow soul to warm the room up.')
         ->click('[aria-expanded="false"]:has-text("Respect")')
         ->type('[aria-label="Note on Respect"]', 'Key of C')
         ->click('[aria-expanded="true"]:has-text("Respect")')
         ->assertSee('Key of C')
-        ->click('button:has-text("Options")')
-        ->click('button:has-text("Reorder songs")')
+        ->click('button:text-is("Options")')
+        ->click('button:has-text("Song order")')
         ->assertSee('Reordering Soul corner')
         ->click('[aria-label="Move Sunshine up"]')
         ->click('[aria-label="Move Sunshine up"]')

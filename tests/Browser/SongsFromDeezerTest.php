@@ -19,7 +19,7 @@ it('adds a song found on Deezer to the set and the songbook in one tap', functio
     $set = Set::factory()->create(['owner_person_id' => $user->person->id, 'name' => "Sam's set"]);
     $this->actingAs($user);
 
-    visit("/jams/{$set->jam_id}")
+    visit("/sets/{$set->id}")
         ->on()->mobile()
         ->click('internal:text="+ Add a song"s')
         ->type('input[placeholder="Type a song or artist"]', 'Megadeth - Symphony')

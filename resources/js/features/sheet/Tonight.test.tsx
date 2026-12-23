@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
+import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
 import { fakeApi, json, type Call } from './testServer';
@@ -288,13 +289,11 @@ describe('The Now strip', () => {
     it('lets an admin say a set was not played after all on a finished jam', async () => {
         const finished: JamSheet = { ...heavyHourPlayed(), status: 'finished', tonight: null };
         const calls = fakeApi(() => json(200, { data: finished, meta: { was: { set: { played_at: null, skipped_at: null }, songs: [], running_order: [] } } }));
-        await renderSheet(finished);
+        await renderSetPage(finished, 1);
 
-        const heavy = screen.getByRole('article', { name: 'Heavy hour' });
-        await userEvent.click(within(heavy).getByRole('button', { name: 'Options' }));
-        await userEvent.click(within(heavy).getByRole('button', { name: 'Not played after all' }));
-        const priyas = screen.getByRole('article', { name: "Priya's set" });
-        expect(within(priyas).queryByRole('button', { name: 'Options' })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^PlayedPut it back as not played/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Not played after all' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset']);
     });

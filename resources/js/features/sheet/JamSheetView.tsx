@@ -2,7 +2,7 @@ import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tans
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { XMarkIcon } from '@heroicons/react/20/solid';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { cameFrom } from '@/components/BackLink';
 import { SetSongRow } from '@/components/SetSongRow';
 import { SongLinks } from '@/components/SongLinks';
@@ -603,6 +603,7 @@ export function JamSheetView({
     onFilterChange?: (filter: SetFilter) => void;
 }) {
     const { data: sheet, dataUpdatedAt } = useSuspenseQuery(jamQueryOptions(jamId));
+    const navigate = useNavigate();
     const { offerUndo, tell } = useUndo();
     const [open, setOpen] = useState<OpenLine | null>(null);
     useKeepTappedInPlace(open);
@@ -792,9 +793,11 @@ export function JamSheetView({
                                 .then((set) => {
                                     setIsStartingSet(false);
 
+                                    // Straight to its page to add songs (agreed 2026-12-22).
                                     if (set) {
                                         setNewSetId(set.id);
                                         offerUndo({ message: `Started ${set.name}`, onUndo: () => setWrite.mutate({ kind: 'rub-out-set', setId: set.id }) });
+                                        void navigate({ to: '/sets/$setId', params: { setId: set.id }, state: cameFrom(sheet.name) });
                                     }
                                 })
                                 .catch(() => null)

@@ -101,7 +101,7 @@ function SetOnJam({ setId, jamId }: { setId: number; jamId: number }) {
 }
 
 /** The page itself: the set's card laid out as a page, with its songs. */
-function SetPage({ sheet, actual, children }: { sheet: JamSheet; actual: SheetSet; children?: ReactNode }) {
+function SetPage({ sheet, actual, scheduleChoices }: { sheet: JamSheet; actual: SheetSet; scheduleChoices?: ReactNode }) {
     const [open, setOpen] = useState<OpenLine | null>(null);
     useKeepTappedInPlace(open);
     const [isEditing, setIsEditing] = useState(false);
@@ -171,6 +171,7 @@ function SetPage({ sheet, actual, children }: { sheet: JamSheet; actual: SheetSe
                     />
                 }
                 where={where}
+                scheduleChoices={scheduleChoices}
                 note={
                     isPlanned ? (
                         <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted">
@@ -196,12 +197,11 @@ function SetPage({ sheet, actual, children }: { sheet: JamSheet; actual: SheetSe
                     />
                 ))}
             </SetOnSheet>
-            {children}
         </div>
     );
 }
 
-/** A planned set, on its own one-set sheet, with "Schedule for a jam" for whoever runs it. */
+/** A planned set, on its own one-set sheet; whoever runs it schedules it from Options. */
 function PlannedSet({ setId, sheet }: { setId: number; sheet: JamSheet }) {
     const set = sheet.sets[0];
     const { offerUndo, tell } = useUndo();
@@ -226,18 +226,19 @@ function PlannedSet({ setId, sheet }: { setId: number; sheet: JamSheet }) {
             .catch(() => null);
 
     return (
-        <SetPage sheet={sheet} actual={set}>
-            {set.abilities.put_on_jam ? (
-                <section aria-label="Schedule for a jam" className="paper rounded-[4px] px-4 py-3">
-                    <h2 className="font-semibold">Schedule for a jam</h2>
-                    {jams === undefined ? (
-                        <p className="mt-1 text-sm text-muted">Finding jams…</p>
+        <SetPage
+            sheet={sheet}
+            actual={set}
+            scheduleChoices={
+                set.abilities.put_on_jam ? (
+                    jams === undefined ? (
+                        <p className="text-sm text-muted">Finding jams…</p>
                     ) : upcoming.length === 0 ? (
-                        <p className="mt-1 text-sm text-muted">No jams coming up yet.</p>
+                        <p className="text-sm text-muted">No jams coming up yet.</p>
                     ) : (
-                        <ul className="mt-1">
+                        <ul aria-label="Schedule for a jam">
                             {upcoming.map((jam) => (
-                                <li key={jam.id} className="border-t border-rule first:border-t-0">
+                                <li key={jam.id}>
                                     <button
                                         type="button"
                                         disabled={moveSet.isPending}
@@ -248,14 +249,14 @@ function PlannedSet({ setId, sheet }: { setId: number; sheet: JamSheet }) {
                                         <span className="min-w-0">
                                             {jamDate(jam.starts_on)} · {jam.name}
                                         </span>
-                                        <span className="flex-none font-semibold text-action-ink">Schedule →</span>
+                                        <span className="flex-none font-semibold text-action-ink">Schedule</span>
                                     </button>
                                 </li>
                             ))}
                         </ul>
-                    )}
-                </section>
-            ) : null}
-        </SetPage>
+                    )
+                ) : undefined
+            }
+        />
     );
 }

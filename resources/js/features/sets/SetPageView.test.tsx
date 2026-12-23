@@ -6,6 +6,7 @@ import { JamSheetView } from '@/features/sheet/JamSheetView';
 import { sheetKeys, type JamSheet, type JamSummary, type SheetSet } from '@/features/sheet/queries';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
+import { renderSetPage } from '@/lib/test/renderSetPage';
 import { SetPageView } from './SetPageView';
 import { SetsView } from './SetsView';
 
@@ -154,11 +155,12 @@ describe('A planned set', () => {
         expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Planned · not on a jam yet');
         expect(screen.getByText('Respect')).toBeInTheDocument();
 
-        const jams = await screen.findAllByRole('button', { name: /^Schedule for / });
-        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamSchedule →', 'Sat 16 Jan 2027 · Jazz nightSchedule →']);
-
         await userEvent.click(screen.getByRole('button', { name: 'Options' }));
-        expect(screen.queryByRole('button', { name: 'Close sign-ups' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Sign-ups/ })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Not on a jam yetSchedule it on a jam' }));
+
+        const jams = await screen.findAllByRole('button', { name: /^Schedule for / });
+        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamSchedule', 'Sat 16 Jan 2027 · Jazz nightSchedule']);
 
         await userEvent.click(jams[0]!);
 
@@ -217,6 +219,7 @@ describe('A set on a jam', () => {
         expect(screen.queryByText('Openers')).not.toBeInTheDocument();
 
         await userEvent.click(within(about).getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'On Friday jam2nd up of 2 · unschedule' }));
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
@@ -277,7 +280,7 @@ describe('Choosing who plays on a planned set', () => {
 });
 
 describe('Taking a set off its jam', () => {
-    it('takes it off the sheet back to planned, and puts it back on Undo', async () => {
+    it('takes it off its jam back to planned from its page, and puts it back on Undo', async () => {
         const set = plannedSet({
             is_planned: false,
             jam_id: 3,
@@ -315,40 +318,45 @@ describe('Taking a set off its jam', () => {
             tonight: null,
             sets: [set],
         };
+        let current = set;
         const calls = fakeApi((call) => {
             if (call.method === 'DELETE') {
                 sheet.sets = [];
+                current = { ...set, is_planned: true, jam_id: null, abilities: { ...set.abilities, put_on_jam: true, take_off_jam: false } };
 
-                return json(200, { data: { ...set, is_planned: true, jam_id: null } });
+                return json(200, { data: current });
             }
 
             if (call.method === 'PUT') {
                 sheet.sets = [set];
+                current = set;
 
                 return json(200, { data: set });
             }
 
+            if (call.url.endsWith('/sets/5')) {
+                return json(200, { data: current });
+            }
+
+            if (call.url.includes('/jams?') || call.url.endsWith('/jams')) {
+                return json(200, { data: [], abilities: { add_jam: false } });
+            }
+
             return json(200, { data: sheet });
         });
-        const queryClient = createTestQueryClient();
-        queryClient.setQueryData(sheetKeys.jam(3), structuredClone(sheet));
-        await renderWithProviders(
-            <UndoProvider>
-                <JamSheetView jamId={3} />
-            </UndoProvider>,
-            { queryClient },
-        );
+        await renderSetPage(structuredClone(sheet));
 
         await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^On Friday jam/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
-        await waitFor(() => expect(screen.queryByRole('article', { name: 'Soul corner' })).not.toBeInTheDocument());
+        expect(await screen.findByText('Planned', { selector: 'span' })).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         await waitFor(() => expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam', 'PUT /api/v1/sets/5/jam']));
-        expect(await screen.findByRole('article', { name: 'Soul corner' })).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: 'Friday jam' })).toBeInTheDocument();
     });
 
     it("opens a song's notes on the Sets page card and signs you up there", async () => {

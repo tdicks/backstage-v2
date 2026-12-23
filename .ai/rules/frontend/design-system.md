@@ -355,8 +355,20 @@ that a "Songs" desk heading ("3 songs · 2 free") over a card of its songs. A se
 from that jam's sheet (`jamQueryOptions`, inside `LiveSheetProvider`), so changes show on both and
 arrive live; a planned set reads its own one-set sheet, with a lock line saying who can see it
 ("Only you and Jo can see this set until scheduled", counting people asked) and "Schedule for a
-jam". Scheduling or unscheduling stays on the page, with Undo. On a jam each set has "Open set ›"
+jam" (in Options). Scheduling or unscheduling stays on the page, with Undo. On a jam each set has "Open set ›"
 at the end of its name's line, opening its page with "‹ Friday jam" to come back.
+
+The set itself is changed only on its page (agreed 2026-12-23): on a jam a set's card is about who
+plays what, with no Options, renaming, description writing, Edit or "+ Add a song". "+ Start a new
+set" on a jam asks for the name, then opens the new set's page. On the page "Options ▾" opens rows
+in the calmer style (`OptionRow`): how things are in bold, a quiet detail, and › to open what changes
+it, one row open at a time: "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet ·
+Schedule it on a jam", opening the jams), "Sign-ups open/closed", "Song order" (starts Reorder),
+"Run by" (add/remove a collaborator, Stop collaborating), "Name and description" (writes the
+description; renaming stays on the title), "★ Featured/Not featured" for the host or an admin, and
+"Played" on a finished jam. "Delete set" is a small grey word under the rows, with Undo. "+ Add a
+song" is the page's one filled button. What each row opens is to be reviewed separately
+(`p4-set-option-controls`).
 
 On a card (agreed 2026-12-21, mock-up https://claude.ai/artifact/4Wmxc9sFNq58Biu6ZAC2Pn) each song
 row is a toggle (›) that opens its notes underneath (`SongParts`, reading the jam's sheet or the

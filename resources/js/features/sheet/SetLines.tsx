@@ -181,7 +181,16 @@ export function SameSongTag({ note }: { note: SameSongNote }) {
     );
 }
 
-export function AddSongLine({ onAdd, noteFor }: { onAdd: (song: SongbookSong) => void; noteFor?: (song: SongbookSong) => SameSongNote | null }) {
+export function AddSongLine({
+    onAdd,
+    noteFor,
+    isPrimary = false,
+}: {
+    onAdd: (song: SongbookSong) => void;
+    noteFor?: (song: SongbookSong) => SameSongNote | null;
+    /** The page's one filled button (a set's page, agreed 2026-12-23). */
+    isPrimary?: boolean;
+}) {
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [isWritingIn, setIsWritingIn] = useState(false);
@@ -201,7 +210,11 @@ export function AddSongLine({ onAdd, noteFor }: { onAdd: (song: SongbookSong) =>
             <button
                 type="button"
                 onClick={() => setIsOpen(true)}
-                className="mt-2.5 flex min-h-11 w-full items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-sm font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className={
+                    isPrimary
+                        ? 'mt-2.5 inline-flex min-h-11 items-center self-start rounded-[4px] bg-action px-4 text-[14.5px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+                        : 'mt-2.5 flex min-h-11 w-full items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-sm font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+                }
             >
                 + Add a song
             </button>

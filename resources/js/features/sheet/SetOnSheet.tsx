@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
@@ -165,6 +166,8 @@ type SetOnSheetProps = {
     where?: ReactNode;
     /** Card: "Open set ›" at the end of the name's line. */
     openLink?: ReactNode;
+    /** Page, planned set: what "Not on a jam yet ›" opens, i.e. the jams to schedule it on. */
+    scheduleChoices?: ReactNode;
 
     /** The set's songs (SetSongRow items). */
     children: ReactNode;
@@ -189,6 +192,7 @@ export function SetOnSheet({
     status,
     where,
     openLink,
+    scheduleChoices,
     children,
 }: SetOnSheetProps) {
     const { offerUndo, tell } = useUndo();
@@ -198,6 +202,9 @@ export function SetOnSheet({
     // The set's own controls fold into one quiet button until asked for, at the top (agreed 2026-12-21).
     const [isShowingOptions, setIsShowingOptions] = useState(false);
     const [isWritingDescription, setIsWritingDescription] = useState(false);
+    // One Options row open at a time (agreed 2026-12-23): each says how things are and opens on tap.
+    const [openRow, setOpenRow] = useState<OptionRowName | null>(null);
+    const isPage = layout === 'page';
     // The order before Reorder songs, for its Undo.
     const [orderBefore, setOrderBefore] = useState<number[] | null>(null);
     const { abilities } = set;
@@ -223,34 +230,52 @@ export function SetOnSheet({
 
     const collaborators = set.helpers.map((helper) => ({ id: helper.id, name: helper.name, isYou: helper.kind === 'you' }));
 
-    const hasOptions = abilities.manage || abilities.leave || abilities.manage_helpers || abilities.take_off_jam || abilities.feature || canResetPlayed;
+    const hasOptions =
+        isPage &&
+        (abilities.manage ||
+            abilities.leave ||
+            abilities.manage_helpers ||
+            abilities.take_off_jam ||
+            abilities.feature ||
+            canResetPlayed ||
+            scheduleChoices !== undefined);
 
-    const footer = abilities.manage ? (
-        <div className="flex flex-col">
-            {abilities.manage ? (
-                <AddSongLine
-                    noteFor={noteFor}
-                    onAdd={(song) => {
-                        const note = noteFor(song);
-                        const before = new Set(set.songs.map((existing) => existing.id));
+    // The set itself is changed on its page; on a jam the set is about who plays what (agreed 2026-12-23).
+    const footer =
+        isPage && abilities.manage ? (
+            <div className="flex flex-col pb-3">
+                {abilities.manage ? (
+                    <AddSongLine
+                        isPrimary
+                        noteFor={noteFor}
+                        onAdd={(song) => {
+                            const note = noteFor(song);
+                            const before = new Set(set.songs.map((existing) => existing.id));
 
-                        void write({ kind: 'add-song', setId: set.id, songId: song.id }).then((updated) => {
-                            const added = updated?.songs.find((candidate) => !before.has(candidate.id));
+                            void write({ kind: 'add-song', setId: set.id, songId: song.id }).then((updated) => {
+                                const added = updated?.songs.find((candidate) => !before.has(candidate.id));
 
-                            if (added) {
-                                offerUndo({
-                                    message: `Added ${song.title}${note ? ` · ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}` : ''}`,
-                                    onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }),
-                                });
-                            }
-                        });
-                    }}
-                />
-            ) : null}
-        </div>
-    ) : null;
+                                if (added) {
+                                    offerUndo({
+                                        message: `Added ${song.title}${note ? ` · ${note.text.charAt(0).toLowerCase()}${note.text.slice(1)}` : ''}`,
+                                        onUndo: () => void write({ kind: 'rub-out-song', setSongId: added.id }),
+                                    });
+                                }
+                            });
+                        }}
+                    />
+                ) : null}
+            </div>
+        ) : null;
 
-    // Opened from Options, so it sits where Options opens.
+    const close = () => {
+        setOpenRow(null);
+        setIsShowingOptions(false);
+    };
+    const toggleRow = (row: OptionRowName) => setOpenRow(openRow === row ? null : row);
+    const place = sheet ? sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1 : 0;
+    const runners = [set.owner, ...set.helpers].map((person) => (person.kind === 'you' ? 'you' : person.name));
+
     const addHelper = isAddingHelper ? (
         <AddHelperLine
             exclude={[set.owner.id, ...set.helpers.map((helper) => helper.id)]}
@@ -265,9 +290,9 @@ export function SetOnSheet({
         />
     ) : null;
 
-    // Removing a collaborator is asked for under Options, so tapping a name never removes anyone (agreed 2026-12-21).
+    // Removing a collaborator is asked for, so tapping a name never removes anyone (agreed 2026-12-21).
     const removeHelper = isRemovingHelper ? (
-        <Line label="Remove which collaborator?" className="border-t-0 border-b border-solid border-rule pt-2 pb-2.5">
+        <Line label="Remove which collaborator?" className="border-t-0 pt-1">
             {set.helpers.map((helper) => (
                 <LineButton
                     key={helper.id}
@@ -289,148 +314,177 @@ export function SetOnSheet({
         </Line>
     ) : null;
 
-    const options = isShowingOptions ? (
-        <Line label={`${set.name} options`} className="border-t-0 border-b border-solid border-rule pt-2 pb-2.5 [&>span:first-child]:sr-only">
-            {abilities.manage && set.description === null && !isWritingDescription ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        setIsWritingDescription(true);
-                        setIsShowingOptions(false);
-                    }}
-                >
-                    + Add a description
-                </LineButton>
-            ) : null}
-            {abilities.manage && set.songs.length > 1 ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        setOrderBefore(set.songs.map((song) => song.id));
-                        setIsShowingOptions(false);
-                    }}
-                >
-                    <span aria-hidden="true">⇅</span> Reorder songs
-                </LineButton>
-            ) : null}
+    const unschedule = () => {
+        const move = { setId: set.id, fromJamId: jamId, toJamId: null };
 
-            {abilities.manage_helpers && !isAddingHelper ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        setIsAddingHelper(true);
-                        setIsShowingOptions(false);
-                    }}
-                >
-                    + Add a collaborator
-                </LineButton>
+        close();
+        void moveSet
+            .mutateAsync(move)
+            .then(() =>
+                offerUndo({
+                    message: `Unscheduled ${set.name}`,
+                    onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
+                }),
+            )
+            .catch(() => null);
+    };
+
+    const toggleSignUps = () => {
+        const wasTaking = set.is_taking_names_on_set;
+
+        close();
+        void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
+        offerUndo({
+            message: wasTaking ? `Closed sign-ups on ${set.name}` : `Sign-ups open again on ${set.name}`,
+            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_taking_names: wasTaking } }),
+        });
+    };
+
+    const toggleFeatured = () => {
+        const wasFeatured = set.is_featured;
+
+        close();
+        void write({ kind: 'update', setId: set.id, changes: { is_featured: !wasFeatured } });
+        offerUndo({
+            message: wasFeatured ? `Stopped featuring ${set.name}` : `Featured ${set.name}`,
+            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_featured: wasFeatured } }),
+        });
+    };
+
+    const options = isShowingOptions ? (
+        <div role="group" aria-label={`${set.name} options`} className="line-open border-t border-dashed border-rule">
+            {set.is_planned && scheduleChoices ? (
+                <OptionRow label="Not on a jam yet" detail="Schedule it on a jam" isOpen={openRow === 'place'} onClick={() => toggleRow('place')}>
+                    {scheduleChoices}
+                </OptionRow>
             ) : null}
-            {abilities.manage_helpers && set.helpers.length > 0 ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        setIsRemovingHelper(true);
-                        setIsAddingHelper(false);
-                        setIsShowingOptions(false);
-                    }}
+            {!set.is_planned && abilities.take_off_jam ? (
+                <OptionRow
+                    label={sheet ? `On ${sheet.name}` : 'On a jam'}
+                    detail={[place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : null, 'unschedule'].filter(Boolean).join(' · ')}
+                    isOpen={openRow === 'place'}
+                    onClick={() => toggleRow('place')}
                 >
-                    − Remove a collaborator
-                </LineButton>
+                    <Line label={`Take ${set.name} off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} className="border-t-0 pt-0">
+                        <LineButton isQuiet onClick={unschedule}>
+                            Unschedule
+                        </LineButton>
+                    </Line>
+                </OptionRow>
             ) : null}
             {abilities.manage && !set.is_planned ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        const wasTaking = set.is_taking_names_on_set;
-
-                        void write({ kind: 'update', setId: set.id, changes: { is_taking_names: !wasTaking } });
-                        offerUndo({
-                            message: wasTaking ? `Closed sign-ups on ${set.name}` : `Sign-ups open again on ${set.name}`,
-                            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_taking_names: wasTaking } }),
-                        });
-                        setIsShowingOptions(false);
-                    }}
+                <OptionRow
+                    label={set.is_taking_names_on_set ? 'Sign-ups open' : 'Sign-ups closed'}
+                    detail={set.is_taking_names_on_set ? 'Anyone can put their name down' : 'Only the people running it can put names down'}
+                    isOpen={openRow === 'signups'}
+                    onClick={() => toggleRow('signups')}
                 >
-                    {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
-                </LineButton>
+                    <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
+                        <LineButton isQuiet onClick={toggleSignUps}>
+                            {set.is_taking_names_on_set ? 'Close sign-ups' : 'Open sign-ups'}
+                        </LineButton>
+                    </Line>
+                </OptionRow>
             ) : null}
-            {abilities.feature ? (
-                <LineButton
-                    isQuiet
+            {abilities.manage && set.songs.length > 1 ? (
+                <OptionRow
+                    label="Song order"
+                    detail={listInWords(set.songs.slice(0, 3).map((song) => song.title)) + (set.songs.length > 3 ? '…' : '')}
                     onClick={() => {
-                        const wasFeatured = set.is_featured;
-
-                        void write({ kind: 'update', setId: set.id, changes: { is_featured: !wasFeatured } });
-                        offerUndo({
-                            message: wasFeatured ? `Stopped featuring ${set.name}` : `Featured ${set.name}`,
-                            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_featured: wasFeatured } }),
-                        });
-                        setIsShowingOptions(false);
+                        close();
+                        setOrderBefore(set.songs.map((song) => song.id));
                     }}
-                >
-                    {set.is_featured ? 'Stop featuring' : '★ Feature this set'}
-                </LineButton>
+                />
             ) : null}
-            {canResetPlayed ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        notPlayedAfterAll(set);
-                        setIsShowingOptions(false);
-                    }}
-                >
-                    Not played after all
-                </LineButton>
-            ) : null}
-            {abilities.take_off_jam ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        const move = { setId: set.id, fromJamId: jamId, toJamId: null };
+            {abilities.manage_helpers || abilities.leave ? (
+                <OptionRow label="Run by" detail={listInWords(runners)} isOpen={openRow === 'runby'} onClick={() => toggleRow('runby')}>
+                    {addHelper ?? removeHelper ?? (
+                        <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
+                            {abilities.manage_helpers ? (
+                                <LineButton isQuiet onClick={() => setIsAddingHelper(true)}>
+                                    + Add a collaborator
+                                </LineButton>
+                            ) : null}
+                            {abilities.manage_helpers && set.helpers.length > 0 ? (
+                                <LineButton isQuiet onClick={() => setIsRemovingHelper(true)}>
+                                    − Remove a collaborator
+                                </LineButton>
+                            ) : null}
+                            {abilities.leave ? (
+                                <LineButton
+                                    isQuiet
+                                    onClick={() => {
+                                        const you = set.helpers.find((helper) => helper.kind === 'you');
 
-                        void moveSet
-                            .mutateAsync(move)
-                            .then(() =>
-                                offerUndo({
-                                    message: `Unscheduled ${set.name}`,
-                                    onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
-                                }),
-                            )
-                            .catch(() => null);
-                    }}
-                >
-                    Unschedule
-                </LineButton>
-            ) : null}
-            {abilities.leave ? (
-                <LineButton
-                    isQuiet
-                    onClick={() => {
-                        const you = set.helpers.find((helper) => helper.kind === 'you');
-
-                        if (you) {
-                            void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
-                            tell(`You're no longer a collaborator on ${set.name}`);
-                        }
-                    }}
-                >
-                    Stop collaborating
-                </LineButton>
+                                        if (you) {
+                                            close();
+                                            void write({ kind: 'remove-helper', setId: set.id, personId: you.id });
+                                            tell(`You're no longer a collaborator on ${set.name}`);
+                                        }
+                                    }}
+                                >
+                                    Stop collaborating
+                                </LineButton>
+                            ) : null}
+                        </Line>
+                    )}
+                </OptionRow>
             ) : null}
             {abilities.manage ? (
-                <LineButton
-                    isQuiet
-                    tone="problem"
+                <OptionRow
+                    label={abilities.rename ? 'Name and description' : 'Description'}
+                    detail={set.description ?? 'No description yet'}
                     onClick={() => {
-                        void write({ kind: 'rub-out-set', setId: set.id });
-                        offerUndo({ message: `Deleted ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
+                        close();
+                        setIsWritingDescription(true);
                     }}
-                >
-                    Delete this set
-                </LineButton>
+                />
             ) : null}
-            <LineButton onClick={() => setIsShowingOptions(false)}>Close</LineButton>
-        </Line>
+            {abilities.feature ? (
+                <OptionRow
+                    label={set.is_featured ? '★ Featured' : 'Not featured'}
+                    detail="A featured set shows first on the jam, with a gold edge"
+                    isOpen={openRow === 'feature'}
+                    onClick={() => toggleRow('feature')}
+                >
+                    <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
+                        <LineButton isQuiet onClick={toggleFeatured}>
+                            {set.is_featured ? 'Stop featuring' : '★ Feature this set'}
+                        </LineButton>
+                    </Line>
+                </OptionRow>
+            ) : null}
+            {canResetPlayed ? (
+                <OptionRow label="Played" detail="Put it back as not played" isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
+                    <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
+                        <LineButton
+                            isQuiet
+                            onClick={() => {
+                                close();
+                                notPlayedAfterAll(set);
+                            }}
+                        >
+                            Not played after all
+                        </LineButton>
+                    </Line>
+                </OptionRow>
+            ) : null}
+            {abilities.manage ? (
+                <div className="flex justify-end border-t border-rule pt-1">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            close();
+                            void write({ kind: 'rub-out-set', setId: set.id });
+                            offerUndo({ message: `Deleted ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }) });
+                        }}
+                        className={cn(textButton, 'min-h-10 text-[13px] font-normal text-muted')}
+                    >
+                        Delete set
+                    </button>
+                </div>
+            ) : null}
+        </div>
     ) : null;
 
     const finishReordering = () => {
@@ -453,7 +507,7 @@ export function SetOnSheet({
             openLink={openLink}
             title={set.name}
             heading={
-                abilities.rename ? (
+                isPage && abilities.rename ? (
                     <SetName
                         set={set}
                         isNew={isNew}
@@ -472,7 +526,7 @@ export function SetOnSheet({
             badge={tonight ? <TonightBadge tonight={tonight} /> : undefined}
             freeParts={freePartsOf(set)}
             action={
-                set.edit_as !== null && !isEditing ? (
+                isPage && set.edit_as !== null && !isEditing ? (
                     <button
                         type="button"
                         aria-label={`Edit ${set.name}`}
@@ -503,7 +557,10 @@ export function SetOnSheet({
                         type="button"
                         aria-expanded={isShowingOptions}
                         className={cn(textButton, 'min-h-8', isShowingOptions ? 'no-underline' : 'text-muted')}
-                        onClick={() => setIsShowingOptions(!isShowingOptions)}
+                        onClick={() => {
+                            setIsShowingOptions(!isShowingOptions);
+                            setOpenRow(null);
+                        }}
                     >
                         Options <span aria-hidden="true">{isShowingOptions ? '▴' : '▾'}</span>
                     </button>
@@ -512,19 +569,13 @@ export function SetOnSheet({
             description={
                 <SetDescription
                     set={set}
-                    canWrite={abilities.manage}
+                    canWrite={isPage && abilities.manage}
                     isStarting={isWritingDescription}
                     onSave={(description) => void write({ kind: 'update', setId: set.id, changes: { description } })}
                     onStop={() => setIsWritingDescription(false)}
                 />
             }
-            options={
-                <>
-                    {options}
-                    {addHelper}
-                    {removeHelper}
-                </>
-            }
+            options={options}
             replaces={
                 orderBefore !== null && abilities.manage ? (
                     <ReorderSongs
@@ -567,4 +618,42 @@ function TonightBadge({ tonight }: { tonight: SetTonight }) {
         default:
             return tonight.place === null ? null : <StatusBadge status="taking-names" label={`${ordinal(tonight.place)} up`} />;
     }
+}
+
+type OptionRowName = 'place' | 'signups' | 'runby' | 'feature' | 'played';
+
+/**
+ * A row in a set's Options (calmer style, agreed 2026-12-23): how things are now in a word or two,
+ * a quiet detail under it, and › to open what changes it.
+ */
+function OptionRow({
+    label,
+    detail,
+    isOpen,
+    onClick,
+    children,
+}: {
+    label: string;
+    detail?: string;
+    isOpen?: boolean;
+    onClick: () => void;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="border-t border-rule first:border-t-0">
+            <button
+                type="button"
+                aria-expanded={children === undefined ? undefined : isOpen}
+                onClick={onClick}
+                className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
+            >
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[14.5px] font-semibold">{label}</span>
+                    {detail ? <span className="block truncate text-[12.5px] text-muted">{detail}</span> : null}
+                </span>
+                <ChevronRightIcon className={cn('size-[18px] flex-none text-muted transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
+            </button>
+            {isOpen && children ? <div className="pb-2">{children}</div> : null}
+        </div>
+    );
 }
