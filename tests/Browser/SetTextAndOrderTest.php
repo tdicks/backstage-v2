@@ -25,12 +25,13 @@ it('lets the person running a set describe it, note a song and reorder the songs
         ->assertSee('Key of C')
         ->click('button:text-is("Options")')
         ->click('button:has-text("Song order")')
-        ->assertSee('Reordering Soul corner')
+        ->assertSee('Drag ≡ or use the arrows')
         ->click('[aria-label="Move Sunshine up"]')
+        ->assertSee('Moved Sunshine up')
         ->click('[aria-label="Move Sunshine up"]')
         ->screenshot(filename: 'reordering-songs')
-        ->click('button:text-is("Done")')
-        ->assertSee('Reordered Soul corner')
+        ->click('button:has-text("Song order")')
+        ->assertSee('Sunshine, Valerie and Respect')
         ->screenshot(filename: 'set-text-and-order')
         ->assertNoJavaScriptErrors();
 

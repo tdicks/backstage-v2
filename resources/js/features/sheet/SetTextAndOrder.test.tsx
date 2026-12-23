@@ -161,7 +161,7 @@ describe('A song’s note', () => {
 });
 
 describe('Reorder songs', () => {
-    it('folds the set to one line a song, saves each move, and puts the whole order back on Undo', async () => {
+    it('opens inside its row in Options, saves each move, and puts the whole order back on Undo', async () => {
         let set = soulCorner();
         const calls = fakeApi((call) => {
             if (call.method === 'PUT') {
@@ -172,18 +172,20 @@ describe('Reorder songs', () => {
             return json(200, { data: call.method === 'GET' ? sheetWith(set) : set });
         });
         await renderSetPage(sheetWith(set));
+        const options = () => screen.getByRole('group', { name: 'Soul corner options' });
 
         await userEvent.click(screen.getByRole('button', { name: 'Options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Song order/ }));
 
-        const reordering = screen.getByRole('group', { name: 'Reordering Soul corner' });
-        expect(within(reordering).getByRole('button', { name: 'Move Valerie up' })).toBeDisabled();
-        await userEvent.click(within(reordering).getByRole('button', { name: "Move Ain't No Sunshine up" }));
+        const order = within(options()).getByRole('group', { name: 'Song order of Soul corner' });
+        expect(within(order).getByRole('button', { name: 'Move Valerie up' })).toBeDisabled();
+        await userEvent.click(within(order).getByRole('button', { name: "Move Ain't No Sunshine up" }));
         await waitFor(() => expect(bodies(calls, 'PUT')).toEqual([{ set_song_ids: [11, 13, 12] }]));
+        expect(await screen.findByText("Moved Ain't No Sunshine up")).toBeInTheDocument();
 
-        await userEvent.click(within(reordering).getByRole('button', { name: 'Done' }));
-        expect(screen.queryByRole('group', { name: 'Reordering Soul corner' })).not.toBeInTheDocument();
-        await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+        // Still open, with the rest of Options.
+        expect(within(options()).getByRole('group', { name: 'Song order of Soul corner' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         await waitFor(() => expect(bodies(calls, 'PUT')).toEqual([{ set_song_ids: [11, 13, 12] }, { set_song_ids: [11, 12, 13], undo: true }]));
     });

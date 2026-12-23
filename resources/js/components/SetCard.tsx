@@ -39,8 +39,6 @@ export type SetCardProps = {
     description?: ReactNode;
     /** Just under the header, e.g. the set's options once opened. */
     options?: ReactNode;
-    /** In place of the whole card's body, e.g. while reordering its songs. */
-    replaces?: ReactNode;
     /**
      * `card` on a jam's sheet; `page` on the set's own page (agreed 2026-12-23, mock-up
      * https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa): the name on the desk with `status`, a box
@@ -75,7 +73,6 @@ export function SetCard({
     runByAction,
     description,
     options,
-    replaces,
     layout = 'card',
     status,
     where,
@@ -128,31 +125,15 @@ export function SetCard({
                     {options ? <div className="mt-2">{options}</div> : null}
                     {note}
                 </section>
-                {replaces ? (
-                    <article className="paper overflow-hidden rounded-[4px]" aria-label={title}>
-                        {replaces}
-                    </article>
-                ) : (
-                    <>
-                        <div className="-mb-1 flex items-baseline justify-between gap-3 px-0.5 text-desk-ink">
-                            <h2 className="text-[15px] font-semibold">Songs</h2>
-                            <span className="text-[13px] text-desk-muted">{summary}</span>
-                        </div>
-                        <article className="paper rounded-[4px] px-4 py-1" aria-label={title}>
-                            <ol>{children}</ol>
-                            {footer}
-                        </article>
-                    </>
-                )}
+                <div className="-mb-1 flex items-baseline justify-between gap-3 px-0.5 text-desk-ink">
+                    <h2 className="text-[15px] font-semibold">Songs</h2>
+                    <span className="text-[13px] text-desk-muted">{summary}</span>
+                </div>
+                <article className="paper rounded-[4px] px-4 py-1" aria-label={title}>
+                    <ol>{children}</ol>
+                    {footer}
+                </article>
             </div>
-        );
-    }
-
-    if (replaces) {
-        return (
-            <article className="paper overflow-hidden rounded-[4px]" aria-label={title}>
-                {replaces}
-            </article>
         );
     }
 

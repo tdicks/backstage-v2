@@ -206,11 +206,12 @@ export function SetOnSheet({
     const [openRow, setOpenRow] = useState<OptionRowName | null>(null);
     const isPage = layout === 'page';
     // The order before Reorder songs, for its Undo.
-    const [orderBefore, setOrderBefore] = useState<number[] | null>(null);
+    // The song order when its row opened, for Undo.
+    const orderAtOpen = useRef<number[]>([]);
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
     const live = useLiveSheet();
-    const isBusy = isEditing || isShowingOptions || isWritingDescription || isAddingHelper || isRemovingHelper || orderBefore !== null;
+    const isBusy = isEditing || isShowingOptions || isWritingDescription || isAddingHelper || isRemovingHelper;
     const othersEditing = live.editorsOf(set.id);
 
     // Others see "Jo is editing" while this set is open to edit here (no locks, agreed 2026-12-21).
@@ -389,12 +390,30 @@ export function SetOnSheet({
             {abilities.manage && set.songs.length > 1 ? (
                 <OptionRow
                     label="Song order"
-                    detail={listInWords(set.songs.slice(0, 3).map((song) => song.title)) + (set.songs.length > 3 ? '…' : '')}
+                    detail={
+                        openRow === 'order'
+                            ? 'Drag ≡ or use the arrows'
+                            : listInWords(set.songs.slice(0, 3).map((song) => song.title)) + (set.songs.length > 3 ? '…' : '')
+                    }
+                    isOpen={openRow === 'order'}
                     onClick={() => {
-                        close();
-                        setOrderBefore(set.songs.map((song) => song.id));
+                        orderAtOpen.current = set.songs.map((song) => song.id);
+                        toggleRow('order');
                     }}
-                />
+                >
+                    <ReorderSongs
+                        set={set}
+                        onReorder={(songs, moved, wentUp) => {
+                            const before = orderAtOpen.current;
+                            void write({ kind: 'reorder', setId: set.id, setSongIds: songs.map((song) => song.id) });
+                            // Undo puts the whole order back as it was when the row opened.
+                            offerUndo({
+                                message: `Moved ${moved.title} ${wentUp ? 'up' : 'down'}`,
+                                onUndo: () => void write({ kind: 'reorder', setId: set.id, setSongIds: before, undo: true }),
+                            });
+                        }}
+                    />
+                </OptionRow>
             ) : null}
             {abilities.manage_helpers || abilities.leave ? (
                 <OptionRow label="Run by" detail={listInWords(runners)} isOpen={openRow === 'runby'} onClick={() => toggleRow('runby')}>
@@ -487,18 +506,6 @@ export function SetOnSheet({
         </div>
     ) : null;
 
-    const finishReordering = () => {
-        const before = orderBefore;
-        setOrderBefore(null);
-
-        if (before !== null && before.some((id, index) => id !== set.songs[index]?.id)) {
-            offerUndo({
-                message: `Reordered ${set.name}`,
-                onUndo: () => void write({ kind: 'reorder', setId: set.id, setSongIds: before, undo: true }),
-            });
-        }
-    };
-
     return (
         <SetCard
             layout={layout}
@@ -576,15 +583,6 @@ export function SetOnSheet({
                 />
             }
             options={options}
-            replaces={
-                orderBefore !== null && abilities.manage ? (
-                    <ReorderSongs
-                        set={set}
-                        onReorder={(songs) => void write({ kind: 'reorder', setId: set.id, setSongIds: songs.map((song) => song.id) })}
-                        onDone={finishReordering}
-                    />
-                ) : undefined
-            }
             editingBar={
                 set.edit_as !== null && isEditing ? (
                     <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1 text-xs font-semibold text-action-ink">
@@ -620,7 +618,7 @@ function TonightBadge({ tonight }: { tonight: SetTonight }) {
     }
 }
 
-type OptionRowName = 'place' | 'signups' | 'runby' | 'feature' | 'played';
+type OptionRowName = 'place' | 'signups' | 'order' | 'runby' | 'feature' | 'played';
 
 /**
  * A row in a set's Options (calmer style, agreed 2026-12-23): how things are now in a word or two,

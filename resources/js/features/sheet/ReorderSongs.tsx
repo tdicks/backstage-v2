@@ -29,10 +29,11 @@ const arrow =
     'inline-flex size-10 shrink-0 items-center justify-center rounded-[3px] border border-line text-base focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-30';
 
 /**
- * Reorder songs: the set folds to one line per song, with a grip to drag and ↑ ↓ arrows. Each move
- * is handed to `onReorder` as it happens; Done hands back to the full set (agreed 2026-12-21).
+ * Song order, inside its row in a set's Options (agreed 2026-12-23): one line a song, with a grip
+ * to drag and ↑ ↓ arrows. Each move is handed to `onReorder` as it happens, with the song moved and
+ * whether it went up; the row closes like any other, so there is no Done.
  */
-export function ReorderSongs({ set, onReorder, onDone }: { set: SheetSet; onReorder: (songs: SheetSong[]) => void; onDone: () => void }) {
+export function ReorderSongs({ set, onReorder }: { set: SheetSet; onReorder: (songs: SheetSong[], moved: SheetSong, wentUp: boolean) => void }) {
     // While dragging, the order the person sees before they let go.
     const [dragging, setDragging] = useState<{ songId: number; songs: SheetSong[] } | null>(null);
     const rows = useRef(new Map<number, HTMLLIElement>());
@@ -40,9 +41,10 @@ export function ReorderSongs({ set, onReorder, onDone }: { set: SheetSet; onReor
 
     const move = (from: number, to: number) => {
         const moved = moveSong(set.songs, from, to);
+        const song = set.songs[from];
 
-        if (moved) {
-            onReorder(moved);
+        if (moved && song) {
+            onReorder(moved, song, to < from);
         }
     };
 
@@ -72,27 +74,20 @@ export function ReorderSongs({ set, onReorder, onDone }: { set: SheetSet; onReor
     };
 
     const drop = () => {
-        if (dragging !== null && dragging.songs.some((song, index) => song.id !== set.songs[index]?.id)) {
-            onReorder(dragging.songs);
+        const song = set.songs.find((candidate) => candidate.id === dragging?.songId);
+
+        if (dragging !== null && song && dragging.songs.some((candidate, index) => candidate.id !== set.songs[index]?.id)) {
+            const wasAt = set.songs.indexOf(song);
+            const isAt = dragging.songs.findIndex((candidate) => candidate.id === song.id);
+            onReorder(dragging.songs, song, isAt < wasAt);
         }
 
         setDragging(null);
     };
 
     return (
-        <div role="group" aria-label={`Reordering ${set.name}`}>
-            <p className="flex items-center gap-2 bg-action-soft px-4 py-1.5 text-xs font-semibold text-action-ink">
-                <span aria-hidden="true">⇅</span>
-                <span>Reordering {set.name}</span>
-                <button
-                    type="button"
-                    onClick={onDone}
-                    className="ml-auto inline-flex min-h-8 items-center rounded-[3px] bg-ink px-3 text-xs font-semibold text-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                    Done
-                </button>
-            </p>
-            <ol className="px-4 pb-1">
+        <div role="group" aria-label={`Song order of ${set.name}`}>
+            <ol>
                 {songs.map((song, index) => {
                     const fixed = isFixed(song);
 
