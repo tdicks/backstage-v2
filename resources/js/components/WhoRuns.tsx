@@ -22,7 +22,7 @@ export function WhoRuns({ owner, collaborators = [], canExpand = true }: { owner
     const hidden = sorted.length - shown.length;
 
     return (
-        <span className="block text-[13.5px] leading-snug text-muted">
+        <span className="block text-detail text-muted">
             {owner.isYou ? (
                 <b className="font-semibold text-you-ink">Your set</b>
             ) : (

@@ -96,12 +96,12 @@ export function SetCard({
             <div className="flex flex-col gap-3">
                 <div>
                     {isFeatured ? (
-                        <p className="text-[11.5px] font-bold tracking-[0.05em] text-desk-action uppercase">
+                        <p className="text-tag font-bold tracking-[0.05em] text-desk-action uppercase">
                             <span aria-hidden="true">★</span> Featured
                         </p>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <div className="min-w-0">{heading ?? <h1 className="font-display text-3xl leading-tight font-bold text-desk-ink">{title}</h1>}</div>
+                        <div className="min-w-0">{heading ?? <h1 className="text-title text-desk-ink">{title}</h1>}</div>
                         {status}
                     </div>
                 </div>
@@ -110,24 +110,24 @@ export function SetCard({
                     className={cn('paper relative rounded-[4px] px-4 py-3', isFeatured && 'ring-2 ring-feature', editingBar && 'ring-[2.5px] ring-action')}
                 >
                     {editingBar}
-                    <div className="flex items-start gap-2.5">
-                        <div className="min-w-0 flex-1 text-sm">{where}</div>
+                    <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1 text-body">{where}</div>
                         {badge}
                         {action}
                         {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                     </div>
                     {description}
                     {runBy ? (
-                        <div className="mt-1.5">
+                        <div className="mt-2">
                             <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} />
                         </div>
                     ) : null}
                     {options ? <div className="mt-2">{options}</div> : null}
                     {note}
                 </section>
-                <div className="-mb-1 flex items-baseline justify-between gap-3 px-0.5 text-desk-ink">
-                    <h2 className="text-[15px] font-semibold">Songs</h2>
-                    <span className="text-[13px] text-desk-muted">{summary}</span>
+                <div className="-mb-1 flex items-baseline justify-between gap-3 text-desk-ink">
+                    <h2 className="text-body font-bold text-desk-muted">Songs</h2>
+                    <span className="text-detail text-desk-muted">{summary}</span>
                 </div>
                 <article className="paper rounded-[4px] px-4 py-1" aria-label={title}>
                     <ol>{children}</ol>
@@ -148,24 +148,24 @@ export function SetCard({
         >
             {editingBar}
             {/* The name gets its own line with how the set is doing on the right; who runs it goes under it, so long names fit (agreed 2026-12-21). */}
-            <header className="mb-0.5 border-b-[1.5px] border-ink pb-1.5">
+            <header className="border-b-[1.5px] border-ink pb-2">
                 {isFeatured ? (
-                    <p className="text-[11.5px] font-bold tracking-[0.05em] text-action-ink uppercase">
+                    <p className="text-tag font-bold tracking-[0.05em] text-action-ink uppercase">
                         <span aria-hidden="true" className="text-feature">
                             ★
                         </span>{' '}
                         Featured
                     </p>
                 ) : null}
-                <div className="flex items-start gap-2.5">
-                    <div className="min-w-0 flex-1">{heading ?? <h2 className="font-display text-lg leading-tight font-bold">{title}</h2>}</div>
+                <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">{heading ?? <h2 className="text-heading">{title}</h2>}</div>
                     {badge ??
                         (isClosed ? (
-                            <span className="mt-0.5 shrink-0">
+                            <span className="shrink-0">
                                 <StatusBadge status="not-taking-names" label="Closed" />
                             </span>
                         ) : showsFreeParts ? (
-                            <span className="mt-0.5 shrink-0">
+                            <span className="shrink-0">
                                 <FreeParts free={freeParts.free} total={freeParts.total} />
                             </span>
                         ) : null)}
@@ -173,7 +173,7 @@ export function SetCard({
                     {openLink}
                 </div>
                 {runBy || runByAction ? (
-                    <div className="mt-1 flex items-start gap-2.5">
+                    <div className="mt-1 flex items-start gap-3">
                         <div className="min-w-0 flex-1">
                             {runBy ? <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} /> : null}
                         </div>

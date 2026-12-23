@@ -20,11 +20,11 @@ import { AddHelperLine, AddSongLine, HandOverLine, Line, LineButton } from './Se
 import { ordinal, type SetTonight } from './tonight';
 import { useNotPlayedAfterAll } from './tonightQueries';
 
-const textButton = 'min-h-11 text-sm font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
+const textButton = 'min-h-11 text-body font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
 const fieldClass =
-    'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
-const labelClass = 'mt-1.5 mb-1 block text-[12.5px] font-semibold text-muted';
+    'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-input text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
+const labelClass = 'mt-2 mb-1 block text-detail font-semibold text-muted';
 
 /** What's typed in "Name and description" and not saved yet; kept while the row or the cog is closed. */
 export type TextDraft = { name: string; description: string };
@@ -108,17 +108,17 @@ function TextForm({
                     maxLength={200}
                     placeholder="What's this set about?"
                     onChange={(event) => change({ description: event.target.value })}
-                    className={cn(fieldClass, 'min-h-20 resize-y leading-snug placeholder:text-muted/70')}
+                    className={cn(fieldClass, 'min-h-20 resize-y placeholder:text-muted/70')}
                 />
             </label>
-            <p className="mt-0.5 text-right text-xs text-muted" aria-live="polite">
+            <p className="mt-1 text-right text-detail text-muted" aria-live="polite">
                 {200 - shown.description.length} left
             </p>
             {theirsBy !== null ? (
-                <div role="status" className="mt-1 text-sm">
+                <div role="status" className="mt-1 text-body">
                     <p className="text-muted">{theirsBy} just saved a change to this.</p>
                     <div className="flex gap-4">
-                        <button type="button" onClick={() => setTheirsBy(null)} className="min-h-9 font-semibold text-ink underline-offset-2 hover:underline">
+                        <button type="button" onClick={() => setTheirsBy(null)} className="min-h-11 font-semibold text-ink underline-offset-2 hover:underline">
                             Keep yours
                         </button>
                         <button
@@ -127,21 +127,21 @@ function TextForm({
                                 setTheirsBy(null);
                                 onDraftChange(null);
                             }}
-                            className="min-h-9 font-semibold text-action-ink underline-offset-2 hover:underline"
+                            className="min-h-11 font-semibold text-action-ink underline-offset-2 hover:underline"
                         >
                             {theirsBy === 'Someone' ? 'Use theirs' : `Use ${theirsBy}’s`}
                         </button>
                     </div>
                 </div>
             ) : null}
-            <div className="mt-2.5 flex items-center justify-end gap-4">
+            <div className="mt-3 flex items-center justify-end gap-4">
                 <button type="button" onClick={onCancel} className={cn(textButton, 'px-1 no-underline')}>
                     Cancel
                 </button>
                 <button
                     type="submit"
                     disabled={!hasChanges}
-                    className="inline-flex min-h-10 items-center rounded-[4px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-muted/30 disabled:text-ink/45"
+                    className="inline-flex min-h-11 items-center rounded-[4px] bg-action px-4 text-body font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-muted/30 disabled:text-ink/45"
                 >
                     Save
                 </button>
@@ -153,12 +153,12 @@ function TextForm({
 /** On or off in one tap: a sliding switch, green when on, with no word on it so it can't pass for Save (agreed 2026-12-23). */
 function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: string; isOn: boolean; onToggle: () => void }) {
     return (
-        <div className="flex min-h-13 items-center gap-2.5 border-t border-rule py-1.5 first:border-t-0">
+        <div className="flex min-h-13 items-center gap-3 border-t border-rule py-2 first:border-t-0">
             <span className="min-w-0 flex-1">
-                <span className="block text-[14.5px] font-semibold">{label}</span>
-                <span className="block text-[12.5px] text-muted">{detail}</span>
+                <span className="block text-body font-semibold">{label}</span>
+                <span className="mt-1 block text-detail text-muted">{detail}</span>
             </span>
-            <Switch isOn={isOn} label={label} onToggle={onToggle} className="-my-1.5" />
+            <Switch isOn={isOn} label={label} onToggle={onToggle} className="-my-2" />
         </div>
     );
 }
@@ -554,7 +554,7 @@ export function SetOnSheet({
             ) : null}
             {abilities.manage ? (
                 <div className="flex justify-end border-t border-rule pt-1">
-                    <button type="button" onClick={deleteSet} className={cn(textButton, 'min-h-10 text-[13px] font-normal text-muted')}>
+                    <button type="button" onClick={deleteSet} className={cn(textButton, 'text-detail font-normal text-muted')}>
                         Delete set
                     </button>
                 </div>
@@ -582,7 +582,7 @@ export function SetOnSheet({
                 othersEditing.length > 0 || note ? (
                     <>
                         {othersEditing.length > 0 ? (
-                            <p className="mb-1 text-xs text-muted">
+                            <p className="mb-1 text-detail text-muted">
                                 <span aria-hidden="true">✎ </span>
                                 {listInWords(othersEditing)} {othersEditing.length === 1 ? 'is' : 'are'} editing this set{isBusy ? ' too' : ''}
                             </p>
@@ -598,7 +598,7 @@ export function SetOnSheet({
                         aria-label="Set options"
                         aria-expanded={isShowingOptions}
                         className={cn(
-                            '-my-2 -mr-2.5 inline-flex size-11 flex-none items-center justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink',
+                            '-my-2 -mr-3 inline-flex size-11 flex-none items-center justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink',
                             isShowingOptions ? 'bg-ink/8 text-ink' : 'text-muted',
                         )}
                         onClick={() => {
@@ -617,11 +617,11 @@ export function SetOnSheet({
                     </button>
                 ) : undefined
             }
-            description={set.description ? <p className="mt-1.5 text-sm leading-snug whitespace-pre-line">{set.description}</p> : undefined}
+            description={set.description ? <p className="mt-2 text-body whitespace-pre-line">{set.description}</p> : undefined}
             options={options}
             editingBar={
                 set.edit_as !== null && isEditing ? (
-                    <p className="-mx-4 -mt-3 mb-2.5 flex items-center gap-1.5 rounded-t-[4px] bg-action-soft px-4 py-1.5 text-xs font-semibold text-action-ink">
+                    <p className="-mx-4 -mt-3 mb-3 flex items-center gap-2 rounded-t-[4px] bg-action-soft px-4 py-2 text-tag text-action-ink">
                         <ShieldIcon />
                         <span>Editing as {set.edit_as}</span>
                     </p>
@@ -678,11 +678,11 @@ function OptionRow({
                 type="button"
                 aria-expanded={children === undefined ? undefined : isOpen}
                 onClick={onClick}
-                className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
+                className="flex min-h-12 w-full items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
             >
                 <span className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-semibold">{label}</span>
-                    {detail ? <span className="block truncate text-[12.5px] text-muted">{detail}</span> : null}
+                    <span className="block text-body font-semibold">{label}</span>
+                    {detail ? <span className="mt-1 block truncate text-detail text-muted">{detail}</span> : null}
                 </span>
                 <ChevronDownIcon className={cn('size-[18px] flex-none text-muted transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
             </button>

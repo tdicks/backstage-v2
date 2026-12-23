@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 
 export type Status = 'taking-names' | 'not-taking-names' | 'played' | 'on-now' | 'up-next' | 'finished' | 'needs-you' | 'problem';
 
-const badgeStyles = cva('inline-flex shrink-0 items-center gap-1 rounded-[3px] border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', {
+const badgeStyles = cva('inline-flex h-6 shrink-0 items-center gap-1 rounded-[3px] border px-2 text-tag whitespace-nowrap', {
     variants: {
         status: {
             'taking-names': 'border-action-quiet bg-transparent text-action-ink',

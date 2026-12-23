@@ -95,7 +95,7 @@ function ToolWord({ children, onClick, tone }: { children: ReactNode; onClick: (
             type="button"
             onClick={onClick}
             className={cn(
-                'inline-flex min-h-10 items-center text-[13px] font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
+                'inline-flex min-h-11 items-center text-detail font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
                 tone === 'you' ? 'font-semibold text-you-ink' : tone === 'problem' ? 'text-problem' : 'text-muted',
             )}
         >
@@ -530,11 +530,11 @@ function FoldedSet({ set, onOpen }: { set: SheetSet; onOpen: () => void }) {
             aria-label={`Show ${set.name}`}
             className="paper flex min-h-12 w-full items-center gap-2 rounded-[4px] px-4 text-left opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
         >
-            <b className="font-display font-bold">{set.name}</b>
-            <span className="text-[13px] text-muted">
+            <b className="text-heading">{set.name}</b>
+            <span className="text-detail text-muted">
                 {set.owner.kind === 'you' ? 'You' : set.owner.name} · {played > 0 ? `${played} played` : 'skipped tonight'}
             </span>
-            <span className="ml-auto text-[13px] font-semibold text-muted">Show</span>
+            <span className="ml-auto text-detail font-semibold text-muted">Show</span>
         </button>
     );
 }
@@ -574,7 +574,7 @@ function SetFilterTabs({
     ];
 
     return (
-        <div role="group" aria-label="Show" className="-mb-1 flex gap-5 px-0.5">
+        <div role="group" aria-label="Show" className="-mb-1 flex gap-5">
             {tabs.map((tab) => (
                 <button
                     key={tab.value}
@@ -582,7 +582,7 @@ function SetFilterTabs({
                     aria-pressed={filter === tab.value}
                     onClick={() => onChange(tab.value)}
                     className={cn(
-                        'min-h-11 border-b-2 text-sm font-semibold text-desk-ink focus-visible:outline-2 focus-visible:outline-desk-ink',
+                        'min-h-11 border-b-2 text-body font-semibold text-desk-ink focus-visible:outline-2 focus-visible:outline-desk-ink',
                         filter === tab.value ? 'border-desk-ink' : 'border-transparent opacity-70',
                     )}
                 >
@@ -686,7 +686,7 @@ export function JamSheetView({
             <JamHeader sheet={sheet}>
                 {/* On the night "Are you going?" becomes "Are you here?", with who's here under it (agreed 2026-12-20). */}
                 {sheet.door !== null ? (
-                    <div className="flex flex-col gap-3 border-t border-rule pt-2.5">
+                    <div className="flex flex-col gap-3 border-t border-rule pt-3">
                         <AreYouHere sheet={sheet} />
                         <WhosHere sheet={sheet} />
                     </div>
@@ -704,7 +704,7 @@ export function JamSheetView({
             {sheet.sets.length > 1 ? <SetFilterTabs sets={sheet.sets} filter={filter} onChange={changeFilter} canSignUp={canSignUp} /> : null}
 
             {shown.length > 1 ? (
-                <nav aria-label="Sets" className="-mx-1 flex gap-2 overflow-x-auto px-1 text-sm font-semibold">
+                <nav aria-label="Sets" className="-mx-1 flex gap-2 overflow-x-auto px-1 text-body font-semibold">
                     {shown.map((set) => {
                         const count = setCountText(set, sheet.is_taking_names && sheet.status !== 'finished');
 
@@ -713,10 +713,10 @@ export function JamSheetView({
                                 key={set.id}
                                 href={`#set-${set.id}`}
                                 aria-label={count ? `${set.name}, ${count}` : undefined}
-                                className="flex min-h-11 shrink-0 flex-col justify-center border-b-[1.5px] border-desk-action/70 px-0.5 leading-tight focus-visible:outline-2 focus-visible:outline-desk-ink"
+                                className="flex min-h-11 shrink-0 flex-col justify-center border-b-[1.5px] border-desk-action/70 px-1 focus-visible:outline-2 focus-visible:outline-desk-ink"
                             >
                                 {set.name}
-                                {count ? <span className="text-xs font-normal text-desk-muted">{count}</span> : null}
+                                {count ? <span className="text-detail font-normal text-desk-muted">{count}</span> : null}
                             </a>
                         );
                     })}
@@ -724,11 +724,13 @@ export function JamSheetView({
             ) : null}
 
             {sheet.sets.length === 0 ? (
-                <p className="text-sm text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
+                <p className="text-body text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
             ) : null}
 
             {filter !== 'all' && shown.length === 0 ? (
-                <p className="text-sm text-desk-muted">{filter === 'yours' ? 'You’re not on any sets yet.' : 'No open parts. Every part has someone on it.'}</p>
+                <p className="text-body text-desk-muted">
+                    {filter === 'yours' ? 'You’re not on any sets yet.' : 'No open parts. Every part has someone on it.'}
+                </p>
             ) : null}
 
             {shown.map((actual) => {
@@ -840,7 +842,7 @@ function OpenSetLink({ set, from }: { set: SheetSet; from: string }) {
             params={{ setId: set.id }}
             state={cameFrom(from)}
             aria-label={`${canManage ? 'Manage' : 'View'} ${set.name}`}
-            className="-mr-1 inline-flex min-h-8 shrink-0 items-center px-1 text-[13.5px] font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+            className="-my-2 -mr-1 inline-flex min-h-11 shrink-0 items-center px-1 text-body font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
         >
             {canManage ? 'Manage' : 'View'} set&nbsp;›
         </Link>
