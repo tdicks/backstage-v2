@@ -290,6 +290,14 @@ without going further than that (no handwriting, no torn edges).
 - ↗ (`ArrowUpRightIcon`): leaves Backstage (Lyrics, Tab, Play).
 - Design language mock-up: https://claude.ai/artifact/GKcFNFGy2cbaRCNBSFVuPT
 
+## Filled buttons and spacing (agreed 2026-12-23)
+- One filled colour: amber (`bg-action`), everywhere, sign-in and join included. No black filled
+  buttons.
+- Spacing follows Apple and Google: layout (between rows, cards, sections, card padding) in steps of
+  8px, small pieces (slots, chips, icons) in steps of 4px. No 2, 6, 10 or 14px. Tap targets 44px or
+  more (Apple's 44pt).
+- Gap report against the design language: https://claude.ai/artifact/Xv2VjQQaao1GJc4yL8qHXB
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a
