@@ -3,7 +3,7 @@ import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
 import { DeezerMark, match, minutes, NewSong } from '@/features/sheet/SetLines';
@@ -112,6 +112,22 @@ export function SongbookView({
     const letters = firstPage?.letters ?? [];
     const orderLabel = orders.find((each) => each.order === order)?.label ?? 'A–Z';
 
+    /** The letter being jumped to, until its heading is on the page and scrolled to. */
+    const [jumpingTo, setJumpingTo] = useState<string | null>(null);
+
+    // Scroll once the heading is drawn: the rows can land a few frames after their page loads.
+    useEffect(() => {
+        if (jumpingTo === null) {
+            return;
+        }
+
+        const heading = document.getElementById(letterId(jumpingTo));
+        if (heading !== null) {
+            heading.scrollIntoView({ block: 'start' });
+            setJumpingTo(null);
+        }
+    }, [jumpingTo, songs.length]);
+
     /** Loads the pages up to the one a letter starts on, then scrolls to its heading. */
     const jumpTo = async ({ letter, page }: SongbookLetter) => {
         let loaded = list.data?.pages.length ?? 0;
@@ -124,7 +140,7 @@ export function SongbookView({
             }
         }
 
-        requestAnimationFrame(() => document.getElementById(letterId(letter))?.scrollIntoView({ block: 'start' }));
+        setJumpingTo(letter);
     };
 
     return (
