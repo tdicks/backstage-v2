@@ -1,4 +1,4 @@
-import { BookOpenIcon, CalendarDaysIcon, HomeIcon, QueueListIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { BookOpenIcon, HomeIcon, QueueListIcon, TicketIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { homeQueryOptions } from '@/features/home/queries';
@@ -13,7 +13,7 @@ type Place = {
 /** The five places. Nothing else belongs at the top level (see product principles). */
 export const PLACES: readonly Place[] = [
     { to: '/', label: 'Home', Icon: HomeIcon },
-    { to: '/jams', label: 'Jams', Icon: CalendarDaysIcon },
+    { to: '/jams', label: 'Jams', Icon: TicketIcon },
     { to: '/sets', label: 'Sets', Icon: QueueListIcon },
     { to: '/songbook', label: 'Songbook', Icon: BookOpenIcon },
     { to: '/you', label: 'You', Icon: UserCircleIcon },

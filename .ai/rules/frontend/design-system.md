@@ -323,6 +323,25 @@ colour stays separate. Defined as `@utility` in `app.css`, registered with tailw
 New code uses these, never `text-[13px]` and the like. Areas move over one at a time; once all
 have, Tailwind's own sizes (`text-sm`, `text-xs`…) are switched off so a leftover fails the build.
 
+## Icons: one meaning each (agreed 2026-12-23, mock-up https://claude.ai/artifact/DHrBhdrQWSrx6weYU56nUi)
+Jams and sets have free-text names (a set called after a band, a jam called anything), so each fact
+under a name carries an icon saying what kind of fact it is. Heroicons outline, 16px, `text-muted`,
+`aria-hidden`; the words stay.
+
+| Icon | Means |
+| --- | --- |
+| `TicketIcon` | A jam (also the Jams tab) |
+| `QueueListIcon` | A set, or "4 sets" (also the Sets tab) |
+| `MusicalNoteIcon` | A song |
+| `UserIcon` / `UserGroupIcon` | One person / several (who runs a set, who's going) |
+| `CalendarIcon` | When: a date and time. Never a jam |
+| `MapPinIcon` | Where: a venue |
+| `ClockIcon` | Waiting on an answer (asks on slots) |
+
+- The name of a card or page has no icon: it's what the screen is about.
+- Not inside slots, song rows or sentences, where the context already says what things are.
+- An icon never stands in for a word, and never means two things.
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a
