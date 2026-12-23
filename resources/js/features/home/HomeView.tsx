@@ -22,7 +22,7 @@ const lower = (text: string) => text.toLowerCase();
 const keyOf = (item: NeedsYou) => `${item.kind}:${item.id}`;
 
 /** A heading on the desk above a piece of paper, with an optional link or button on the right. */
-const deskLink = 'inline-flex min-h-11 items-center text-sm font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink';
+const deskLink = 'inline-flex min-h-11 items-center text-body font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink';
 
 /** The one bold answer on a card, and the other answer as a plain word ("not an ePOS handheld", agreed 2026-12-23). */
 const primaryButton =
@@ -143,12 +143,12 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
             </DeskHeading>
             <ul className="paper rounded-[4px] px-4 py-1">
                 {shown.map(({ item, text }) => (
-                    <li key={keyOf(item)} className="border-t border-rule py-2.5 first:border-t-0">
+                    <li key={keyOf(item)} className="border-t border-rule py-3 first:border-t-0">
                         {text !== null ? (
-                            <p className="text-sm text-muted">{text}</p>
+                            <p className="text-body text-muted">{text}</p>
                         ) : (
                             <>
-                                <p className="text-[0.95rem]">
+                                <p className="text-body">
                                     {item.kind === 'swap-ask' ? (
                                         <>
                                             <b>{item.from}</b> asked for your {lower(item.part)} on <b>{item.song}</b>
@@ -160,10 +160,10 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                         </>
                                     )}
                                 </p>
-                                <p className="text-xs text-muted">
+                                <p className="mt-1 text-detail text-muted">
                                     {where(item)} · <SetLink setId={item.set_id}>See the set</SetLink>
                                 </p>
-                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <div className="mt-2 flex flex-wrap items-center gap-2">
                                     {item.kind === 'swap-ask' ? (
                                         <>
                                             <button type="button" className={primaryButton} onClick={() => letHave(item)}>
@@ -247,7 +247,7 @@ function SinceCard({ since }: { since: Home['since'] }) {
             </DeskHeading>
             <ul className="paper rounded-[4px] px-4 py-1">
                 {shown.map((notice) => (
-                    <li key={notice.id} className="border-t border-rule py-2 text-sm first:border-t-0">
+                    <li key={notice.id} className="border-t border-rule py-3 text-body first:border-t-0">
                         {notice.set_id !== null ? (
                             <Link
                                 to="/sets/$setId"
@@ -278,7 +278,7 @@ function SinceCard({ since }: { since: Home['since'] }) {
                         ) : (
                             <WithBold text={notice.text} bold={notice.bold} />
                         )}
-                        <span className="ml-1.5 text-xs text-muted">{ago(notice.created_at)}</span>
+                        <span className="ml-2 text-detail text-muted">{ago(notice.created_at)}</span>
                     </li>
                 ))}
                 {more > 0 ? (
@@ -286,7 +286,7 @@ function SinceCard({ since }: { since: Home['since'] }) {
                         <button
                             type="button"
                             onClick={() => setIsShowingAll(true)}
-                            className="min-h-10 text-sm font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+                            className="min-h-11 text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
                         >
                             {more} more
                         </button>
@@ -332,8 +332,8 @@ function NextForYou({ jamId }: { jamId: number }) {
     const turn = yourNextTurn(list);
 
     return turn ? (
-        <p className="border-t border-rule py-2.5 text-sm">
-            <span className="block text-xs font-bold tracking-wide text-you-ink uppercase">Next for you</span>
+        <p className="border-t border-rule py-3 text-body">
+            <span className="block text-tag font-bold tracking-wide text-you-ink uppercase">Next for you</span>
             {yourTurnInWords(turn, list[0]?.set.id)}
         </p>
     ) : null;
@@ -360,7 +360,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
             <DeskHeading>
                 <span id="next-jam">{isLive ? 'Tonight' : 'Your next jam'}</span>
             </DeskHeading>
-            <div className="paper rounded-[4px] px-4 pt-2.5">
+            <div className="paper rounded-[4px] px-4 pt-3">
                 <Link
                     to="/jams/$jamId"
                     state={cameFrom('Home')}
@@ -368,12 +368,12 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
                     className="-mx-1 flex items-center gap-2 rounded-[2px] px-1 focus-visible:outline-2 focus-visible:outline-ink"
                 >
                     <span className="min-w-0 flex-1">
-                        <span className={cn('flex items-center gap-1.5 text-xs font-semibold', isLive ? 'text-emerald-800' : 'text-muted')}>
+                        <span className={cn('flex items-center gap-2 text-tag', isLive ? 'text-emerald-800' : 'text-muted')}>
                             <span className={cn('size-2 rounded-full', status.dot)} aria-hidden="true" />
                             {status.label}
                         </span>
-                        <b className="block font-display text-lg leading-tight font-bold">{jam.name}</b>
-                        <span className="mt-0.5 mb-2 block text-sm">
+                        <b className="mt-1 block text-heading">{jam.name}</b>
+                        <span className="mt-1 mb-2 block text-body">
                             <b className="font-semibold">{when}</b>
                             {jam.venue_name ? ` · ${jam.venue_name}` : null}
                             {away ? <span className="text-muted">{` · ${away}`}</span> : null}
@@ -383,13 +383,13 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
                 </Link>
                 <Featuring sets={jam.featured_sets} className="mb-2" />
                 {jam.can_check_in && !jam.is_here ? (
-                    <div className="border-t border-rule py-2.5">
+                    <div className="border-t border-rule py-3">
                         <ImHere jam={jam} />
                     </div>
                 ) : jam.can_check_in ? (
                     <>
                         {isLive ? <NextForYou jamId={jam.id} /> : null}
-                        <p className="flex min-h-11 items-center border-t border-rule text-[13.5px] font-semibold text-you-ink">✓ You’re here</p>
+                        <p className="flex min-h-11 items-center border-t border-rule text-body font-semibold text-you-ink">✓ You’re here</p>
                     </>
                 ) : going ? (
                     <div className="pb-1">
@@ -408,7 +408,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
                         state={cameFrom('Home')}
                         params={{ jamId: jam.id }}
                         search={{ show: 'yours' }}
-                        className="flex min-h-11 items-center border-t border-rule text-[13.5px] font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+                        className="flex min-h-11 items-center border-t border-rule text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
                     >
                         You’re on {jam.your_song_count === 1 ? '1 song' : `${jam.your_song_count} songs`} ›
                     </Link>
@@ -468,11 +468,11 @@ function GapsCard({ gaps, nextJamId }: { gaps: Home['gaps']; nextJamId: number |
             </DeskHeading>
             <ul className="paper rounded-[4px] px-4 py-1">
                 {gaps.shown.map((gap) => (
-                    <li key={gap.slot_id} className="flex items-center justify-between gap-3 border-t border-rule py-2 text-sm first:border-t-0">
+                    <li key={gap.slot_id} className="flex items-center justify-between gap-3 border-t border-rule py-3 text-body first:border-t-0">
                         <span>
                             <b>{gap.part}</b> · {gap.song}
                             {/* The jam only when it isn't your next one (agreed 2026-12-23). */}
-                            <span className="block text-xs text-muted">
+                            <span className="mt-1 block text-detail text-muted">
                                 {gap.jam_id === nextJamId ? gap.set : `${gap.set} · ${gap.jam}, ${jamDate(gap.starts_on)}`}
                             </span>
                         </span>
@@ -502,12 +502,12 @@ export function HomeView({ home }: { home: Home }) {
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
             {/* A greeting as the page's header, like the other places' titles (agreed 2026-12-21). */}
-            <h1 className="font-display text-3xl font-bold text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
+            <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
             <NeedsYouCard items={home.needs_you} />
             <SinceCard since={home.since} />
             {home.next_jam ? <NextJamCard jam={home.next_jam} going={home.next_jam_going} /> : null}
             <GapsCard gaps={home.gaps} nextJamId={home.next_jam?.id ?? null} />
-            {isEmpty ? <p className="px-1 text-desk-muted">No jams on the sheet yet. The next one will show here.</p> : null}
+            {isEmpty ? <p className="px-1 text-body text-desk-muted">No jams on the sheet yet. The next one will show here.</p> : null}
         </div>
     );
 }

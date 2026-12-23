@@ -139,13 +139,13 @@ export function SetsView({
 
         body = (
             <>
-                <h2 className="mt-1 text-detail font-semibold text-desk-ink/85">
+                <h2 className="mt-1 text-body font-bold text-desk-muted">
                     {data.sets.length === 0 ? `No sets with “${search}”` : `${data.sets.length} ${data.sets.length === 1 ? 'set' : 'sets'} with “${search}”`}
                 </h2>
                 {data.sets.length > 0 ? <FoundList sets={data.sets} search={search} label="Sets found" /> : null}
                 {past.length > 0 ? (
                     <>
-                        <h2 className="mt-3 text-detail font-semibold text-desk-ink/85">Past · {past.length}</h2>
+                        <h2 className="mt-3 text-body font-bold text-desk-muted">Past · {past.length}</h2>
                         <FoundList sets={past} search={search} label="Past sets found" />
                     </>
                 ) : null}
@@ -249,7 +249,7 @@ export function SetsView({
 function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     return (
         <>
-            <h2 className="mt-3 text-detail font-semibold text-desk-ink/85">{title}</h2>
+            <h2 className="mt-3 text-body font-bold text-desk-muted">{title}</h2>
             <ul aria-label={title} className="flex flex-col gap-4">
                 {sets.map((set) => (
                     <li key={set.id}>

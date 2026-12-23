@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 export function DeskHeading({ id, children, action }: { id?: string; children: ReactNode; action?: ReactNode }) {
     return (
         <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
-            <h2 id={id} className="text-sm font-bold text-desk-muted">
+            <h2 id={id} className="text-body font-bold text-desk-muted">
                 {children}
             </h2>
             {action}
