@@ -1,3 +1,4 @@
+import { NewSetPlus } from '@/components/NewSetPlus';
 import { ArrowUpOnSquareIcon, CalendarIcon, ChevronDownIcon, MapPinIcon } from '@heroicons/react/20/solid';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -70,7 +71,7 @@ function setsInWords(count: number): string {
  * and where, what it's about, and `children` (Are you going?). The when-and-where row opens the
  * details: the address, Maps · Calendar · Share, and the host's tools as small words. Starts closed.
  */
-export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: ReactNode }) {
+export function JamHeader({ sheet, children, onStartSet }: { sheet: JamSheet; children?: ReactNode; onStartSet?: () => void }) {
     const { offerUndo, tell } = useUndo();
     const [editing, setEditing] = useState<JamField | null>(null);
     const [isOpen, setIsOpen] = useState(false);
@@ -130,6 +131,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                     <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-emerald-400/25')} aria-hidden="true" />
                     {status.label}
                 </span>
+                {onStartSet ? <NewSetPlus label="Start a new set" onClick={onStartSet} /> : null}
             </div>
             <header className="paper flex flex-col rounded-[4px] px-4 pt-1 pb-3">
                 <button

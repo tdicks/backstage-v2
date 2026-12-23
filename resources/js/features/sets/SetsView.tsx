@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { WhoRuns } from '@/components/WhoRuns';
 import { meQueryOptions } from '@/features/auth/queries';
+import { NewSetPlus } from '@/components/NewSetPlus';
 import { NewSetCard } from '@/features/sheet/NewSetCard';
 import { SongOnSheet, type OpenLine } from '@/features/sheet/JamSheetView';
 import { jamQueryOptions, messageOf, useSignUp, useTakeNameOff, useUndoUnlessChanged } from '@/features/sheet/queries';
@@ -228,7 +229,19 @@ export function SetsView({
 
     return (
         <section className="flex flex-col gap-3">
-            <h1 className="text-title text-desk-ink">Sets</h1>
+            <div className="flex items-center">
+                <h1 className="text-title text-desk-ink">Sets</h1>
+                <NewSetPlus
+                    label="Plan a set"
+                    onClick={() => {
+                        type('');
+                        if (filter === 'everyone' || filter === 'past') {
+                            onFilterChange('yours');
+                        }
+                        setIsPlanning(true);
+                    }}
+                />
+            </div>
             <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
                 <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
                 <span className="sr-only">Find a set</span>

@@ -686,7 +686,7 @@ export function JamSheetView({
     const sheetColumn = (
         <div className="flex flex-col gap-4">
             <ConnectionNotice updatedAt={dataUpdatedAt} />
-            <JamHeader sheet={sheet}>
+            <JamHeader sheet={sheet} onStartSet={sheet.abilities.start_set && sheet.status !== 'finished' ? () => setIsStartingSet(true) : undefined}>
                 {/* On the night "Are you going?" becomes "Are you here?", with who's here under it (agreed 2026-12-20). */}
                 {sheet.door !== null ? (
                     <div className="flex flex-col gap-3 border-t border-rule pt-3">

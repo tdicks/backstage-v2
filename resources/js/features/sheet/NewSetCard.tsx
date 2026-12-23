@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { filledButton, plainButton } from '@/components/buttons';
 
 type NewSetCardProps = {
@@ -21,6 +21,13 @@ type NewSetCardProps = {
  */
 export function NewSetCard({ suggestedName, actionLabel, note, isSaving, onSave, onCancel }: NewSetCardProps) {
     const [name, setName] = useState('');
+    const formRef = useRef<HTMLFormElement>(null);
+
+    // Opened from the + at the top, it may be far down the page: bring it to the middle.
+    useEffect(() => {
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        formRef.current?.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }, []);
 
     const save = (event?: FormEvent) => {
         event?.preventDefault();
@@ -32,6 +39,7 @@ export function NewSetCard({ suggestedName, actionLabel, note, isSaving, onSave,
 
     return (
         <form
+            ref={formRef}
             aria-label="New set"
             onSubmit={save}
             onBlur={(event) => {

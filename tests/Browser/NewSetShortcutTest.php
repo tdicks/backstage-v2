@@ -1,0 +1,44 @@
+<?php
+
+use App\Models\Jam;
+use App\Models\Set;
+use App\Models\User;
+
+it('opens Start a new set from the + beside a jam’s title, and brings it on screen', function (): void {
+    $user = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
+    foreach (range(1, 6) as $position) {
+        Set::factory()->for($jam)->create(['name' => "Set {$position}", 'position' => $position]);
+    }
+    $this->actingAs($user);
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('button[aria-label="Start a new set"]')
+        ->assertPresent('form[aria-label="New set"]')
+        ->wait(1);
+
+    expect($page->script('(() => { const box = document.querySelector(\'form[aria-label="New set"]\').getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; })()'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});
+
+it('plans a set from the + beside Sets, from any filter', function (): void {
+    $this->actingAs(User::factory()->create());
+
+    visit('/sets')
+        ->on()->mobile()
+        ->click('[role="tab"]:has-text("Everyone")')
+        ->click('button[aria-label="Plan a set"]')
+        ->assertPresent('form[aria-label="New set"]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('has no + on a finished jam', function (): void {
+    $this->actingAs(User::factory()->create());
+    $jam = Jam::factory()->finished()->create(['name' => 'Friday jam']);
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Friday jam')
+        ->assertMissing('button[aria-label="Start a new set"]');
+});
