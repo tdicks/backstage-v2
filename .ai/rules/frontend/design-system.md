@@ -282,6 +282,14 @@ without going further than that (no handwriting, no torn edges).
 - Status badges are small outlined labels, not filled pills.
 - The stage theme uses the same texture, lightened, on dark card stock.
 
+## Arrows (agreed 2026-12-23, as iPhone and Android do)
+- `ChevronDownIcon` (⌄): more to show right here. The row unfolds in place and the chevron turns
+  up (`rotate-180`) when open. Choosing in place (the songbook's "A–Z ⌄") counts as unfolding.
+- `ChevronRightIcon` (›): goes to another page in Backstage. Never rotate it. Links in a sentence
+  ("You're on 1 song ›") follow the same rule.
+- ↗ (`ArrowUpRightIcon`): leaves Backstage (Lyrics, Tab, Play).
+- Design language mock-up: https://claude.ai/artifact/GKcFNFGy2cbaRCNBSFVuPT
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a
