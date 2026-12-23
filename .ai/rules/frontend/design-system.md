@@ -320,6 +320,9 @@ colour stays separate. Defined as `@utility` in `app.css`, registered with tailw
 | `text-tag` | 12, semibold, 1.5 | Badges, part names on slots, the tab bar |
 | `text-input` | 16, 1.5 | Any box you type in (under 16px an iPhone zooms in) |
 
+Notes (slots) are the one exception to the line spacing: they keep `leading-tight` after their text
+style, so a note stays the same compact shape. They're labels, not reading text.
+
 New code uses these, never `text-[13px]` and the like. Areas move over one at a time; once all
 have, Tailwind's own sizes (`text-sm`, `text-xs`…) are switched off so a leftover fails the build.
 

@@ -58,7 +58,7 @@ type SongLinksProps = {
 // they're the main thing there.
 const linkClass = {
     paper: 'min-h-11 text-action-ink focus-visible:outline-ink',
-    live: 'min-h-10 rounded-[3px] border-[1.5px] border-live-ink/45 px-2.5 text-live-ink focus-visible:outline-live-ink',
+    live: 'min-h-11 rounded-[3px] border-[1.5px] border-live-ink/45 px-3 text-live-ink focus-visible:outline-live-ink',
 };
 
 /**
@@ -83,7 +83,7 @@ export function SongLinks({ song, tone = 'paper', children }: SongLinksProps) {
                     rel="noopener noreferrer"
                     aria-label={`${link.name} for ${song.title}`}
                     className={cn(
-                        'inline-flex items-center gap-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
+                        'inline-flex items-center gap-2 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
                         linkClass[tone],
                     )}
                 >

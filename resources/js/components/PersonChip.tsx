@@ -12,7 +12,7 @@ export type PersonKind = 'you' | 'someone' | 'guest' | 'former';
 
 export type Attendance = 'coming' | 'checked-in' | 'not-coming';
 
-const chipStyles = cva('inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-sm whitespace-nowrap', {
+const chipStyles = cva('inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-body whitespace-nowrap', {
     variants: {
         kind: {
             you: 'border-transparent bg-you-soft font-semibold text-you-ink',
@@ -64,14 +64,14 @@ export function PersonChip({ kind, name, attendance, className }: PersonChipProp
     return (
         <span className="inline-flex max-w-full items-center gap-2">
             <span className={cn(chipStyles({ kind, notComing: attendance === 'not-coming' }), className)}>
-                <span className={cn('grid size-6.5 shrink-0 place-items-center rounded-full text-[0.7rem] font-bold not-italic', avatarStyles[kind])} aria-hidden="true">
+                <span className={cn('grid size-6.5 shrink-0 place-items-center rounded-full text-tag font-bold not-italic', avatarStyles[kind])} aria-hidden="true">
                     {kind === 'you' ? <UserIcon className="size-4" /> : kind === 'former' ? '?' : initialsOf(label)}
                 </span>
                 <span className="truncate">{label}</span>
-                {kind === 'guest' ? <span className="text-[0.7rem] font-semibold opacity-80">guest</span> : null}
+                {kind === 'guest' ? <span className="text-tag opacity-80">guest</span> : null}
             </span>
             {attendance ? (
-                <span className={cn('inline-flex items-center gap-0.5 text-xs font-semibold', attendanceTone)}>
+                <span className={cn('inline-flex items-center gap-1 text-tag', attendanceTone)}>
                     {attendance === 'checked-in' ? <CheckIcon className="size-3.5" aria-hidden="true" /> : null}
                     {attendanceWords[attendance]}
                 </span>

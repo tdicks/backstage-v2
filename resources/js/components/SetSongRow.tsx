@@ -62,16 +62,16 @@ export function SetSongRow({
     const isPlayed = playedAt !== null;
     const name = (
         <>
-            {isNow ? <span className="self-center rounded-[3px] bg-live px-1.5 text-[11px] font-semibold tracking-wide text-live-ink">NOW</span> : null}
+            {isNow ? <span className="self-center rounded-[3px] bg-live px-2 text-tag tracking-wide text-live-ink">NOW</span> : null}
             <h3 className={cn('font-semibold', isPast && 'font-medium')}>{title}</h3>
-            {artist ? <span className="text-sm text-muted">{artist}</span> : null}
-            {alsoOn ? <span className="rounded-[3px] border border-action-quiet px-1.5 text-xs font-semibold text-action-ink">{alsoOn}</span> : null}
+            {artist ? <span className="text-body text-muted">{artist}</span> : null}
+            {alsoOn ? <span className="rounded-[3px] border border-action-quiet px-2 text-tag text-action-ink">{alsoOn}</span> : null}
             {isPlayed ? (
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-others-ink">
+                <span className="inline-flex shrink-0 items-center gap-1 text-tag text-others-ink">
                     {tick}Played {clockTime(playedAt)}
                 </span>
             ) : isSkipped ? (
-                <span className="text-xs font-semibold text-action-ink">Skipped</span>
+                <span className="text-tag text-action-ink">Skipped</span>
             ) : null}
         </>
     );
@@ -82,7 +82,7 @@ export function SetSongRow({
         <li
             className={cn(
                 arrive,
-                'flex flex-col gap-1.5 border-b border-rule py-2.5 last:border-b-0',
+                'flex flex-col gap-2 border-b border-rule py-3 last:border-b-0',
                 isNow && '-mx-4 border-l-[3px] border-l-live bg-live/6 pr-4 pl-[13px]',
             )}
             aria-current={isNow ? 'step' : undefined}
@@ -93,7 +93,7 @@ export function SetSongRow({
                     aria-expanded={isOpen}
                     onClick={onTitlePress}
                     // A full-width, full-height tap target that doesn't push the notes down.
-                    className="-mx-1 -my-1.5 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
+                    className="-mx-1 -my-2 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
                 >
                     <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{name}</span>
                     <ChevronDownIcon
@@ -109,7 +109,7 @@ export function SetSongRow({
             {isPast && !isOpen && below === null ? null : (
                 // Three notes to a row on a phone (long part names wrap); on wider screens they sit side by side.
                 <div
-                    className={cn('grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}
+                    className={cn('grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}
                     aria-busy={isSaving || undefined}
                     onClickCapture={(event) => {
                         // While a note on this song saves, taps wait for the answer instead of racing it.

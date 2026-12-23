@@ -26,7 +26,7 @@ export function moveSong(songs: SheetSong[], from: number, to: number): SheetSon
 }
 
 const arrow =
-    'inline-flex size-10 shrink-0 items-center justify-center rounded-[3px] border border-line text-base focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-30';
+    'inline-flex size-11 shrink-0 items-center justify-center rounded-[3px] border border-line text-input focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-30';
 
 /**
  * Song order, inside its row in a set's Options (agreed 2026-12-23): one line a song, with a grip
@@ -120,9 +120,9 @@ export function ReorderSongs({ set, onReorder }: { set: SheetSet; onReorder: (so
                                     ≡
                                 </span>
                             )}
-                            <span className="min-w-0 flex-1 py-1.5 leading-tight">
+                            <span className="min-w-0 flex-1 py-2 text-body">
                                 <span className="block font-semibold">{song.title}</span>
-                                <span className="block text-xs text-muted">
+                                <span className="mt-1 block text-detail text-muted">
                                     {song.artist}
                                     {fixed ? <span className="font-semibold"> · {song.is_skipped ? 'Skipped' : 'Played'}, stays here</span> : null}
                                 </span>

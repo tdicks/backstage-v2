@@ -1,11 +1,11 @@
 import { TheirWords, useSharedText } from './liveSheet';
 
-const label = 'text-[11px] font-semibold tracking-wide text-muted uppercase';
+const label = 'text-tag tracking-wide text-muted uppercase';
 
 /** "Note In A minor, slow and sparse" under a song's name. */
 export function SongNote({ note }: { note: string }) {
     return (
-        <p className="-mt-1 flex items-baseline gap-1.5 text-sm">
+        <p className="-mt-1 flex items-baseline gap-2 text-body">
             <span className={label}>Note</span>
             <span>{note}</span>
         </p>
@@ -24,7 +24,7 @@ export function SongNoteLine({ songTitle, note, onSave }: { songTitle: string; n
     });
 
     const line = (
-        <label className="-mt-1 flex items-baseline gap-1.5 text-sm">
+        <label className="-mt-1 flex items-baseline gap-2 text-body">
             <span className={label}>Note</span>
             <input
                 aria-label={`Note on ${songTitle}`}
@@ -39,7 +39,7 @@ export function SongNoteLine({ songTitle, note, onSave }: { songTitle: string; n
                         event.currentTarget.blur();
                     }
                 }}
-                className="min-w-0 flex-1 border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-base text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
+                className="min-w-0 flex-1 border-0 border-b-[1.5px] border-dashed border-muted/45 bg-transparent p-0 text-input text-ink placeholder:text-muted/70 focus-visible:border-you-ink focus-visible:outline-none"
             />
         </label>
     );

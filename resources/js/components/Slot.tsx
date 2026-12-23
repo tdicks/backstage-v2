@@ -119,7 +119,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
     const body = (
         <>
             {/* A long part name hyphenates rather than spilling into the next note on a phone. */}
-            <span lang="en" className="text-[0.7rem] font-semibold tracking-wide wrap-break-word hyphens-auto uppercase">
+            <span lang="en" className="text-tag leading-tight tracking-wide wrap-break-word hyphens-auto uppercase">
                 {shortPart ? (
                     <>
                         <span aria-hidden="true">{shortPart}</span>
@@ -129,7 +129,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
                     part
                 )}
             </span>
-            <span className={cn('flex items-center gap-1 text-sm', state === 'free' ? null : 'font-semibold')}>
+            <span className={cn('flex items-center gap-1 text-body leading-tight', state === 'free' ? null : 'font-semibold')}>
                 {Icon ? <Icon className={cn('size-4 shrink-0', state === 'you' && firstState.current !== 'you' ? 'tick-pop' : null)} aria-hidden="true" /> : null}
                 {state === 'not-taking-names' ? (
                     // The set's header already says it's closed, so a closed gap is just a dash.
@@ -141,8 +141,8 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
                     <span className="truncate">{text}</span>
                 )}
             </span>
-            {problem ? <span className="text-xs">{problem}</span> : null}
-            {note ? <span className="text-[0.7rem] font-semibold text-action-ink">{note}</span> : null}
+            {problem ? <span className="text-tag leading-tight font-normal">{problem}</span> : null}
+            {note ? <span className="text-tag leading-tight text-action-ink">{note}</span> : null}
             {isWaiting ? (
                 <span
                     className="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-action text-white ring-2 ring-surface"
@@ -161,11 +161,11 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
         return (
             <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), 'col-span-full', className)}>
                 {body}
-                <span className="mt-1.5 flex gap-1.5">
+                <span className="mt-2 flex gap-2">
                     <button
                         type="button"
                         onClick={() => onAnswer('in')}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-[3px] bg-action px-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-[3px] bg-action px-3 text-body font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         <CheckIcon className="size-4" aria-hidden="true" />
                         I'm in
@@ -173,7 +173,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
                     <button
                         type="button"
                         onClick={() => onAnswer('not-this-time')}
-                        className="inline-flex min-h-11 items-center rounded-[3px] border border-line bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center rounded-[3px] border border-line bg-surface px-3 text-body font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         Not this time
                     </button>
@@ -186,14 +186,14 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
         return (
             <div role="group" aria-label={description} className={cn(slotStyles({ state, interactive: false }), 'col-span-full', className)}>
                 {body}
-                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                <span className="mt-2 flex flex-wrap gap-2">
                     {choices.map((choice) => (
                         <button
                             key={choice.label}
                             type="button"
                             onClick={choice.onPress}
                             className={cn(
-                                'inline-flex min-h-11 items-center rounded-[3px] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                                'inline-flex min-h-11 items-center rounded-[3px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                                 choice.isPrimary ? 'bg-action text-white' : 'border border-line bg-surface text-ink',
                             )}
                         >
