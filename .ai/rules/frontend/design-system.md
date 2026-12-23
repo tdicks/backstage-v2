@@ -264,12 +264,11 @@ without going further than that (no handwriting, no torn edges).
 - Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE; two
   lines since 2026-12-21, https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM, so long names fit): the
   name on its own line (it wraps), how many parts are free ("5 free", `FreeParts`) on the right, then
-  "Manage set ›"; who runs the set goes on the second line, as a sentence. Free means nobody's on it and nobody's asked. The count is coloured by the share still free:
-  half or more red (`problem-soft`), a quarter or more amber (`action-soft`), less green
-  (`others-soft`); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
-  finished one. A closed set shows "🔒 Closed" in that place, but only when that differs from the jam
-  (the jam header carries the jam's own state). On the day the night badge ("On now", "2nd up") takes
-  the place instead. The row of set names repeats it small underneath ("4 free", "closed").
+  "Manage set ›"; who runs the set goes on the second line, as a sentence. Free means nobody's on it and nobody's asked. The count is an amber tag at any
+  count (red only means a problem, agreed 2026-12-23); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
+  finished one. A closed set shows the status "Sign-ups closed" in that place, but only when that differs from the jam
+  (the jam header carries the jam's own state). On the day its place tonight ("On now", "2nd up",
+  "Played", "Skipped") takes the place instead, as a status. The row of set names repeats it small underneath ("4 free", "closed").
 - On phones a song's slots sit three to a row (a grid); wider screens wrap them at a minimum width.
   Long part names wrap. A gap in a closed set is a plain dash (its header already says closed).
 - Finished jams show no blank prompts ("+ Add a venue", "+ Start a new set"); an empty one reads
