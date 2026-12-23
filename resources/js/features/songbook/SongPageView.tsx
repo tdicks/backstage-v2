@@ -15,14 +15,14 @@ import { addToSet, rubOutSet, rubOutSetSong, songbookPageKeys, songPageOptions, 
 import { StandardBadge } from './SongbookView';
 
 const chip =
-    'inline-flex min-h-10 items-center gap-1 rounded-[3px] border-[1.5px] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-11 items-center gap-1 rounded-[3px] border-[1.5px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 type Part = { id: number; name: string };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="border-t border-rule pt-3" aria-label={title}>
-            <h2 className="mb-2 text-[13px] font-semibold text-muted">{title}</h2>
+            <h2 className="mb-2 text-body font-bold text-muted">{title}</h2>
             {children}
         </section>
     );
@@ -67,11 +67,11 @@ export function SongPageView({ songId }: { songId: number }) {
                     label="Song"
                     value={song.title}
                     canEdit={song.abilities.edit}
-                    className="font-display text-2xl leading-tight font-bold"
+                    className="text-title"
                     onSave={(title) => change({ kind: 'update', title }, `Changed to “${title}”`, { kind: 'update', title: song.title })}
                     as="h1"
                 />
-                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 text-body text-muted">
                     <EditableText
                         label="Artist"
                         value={song.artist}
@@ -111,17 +111,17 @@ export function SongPageView({ songId }: { songId: number }) {
 
             <Section title="Played">
                 {song.played.count === 0 ? (
-                    <p className="text-sm text-muted">Not played yet.</p>
+                    <p className="text-body text-muted">Not played yet.</p>
                 ) : (
                     <>
                         <p className="mb-2 flex items-baseline gap-2">
-                            <span className="font-display text-3xl leading-none font-bold">{song.played.count}</span>
-                            <span className="text-sm text-muted">
+                            <span className="text-title">{song.played.count}</span>
+                            <span className="text-body text-muted">
                                 {song.played.count === 1 ? 'time' : 'times'}
                                 {song.played.since ? ` since ${monthYear(song.played.since)}` : ''}
                             </span>
                         </p>
-                        <ul className="flex flex-col gap-1 text-sm">
+                        <ul className="flex flex-col gap-1 text-body">
                             {song.played.recent.map((play) => (
                                 <li key={`${play.played_at}-${play.set}`} className="flex justify-between gap-3">
                                     {play.jam_id !== null ? (
@@ -161,11 +161,11 @@ function WhoCanPlay({ song }: { song: SongPage }) {
     const rows = [...song.players, ...(tonight === null ? [] : song.usual_parts.filter((part) => !listed.has(part.id)).map((part) => ({ part, people: [] })))];
 
     if (rows.length === 0) {
-        return <p className="text-sm text-muted">Nobody's said yet.</p>;
+        return <p className="text-body text-muted">Nobody's said yet.</p>;
     }
 
     return (
-        <dl className="grid grid-cols-[minmax(0,8em)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[minmax(0,8em)_minmax(0,1fr)] gap-x-3 gap-y-1 text-body">
             {rows.map((row) => (
                 <div key={row.part.id} className="contents">
                     <dt className="text-muted">{row.part.name}</dt>
@@ -174,9 +174,7 @@ function WhoCanPlay({ song }: { song: SongPage }) {
                             <span key={person.id}>
                                 {index > 0 ? ', ' : null}
                                 {person.kind === 'you' ? 'You' : person.name}
-                                {isThere(person.id) ? (
-                                    <span className="ml-1 rounded-[3px] border border-live px-1 text-[11px] font-semibold text-live">{at}</span>
-                                ) : null}
+                                {isThere(person.id) ? <span className="ml-1 rounded-[3px] border border-live px-1 text-tag text-live">{at}</span> : null}
                             </span>
                         ))}
                         {tonight !== null && !row.people.some((person) => isThere(person.id)) ? (
@@ -212,7 +210,7 @@ function StandardControl({ song, change }: { song: SongPage; change: Change }) {
     }
 
     if (song.you_suggested) {
-        return <span className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-muted">Suggested · waiting for an admin</span>;
+        return <span className="inline-flex min-h-11 items-center px-1 text-body font-semibold text-muted">Suggested · waiting for an admin</span>;
     }
 
     return song.abilities.suggest_standard ? (
@@ -232,7 +230,7 @@ function SuggestedNote({ suggestion }: { suggestion: NonNullable<SongPage['sugge
     );
 
     return (
-        <p className="rounded-[3px] bg-hint-soft px-3 py-2 text-sm text-hint-ink">
+        <p className="rounded-[3px] bg-hint-soft px-3 py-2 text-body text-hint-ink">
             Suggested as a standard by {new Intl.ListFormat('en-GB').format(who as string[])}
             {suggestion.reason ? ` (${suggestion.reason.toLowerCase()})` : ''}.
         </p>
@@ -285,7 +283,7 @@ function UsualParts({ song, change }: { song: SongPage; change: Change }) {
 
     return (
         <Section title={canEdit ? 'Parts for this song, tap one to remove' : 'Parts for this song'}>
-            {song.usual_parts.length === 0 ? <p className="mb-2 text-sm text-muted">The default parts.</p> : null}
+            {song.usual_parts.length === 0 ? <p className="mb-2 text-body text-muted">The default parts.</p> : null}
             <div className="flex flex-wrap gap-2">
                 {song.usual_parts.map((part) =>
                     canEdit ? (
@@ -367,7 +365,7 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
 
     return (
         <Line label={`Add ${song.title} to`}>
-            <ul className="flex w-full flex-col gap-1.5">
+            <ul className="flex w-full flex-col gap-2">
                 {song.your_sets.map((set) => (
                     <li key={set.id}>
                         <button
@@ -383,11 +381,11 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
                                     });
                                 })
                             }
-                            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[3px] border border-line px-3 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-55"
+                            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[3px] border border-line px-3 py-2 text-left text-body focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-55"
                         >
                             <span>
                                 <span className="font-semibold">{set.name}</span>
-                                <span className="block text-xs text-muted">
+                                <span className="mt-1 block text-detail text-muted">
                                     {set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not on a jam yet'}
                                     {set.is_on_it ? ' · already on it' : set.also_on ? ` · also on ${set.also_on} there` : ''}
                                 </span>
@@ -462,7 +460,7 @@ function EditableText({
                         setDraft(null);
                     }
                 }}
-                className={cn(field, Tag === 'h1' ? 'text-xl font-semibold' : 'max-w-xs')}
+                className={cn(field, Tag === 'h1' ? 'text-title' : 'max-w-xs')}
             />
         );
     }

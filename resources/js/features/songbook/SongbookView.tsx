@@ -40,7 +40,7 @@ const orders: { order: SongbookOrder; label: string }[] = [
 ];
 
 const lineButton =
-    'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 /** "Performed 3 times", "Performed once", or "Never performed": how often a song was played at our jams. */
 export function performedSay(count: number): string {
@@ -52,11 +52,11 @@ function suggestedBy(suggestion: NonNullable<SongbookSong['suggestion']>) {
     const people = suggestion.by.length === 0 ? null : `Suggested by ${new Intl.ListFormat('en-GB').format(suggestion.by)}`;
 
     return (
-        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+        <span className="mt-1 flex flex-wrap items-center gap-2 text-detail text-muted">
             {people}
             {suggestion.by_backstage ? (
                 <>
-                    <span className="rounded-[3px] bg-hint-soft px-1.5 text-[11px] font-semibold text-hint-ink">Backstage</span>
+                    <span className="rounded-[3px] bg-hint-soft px-2 text-tag text-hint-ink">Backstage</span>
                     {suggestion.reason}
                 </>
             ) : null}
@@ -65,7 +65,7 @@ function suggestedBy(suggestion: NonNullable<SongbookSong['suggestion']>) {
 }
 
 export function StandardBadge() {
-    return <span className="rounded-[3px] border border-action-quiet px-1.5 text-[11px] font-semibold text-action-ink">Standard</span>;
+    return <span className="rounded-[3px] border border-action-quiet px-2 text-tag text-action-ink">Standard</span>;
 }
 
 /**
@@ -145,7 +145,7 @@ export function SongbookView({
 
     return (
         <section className="flex flex-col gap-3">
-            <h1 className="font-display text-3xl font-bold text-desk-ink">Songbook</h1>
+            <h1 className="text-title text-desk-ink">Songbook</h1>
             <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
                 <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
                 <span className="sr-only">Find a song</span>
@@ -153,10 +153,10 @@ export function SongbookView({
                     value={typed}
                     onChange={(event) => type(event.target.value)}
                     placeholder="Find a song or artist"
-                    className="min-h-11 w-full bg-transparent text-base outline-none placeholder:text-muted"
+                    className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
                 />
             </label>
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Songbook">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Songbook">
                 {tabs
                     .filter((each) => (each.tab !== 'suggested' && each.tab !== 'tonight') || (counts?.[each.tab] ?? null) !== null)
                     .map((each) => (
@@ -167,7 +167,7 @@ export function SongbookView({
                             aria-selected={tab === each.tab}
                             onClick={() => setTab(each.tab)}
                             className={cn(
-                                'inline-flex min-h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                'inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
                                 tab === each.tab ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
                             )}
                         >
@@ -176,7 +176,7 @@ export function SongbookView({
                         </button>
                     ))}
             </div>
-            <div className="-mt-1 flex min-h-9 items-center justify-between gap-3 px-0.5 text-[13px] text-desk-ink">
+            <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
                 <span className="text-desk-muted">{firstPage ? (firstPage.total === 1 ? '1 song' : `${firstPage.total} songs`) : null}</span>
                 <button
                     type="button"
@@ -184,7 +184,7 @@ export function SongbookView({
                     aria-label={`Order: ${orderLabel}`}
                     onClick={() => setIsChoosingOrder((open) => !open)}
                     className={cn(
-                        'inline-flex min-h-9 items-center gap-0.5 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                        'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
                         isChoosingOrder && 'no-underline',
                     )}
                 >
@@ -193,7 +193,7 @@ export function SongbookView({
                 </button>
             </div>
             {isChoosingOrder ? (
-                <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-3 rounded-[4px] px-3 text-[13.5px]">
+                <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
                     {orders.map((each) => (
                         <button
                             key={each.order}
@@ -201,7 +201,7 @@ export function SongbookView({
                             aria-pressed={order === each.order}
                             onClick={() => setOrder(each.order)}
                             className={cn(
-                                'min-h-10 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
                                 order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
                             )}
                         >
@@ -212,7 +212,7 @@ export function SongbookView({
             ) : null}
             {list.isPending ? <Placeholder label="Opening the songbook" rows={4} shape="card" /> : null}
             {list.isSuccess && songs.length === 0 ? (
-                <p className="paper rounded-[4px] px-4 py-4 text-sm text-muted">
+                <p className="paper rounded-[4px] px-4 py-4 text-body text-muted">
                     {settledSearch !== ''
                         ? 'Nothing in the songbook matches.'
                         : tab === 'yours'
@@ -221,7 +221,7 @@ export function SongbookView({
                 </p>
             ) : null}
             {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
-                <p className="-mt-1 px-0.5 text-[13px] text-desk-muted">
+                <p className="-mt-1 text-detail text-desk-muted">
                     Counting the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'}.
                 </p>
             ) : null}
@@ -231,7 +231,7 @@ export function SongbookView({
                         {groupsOf(songs, order).map((group) => (
                             <div key={group.key} className="flex flex-col">
                                 {group.heading}
-                                <ul aria-label={group.label} className="paper rounded-[4px] px-3.5">
+                                <ul aria-label={group.label} className="paper rounded-[4px] px-4">
                                     {group.songs.map((song) => (
                                         <SongRow
                                             key={song.id}
@@ -247,7 +247,7 @@ export function SongbookView({
                     </div>
                     {letters.length > 0 ? (
                         <nav aria-label="Jump to a letter" className="absolute inset-y-0 right-0 w-4">
-                            <ul className="sticky top-4 flex flex-col items-center text-[10px] font-semibold text-desk-ink/60">
+                            <ul className="sticky top-4 flex flex-col items-center text-tag text-desk-ink/60">
                                 {letters.map((each) => (
                                     <li key={each.letter}>
                                         <button
@@ -299,7 +299,7 @@ function groupsOf(songs: SongbookSong[], order: SongbookOrder): SongGroup[] {
 
     const groups: SongGroup[] = [];
     const anchored = new Set<string>();
-    const headingClass = 'mx-0.5 mt-3.5 mb-1.5 scroll-mt-4 text-[12.5px] font-semibold text-desk-ink/75 first:mt-0';
+    const headingClass = 'mt-4 mb-2 scroll-mt-4 text-body font-bold text-desk-muted first:mt-0';
 
     for (const song of songs) {
         const letter = song.sort_letter ?? '#';
@@ -380,17 +380,17 @@ function SongRow({
                 to="/songbook/$songId"
                 params={{ songId: song.id }}
                 state={cameFrom('Songbook')}
-                className="flex items-center gap-2.5 py-2.5 focus-visible:outline-2 focus-visible:outline-ink"
+                className="flex items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-ink"
             >
-                <span className="min-w-0 flex-1 leading-snug">
+                <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
-                        <span className="min-w-0 flex-1 text-[15px] font-semibold">{song.title}</span>
+                        <span className="min-w-0 flex-1 text-body font-semibold">{song.title}</span>
                         {song.is_standard ? <QuietStandard /> : null}
                     </span>
-                    {order === 'artist' ? null : <span className="block text-[13px] text-muted">{song.artist}</span>}
-                    <span className="block text-[13px] text-muted">{figures}</span>
+                    {order === 'artist' ? null : <span className="mt-1 block text-detail text-muted">{song.artist}</span>}
+                    <span className={cn('block text-detail text-muted', order === 'artist' && 'mt-1')}>{figures}</span>
                     {song.your_parts.length > 0 ? (
-                        <span className="block text-[13px] font-semibold text-you-ink">
+                        <span className="block text-detail font-semibold text-you-ink">
                             ✓ You play {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
                         </span>
                     ) : null}
@@ -398,7 +398,7 @@ function SongRow({
                 <ChevronRightIcon className="size-[18px] flex-none text-muted/70" aria-hidden="true" />
             </Link>
             {isSuggestedTab && song.suggestion ? (
-                <div className="pb-2.5">
+                <div className="pb-3">
                     {suggestedBy(song.suggestion)}
                     <SuggestionAnswers song={song} />
                 </div>
@@ -412,7 +412,7 @@ const capitalised = (words: string): string => words.charAt(0).toUpperCase() + w
 /** A standard in a list row: a quiet ★ and the word, where the bordered badge would be too loud. */
 function QuietStandard() {
     return (
-        <span className="flex-none text-xs text-muted">
+        <span className="flex-none text-detail text-muted">
             <span className="text-action-ink" aria-hidden="true">
                 ★{' '}
             </span>
@@ -488,7 +488,7 @@ function AddToSongbook({ typed }: { typed: string }) {
     return (
         <ul className="flex flex-col gap-1 border-t border-rule py-2" aria-label="Not in the songbook yet">
             {deezerSongs.length > 0 ? (
-                <li className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <li className="flex items-center gap-2 text-tag text-muted">
                     <DeezerMark />
                     From Deezer
                 </li>
@@ -504,7 +504,7 @@ function AddToSongbook({ typed }: { typed: string }) {
                     >
                         <span>
                             <span className="font-semibold">{song.title}</span> · {song.artist}
-                            <span className="block text-xs text-muted">
+                            <span className="mt-1 block text-detail text-muted">
                                 {[song.album, song.duration_seconds ? minutes(song.duration_seconds) : null].filter(Boolean).join(' · ')}
                             </span>
                         </span>
@@ -512,7 +512,7 @@ function AddToSongbook({ typed }: { typed: string }) {
                     </button>
                 </li>
             ))}
-            {addToSongbook.isError ? <li className="text-sm text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</li> : null}
+            {addToSongbook.isError ? <li className="text-body text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</li> : null}
             <li>
                 <button type="button" className={cn(match, 'border-dashed font-semibold text-action-ink')} onClick={() => setIsWritingIn(true)}>
                     {writtenAs ? `+ Add “${writtenAs.title}” by ${writtenAs.artist} to the songbook` : `+ Add “${typed}” to the songbook`}
