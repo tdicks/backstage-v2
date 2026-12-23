@@ -10,6 +10,14 @@
  * Use these tokens in components, never raw palette colours.
  */
 @theme {
+    /*
+     * Line spacing (agreed 2026-12-23, option B): small and body text get 1.6, so a grey detail
+     * line under a bold one, and wrapped descriptions, read easily on a phone in a dim room.
+     * Headings keep their own tighter spacing.
+     */
+    --text-xs--line-height: 1.6;
+    --text-sm--line-height: 1.6;
+
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 

@@ -282,6 +282,16 @@ without going further than that (no handwriting, no torn edges).
 - Status badges are small outlined labels, not filled pills.
 - The stage theme uses the same texture, lightened, on dark card stock.
 
+## Line spacing (agreed 2026-12-23)
+- Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
+  height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a
+  row; headings keep their own tighter spacing.
+- Why 1.6: WCAG 1.4.8 asks for at least 1.5 within paragraphs. Apple and Material run small text
+  near 1.33, tuned for single crisp labels; ours are read at a glance on a phone in a dim room, often
+  as a bold line with a grey detail line under it, so it gets more room.
+- Still to do with the type scale: one gap (4px) between a bold line and its detail line, and fold
+  the one-off sizes (`text-[13px]` and the like) into a few fixed sizes.
+
 ## Layout
 - Phone first. The sheet is a list of sets with songs and their slots.
 - Phones have no header (agreed 2026-12-20, mock-up https://claude.ai/artifact/F4E6F4EaSsYNebKdZQymfB):
