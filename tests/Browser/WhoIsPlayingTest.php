@@ -53,12 +53,18 @@ it('keeps the part you tap in place when a line further up closes', function ():
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->click("[aria-label=\"Who's playing bass on Song 1?\"]")
-        ->assertSee("Who's playing bass?");
+        ->assertSee("Who's playing bass?")
+        ->assertMissing('[aria-busy="true"]');
+
+    // Measure only once the open line has settled, so nothing above moves before the tap.
+    $settled = 'new Promise((done) => { let last = -1, still = 0; const check = () => { const height = document.body.scrollHeight; still = height === last ? still + 1 : 0; last = height; still >= 3 ? done(height) : setTimeout(check, 100); }; check(); })';
+    $page->script($settled);
 
     // Safari on iPhone has no scroll anchoring, which hides the jump in Chromium.
     $page->script("document.documentElement.style.overflowAnchor = 'none'; document.body.style.overflowAnchor = 'none'");
     $lower = "[aria-label=\"Who's playing drums on Song 6?\"]";
     $page->script("document.querySelector('[aria-label=\"Who\\'s playing drums on Song 6?\"]').scrollIntoView({ block: 'center' })");
+    $page->script($settled);
     $before = $page->script("Math.round(document.querySelector('[aria-label=\"Who\\'s playing drums on Song 6?\"]').getBoundingClientRect().top)");
 
     $page->click($lower)
