@@ -306,6 +306,23 @@ without going further than that (no handwriting, no torn edges).
   Removing is red words at the bottom. Rows 44px or more.
 - The tapped note gets a ring; tapping it again closes the choices, so no Close or Cancel button.
 
+## Text styles (agreed 2026-12-23)
+Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;
+colour stays separate. Defined as `@utility` in `app.css`, registered with tailwind-merge in
+`lib/cn.ts` (so `cn('text-detail', 'text-muted')` keeps both).
+
+| Class | Size | For |
+| --- | --- | --- |
+| `text-title` | 30, Space Grotesk, bold, 1.1 | The page's name on the desk |
+| `text-heading` | 18, Space Grotesk, bold, 1.25 | A card's name: set, jam, section |
+| `text-body` | 14, 1.6 | Rows, sentences, buttons |
+| `text-detail` | 13, 1.6 | The grey line under a bold line |
+| `text-tag` | 12, semibold, 1.5 | Badges, part names on slots, the tab bar |
+| `text-input` | 16, 1.5 | Any box you type in (under 16px an iPhone zooms in) |
+
+New code uses these, never `text-[13px]` and the like. Areas move over one at a time; once all
+have, Tailwind's own sizes (`text-sm`, `text-xs`…) are switched off so a leftover fails the build.
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a

@@ -79,6 +79,47 @@
     --sheet-shadow: 0 1px 2px rgb(8 20 38 / 0.25), 0 14px 30px -14px rgb(8 20 38 / 0.6);
 }
 
+/*
+ * The six text styles (agreed 2026-12-23, design language https://claude.ai/artifact/GKcFNFGy2cbaRCNBSFVuPT).
+ * Named by job, not size: each sets size, line spacing and, where it has one, weight and font.
+ * Colour stays separate. Registered with tailwind-merge in lib/cn.ts so cn() keeps them beside a colour.
+ */
+@utility text-title {
+    font-family: var(--font-display);
+    font-size: 1.875rem;
+    line-height: 1.1;
+    font-weight: 700;
+}
+
+@utility text-heading {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1.25;
+    font-weight: 700;
+}
+
+@utility text-body {
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+@utility text-detail {
+    font-size: 0.8125rem;
+    line-height: 1.6;
+}
+
+@utility text-tag {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    font-weight: 600;
+}
+
+/* Boxes you type in: 16px, or an iPhone zooms the page when you tap one. */
+@utility text-input {
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
 /* A sheet of paper, e.g. a set card. Writing on it is ink, whatever the desk's colour. */
 @utility paper {
     color: var(--color-ink);
