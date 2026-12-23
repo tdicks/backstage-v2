@@ -310,6 +310,34 @@ describe('Starting and running a set', () => {
         expect(writes(calls)).toEqual(['DELETE /api/v1/slots/2']);
     });
 
+    it('adds a part from a tray under the song: only parts it has not got, closed by tapping the word again', async () => {
+        const parts = [
+            { id: 1, name: 'Vocals', is_standard: true },
+            { id: 2, name: 'Bass', is_standard: true },
+            { id: 3, name: 'Drums', is_standard: true },
+        ];
+        const calls = fakeApi((call) =>
+            call.url.endsWith('/parts') && call.method === 'GET'
+                ? json(200, { data: parts })
+                : json(200, { data: call.method === 'POST' ? yourSet() : sheetWith([yourSet()]) }),
+        );
+        await renderSheet(sheetWith([yourSet()]));
+
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        const word = screen.getByRole('button', { name: '+ Add a part' });
+        await userEvent.click(word);
+        expect(word).toHaveAttribute('aria-expanded', 'true');
+        const tray = screen.getByRole('group', { name: 'Add a part to Valerie' });
+        expect(await within(tray).findByRole('button', { name: 'Add drums' })).toBeInTheDocument();
+        expect(within(tray).queryByRole('button', { name: 'Add bass' })).not.toBeInTheDocument();
+        expect(within(tray).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+        await userEvent.click(within(tray).getByRole('button', { name: 'Add drums' }));
+        expect(writes(calls)).toEqual(['POST /api/v1/set-songs/11/parts']);
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Add a part' }));
+        expect(screen.queryByRole('group', { name: 'Add a part to Valerie' })).not.toBeInTheDocument();
+    });
+
     it('counts free parts beside each set, in the header and the row of sets', async () => {
         fakeApi(() => json(200, { data: sheetWith([yourSet(), yourSet({ id: 2, name: 'Closing set', is_taking_names: false })]) }));
         await renderSheet(sheetWith([yourSet(), yourSet({ id: 2, name: 'Closing set', is_taking_names: false })]));

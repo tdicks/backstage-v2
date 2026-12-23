@@ -172,3 +172,21 @@ it('comes back to the same tab, search and place after opening a song', function
 
     expect(abs($page->script('Math.round(window.scrollY)') - $scrolledTo))->toBeLessThan(40);
 });
+
+it('adds to a song’s usual parts from a tray, leaving out the parts it already has', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $song = Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder']);
+    $song->usualParts()->attach([Part::query()->where('key', 'vocals')->sole()->id => ['position' => 1]]);
+
+    visit("/songbook/{$song->id}")
+        ->on()->mobile()
+        ->click('button:text-is("+ Add a part")')
+        ->assertSee('Add to the usual parts')
+        ->assertMissing('button[aria-label="Add vocals"]')
+        ->click('button[aria-label="Add drums"]')
+        ->assertSee('Added drums')
+        ->assertDontSee('Add to the usual parts')
+        ->assertNoJavaScriptErrors();
+
+    expect($song->fresh()->usualParts->pluck('key')->all())->toBe(['vocals', 'drums']);
+});

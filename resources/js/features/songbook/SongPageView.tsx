@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
-import { field, Line, LineButton, lineButton, minutes } from '@/features/sheet/SetLines';
+import { field, LineButton, lineButton, minutes } from '@/features/sheet/SetLines';
 import { partsOptions } from '@/features/sheet/setQueries';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
@@ -313,6 +313,7 @@ function UsualParts({ song, change }: { song: SongPage; change: Change }) {
                     <button
                         type="button"
                         aria-expanded={isAdding}
+                        data-tray-opener=""
                         onClick={() => setIsAdding(!isAdding)}
                         className={cn(chip, 'border-dashed border-action-quiet text-action-ink')}
                     >
@@ -321,25 +322,28 @@ function UsualParts({ song, change }: { song: SongPage; change: Change }) {
                 ) : null}
             </div>
             {isAdding ? (
-                <Line label="Add a part to the usual parts">
-                    {allParts
-                        .filter((part) => !ids.includes(part.id))
-                        .map((part) => (
-                            <LineButton
-                                key={part.id}
-                                onClick={() => {
-                                    change({ kind: 'usual-parts', partIds: [...ids, part.id] }, `Added ${part.name.toLowerCase()}`, {
-                                        kind: 'usual-parts',
-                                        partIds: ids,
-                                    });
-                                    setIsAdding(false);
-                                }}
-                            >
-                                {part.name}
-                            </LineButton>
-                        ))}
-                    <LineButton onClick={() => setIsAdding(false)}>Close</LineButton>
-                </Line>
+                <Tray label="Add to the usual parts" pointAt="opener">
+                    <TrayRows>
+                        {allParts
+                            .filter((part) => !ids.includes(part.id))
+                            .map((part) => (
+                                <TrayRow
+                                    key={part.id}
+                                    mark="+"
+                                    tone="go"
+                                    title={part.name}
+                                    label={`Add ${part.name.toLowerCase()}`}
+                                    onClick={() => {
+                                        change({ kind: 'usual-parts', partIds: [...ids, part.id] }, `Added ${part.name.toLowerCase()}`, {
+                                            kind: 'usual-parts',
+                                            partIds: ids,
+                                        });
+                                        setIsAdding(false);
+                                    }}
+                                />
+                            ))}
+                    </TrayRows>
+                </Tray>
             ) : null}
         </Section>
     );

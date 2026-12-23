@@ -90,14 +90,18 @@ type SongProps = {
 };
 
 /** The rarer tools on an open song: small underlined words, quieter than its links and its parts. */
-function ToolWord({ children, onClick, tone }: { children: ReactNode; onClick: () => void; tone?: 'you' | 'problem' }) {
+/** A small tool under a song. One that opens a tray (`isExpanded` given) darkens while it's open, and the tray points at it. */
+function ToolWord({ children, onClick, tone, isExpanded }: { children: ReactNode; onClick: () => void; tone?: 'you' | 'problem'; isExpanded?: boolean }) {
     return (
         <button
             type="button"
             onClick={onClick}
+            aria-expanded={isExpanded}
+            data-tray-opener={isExpanded === undefined ? undefined : ''}
             className={cn(
                 'inline-flex min-h-11 items-center text-detail font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
                 tone === 'you' ? 'font-semibold text-you-ink' : tone === 'problem' ? 'text-problem' : 'text-muted',
+                isExpanded && 'font-semibold text-ink decoration-ink',
             )}
         >
             {children}
@@ -180,9 +184,19 @@ export function SongOnSheet({
                     ) : null}
                     {runsSet ? (
                         <>
-                            <ToolWord onClick={() => onOpen({ songId: song.id, line: 'add-part' })}>+ Add a part</ToolWord>
+                            <ToolWord
+                                isExpanded={open?.line === 'add-part'}
+                                onClick={() => onOpen(open?.line === 'add-part' ? null : { songId: song.id, line: 'add-part' })}
+                            >
+                                + Add a part
+                            </ToolWord>
                             {song.slots.length > 0 ? (
-                                <ToolWord onClick={() => onOpen({ songId: song.id, line: 'take-part-off' })}>− Remove a part</ToolWord>
+                                <ToolWord
+                                    isExpanded={open?.line === 'take-part-off'}
+                                    onClick={() => onOpen(open?.line === 'take-part-off' ? null : { songId: song.id, line: 'take-part-off' })}
+                                >
+                                    − Remove a part
+                                </ToolWord>
                             ) : null}
                             <ToolWord
                                 tone="problem"
@@ -207,7 +221,7 @@ export function SongOnSheet({
 
     if (open?.line === 'take-part-off') {
         below = (
-            <Tray label={`Remove which part from ${song.title}?`} pointAt="song">
+            <Tray label={`Remove which part from ${song.title}?`} pointAt="opener">
                 <TrayRows>
                     {song.slots.map((slot) => (
                         <TrayRow
@@ -227,7 +241,7 @@ export function SongOnSheet({
         below = (
             <AddPartLine
                 songTitle={song.title}
-                onClose={close}
+                has={song.slots.map((slot) => slot.part.name)}
                 onAdd={(part) => {
                     const before = new Set(song.slots.map((slot) => slot.id));
 

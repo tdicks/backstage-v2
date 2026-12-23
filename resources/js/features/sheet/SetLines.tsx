@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Tray, TrayRow, TrayRows } from './Tray';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { messageOf } from './queries';
 import type { SameSongNote } from './sameSong';
@@ -314,41 +315,55 @@ export function AddSongLine({
     );
 }
 
-/** "+ Add a part": common parts as one tap each; typing finds any part or writes a new one in. */
+/**
+ * "+ Add a part" under a song: a tray of the usual parts the song hasn't got, one tap each with
+ * Undo, and a box to find or write in another. Closed by tapping "+ Add a part" again.
+ */
 export function AddPartLine({
     songTitle,
+    has,
     onAdd,
-    onClose,
 }: {
     songTitle: string;
+    /** The parts the song already has, left out until you search. */
+    has: string[];
     onAdd: (part: { partId: number; name: string } | { name: string }) => void;
-    onClose: () => void;
 }) {
     const { data: parts = [] } = useQuery(partsOptions());
     const [typed, setTyped] = useState('');
     const inputId = useId();
     const wanted = typed.trim().toLowerCase();
-    const matches = wanted === '' ? parts.filter((part) => part.is_standard) : parts.filter((part) => part.name.toLowerCase().includes(wanted));
+    const taken = has.map((name) => name.toLowerCase());
+    const matches =
+        wanted === ''
+            ? parts.filter((part) => part.is_standard && !taken.includes(part.name.toLowerCase()))
+            : parts.filter((part) => part.name.toLowerCase().includes(wanted));
     const exact = parts.some((part) => part.name.toLowerCase() === wanted);
 
     return (
-        <Line label={`Add a part to ${songTitle}`}>
-            {matches.slice(0, 8).map((part) => (
-                <LineButton key={part.id} tone="you" onClick={() => onAdd({ partId: part.id, name: part.name })}>
-                    {part.name}
-                </LineButton>
-            ))}
+        <Tray label={`Add a part to ${songTitle}`} pointAt="opener">
+            <TrayRows>
+                {matches.slice(0, 8).map((part) => (
+                    <TrayRow
+                        key={part.id}
+                        mark="+"
+                        tone="go"
+                        title={part.name}
+                        label={`Add ${part.name.toLowerCase()}`}
+                        onClick={() => onAdd({ partId: part.id, name: part.name })}
+                    />
+                ))}
+            </TrayRows>
             <label htmlFor={inputId} className="sr-only">
                 Find or write in a part
             </label>
-            <input id={inputId} value={typed} placeholder="Another part" onChange={(event) => setTyped(event.target.value)} className={field} />
+            <input id={inputId} value={typed} placeholder="Another part" onChange={(event) => setTyped(event.target.value)} className={cn(field, 'my-2')} />
             {wanted !== '' && !exact ? (
-                <button type="button" className={cn(match, 'border-dashed font-semibold text-action-ink')} onClick={() => onAdd({ name: typed.trim() })}>
+                <button type="button" className={cn(match, 'mb-2 border-dashed font-semibold text-action-ink')} onClick={() => onAdd({ name: typed.trim() })}>
                     + Write in “{typed.trim()}”
                 </button>
             ) : null}
-            <LineButton onClick={onClose}>Close</LineButton>
-        </Line>
+        </Tray>
     );
 }
 

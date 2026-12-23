@@ -9,7 +9,10 @@ type TrayPoint = 'note' | 'song' | 'opener';
 function pointFor(tray: HTMLElement, at: TrayPoint): number | null {
     const row = tray.closest('li');
     const target =
-        (at === 'opener' ? tray.parentElement?.querySelector<HTMLElement>('[data-tray-opener][aria-expanded="true"]') : null) ??
+        (at === 'opener'
+            ? (tray.parentElement?.querySelector<HTMLElement>('[data-tray-opener][aria-expanded="true"]') ??
+              row?.querySelector<HTMLElement>('[data-tray-opener][aria-expanded="true"]'))
+            : null) ??
         (at === 'note' ? row?.querySelector<HTMLElement>('[data-note][aria-expanded="true"]') : null) ??
         row?.querySelector<HTMLElement>('[aria-expanded="true"] [data-song-toggle]') ??
         null;
