@@ -78,7 +78,7 @@ describe('Sets', () => {
 
         const tonight = await screen.findByRole('list', { name: 'Tonight · Friday jam' });
         const funk = within(tonight).getByRole('link', { name: 'Funk hour, Friday jam' });
-        expect(funk).toHaveAttribute('href', '/jams/4#set-1');
+        expect(funk).toHaveAttribute('href', '/sets/1');
         const funkCard = cardOf(funk);
         expect(funkCard).toHaveTextContent('Friday jam · tonight · 3rd up');
         expect(funkCard).toHaveTextContent('Your set, with Sam');

@@ -167,7 +167,7 @@ the songbook's known artists to tell which half is which: `SongSearch::writtenAs
 long set needn't be scrolled; agreed 2026-12-21, cog 2026-12-23)
 and opens its rows on the set's page (see "The set itself is changed only on its page" below; agreed 2026-12-20: the set's controls aren't on show all the time). The
 description (max 200) sits under who runs the set for everyone as plain text; it is written in Options
-(see below), saved when they leave the box, emptied it goes. A song's note (max 120) shows as
+(see below), saved with Save, emptied it goes. A song's note (max 120) shows as
 "NOTE In A minor" under its title; the people running the set write it on a line that replaces it
 while the song's line is open, saved on leaving it. Song order (`ReorderSongs`, in its Options row)
 is one line per song: a ≡ grip to drag (pointer events, no library) and ↑ ↓ buttons. Each move saves
@@ -339,8 +339,8 @@ set or a song": set names, songs, who runs it) and filter chips, kept in `?filte
 Cards for sets you run or help with list each song's free parts ("drums free", "3 parts free",
 "full"); a planned set lists its part counts ("4 parts"); sets you only play in list just the songs
 you're on, with your parts in blue. While searching the cards fold to one line each ("Funk hour ·
-Valerie"), with matching past sets under "Past · n". A set opens its jam's sheet at `#set-{id}`,
-which scrolls to it and unfolds it if the night has moved past it; a planned set opens its own page.
+Valerie"), with matching past sets under "Past · n". Every set opens its own page,
+scheduled or planned (agreed 2026-12-23); the jam's name there goes to the jam.
 
 Every set has its own page, `/sets/{id}`, planned or on a jam (Sets at the centre, agreed
 2026-12-23, mock-up https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa). It is `SetOnSheet` with
@@ -365,10 +365,15 @@ row; the page keeps that state (`optionsState`), so it survives scheduling and u
 in order:
 
 - "Name and description" (collaborators: "Description"): a Name field (owner, host, admin; max 80)
-  and a Description box (max 200, "N left"), each saved on leaving it with Undo ("Renamed X to Y",
-  "Saved the description of X"). The page's title and description are plain text.
-- "Sign-ups" and, for the host or an admin, "Featured": On/Off switches in their row (the
-  Notifications settings switch), each with Undo.
+  and a Description box (max 200, "N left"), then Cancel and a filled Save at the right (agreed
+  2026-12-23, mock-up https://claude.ai/artifact/VoQvSpmUSutXTr2hwW93r6). Nothing saves until Save
+  (greyed until something changes), which sends both, folds the row and says "Saved X" with Undo.
+  What's typed is kept while the row or the cog is closed (the row says "Not saved yet"); Cancel
+  puts back what was saved. If someone else saves them meanwhile: "Jo just saved a change to this.
+  Keep yours / Use Jo's". The page's title and description are plain text.
+- "Sign-ups" and, for the host or an admin, "Featured": sliding switches in their row (green
+  `bg-others` when on, no word on them, so they can't pass for Save), each with Undo. The
+  Notifications settings are to get the same switch (`p4-notification-switches`).
 - "Song order": opens in its row, one line a song with ≡ to drag and ↑ ↓, each move saved with
   "Moved X up" and Undo putting back the order from when the row opened; no Done.
 - "Run by": add/remove a collaborator, "Hand over to…" for the owner or the host/admin:
@@ -385,6 +390,9 @@ in order:
 For the jam's host or an admin on someone else's set the cog is the way into editing: opening it
 shows "Editing as host" (amber, shield icon) over the card, closing it ends editing. No Edit or Done
 button, and no "who gets told" wording. "+ Add a song" is the page's one filled button.
+
+A pair of buttons (agreed 2026-12-23): a plain-word Cancel, then the filled button, both at the
+right, like a dialog box (Save, Hand over, the new set's name, the type-to-confirm box).
 
 On a card (agreed 2026-12-21, mock-up https://claude.ai/artifact/4Wmxc9sFNq58Biu6ZAC2Pn) each song
 row is a toggle (›) that opens its notes underneath (`SongParts`, reading the jam's sheet or the

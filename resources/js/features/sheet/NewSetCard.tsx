@@ -58,7 +58,7 @@ export function NewSetCard({ suggestedName, actionLabel, note, isSaving, onSave,
                 />
             </h2>
             {note ? <p className="mt-2 text-[13px] text-muted">{note}</p> : null}
-            <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="mt-3 flex items-center justify-end gap-4">
                 <button
                     type="button"
                     onClick={onCancel}

@@ -127,7 +127,7 @@ describe('A set’s description', () => {
         expect(screen.queryByRole('textbox', { name: 'What Soul corner is about' })).not.toBeInTheDocument();
     });
 
-    it('is written in a box in Options with its name, each saved on leaving it, with Options left open', async () => {
+    it('is written with its name in Options and saved together with Save, with Options left open', async () => {
         let current = soulCorner();
         const calls = fakeApi((call) => {
             if (call.method === 'PATCH') {
@@ -140,23 +140,45 @@ describe('A set’s description', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description yet/ }));
-        const description = screen.getByRole('textbox', { name: 'Description' });
+        expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
         expect(screen.getByText('200 left')).toBeInTheDocument();
-        await userEvent.type(description, 'Bring your harmonies.');
+
+        await userEvent.type(screen.getByRole('textbox', { name: 'Description' }), 'Bring your harmonies.');
         expect(screen.getByText('179 left')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('textbox', { name: 'Name' }));
-
-        await waitFor(() => expect(bodies(calls, 'PATCH')).toEqual([{ version: 1, description: 'Bring your harmonies.' }]));
-        expect(await screen.findByText('Saved the description of Soul corner')).toBeInTheDocument();
-
         const name = screen.getByRole('textbox', { name: 'Name' });
         await userEvent.clear(name);
-        await userEvent.type(name, 'Harmony hour{Enter}');
+        await userEvent.type(name, 'Harmony hour');
+        // Leaving a box saves nothing.
+        await userEvent.tab();
+        expect(bodies(calls, 'PATCH')).toEqual([]);
+        expect(screen.getByRole('button', { name: /^Name and descriptionNot saved yet/ })).toBeInTheDocument();
 
-        await waitFor(() => expect(bodies(calls, 'PATCH').at(-1)).toEqual({ version: 2, name: 'Harmony hour' }));
-        expect(await screen.findByText('Renamed Soul corner to Harmony hour')).toBeInTheDocument();
-        // Still open for the next change.
-        expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Bring your harmonies.');
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() => expect(bodies(calls, 'PATCH')).toEqual([{ version: 1, name: 'Harmony hour', description: 'Bring your harmonies.' }]));
+        expect(await screen.findByText('Saved Harmony hour')).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
+        expect(screen.getByRole('group', { name: /options$/ })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(bodies(calls, 'PATCH').at(-1)).toEqual({ version: 2, name: 'Soul corner', description: null }));
+    });
+
+    it('keeps what was typed while the row is closed, and Cancel puts back what was saved', async () => {
+        const calls = fakeApi(() => json(200, { data: sheetWith(soulCorner()) }));
+        await renderSetPage(sheetWith(soulCorner()));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and description/ }));
+        await userEvent.type(screen.getByRole('textbox', { name: 'Description' }), 'Mellow');
+        await userEvent.click(screen.getByRole('button', { name: /^Name and description/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionNot saved yet/ }));
+        expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Mellow');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description yet/ }));
+        expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('');
+        expect(bodies(calls, 'PATCH')).toEqual([]);
     });
 });
 

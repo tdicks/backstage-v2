@@ -26,7 +26,7 @@ it("lets an admin open the cog on someone else's set, change it, and tells the o
         ->screenshot(filename: 'editing-others-sets')
         ->type('[name="name"]', 'Cygnus')
         ->keys('[name="name"]', 'Enter')
-        ->assertSee('Renamed Cygnus? I Hardly Know Us to Cygnus')
+        ->assertSee('Saved Cygnus')
         ->click('[aria-label="Set options"]')
         ->assertDontSee('Editing as admin')
         ->assertMissing('[name="name"]')

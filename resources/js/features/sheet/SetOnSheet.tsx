@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
 import { sheetKeys, type JamSheet, type SheetSet } from './queries';
 import { freePartsOf } from './freeParts';
-import { TheirWords, useLiveSheet, useSharedText } from './liveSheet';
+import { useLiveSheet } from './liveSheet';
 import { ReorderSongs } from './ReorderSongs';
 import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
@@ -25,82 +25,131 @@ const fieldClass =
     'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
 const labelClass = 'mt-1.5 mb-1 block text-[12.5px] font-semibold text-muted';
 
-/** The set's name, in Options (owner, host, admin): saved when they leave it; emptied it goes back. */
-function NameField({ set, onRename }: { set: SheetSet; onRename: (name: string) => void }) {
-    const [name, setName] = useState(set.name);
-
-    useEffect(() => setName(set.name), [set.name]);
-
-    const save = () => {
-        const trimmed = name.trim();
-
-        if (trimmed === '') {
-            setName(set.name);
-        } else if (trimmed !== set.name) {
-            onRename(trimmed);
-        }
-    };
-
-    return (
-        <label className="block">
-            <span className={labelClass}>Name</span>
-            <input
-                name="name"
-                value={name}
-                maxLength={80}
-                onChange={(event) => setName(event.target.value)}
-                onBlur={save}
-                onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                        event.currentTarget.blur();
-                    }
-                }}
-                className={cn(fieldClass, 'min-h-11')}
-            />
-        </label>
-    );
-}
+/** What's typed in "Name and description" and not saved yet; kept while the row or the cog is closed. */
+export type TextDraft = { name: string; description: string };
 
 /**
- * What the set's about, in Options (the people running it): up to 200 characters, saved when they
- * leave it, emptied it goes. Someone else typing here at the same time is shown, as before.
+ * The set's name (owner, host, admin; max 80) and what it's about (the people running it; max 200),
+ * saved together with Save, or put back with Cancel (agreed 2026-12-23, mock-up
+ * https://claude.ai/artifact/VoQvSpmUSutXTr2hwW93r6). If someone else saves them while you're
+ * typing, you choose: keep yours (Save then writes over theirs) or use theirs.
  */
-function DescriptionField({ set, onSave }: { set: SheetSet; onSave: (description: string | null) => void }) {
-    const shared = useSharedText(set.description ?? '', (text) => {
-        const trimmed = text.trim();
-        const next = trimmed === '' ? null : trimmed;
+function TextForm({
+    set,
+    canRename,
+    draft,
+    onDraftChange,
+    onSave,
+    onCancel,
+}: {
+    set: SheetSet;
+    canRename: boolean;
+    draft: TextDraft | null;
+    onDraftChange: (draft: TextDraft | null) => void;
+    onSave: (changes: { name?: string; description?: string | null }) => void;
+    onCancel: () => void;
+}) {
+    const { lastChangedBy } = useLiveSheet();
+    const saved: TextDraft = { name: set.name, description: set.description ?? '' };
+    const shown = draft ?? saved;
+    // What was saved when typing started, to tell when someone else saves underneath it.
+    const base = useRef<TextDraft>(saved);
+    const [theirsBy, setTheirsBy] = useState<string | null>(null);
 
-        if (next !== set.description) {
-            onSave(next);
+    useEffect(() => {
+        if (draft === null) {
+            base.current = { name: set.name, description: set.description ?? '' };
+        } else if (set.name !== base.current.name || (set.description ?? '') !== base.current.description) {
+            base.current = { name: set.name, description: set.description ?? '' };
+            setTheirsBy(lastChangedBy() ?? 'Someone');
         }
-    });
-    const left = 200 - shared.text.length;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [set.name, set.description]);
+
+    const name = shown.name.trim();
+    const description = shown.description.trim();
+    const changes = {
+        ...(canRename && name !== '' && name !== set.name ? { name } : {}),
+        ...(description !== (set.description ?? '') ? { description: description === '' ? null : description } : {}),
+    };
+    const hasChanges = Object.keys(changes).length > 0;
+    const change = (next: Partial<TextDraft>) => onDraftChange({ ...shown, ...next });
 
     return (
-        <div>
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+
+                if (hasChanges) {
+                    setTheirsBy(null);
+                    onSave(changes);
+                }
+            }}
+        >
+            {canRename ? (
+                <label className="block">
+                    <span className={labelClass}>Name</span>
+                    <input
+                        name="name"
+                        value={shown.name}
+                        maxLength={80}
+                        onChange={(event) => change({ name: event.target.value })}
+                        className={cn(fieldClass, 'min-h-11')}
+                    />
+                </label>
+            ) : null}
             <label className="block">
                 <span className={labelClass}>Description</span>
                 <textarea
                     name="description"
-                    value={shared.text}
+                    value={shown.description}
                     rows={3}
                     maxLength={200}
                     placeholder="What's this set about?"
-                    onChange={(event) => shared.setText(event.target.value)}
-                    onFocus={shared.onFocus}
-                    onBlur={shared.onBlur}
+                    onChange={(event) => change({ description: event.target.value })}
                     className={cn(fieldClass, 'min-h-20 resize-y leading-snug placeholder:text-muted/70')}
                 />
             </label>
             <p className="mt-0.5 text-right text-xs text-muted" aria-live="polite">
-                {left} left
+                {200 - shown.description.length} left
             </p>
-            {shared.theirs ? <TheirWords theirs={shared.theirs} onKeep={shared.keepYours} onUse={shared.takeTheirs} /> : null}
-        </div>
+            {theirsBy !== null ? (
+                <div role="status" className="mt-1 text-sm">
+                    <p className="text-muted">{theirsBy} just saved a change to this.</p>
+                    <div className="flex gap-4">
+                        <button type="button" onClick={() => setTheirsBy(null)} className="min-h-9 font-semibold text-ink underline-offset-2 hover:underline">
+                            Keep yours
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setTheirsBy(null);
+                                onDraftChange(null);
+                            }}
+                            className="min-h-9 font-semibold text-action-ink underline-offset-2 hover:underline"
+                        >
+                            {theirsBy === 'Someone' ? 'Use theirs' : `Use ${theirsBy}’s`}
+                        </button>
+                    </div>
+                </div>
+            ) : null}
+            <div className="mt-2.5 flex items-center justify-end gap-4">
+                <button type="button" onClick={onCancel} className={cn(textButton, 'px-1 no-underline')}>
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    disabled={!hasChanges}
+                    className="inline-flex min-h-10 items-center rounded-[4px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-muted/30 disabled:text-ink/45"
+                >
+                    Save
+                </button>
+            </div>
+        </form>
     );
 }
 
-/** On or off in one tap, like the Notifications settings: the row says what it is, the switch how it is. */
+/** On or off in one tap: a sliding switch, green when on, with no word on it so it can't pass for Save (agreed 2026-12-23). */
 function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: string; isOn: boolean; onToggle: () => void }) {
     return (
         <div className="flex min-h-13 items-center gap-2.5 border-t border-rule py-1.5 first:border-t-0">
@@ -114,13 +163,16 @@ function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: s
                 aria-checked={isOn}
                 aria-label={label}
                 onClick={onToggle}
-                className={cn(
-                    'inline-flex min-h-10 min-w-14 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] px-3 text-sm font-semibold',
-                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
-                    isOn ? 'border-ink bg-ink text-page' : 'border-muted/45 text-muted',
-                )}
+                className="-my-1.5 inline-flex min-h-11 min-w-13 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ink"
             >
-                {isOn ? 'On' : 'Off'}
+                <span className={cn('relative h-7 w-[46px] rounded-full transition-colors', isOn ? 'bg-others' : 'bg-muted/40')}>
+                    <span
+                        className={cn(
+                            'absolute top-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-[left] motion-reduce:transition-none',
+                            isOn ? 'left-[21px]' : 'left-[3px]',
+                        )}
+                    />
+                </span>
             </button>
         </div>
     );
@@ -201,6 +253,7 @@ export function SetOnSheet({
     const [isShowingOptions, setIsShowingOptions] = optionsState?.showing ?? localShowing;
     const [openRow, setOpenRow] = optionsState?.row ?? localRow;
     const isPage = layout === 'page';
+    const [textDraft, setTextDraft] = useState<TextDraft | null>(null);
     // The song order when its row opened, for Undo.
     const orderAtOpen = useRef<number[]>([]);
     const { abilities } = set;
@@ -361,21 +414,17 @@ export function SetOnSheet({
         });
     };
 
-    const rename = (name: string) => {
-        const before = set.name;
+    const saveText = (changes: { name?: string; description?: string | null }) => {
+        const before = { name: set.name, description: set.description };
+        const undoChanges = {
+            ...(changes.name !== undefined ? { name: before.name } : {}),
+            ...(changes.description !== undefined ? { description: before.description } : {}),
+        };
 
-        void write({ kind: 'update', setId: set.id, changes: { name } });
-        offerUndo({ message: `Renamed ${before} to ${name}`, onUndo: () => void write({ kind: 'update', setId: set.id, changes: { name: before } }) });
-    };
-
-    const describe = (description: string | null) => {
-        const before = set.description;
-
-        void write({ kind: 'update', setId: set.id, changes: { description } });
-        offerUndo({
-            message: description === null ? `Removed the description of ${set.name}` : `Saved the description of ${set.name}`,
-            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { description: before } }),
-        });
+        setTextDraft(null);
+        setOpenRow(null);
+        void write({ kind: 'update', setId: set.id, changes });
+        offerUndo({ message: `Saved ${changes.name ?? set.name}`, onUndo: () => void write({ kind: 'update', setId: set.id, changes: undoChanges }) });
     };
 
     // From its page, deleting a set leaves the page; Undo brings it back and opens it again.
@@ -393,15 +442,24 @@ export function SetOnSheet({
                 <OptionRow
                     label={abilities.rename ? 'Name and description' : 'Description'}
                     detail={
-                        openRow === 'text'
-                            ? 'Saved when you leave a box'
+                        textDraft !== null
+                            ? 'Not saved yet'
                             : [abilities.rename ? set.name : null, set.description ?? 'No description yet'].filter(Boolean).join(' · ')
                     }
                     isOpen={openRow === 'text'}
                     onClick={() => toggleRow('text')}
                 >
-                    {abilities.rename ? <NameField set={set} onRename={rename} /> : null}
-                    <DescriptionField set={set} onSave={describe} />
+                    <TextForm
+                        set={set}
+                        canRename={abilities.rename}
+                        draft={textDraft}
+                        onDraftChange={setTextDraft}
+                        onSave={saveText}
+                        onCancel={() => {
+                            setTextDraft(null);
+                            setOpenRow(null);
+                        }}
+                    />
                 </OptionRow>
             ) : null}
             {abilities.manage && !set.is_planned ? (

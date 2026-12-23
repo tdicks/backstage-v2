@@ -28,8 +28,9 @@ it("lists your sets and opens one on the jam's sheet", function (): void {
         ->assertSee("You're on 1 song")
         ->screenshot(filename: 'sets')
         ->click('a[aria-label="Funk hour, Friday jam"]')
-        ->assertPathIs("/jams/{$jam->id}")
+        ->assertPathIs("/sets/{$funk->id}")
         ->assertSee('Superstition')
+        ->assertSee('Sets')
         ->assertNoJavaScriptErrors();
 });
 

@@ -63,14 +63,10 @@ function freeSay(parts: string[], hasParts: boolean): string {
     return parts.length <= 2 ? `${listInWords(parts.map((part) => part.toLowerCase()))} free` : `${parts.length} parts free`;
 }
 
-/** A set opens on its jam's sheet, or on its own page while it's planned. */
+/** Every set opens its own page, scheduled or planned (agreed 2026-12-23); its jam's name there goes to the jam. */
 function SetLink({ set, className, label, children }: { set: ListedSet; className: string; label?: string; children: ReactNode }) {
-    return set.jam === null ? (
+    return (
         <Link to="/sets/$setId" params={{ setId: set.id }} state={cameFrom('Sets')} aria-label={label} className={className}>
-            {children}
-        </Link>
-    ) : (
-        <Link to="/jams/$jamId" params={{ jamId: set.jam.id }} state={cameFrom('Sets')} hash={`set-${set.id}`} aria-label={label} className={className}>
             {children}
         </Link>
     );
@@ -310,10 +306,7 @@ function SetCard({ set }: { set: ListedSet }) {
     const navigate = useNavigate();
     const [openSongs, setOpenSongs] = useState<number[]>([]);
 
-    const openSet = () =>
-        void (set.jam === null
-            ? navigate({ to: '/sets/$setId', params: { setId: set.id }, state: cameFrom('Sets') })
-            : navigate({ to: '/jams/$jamId', params: { jamId: set.jam.id }, hash: `set-${set.id}`, state: cameFrom('Sets') }));
+    const openSet = () => void navigate({ to: '/sets/$setId', params: { setId: set.id }, state: cameFrom('Sets') });
 
     return (
         // The set's name is the link for keyboards and screen readers; the rest of the card is a bigger tap target.

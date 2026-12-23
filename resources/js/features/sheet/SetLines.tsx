@@ -433,16 +433,17 @@ export function HandOverLine({
                     Hand {setName} to {picked.name}?
                 </p>
                 <p>{owner.kind === 'you' ? 'You stay' : `${owner.name} stays`} on as a collaborator.</p>
-                <div className="mt-2 flex items-center gap-4">
+                {/* Like every pair: Cancel, then the filled button, at the right. */}
+                <div className="mt-2 flex items-center justify-end gap-4">
+                    <button type="button" onClick={onClose} className="min-h-10 px-1 font-semibold focus-visible:outline-2 focus-visible:outline-ink">
+                        Cancel
+                    </button>
                     <button
                         type="button"
                         onClick={() => onHandOver(picked)}
                         className="inline-flex min-h-10 items-center rounded-[4px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                         Hand over
-                    </button>
-                    <button type="button" onClick={onClose} className="min-h-10 font-semibold focus-visible:outline-2 focus-visible:outline-ink">
-                        Cancel
                     </button>
                 </div>
             </div>
