@@ -109,6 +109,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::patch('sets/{set}', [SetController::class, 'update'])->name('sets.update');
         Route::delete('sets/{set}', [SetController::class, 'destroy'])->name('sets.destroy');
         Route::post('sets/{set}/restore', [SetController::class, 'restore'])->withTrashed()->name('sets.restore');
+        Route::put('sets/{set}/owner', [SetController::class, 'handOver'])->name('sets.owner.update');
         Route::post('sets/{set}/helpers', [SetHelperController::class, 'store'])->name('sets.helpers.store');
         Route::delete('sets/{set}/helpers/{person}', [SetHelperController::class, 'destroy'])->name('sets.helpers.destroy');
 

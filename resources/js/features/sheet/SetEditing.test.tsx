@@ -39,7 +39,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: true, rename: true, manage_helpers: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+        abilities: { manage: true, rename: true, manage_helpers: true, hand_over: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         songs: [
             {
                 id: 11,
@@ -251,7 +251,7 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
@@ -350,7 +350,7 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: true, rename: false, manage_helpers: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+            abilities: { manage: true, rename: false, manage_helpers: false, hand_over: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSetPage(sheetWith([helped]));
@@ -399,6 +399,67 @@ describe('Collaborators', () => {
     });
 });
 
+describe('Handing a set over', () => {
+    it('hands the set to a collaborator after asking, and hands it back on Undo', async () => {
+        const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo] })]) : yourSet({ owner: jo, helpers: [you] }) }));
+        await renderSetPage(sheetWith([yourSet({ helpers: [jo] })]));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Hand over to…' }));
+        await userEvent.click(within(screen.getByRole('group', { name: "Who should run Sam's set?" })).getByRole('button', { name: 'Jo · collaborator' }));
+
+        const confirm = screen.getByRole('group', { name: "Hand Sam's set to Jo?" });
+        expect(confirm).toHaveTextContent('You stay on as a collaborator.');
+        expect(writes(calls)).toEqual([]);
+        await userEvent.click(within(confirm).getByRole('button', { name: 'Hand over' }));
+
+        expect(await screen.findByText("Jo runs Sam's set now")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() =>
+            expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ person_id: 8 }, { person_id: 7, undo: true }]),
+        );
+    });
+
+    it('hands it to someone found by name, who goes again on Undo', async () => {
+        const lee = { id: 12, name: 'Lee', kind: 'someone', attendance: null, is_here: false } as const;
+        const calls = fakeApi((call) => {
+            if (new URL(call.url).pathname.endsWith('/people')) {
+                return json(200, { data: [you, lee] });
+            }
+
+            return json(200, { data: call.method === 'GET' ? sheetWith([yourSet()]) : yourSet({ owner: lee, helpers: [you] }) });
+        });
+        await renderSetPage(sheetWith([yourSet()]));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Hand over to…' }));
+        await userEvent.type(screen.getByLabelText('Find someone'), 'Le');
+        await userEvent.click(await screen.findByRole('button', { name: 'Lee' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Hand over' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+
+        await waitFor(() =>
+            expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([
+                { person_id: 12 },
+                { person_id: 7, previous_owner_stays: false, undo: true },
+            ]),
+        );
+    });
+
+    it("doesn't offer handing over to a collaborator", async () => {
+        fakeApi(() => json(200, {}));
+        await renderSetPage(sheetWith([yourSet({ owner: jo, helpers: [you], abilities: { ...yourSet().abilities, rename: false, manage_helpers: false, hand_over: false, leave: true } })]));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
+        expect(screen.queryByRole('button', { name: 'Hand over to…' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Stop collaborating' })).toBeInTheDocument();
+    });
+});
+
 describe('Adding a song', () => {
     it('says when a song is already on another set at this jam, and still adds it', async () => {
         const priyas: SheetSet = {
@@ -409,7 +470,7 @@ describe('Adding a song', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
             songs: [
                 { ...yourSet().songs[0]!, id: 21 },
                 {

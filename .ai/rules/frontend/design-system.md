@@ -360,7 +360,7 @@ set" on a jam asks for the name, then opens the new set's page. On the page "Opt
 in the calmer style (`OptionRow`): how things are in bold, a quiet detail, and › to open what changes
 it, one row open at a time: "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet ·
 Schedule it on a jam", opening the jams), "Sign-ups open/closed", "Song order" (opens in its row: one line a song with ≡ to drag and ↑ ↓, each move saved with "Moved X up" and Undo putting back the order from when the row opened; no Done),
-"Run by" (add/remove a collaborator, Stop collaborating), "Name and description" (writes the
+"Run by" (add/remove a collaborator, "Hand over to…" for the owner or the host/admin in Edit: collaborators first then "Find someone", then "Hand Soul corner to Jo? You stay on as a collaborator." with a filled "Hand over" and Cancel, then "Jo runs Soul corner now" with Undo, mock-up https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk; Stop collaborating), "Name and description" (writes the
 description; renaming stays on the title), "★ Featured/Not featured" for the host or an admin, and
 "Played" on a finished jam. "Delete set" is a small grey word under the rows, with Undo. "+ Add a
 song" is the page's one filled button. What each row opens is to be reviewed separately

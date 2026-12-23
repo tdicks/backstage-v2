@@ -30,7 +30,7 @@ function priyasSet(): SheetSet {
         abilities: {
             manage: false,
             rename: false,
-            manage_helpers: false,
+            manage_helpers: false,hand_over: false,
             leave: false,
             tick_off: false,
             ask_to_play: false,

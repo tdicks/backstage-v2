@@ -10,6 +10,12 @@ The server decides who can do what. The SPA only reads the answer.
   sign-ups are closed) except renaming the set or choosing helpers. Owners add helpers directly (no
   ask; they're told), only people with an account, and a helper can leave. `SetPolicy::runs()` is
   the one check for "owner or helper".
+- **Handing a set over** (agreed 2026-12-23, `SetPolicy::handOver`, ability `hand_over`,
+  `PUT sets/{set}/owner`, action `HandOver`): the owner, or the jam's host or an admin, makes someone
+  with an account the owner. The old owner stays on as a collaborator and everyone stays on their
+  parts. Not on a finished jam. Undo sends `undo` (taking back the new owner's notice) and
+  `previous_owner_stays: false` when the person handing it back wasn't a collaborator before; whoever
+  just handed it over can Undo for ten minutes though they no longer own it (a cache key per set).
 - **Host:** runs a jam on the night: live view, running order, checking people in, closing the session.
   The host and admins feature sets (`SetPolicy::feature`, ability `feature`, agreed 2026-12-21):
   only sets on a jam, until it finishes; the people running a set can't feature it.

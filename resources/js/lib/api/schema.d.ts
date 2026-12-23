@@ -599,6 +599,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sets/{set}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hands the set to someone else to run (its owner, or the jam's host or an admin). The person
+         *     handing it over stays on as a collaborator unless Undo says they weren't one before
+         */
+        put: operations["v1.sets.owner.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sets/{set}/helpers": {
         parameters: {
             query?: never;
@@ -1635,6 +1655,15 @@ export interface components {
             jam: string;
             starts_on: string;
         };
+        /**
+         * HandOverSetRequest
+         * @description Who a set is handed over to, and on Undo whether the person handing it back stays a collaborator.
+         */
+        HandOverSetRequest: {
+            person_id: number;
+            previous_owner_stays?: boolean;
+            undo?: boolean;
+        };
         /** HomeResource */
         HomeResource: {
             needs_you: components["schemas"]["NeedsYouResource"][];
@@ -2003,6 +2032,7 @@ export interface components {
                 manage: boolean;
                 rename: boolean;
                 manage_helpers: boolean;
+                hand_over: boolean;
                 leave: boolean;
                 tick_off: boolean;
                 ask_to_play: boolean;
@@ -4076,6 +4106,50 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sets.owner.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverSetRequest"];
+            };
+        };
+        responses: {
+            /** @description `SheetSetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SheetSetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

@@ -384,3 +384,85 @@ export function AddHelperLine({ exclude, onAdd, onClose }: { exclude: number[]; 
         </Line>
     );
 }
+
+/**
+ * Hand over to…, in a set's Run by row (agreed 2026-12-23, mock-up
+ * https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk): collaborators first, then anyone else by
+ * name, then a short line to confirm, since this changes who can rename the set and choose its
+ * collaborators.
+ */
+export function HandOverLine({
+    setName,
+    owner,
+    collaborators,
+    onHandOver,
+    onClose,
+}: {
+    setName: string;
+    owner: Member;
+    collaborators: Member[];
+    onHandOver: (person: Member) => void;
+    onClose: () => void;
+}) {
+    const [search, setSearch] = useState('');
+    const [picked, setPicked] = useState<Member | null>(null);
+    const { data: people = [] } = useQuery(peopleSearchOptions(search));
+    const inputId = useId();
+    const others = collaborators.filter((person) => person.kind !== 'you');
+    const found = people.filter((person) => person.id !== owner.id && !collaborators.some((collaborator) => collaborator.id === person.id));
+    const pick = (person: Member) => (
+        <li key={person.id}>
+            <button type="button" className={match} aria-pressed={picked?.id === person.id} onClick={() => setPicked(person)}>
+                <span>
+                    <span className="font-semibold">{person.name}</span>
+                    {others.includes(person) ? (
+                        <>
+                            {' '}
+                            <span className="text-muted">· collaborator</span>
+                        </>
+                    ) : null}
+                </span>
+            </button>
+        </li>
+    );
+
+    if (picked !== null) {
+        return (
+            <div role="group" aria-label={`Hand ${setName} to ${picked.name}?`} className="line-open rounded-[4px] bg-action/8 px-3 py-2.5 text-sm">
+                <p className="font-semibold">
+                    Hand {setName} to {picked.name}?
+                </p>
+                <p>{owner.kind === 'you' ? 'You stay' : `${owner.name} stays`} on as a collaborator.</p>
+                <div className="mt-2 flex items-center gap-4">
+                    <button
+                        type="button"
+                        onClick={() => onHandOver(picked)}
+                        className="inline-flex min-h-10 items-center rounded-[4px] bg-action px-4 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                        Hand over
+                    </button>
+                    <button type="button" onClick={onClose} className="min-h-10 font-semibold focus-visible:outline-2 focus-visible:outline-ink">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <Line label={`Who should run ${setName}?`} className="border-t-0 pt-0">
+            {others.length > 0 ? <ul className="flex w-full flex-col gap-1">{others.map(pick)}</ul> : null}
+            <label htmlFor={inputId} className="sr-only">
+                Find someone
+            </label>
+            <input id={inputId} placeholder="Find someone" value={search} onChange={(event) => setSearch(event.target.value)} className={field} />
+            {search.trim().length >= 2 ? (
+                <ul className="flex w-full flex-col gap-1" aria-label="Members">
+                    {found.map(pick)}
+                    {found.length === 0 ? <li className="text-sm text-muted">No members called that.</li> : null}
+                </ul>
+            ) : null}
+            <LineButton onClick={onClose}>Cancel</LineButton>
+        </Line>
+    );
+}

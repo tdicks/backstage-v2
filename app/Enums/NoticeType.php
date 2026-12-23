@@ -22,6 +22,7 @@ enum NoticeType: string
     case SetsAdded = 'set.added';
     case SignedUp = 'set.signed-up';
     case SetChanged = 'set.changed';
+    case SetHandedOver = 'set.handed-over';
     case HelperAdded = 'helper.added';
     case HelperRemoved = 'helper.removed';
     case JamAnnounced = 'jam.announced';
@@ -41,7 +42,7 @@ enum NoticeType: string
         return match ($this) {
             self::SwapLetHave, self::SwapKept, self::PutOn, self::Moved, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
             self::HelperAdded, self::HelperRemoved, self::GuestMatched => NoticeGroup::Parts,
-            self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::SetChanged, self::MemberLeft => NoticeGroup::Sets,
+            self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::SetChanged, self::SetHandedOver, self::MemberLeft => NoticeGroup::Sets,
             self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite, self::StandardAccepted => NoticeGroup::Jams,
         };
     }
@@ -73,6 +74,7 @@ enum NoticeType: string
             self::SignedUp => $this->signUps($data),
             self::SetChanged => "{$actor} ({$data['as']}) changed {$set}: ".self::listed(array_values($data['changes'] ?? [])),
             self::SetsAdded => $this->newSets($data, $jam),
+            self::SetHandedOver => "{$actor} handed {$set} to you",
             self::HelperAdded => "{$actor} added you as a collaborator on {$set}",
             self::HelperRemoved => "{$actor} removed you as a collaborator on {$set}",
             self::JamAnnounced => "{$jam} is on the sheet, sign-ups open",

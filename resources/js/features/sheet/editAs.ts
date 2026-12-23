@@ -12,7 +12,7 @@ export function asShown(set: SheetSet, isEditing: boolean): SheetSet {
 
     return {
         ...set,
-        abilities: { ...set.abilities, manage: false, rename: false, manage_helpers: false, ask_to_play: false, feature: false },
+        abilities: { ...set.abilities, manage: false, rename: false, manage_helpers: false, hand_over: false, ask_to_play: false, feature: false },
         songs: set.songs.map((song) => ({
             ...song,
             slots: song.slots.map((slot) =>

@@ -2881,6 +2881,84 @@
                 }
             }
         },
+        "/sets/{set}/owner": {
+            "put": {
+                "operationId": "v1.sets.owner.update",
+                "summary": "Hands the set to someone else to run (its owner, or the jam's host or an admin). The person\nhanding it over stays on as a collaborator unless Undo says they weren't one before",
+                "tags": [
+                    "Set"
+                ],
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HandOverSetRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`SheetSetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SheetSetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/sets/{set}/helpers": {
             "post": {
                 "operationId": "v1.sets.helpers.store",
@@ -8031,6 +8109,25 @@
                 ],
                 "title": "GapResource"
             },
+            "HandOverSetRequest": {
+                "type": "object",
+                "description": "Who a set is handed over to, and on Undo whether the person handing it back stays a collaborator.",
+                "properties": {
+                    "person_id": {
+                        "type": "integer"
+                    },
+                    "previous_owner_stays": {
+                        "type": "boolean"
+                    },
+                    "undo": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "person_id"
+                ],
+                "title": "HandOverSetRequest"
+            },
             "HomeResource": {
                 "type": "object",
                 "properties": {
@@ -9444,6 +9541,9 @@
                             "manage_helpers": {
                                 "type": "boolean"
                             },
+                            "hand_over": {
+                                "type": "boolean"
+                            },
                             "leave": {
                                 "type": "boolean"
                             },
@@ -9470,6 +9570,7 @@
                             "manage",
                             "rename",
                             "manage_helpers",
+                            "hand_over",
                             "leave",
                             "tick_off",
                             "ask_to_play",

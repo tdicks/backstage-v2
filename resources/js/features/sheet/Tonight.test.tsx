@@ -44,7 +44,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: false, rename: false, manage_helpers: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+        abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
         songs,
     };
 }

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, hand_over: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -42,6 +42,7 @@ class SheetSetResource extends JsonResource
                 'manage' => $gate->allows('manage', $this->resource),
                 'rename' => $gate->allows('rename', $this->resource),
                 'manage_helpers' => $gate->allows('manageHelpers', $this->resource),
+                'hand_over' => $gate->allows('handOver', $this->resource),
                 'leave' => $gate->allows('leave', $this->resource),
                 'tick_off' => $gate->allows('tickOff', $this->resource),
                 'ask_to_play' => $gate->allows('askToPlay', $this->resource),

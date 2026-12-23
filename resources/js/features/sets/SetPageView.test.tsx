@@ -30,7 +30,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
         abilities: {
             manage: true,
             rename: true,
-            manage_helpers: true,
+            manage_helpers: true,hand_over: true,
             leave: false,
             tick_off: false,
             ask_to_play: false,

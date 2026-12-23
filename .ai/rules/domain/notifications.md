@@ -21,6 +21,9 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   straight.
 - Sign-ups on your set within 30 minutes join one unseen notice ("Jo, Ana and 2 others signed up
   on Priya's set"). Runners = owner and helpers.
+- Handing a set over (agreed 2026-12-23) tells the new owner ("Sam handed Soul corner to you",
+  `set.handed-over`, in the sets group); when the host or an admin does it, the old owner is told
+  through `setChanged` ("handed this set to Jo"). Undo takes both back.
 - The jam's host or an admin changing someone else's set (agreed 2026-12-21) tells its owner in one
   unseen notice per editor, grouped for 30 minutes ("Sam (admin) changed Pop set: added Valerie, put
   Jo on drums and 1 more"). Actions call `Notices::setChanged` for every change and it does nothing

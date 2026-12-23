@@ -14,7 +14,7 @@ import { TheirWords, useLiveSheet, useSharedText } from './liveSheet';
 import { ReorderSongs } from './ReorderSongs';
 import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
-import { AddHelperLine, AddSongLine, Line, LineButton } from './SetLines';
+import { AddHelperLine, AddSongLine, HandOverLine, Line, LineButton } from './SetLines';
 import { ordinal, type SetTonight } from './tonight';
 import { useNotPlayedAfterAll } from './tonightQueries';
 
@@ -199,6 +199,7 @@ export function SetOnSheet({
     const setWrite = useSetWrite(jamId, tell);
     const [isAddingHelper, setIsAddingHelper] = useState(false);
     const [isRemovingHelper, setIsRemovingHelper] = useState(false);
+    const [isHandingOver, setIsHandingOver] = useState(false);
     // The set's own controls fold into one quiet button until asked for, at the top (agreed 2026-12-21).
     const [isShowingOptions, setIsShowingOptions] = useState(false);
     const [isWritingDescription, setIsWritingDescription] = useState(false);
@@ -211,7 +212,7 @@ export function SetOnSheet({
     const { abilities } = set;
     const notPlayedAfterAll = useNotPlayedAfterAll(jamId);
     const live = useLiveSheet();
-    const isBusy = isEditing || isShowingOptions || isWritingDescription || isAddingHelper || isRemovingHelper;
+    const isBusy = isEditing || isShowingOptions || isWritingDescription || isAddingHelper || isRemovingHelper || isHandingOver;
     const othersEditing = live.editorsOf(set.id);
 
     // Others see "Jo is editing" while this set is open to edit here (no locks, agreed 2026-12-21).
@@ -315,6 +316,26 @@ export function SetOnSheet({
         </Line>
     ) : null;
 
+    const handOver = isHandingOver ? (
+        <HandOverLine
+            setName={set.name}
+            owner={set.owner}
+            collaborators={set.helpers}
+            onClose={() => setIsHandingOver(false)}
+            onHandOver={(person) => {
+                const previous = set.owner;
+                const wasCollaborator = set.helpers.some((helper) => helper.id === person.id);
+
+                setIsHandingOver(false);
+                void write({ kind: 'hand-over', setId: set.id, personId: person.id });
+                offerUndo({
+                    message: `${person.name} runs ${set.name} now`,
+                    onUndo: () => void write({ kind: 'hand-over', setId: set.id, personId: previous.id, previousOwnerStays: wasCollaborator, undo: true }),
+                });
+            }}
+        />
+    ) : null;
+
     const unschedule = () => {
         const move = { setId: set.id, fromJamId: jamId, toJamId: null };
 
@@ -415,9 +436,9 @@ export function SetOnSheet({
                     />
                 </OptionRow>
             ) : null}
-            {abilities.manage_helpers || abilities.leave ? (
+            {abilities.manage_helpers || abilities.leave || abilities.hand_over ? (
                 <OptionRow label="Run by" detail={listInWords(runners)} isOpen={openRow === 'runby'} onClick={() => toggleRow('runby')}>
-                    {addHelper ?? removeHelper ?? (
+                    {addHelper ?? removeHelper ?? handOver ?? (
                         <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
                             {abilities.manage_helpers ? (
                                 <LineButton isQuiet onClick={() => setIsAddingHelper(true)}>
@@ -427,6 +448,11 @@ export function SetOnSheet({
                             {abilities.manage_helpers && set.helpers.length > 0 ? (
                                 <LineButton isQuiet onClick={() => setIsRemovingHelper(true)}>
                                     − Remove a collaborator
+                                </LineButton>
+                            ) : null}
+                            {abilities.hand_over ? (
+                                <LineButton isQuiet onClick={() => setIsHandingOver(true)}>
+                                    Hand over to…
                                 </LineButton>
                             ) : null}
                             {abilities.leave ? (

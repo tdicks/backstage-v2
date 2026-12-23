@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Sets\HandOver;
 use App\Actions\Sets\MoveSetToJam;
 use App\Actions\Sets\RubOutSet;
 use App\Actions\Sets\StartSet;
 use App\Actions\Sets\UpdateSet;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\HandOverSetRequest;
 use App\Http\Requests\Api\V1\PutSetOnJamRequest;
 use App\Http\Requests\Api\V1\StartSetRequest;
 use App\Http\Requests\Api\V1\UpdateSetRequest;
 use App\Http\Resources\V1\SheetSetResource;
 use App\Models\Jam;
+use App\Models\Person;
 use App\Models\Set;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,6 +69,18 @@ class SetController extends Controller
     public function takeOffJam(Request $request, Set $set, MoveSetToJam $moveSetToJam): SheetSetResource
     {
         return new SheetSetResource($moveSetToJam->takeOff($request->user(), $set));
+    }
+
+    /**
+     * Hands the set to someone else to run (its owner, or the jam's host or an admin). The person
+     * handing it over stays on as a collaborator unless Undo says they weren't one before.
+     */
+    public function handOver(HandOverSetRequest $request, Set $set, HandOver $handOver): SheetSetResource
+    {
+        $person = Person::query()->findOrFail($request->validated('person_id'));
+        $set = $handOver->handle($request->user(), $set, $person, $request->boolean('previous_owner_stays', true), $request->boolean('undo'));
+
+        return new SheetSetResource(Set::loadForSheet($set, $request->user()->person));
     }
 
     /**

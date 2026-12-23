@@ -161,6 +161,16 @@ class SetPolicy
         return $this->finished($set) ?? Response::allow();
     }
 
+    /** Handing the set to someone else to run: its owner, or the jam's host or an admin (agreed 2026-12-23). */
+    public function handOver(User $user, Set $set): Response
+    {
+        if ($set->owner_person_id !== $user->person?->id && ! $this->overrides($user, $set)) {
+            return Response::deny('Only the person who started this set can hand it over.');
+        }
+
+        return $this->finished($set) ?? Response::allow();
+    }
+
     /**
      * Ticking songs off as played: the people running the set, the jam's host and admins, from the day of the jam.
      * Once the jam has finished only admins can, to put the record straight.

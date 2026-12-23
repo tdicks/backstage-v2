@@ -121,6 +121,7 @@ export type SetWrite =
     | { kind: 'restore-set'; setId: number }
     | { kind: 'add-helper'; setId: number; personId: number }
     | { kind: 'remove-helper'; setId: number; personId: number }
+    | { kind: 'hand-over'; setId: number; personId: number; previousOwnerStays?: boolean; undo?: boolean }
     | { kind: 'add-song'; setId: number; songId: number }
     | { kind: 'reorder'; setId: number; setSongIds: number[]; undo?: boolean }
     | { kind: 'note'; setSongId: number; note: string | null }
@@ -156,6 +157,17 @@ async function send(queryClient: QueryClient, jamId: number, write: SetWrite): P
             return unwrap(await api.POST('/sets/{set}/helpers', { params: { path: { set: write.setId } }, body: { person_id: write.personId } })).data;
         case 'remove-helper':
             return unwrap(await api.DELETE('/sets/{set}/helpers/{person}', { params: { path: { set: write.setId, person: write.personId } } })).data;
+        case 'hand-over':
+            return unwrap(
+                await api.PUT('/sets/{set}/owner', {
+                    params: { path: { set: write.setId } },
+                    body: {
+                        person_id: write.personId,
+                        ...(write.previousOwnerStays === false ? { previous_owner_stays: false } : {}),
+                        ...(write.undo ? { undo: true } : {}),
+                    },
+                }),
+            ).data;
         case 'add-song':
             return unwrap(await api.POST('/sets/{set}/songs', { params: { path: { set: write.setId } }, body: { song_id: write.songId } })).data;
         case 'reorder':
