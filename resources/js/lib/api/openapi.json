@@ -8018,6 +8018,29 @@
                             }
                         ]
                     },
+                    "next_jam_going": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Who else is going, for the same going line as the jam's sheet (agreed 2026-12-23).",
+                        "properties": {
+                            "count": {
+                                "type": "integer",
+                                "minimum": 0
+                            },
+                            "faces": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "count",
+                            "faces"
+                        ]
+                    },
                     "your_parts": {
                         "type": "array",
                         "items": {
@@ -8030,6 +8053,13 @@
                             "total": {
                                 "type": "integer"
                             },
+                            "jam_ids": {
+                                "type": "array",
+                                "description": "Which jams the gaps are at, so \"9 more\" can open the one sheet they're all on.",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            },
                             "shown": {
                                 "type": "array",
                                 "items": {
@@ -8039,6 +8069,7 @@
                         },
                         "required": [
                             "total",
+                            "jam_ids",
                             "shown"
                         ]
                     },
@@ -8052,6 +8083,7 @@
                 "required": [
                     "needs_you",
                     "next_jam",
+                    "next_jam_going",
                     "your_parts",
                     "gaps",
                     "since"
@@ -8821,6 +8853,12 @@
                     "text": {
                         "type": "string"
                     },
+                    "bold": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "jam_id": {
                         "type": [
                             "integer",
@@ -8847,6 +8885,7 @@
                 "required": [
                     "id",
                     "text",
+                    "bold",
                     "jam_id",
                     "song_id",
                     "set_id",

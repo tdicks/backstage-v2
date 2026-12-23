@@ -28,8 +28,9 @@ function home(changes: Partial<Home> = {}): Home {
     return {
         needs_you: [],
         next_jam: null,
+        next_jam_going: null,
         your_parts: [],
-        gaps: { total: 0, shown: [] },
+        gaps: { total: 0, jam_ids: [], shown: [] },
         since: [],
         ...changes,
     };
@@ -71,7 +72,8 @@ describe('Requests', () => {
         await renderHome(home({ needs_you: [swapAsk, slotAsk] }));
 
         expect(screen.getByRole('heading', { name: /Requests/ })).toHaveTextContent('Requests2');
-        expect(screen.getAllByText("Priya's set · Friday jam")).toHaveLength(2);
+        expect(screen.getAllByText(/^Priya's set · Friday jam ·/, { selector: 'p' })).toHaveLength(2);
+        expect(screen.getAllByRole('link', { name: 'See the set' })[0]).toHaveAttribute('href', '/jams/4#set-2');
 
         await userEvent.click(screen.getByRole('button', { name: 'Let Sam have bass' }));
 
@@ -106,35 +108,59 @@ describe('Requests', () => {
 
     it('shows no Requests when nothing needs you, just your next jam', async () => {
         fakeApi(() => json(200, {}));
-        await renderHome(
-            home({
-                next_jam: {
-                    id: 4,
-                    name: 'Friday jam',
-                    starts_on: '2027-01-08',
-                    start_time: '20:00',
-                    venue_name: "The Fiddler's",
-                    status: 'upcoming',
-                    is_taking_names: true,
-                    sets_count: 3,
-                    free_parts_count: 0,
-                    played_songs_count: 0,
-                    featured_sets: [],
-                    your_song_count: 2,
-                    your_attendance: 'coming',
-                    is_here: false,
-                    can_check_in: false,
-                },
-                your_parts: [
-                    { slot_id: 1, part: 'Bass', song: 'Valerie', set_id: 2, set: "Priya's set", is_your_set: false },
-                    { slot_id: 2, part: 'Vocals', song: 'Black Dog', set_id: 3, set: 'Soul corner', is_your_set: true },
-                ],
-            }),
-        );
+        await renderHome(home({ next_jam: friday(), next_jam_going: { count: 14, faces: [priya] } }));
 
         expect(screen.queryByRole('heading', { name: /requests/i })).not.toBeInTheDocument();
-        expect(screen.getByText("Fri 8 Jan 2027 · 8pm · The Fiddler's · You're going")).toBeInTheDocument();
-        expect(screen.getByText('Your set')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Friday jam/ })).toHaveAttribute('href', '/jams/4');
+        expect(screen.getByText('✓ Going')).toBeInTheDocument();
+        expect(screen.getByText('14 going')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'You’re on 2 songs ›' })).toHaveAttribute('href', '/jams/4?show=yours');
+    });
+});
+
+const priya = { id: 8, name: 'Priya', kind: 'someone', attendance: 'coming', is_here: false } as const;
+
+function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullable<Home['next_jam']> {
+    return {
+        id: 4,
+        name: 'Friday jam',
+        starts_on: '2027-01-08',
+        start_time: '20:00',
+        venue_name: "The Fiddler's",
+        status: 'upcoming',
+        is_taking_names: true,
+        sets_count: 3,
+        free_parts_count: 0,
+        played_songs_count: 0,
+        featured_sets: [],
+        your_song_count: 2,
+        your_attendance: 'coming',
+        is_here: false,
+        can_check_in: false,
+        ...changes,
+    };
+}
+
+describe('Your next jam', () => {
+    it('asks "Are you going?" like the sheet does, and folds once answered', async () => {
+        const calls = fakeApi(() => new Response(null, { status: 204 }));
+        await renderHome(home({ next_jam: friday({ your_attendance: null, your_song_count: 0 }), next_jam_going: { count: 3, faces: [priya] } }));
+
+        expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Going' }));
+
+        await waitFor(() => expect(calls.some((call) => call.method === 'PUT' && new URL(call.url).pathname.endsWith('/jams/4/attendance'))).toBe(true));
+        expect(screen.queryByRole('link', { name: /You’re on/ })).not.toBeInTheDocument();
+    });
+
+    it("offers I'm here on the night, in place of the question", async () => {
+        fakeApi(() => json(200, {}));
+        await renderHome(home({ next_jam: friday({ status: 'in_session', can_check_in: true }), next_jam_going: { count: 3, faces: [] } }));
+
+        expect(screen.getByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
+        expect(screen.getByText('On now')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'I’m here' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Going' })).not.toBeInTheDocument();
     });
 });
 
@@ -150,12 +176,38 @@ describe('An empty Home', () => {
 describe('Notifications', () => {
     it('lists what changed and clears it', async () => {
         const calls = fakeApi(() => new Response(null, { status: 204 }));
-        await renderHome(home({ since: [{ id: 1, text: 'Priya removed you from keys on Valerie', jam_id: 4, song_id: null, set_id: null, created_at: new Date().toISOString() }] }));
+        await renderHome(
+            home({
+                since: [
+                    {
+                        id: 1,
+                        text: 'Priya removed you from keys on Valerie',
+                        bold: ['Priya', 'keys', 'Valerie'],
+                        jam_id: 4,
+                        song_id: null,
+                        set_id: null,
+                        created_at: new Date().toISOString(),
+                    },
+                ],
+            }),
+        );
 
-        expect(screen.getByRole('link', { name: 'Priya removed you from keys on Valerie' })).toBeInTheDocument();
+        const notice = screen.getByRole('link', { name: 'Priya removed you from keys on Valerie' });
+        expect([...notice.querySelectorAll('b')].map((bold) => bold.textContent)).toEqual(['Priya', 'keys', 'Valerie']);
         await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
         await waitFor(() => expect(posted(calls, '/home/seen')).toBe(true));
+    });
+
+    it('shows the latest three, then the rest on "2 more"', async () => {
+        fakeApi(() => json(200, {}));
+        const notice = (id: number) => ({ id, text: `Notice ${id}`, bold: [], jam_id: null, song_id: null, set_id: null, created_at: new Date().toISOString() });
+        await renderHome(home({ since: [1, 2, 3, 4, 5].map(notice) }));
+
+        expect(screen.getByText('Notice 3')).toBeInTheDocument();
+        expect(screen.queryByText('Notice 4')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: '2 more' }));
+        expect(screen.getByText('Notice 5')).toBeInTheDocument();
     });
 });
 
@@ -166,6 +218,7 @@ describe('Parts you could play', () => {
             home({
                 gaps: {
                     total: 4,
+                    jam_ids: [4],
                     shown: [
                         {
                             slot_id: 5,
@@ -183,7 +236,8 @@ describe('Parts you could play', () => {
             }),
         );
 
-        expect(screen.getByText('and 3 more on the sheets')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '3 more ›' })).toHaveAttribute('href', '/jams/4?show=open');
+        expect(screen.getByText("Priya's set · Friday jam, Fri 8 Jan 2027")).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Put your name down for bass on Superstition' }));
         expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/5/sign-up'))?.body).toEqual({ version: 2 });
 

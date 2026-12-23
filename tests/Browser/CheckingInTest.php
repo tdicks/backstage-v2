@@ -43,7 +43,7 @@ it('checks you in from Home on the day', function (): void {
 
     visit('/')
         ->on()->mobile()
-        ->assertSee('Your next jam')
+        ->assertSee('Tonight')
         ->click('button:text-is("I’m here")')
         ->assertSee('You’re checked in at Friday jam')
         ->assertSee('✓ You’re here')

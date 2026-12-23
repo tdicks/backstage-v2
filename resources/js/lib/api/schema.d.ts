@@ -1635,9 +1635,16 @@ export interface components {
         HomeResource: {
             needs_you: components["schemas"]["NeedsYouResource"][];
             next_jam: components["schemas"]["JamResource"] | null;
+            /** @description Who else is going, for the same going line as the jam's sheet (agreed 2026-12-23). */
+            next_jam_going: {
+                count: number;
+                faces: components["schemas"]["PersonResource"][];
+            } | null;
             your_parts: components["schemas"]["YourPartResource"][];
             gaps: {
                 total: number;
+                /** @description Which jams the gaps are at, so "9 more" can open the one sheet they're all on. */
+                jam_ids: number[];
                 shown: components["schemas"]["GapResource"][];
             };
             since: components["schemas"]["NoticeResource"][];
@@ -1823,6 +1830,7 @@ export interface components {
         NoticeResource: {
             id: number;
             text: string;
+            bold: string[];
             jam_id: number | null;
             song_id: number | null;
             /** @description A planned set's own page, for news about a set with no jam (not once it's rubbed out). */

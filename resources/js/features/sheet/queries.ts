@@ -221,6 +221,10 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
             await queryClient.cancelQueries({ queryKey: sheetKeys.jam(jamId) });
             const before = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId))?.your_attendance ?? null;
             queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => (sheet ? { ...sheet, your_attendance: status } : sheet));
+            // Home's next jam card asks the same question (agreed 2026-12-23), so it shows the answer at once too.
+            queryClient.setQueryData<HomeWithJam>(homeKey, (home) =>
+                home?.next_jam?.id === jamId ? { ...home, next_jam: { ...home.next_jam, your_attendance: status } } : home,
+            );
 
             return { before };
         },
@@ -230,9 +234,15 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
         },
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
+            void queryClient.invalidateQueries({ queryKey: homeKey });
         },
     });
 }
+
+/** Home's query key, written out here because Home's queries already import the sheet's. */
+const homeKey = ['home'] as const;
+
+type HomeWithJam = { next_jam: { id: number; your_attendance: Attendance | null } | null };
 
 /** The 409 body for a jam: what happened, and the jam as it is now. */
 function isJamConflict(error: unknown): error is ApiError & { body: { message: string; data: JamSheet } } {

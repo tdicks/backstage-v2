@@ -90,6 +90,42 @@ enum NoticeType: string
     }
 
     /**
+     * The words in a notice's text that carry it, to show in bold: who, the part, the song, the set,
+     * the jam (agreed 2026-12-23, "Priya signed up for keys on Jolene").
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    public function boldWords(array $data): array
+    {
+        $words = [];
+
+        foreach (['actor', 'song', 'set', 'jam', 'from', 'to', 'name'] as $key) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                $words[] = $data[$key];
+            }
+        }
+
+        if (isset($data['part']) && is_string($data['part'])) {
+            $words[] = mb_strtolower($data['part']);
+        }
+
+        foreach ((array) ($data['sets'] ?? []) as $set) {
+            $words[] = (string) ($set['name'] ?? '');
+        }
+
+        foreach ((array) ($data['sign_ups'] ?? []) as $signUp) {
+            $words[] = (string) ($signUp['name'] ?? '');
+            $words[] = mb_strtolower((string) ($signUp['part'] ?? ''));
+            $words[] = (string) ($signUp['song'] ?? '');
+        }
+
+        $text = $this->text($data);
+
+        return array_values(array_unique(array_filter($words, fn (string $word): bool => $word !== '' && str_contains($text, $word))));
+    }
+
+    /**
      * One new set names its songs; several are counted: "New set at Friday jam: Pop set, with
      * Valerie, Umbrella and 2 more" or "2 new sets at Friday jam: Pop set and Metal set".
      *

@@ -344,11 +344,18 @@ rather than copied.
 in `text-desk-action`). Requests (was "Needs you"; a desk heading like the others since 2026-12-21,
 mock-up https://claude.ai/artifact/6zixW6YR1LrwWcXj6WYcSy, so Home's first heading lines up with
 Jams): "Requests" + amber count badge, then a card with each ask as a sentence with
-"set · jam" under it and the sheet's answer buttons (`LineButton tone="go"` for yes), plus "See
-the set". With nothing waiting there's no Requests section at all (user decision); any empty part of
-Home isn't shown, and a Home with nothing at all says "No jams on the sheet yet." Gaps:
-up to 3 rows with a dashed "+ Free" that signs you up in place with Undo, then "and N more on the
-sheets". The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
+"set · jam · See the set" (small underlined link) under it, then one filled answer ("I'll play it",
+"Let Sam have bass") and the other as a plain word (agreed 2026-12-23, mock-up
+https://claude.ai/artifact/CehhCLdfr4hzKLu2YUUbrW, "not an ePOS handheld"). With nothing waiting there's no Requests
+section at all (user decision); any empty part of Home isn't shown, and a Home with nothing at all
+says "No jams on the sheet yet." Notifications: who and what in bold (`bold` from the API), the
+latest three, then "2 more" in place; similar ones aren't grouped yet (left for later). Your next
+jam is the jam header in miniature: status dot, name, when and where ("in 4 days"), › to its sheet,
+then the shared `GoingLine` (the same "Are you going?" as the sheet), and "You're on 4 songs ›" to
+the sheet on `?show=yours`; your parts aren't listed on Home. On the night the heading is "Tonight",
+"I'm here" is the one button, then "Next for you" in the Now strip's words. Gaps: up to 3 rows with
+a plain "Sign up" (in place, with Undo), naming the jam only when it isn't your next one, and "N
+more ›" to that jam's sheet on `?show=open` (or Jams when they're at several jams). The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
 
 ## Motion
 

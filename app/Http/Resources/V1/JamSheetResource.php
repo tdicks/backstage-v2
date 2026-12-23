@@ -127,7 +127,18 @@ class JamSheetResource extends JsonResource
      */
     private function going(?int $personId): array
     {
-        $coming = $this->attendances->filter(fn (Attendance $attendance): bool => $attendance->status === AttendanceStatus::Coming);
+        return self::goingFrom($this->attendances, $personId);
+    }
+
+    /**
+     * The same for any jam's attendances (with their people), as Home's next jam card shows it.
+     *
+     * @param  iterable<int, Attendance>  $attendances
+     * @return array{count: int, faces: list<PersonResource>}
+     */
+    public static function goingFrom(iterable $attendances, ?int $personId): array
+    {
+        $coming = collect($attendances)->filter(fn (Attendance $attendance): bool => $attendance->status === AttendanceStatus::Coming);
 
         return [
             'count' => $coming->count(),

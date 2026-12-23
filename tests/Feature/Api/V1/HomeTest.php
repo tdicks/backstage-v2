@@ -88,6 +88,19 @@ describe('your next jam', function (): void {
             ->assertJsonPath('data.your_parts.*.is_your_set', [false, true]);
     });
 
+    it("says how many are going to your next jam, with a few of the others' faces", function (): void {
+        $jo = homeMember('Jo');
+        $jam = Jam::factory()->create(['starts_on' => now()->addDays(3)->toDateString()]);
+        Attendance::factory()->for($jam)->for($jo->person)->create(['status' => AttendanceStatus::Coming]);
+        Attendance::factory()->for($jam)->for(homeMember('Priya')->person)->create(['status' => AttendanceStatus::Coming]);
+        Attendance::factory()->for($jam)->for(homeMember('Ana')->person)->create(['status' => AttendanceStatus::Coming]);
+        Attendance::factory()->for($jam)->for(homeMember('Lee')->person)->notComing()->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.next_jam_going.count', 3)
+            ->assertJsonPath('data.next_jam_going.faces.*.name', ['Ana', 'Priya']);
+    });
+
     it("falls back to the next jam on the sheet you haven't said no to", function (): void {
         $jo = homeMember('Jo');
         $skipping = Jam::factory()->create(['starts_on' => now()->addDay()->toDateString()]);
@@ -119,6 +132,7 @@ describe('gaps you could fill', function (): void {
 
         $this->actingAs($jo)->getJson(route('api.v1.home'))
             ->assertJsonPath('data.gaps.total', 2)
+            ->assertJsonPath('data.gaps.jam_ids', [$soon->id, $later->id])
             ->assertJsonPath('data.gaps.shown.*.slot_id', [$first->id, $wanted->id])
             ->assertJsonPath('data.gaps.shown.0.set', "Priya's set")
             ->assertJsonPath('data.gaps.shown.0.song', 'Superstition');
@@ -127,7 +141,7 @@ describe('gaps you could fill', function (): void {
     it('lists none when you have not said what you play', function (): void {
         Slot::factory()->for(songOnSet(Set::factory()->create(), 'Valerie'))->forPart('bass')->free()->create();
 
-        $this->actingAs(homeMember('Jo'))->getJson(route('api.v1.home'))->assertJsonPath('data.gaps', ['total' => 0, 'shown' => []]);
+        $this->actingAs(homeMember('Jo'))->getJson(route('api.v1.home'))->assertJsonPath('data.gaps', ['total' => 0, 'jam_ids' => [], 'shown' => []]);
     });
 });
 
@@ -169,5 +183,15 @@ it('shows notices with the names jams and sets have now, and the old name once o
             'Old jam is on the sheet, sign-ups open',
             'New set at Blues night: Soul corner, with Valerie',
             'Blues night is on the sheet, sign-ups open',
-        ]);
+        ])
+        ->assertJsonPath('data.since.1.bold', ['Blues night', 'Soul corner']);
+});
+
+it('says which words in a notice to show in bold', function (): void {
+    $jo = User::factory()->create();
+    Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::SignedUp, 'key' => 'a', 'data' => ['sign_ups' => [['name' => 'Priya', 'part' => 'Keys', 'song' => 'Jolene']]]]);
+
+    $this->actingAs($jo)->getJson(route('api.v1.home'))
+        ->assertJsonPath('data.since.0.text', 'Priya signed up for keys on Jolene')
+        ->assertJsonPath('data.since.0.bold', ['Priya', 'keys', 'Jolene']);
 });
