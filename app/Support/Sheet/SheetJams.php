@@ -45,6 +45,34 @@ class SheetJams
     }
 
     /**
+     * The planned sets (no jam) a request's route models belong to, for their own pages' channels.
+     *
+     * @return list<int>
+     */
+    public static function plannedSetsForRoute(?Route $route): array
+    {
+        if ($route === null) {
+            return [];
+        }
+
+        $setIds = [];
+
+        foreach ($route->parameters() as $parameter) {
+            $setIds[] = match (true) {
+                $parameter instanceof Set => $parameter->id,
+                $parameter instanceof SetSong => self::setOfSetSong($parameter->id),
+                $parameter instanceof Slot => self::setOfSlot($parameter->id),
+                $parameter instanceof SlotAsk, $parameter instanceof SwapAsk => self::setOfSlot($parameter->slot_id),
+                default => null,
+            };
+        }
+
+        $setIds = self::clean($setIds);
+
+        return $setIds === [] ? [] : self::clean(DB::table('sets')->whereIn('id', $setIds)->whereNull('jam_id')->pluck('id')->all());
+    }
+
+    /**
      * @param  array<int, int|string|null>  $ids
      * @return list<int>
      */
@@ -62,15 +90,29 @@ class SheetJams
 
     private static function ofSetSong(int $setSongId): ?int
     {
-        $setId = DB::table('set_songs')->where('id', $setSongId)->value('set_id');
+        $setId = self::setOfSetSong($setSongId);
 
-        return $setId === null ? null : self::ofSet((int) $setId);
+        return $setId === null ? null : self::ofSet($setId);
     }
 
     private static function ofSlot(int $slotId): ?int
     {
+        $setId = self::setOfSlot($slotId);
+
+        return $setId === null ? null : self::ofSet($setId);
+    }
+
+    private static function setOfSetSong(int $setSongId): ?int
+    {
+        $setId = DB::table('set_songs')->where('id', $setSongId)->value('set_id');
+
+        return $setId === null ? null : (int) $setId;
+    }
+
+    private static function setOfSlot(int $slotId): ?int
+    {
         $setSongId = DB::table('slots')->where('id', $slotId)->value('set_song_id');
 
-        return $setSongId === null ? null : self::ofSetSong((int) $setSongId);
+        return $setSongId === null ? null : self::setOfSetSong((int) $setSongId);
     }
 }

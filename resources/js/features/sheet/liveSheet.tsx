@@ -14,7 +14,7 @@ import { sheetKeys, type JamSheet, type SheetSlot } from './queries';
  */
 
 type Person = { id: number; name: string };
-type SheetChanged = { jam_id: number; by: Person };
+type SheetChanged = { jam_id?: number; set_id?: number; by: Person };
 type Editing = Person & { setIds: number[] };
 
 type LiveSheet = {
@@ -67,6 +67,11 @@ export function changedSlots(before: JamSheet | undefined, after: JamSheet | und
     return changed;
 }
 
+/** A jam's sheet listens on its jam's channel; a planned set's page (a negative id) on the set's own. */
+export function channelOf(jamId: number): string {
+    return jamId < 0 ? `set.${-jamId}` : `jam.${jamId}`;
+}
+
 export function LiveSheetProvider({ jamId, me, children }: { jamId: number; me: Person | undefined; children: ReactNode }) {
     const meId = me?.id;
     const queryClient = useQueryClient();
@@ -86,7 +91,8 @@ export function LiveSheetProvider({ jamId, me, children }: { jamId: number; me: 
             return;
         }
 
-        const channel = echo.join(`jam.${jamId}`);
+        const channelName = channelOf(jamId);
+        const channel = echo.join(channelName);
         const sendMine = () => {
             if (me !== undefined) {
                 channel.whisper('editing', { id: me.id, name: me.name, setIds: [...mine.current] } satisfies Editing);
@@ -130,7 +136,7 @@ export function LiveSheetProvider({ jamId, me, children }: { jamId: number; me: 
 
         return () => {
             whisperRef.current = () => {};
-            echo.leave(`jam.${jamId}`);
+            echo.leave(channelName);
             setOthers([]);
         };
     }, [jamId, me, meId, queryClient, tell]);

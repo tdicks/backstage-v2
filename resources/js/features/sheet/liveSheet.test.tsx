@@ -8,7 +8,7 @@ import { UndoProvider } from '@/components/UndoToast';
 import { resetLive, setConnectionForTests } from '@/lib/realtime/echo';
 import { createTestQueryClient } from '@/lib/test/render';
 import { ConnectionNotice, CONNECTED_AGAIN_MS, NO_CONNECTION_AFTER_MS } from './ConnectionNotice';
-import { changedSlots, LiveSheetProvider, TINT_MS, useLiveSheet, useTakenWhileOpen } from './liveSheet';
+import { changedSlots, channelOf, LiveSheetProvider, TINT_MS, useLiveSheet, useTakenWhileOpen } from './liveSheet';
 import { sheetKeys, useUndoUnlessChanged, type JamSheet, type SheetSlot } from './queries';
 import { SongNoteLine } from './SongNote';
 
@@ -43,10 +43,22 @@ const channel = {
     },
 };
 
+/** The channels joined, in order. */
+const joined: string[] = [];
+
 vi.mock('@/lib/realtime/echo', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@/lib/realtime/echo')>();
 
-    return { ...actual, getEcho: () => ({ join: () => channel, leave: () => {} }) };
+    return {
+        ...actual,
+        getEcho: () => ({
+            join: (name: string) => {
+                joined.push(name);
+                return channel;
+            },
+            leave: () => {},
+        }),
+    };
 });
 
 /** Just enough of a sheet for the live layer: sets with songs with notes. */
@@ -69,6 +81,27 @@ function sheet(sets: { id: number; name: string; slots: { id: number; person: nu
         })),
     } as unknown as JamSheet;
 }
+
+describe('which channel a sheet listens on', () => {
+    it("is the jam's for a jam's sheet, and the set's own for a planned set's page", () => {
+        expect(channelOf(3)).toBe('jam.3');
+        expect(channelOf(-5)).toBe('set.5');
+
+        const queryClient = createTestQueryClient();
+        joined.length = 0;
+        render(
+            <QueryClientProvider client={queryClient}>
+                <UndoProvider>
+                    <LiveSheetProvider jamId={-5} me={{ id: 1, name: 'Sam' }}>
+                        <p>Soul corner</p>
+                    </LiveSheetProvider>
+                </UndoProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(joined).toEqual(['set.5']);
+    });
+});
 
 describe('which notes changed', () => {
     it('picks out notes with a different name on them, and new notes', () => {

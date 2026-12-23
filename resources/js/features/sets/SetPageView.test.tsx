@@ -176,6 +176,28 @@ describe('A planned set', () => {
     });
 });
 
+describe('A planned set deleted by someone else', () => {
+    it("says it isn't here any more once its page hears", async () => {
+        let isGone = false;
+        fakeApi((call) =>
+            isGone ? json(404, { message: 'Not found.' }) : json(200, call.url.includes('/jams') ? { data: [], abilities: { add_jam: false } } : { data: plannedSet() }),
+        );
+        const queryClient = createTestQueryClient();
+        await renderWithProviders(
+            <UndoProvider>
+                <SetPageView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5', queryClient },
+        );
+        expect(await screen.findByText('Respect')).toBeInTheDocument();
+
+        isGone = true;
+        await queryClient.refetchQueries({ queryKey: sheetKeys.jam(-5) });
+
+        expect(await screen.findByText("This set isn't here any more.")).toBeInTheDocument();
+    });
+});
+
 describe('A set on a jam', () => {
     it('has the same page: its name and status on the desk, where it sits, and its songs from the jam', async () => {
         const opener = plannedSet({ id: 4, name: 'Openers', is_planned: false, jam_id: 3, is_taking_names: true, songs: [] });

@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\PlannedSetChanged;
 use App\Events\SheetChanged;
 use App\Models\Jam;
 use App\Models\Set;
@@ -73,6 +74,59 @@ it("lets anyone who can see the sheet join the jam's channel, and shows them by 
         ->assertOk();
 
     expect(json_decode($response->json('channel_data'), true))->toBe(['user_id' => (string) $user->id, 'user_info' => ['id' => $user->id, 'name' => 'Jo']]);
+});
+
+it("tells everyone with a planned set's page open when someone changes it, on the set's own channel", function (): void {
+    Event::fake([SheetChanged::class, PlannedSetChanged::class]);
+    $owner = User::factory()->create();
+    $owner->person->update(['name' => 'Sam']);
+    $set = Set::factory()->create(['jam_id' => null, 'owner_person_id' => $owner->person->id]);
+    $slot = liveSlot($set);
+
+    $this->actingAs($owner)->postJson(route('api.v1.slots.sign-up', $slot), ['version' => $slot->version])->assertOk();
+
+    Event::assertNotDispatched(SheetChanged::class);
+    Event::assertDispatchedTimes(PlannedSetChanged::class, 1);
+    Event::assertDispatched(PlannedSetChanged::class, fn (PlannedSetChanged $event): bool => $event->setId === $set->id
+        && $event->broadcastOn()->name === "presence-set.{$set->id}"
+        && $event->broadcastAs() === 'sheet.changed'
+        && $event->broadcastWith() === ['set_id' => $set->id, 'by' => ['id' => $owner->id, 'name' => 'Sam']]);
+});
+
+it("tells a planned set's page when it's scheduled or unscheduled, and the jam too", function (): void {
+    Event::fake([SheetChanged::class, PlannedSetChanged::class]);
+    $owner = User::factory()->create();
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+    $set = Set::factory()->create(['jam_id' => null, 'owner_person_id' => $owner->person->id]);
+
+    $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])->assertOk();
+    Event::assertDispatched(PlannedSetChanged::class, fn (PlannedSetChanged $event): bool => $event->setId === $set->id);
+    Event::assertDispatched(SheetChanged::class, fn (SheetChanged $event): bool => $event->jamId === $jam->id);
+
+    Event::fake([SheetChanged::class, PlannedSetChanged::class]);
+    $this->actingAs($owner)->deleteJson(route('api.v1.sets.jam.destroy', $set->fresh()))->assertOk();
+    Event::assertDispatched(PlannedSetChanged::class, fn (PlannedSetChanged $event): bool => $event->setId === $set->id);
+    Event::assertDispatched(SheetChanged::class, fn (SheetChanged $event): bool => $event->jamId === $jam->id);
+});
+
+it('lets only the people who can see a planned set join its channel', function (): void {
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb.key' => 'test-key',
+        'broadcasting.connections.reverb.secret' => 'test-secret',
+        'broadcasting.connections.reverb.app_id' => 'test-app',
+    ]);
+    Broadcast::forgetDrivers();
+    require base_path('routes/channels.php');
+    $owner = User::factory()->create();
+    $owner->person->update(['name' => 'Jo']);
+    $set = Set::factory()->create(['jam_id' => null, 'owner_person_id' => $owner->person->id]);
+    $join = fn (User $user) => $this->actingAs($user)->postJson('/api/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => "presence-set.{$set->id}"]);
+
+    $response = $join($owner)->assertOk();
+    expect(json_decode($response->json('channel_data'), true))->toBe(['user_id' => (string) $owner->id, 'user_info' => ['id' => $owner->id, 'name' => 'Jo']]);
+
+    $join(User::factory()->create())->assertForbidden();
 });
 
 it("keeps people who aren't signed in out of the jam's channel", function (): void {

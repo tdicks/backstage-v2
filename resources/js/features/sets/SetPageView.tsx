@@ -25,6 +25,7 @@ import {
 import { otherSetsWith } from '@/features/sheet/sameSong';
 import { SetOnSheet, type OptionRowName, type SetOptionsState } from '@/features/sheet/SetOnSheet';
 import { ordinal, tonightBySet } from '@/features/sheet/tonight';
+import { ApiError } from '@/lib/api/client';
 import { jamDate } from '@/lib/dates';
 import { setStatus, StatusDot } from '@/lib/status';
 import { listInWords } from '@/lib/words';
@@ -62,17 +63,30 @@ export function SetPageView({ setId }: { setId: number }) {
     const row = useState<OptionRowName | null>(null);
     const editing = useState(false);
     const kept: KeptState = { options: { showing, row }, editing };
+    const { data: me } = useQuery(meQueryOptions());
     const jamId = placed?.sets[0]?.jam_id ?? null;
 
     if (isPending) {
         return <Placeholder label="Opening the set" rows={1} shape="card" />;
     }
 
+    // Deleted (or no longer shared with you) while the page was open: it's gone, whatever was on show.
+    if (placed !== undefined && error instanceof ApiError && error.status === 404) {
+        return <p className="text-desk-muted">This set isn't here any more.</p>;
+    }
+
     if (placed === undefined) {
         return <p className="text-desk-muted">{messageOf(error, "Couldn't open that set.")}</p>;
     }
 
-    return jamId === null ? <PlannedSet setId={setId} sheet={placed} kept={kept} /> : <SetOnJam setId={setId} jamId={jamId} kept={kept} />;
+    // A planned set has its own live channel (agreed 2026-12-23); a scheduled one hears its jam's.
+    return jamId === null ? (
+        <LiveSheetProvider jamId={placed.id} me={me ? { id: me.id, name: me.name } : undefined}>
+            <PlannedSet setId={setId} sheet={placed} kept={kept} />
+        </LiveSheetProvider>
+    ) : (
+        <SetOnJam setId={setId} jamId={jamId} kept={kept} />
+    );
 }
 
 type KeptState = { options: SetOptionsState; editing: [boolean, (isEditing: boolean) => void] };

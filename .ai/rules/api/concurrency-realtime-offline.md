@@ -23,7 +23,14 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   from the route's bound models (`SheetJams`, before and after the request) and broadcasts
   `SheetChanged` (`sheet.changed`, `{jam_id, by: {id, name}}`) once per jam, `toOthers()`, after
   the response. A broadcast failure is reported, never fails the request. Writes that bypass model
-  events are covered because it keys off routes, not models. Planned sets have no channel yet.
+  events are covered because it keys off routes, not models.
+- A planned set (no jam) has its own presence channel, `set.{id}` (agreed 2026-12-23), for anyone
+  who can view the set (`SetPolicy::view`: the people involved). The middleware also works out the
+  planned sets from the route (`SheetJams::plannedSetsForRoute`, before and after) and broadcasts
+  `PlannedSetChanged` (`sheet.changed`, `{set_id, by}`), so scheduling or unscheduling tells both
+  the set's page and the jam. In the SPA `LiveSheetProvider` joins `channelOf(id)`: `set.{id}` for a
+  planned set's stand-in sheet (negative id), else `jam.{id}`. A planned set deleted while its page
+  is open says "This set isn't here any more."
 - Events carry no sheet data: the SPA **refetches** the sheet, so reads go through the same
   policies. It never patches the cache from event payloads.
 - The page shell gives the SPA where to connect (`<meta name="app-live">`, `LiveConfig`), so a
