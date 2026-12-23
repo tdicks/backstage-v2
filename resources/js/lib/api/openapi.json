@@ -8171,6 +8171,9 @@
                     "your_song_count": {
                         "type": "integer"
                     },
+                    "your_played_song_count": {
+                        "type": "integer"
+                    },
                     "your_attendance": {
                         "type": [
                             "string",
@@ -8203,6 +8206,7 @@
                     "played_songs_count",
                     "featured_sets",
                     "your_song_count",
+                    "your_played_song_count",
                     "your_attendance",
                     "is_here",
                     "can_check_in"

@@ -51,6 +51,7 @@ describe('the jams list', function (): void {
                 'played_songs_count' => 0,
                 'featured_sets' => [],
                 'your_song_count' => 2,
+                'your_played_song_count' => 0,
                 'your_attendance' => 'coming',
                 'is_here' => false,
                 'can_check_in' => false,
@@ -79,6 +80,20 @@ describe('the jams list', function (): void {
 
         $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.index'))
             ->assertJsonPath('data.0.played_songs_count', 2);
+    });
+
+    it('counts the songs you were on that got played', function (): void {
+        $user = User::factory()->create();
+        $set = Set::factory()->for(Jam::factory()->finished())->create();
+        $played = SetSong::factory()->for($set)->create(['played_at' => now()->subDay()]);
+        Slot::factory()->for($played)->forPart('bass')->takenBy($user->person)->create();
+        Slot::factory()->for($played)->forPart('vocals')->takenBy($user->person)->create();
+        Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->takenBy($user->person)->create();
+        Slot::factory()->for(SetSong::factory()->for($set)->create(['played_at' => now()->subDay()]))->forPart('bass')->free()->create();
+
+        $this->actingAs($user)->getJson(route('api.v1.jams.index'))
+            ->assertJsonPath('data.0.your_song_count', 2)
+            ->assertJsonPath('data.0.your_played_song_count', 1);
     });
 
     it('needs a login', function (): void {

@@ -1673,6 +1673,7 @@ export interface components {
             played_songs_count: number;
             featured_sets: string[];
             your_song_count: number;
+            your_played_song_count: number;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;
             is_here: boolean;

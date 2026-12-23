@@ -106,7 +106,11 @@ Someone got there first: the slot shows the other person straight away and the t
 words ("Sam got there first").
 
 Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first),
-Finished (latest first, five shown, then "Show all"). Each card says what's in it for you in sky
+Finished (latest first, five shown, then a plain "N more" at the foot of the card that opens the
+rest in place and stays open via `?finished=all`). Each finished row stacks the name over
+"Mon 21 Dec · 11 songs · you played 9", with only your figure in sky; "you were on 13" where
+nothing was marked played; earlier years get a small heading and their own card, and their dates
+drop the year. Each coming card says what's in it for you in sky
 ("You're on 4 songs · Going"). A jam's sheet opens with its header (below), filter tabs and a
 row of set names to jump to when there's more than one set, then the sets in running order.
 
@@ -251,8 +255,8 @@ without going further than that (no handwriting, no torn edges).
 - Finished jams show no blank prompts ("+ Add a venue", "+ Start a new set"); an empty one reads
   "Nothing was written on this sheet."
 - Jams list cards: "N parts free" (amber) on upcoming jams taking names, "No sets yet" rather than
-  "0 sets"; finished jams say "N songs played · you were on N" (`free_parts_count`,
-  `played_songs_count` from `Jam::withListCounts`).
+  "0 sets"; finished jams say "N songs · you played N" (`free_parts_count`,
+  `played_songs_count` from `Jam::withListCounts`; `your_played_song_count` from the Jams index).
 - Buttons on paper are outlined (1.5px `border-muted/45`, transparent); inputs are `bg-white/70`.
 - The jam page and the Jams list are capped at about 720px wide, centred on the desk.
 - Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part

@@ -134,6 +134,7 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
         played_songs_count: 0,
         featured_sets: [],
         your_song_count: 2,
+        your_played_song_count: 0,
         your_attendance: 'coming',
         is_here: false,
         can_check_in: false,

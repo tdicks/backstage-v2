@@ -40,6 +40,15 @@ class JamController extends Controller
                 ->where('slots.person_id', $personId)
                 ->whereNull(['slots.deleted_at', 'set_songs.deleted_at', 'sets.deleted_at'])
                 ->selectRaw('count(distinct slots.set_song_id)'),
+                // Of those, the ones that got played: "you played 9" on a finished jam (agreed 2026-12-23).
+                'your_played_song_count' => DB::table('slots')
+                    ->join('set_songs', 'set_songs.id', '=', 'slots.set_song_id')
+                    ->join('sets', 'sets.id', '=', 'set_songs.set_id')
+                    ->whereColumn('sets.jam_id', 'jams.id')
+                    ->where('slots.person_id', $personId)
+                    ->whereNotNull('set_songs.played_at')
+                    ->whereNull(['slots.deleted_at', 'set_songs.deleted_at', 'sets.deleted_at'])
+                    ->selectRaw('count(distinct slots.set_song_id)'),
             ])
             ->with(['venue', 'attendances' => fn ($query) => $query->where('person_id', $personId)])
             ->get()

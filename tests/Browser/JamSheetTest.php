@@ -58,3 +58,24 @@ it('keeps the jam header calm: details behind the when-and-where row, and the se
         ->screenshot(filename: 'jam-header')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens the rest of the finished jams in place, and keeps them open after visiting one', function (): void {
+    $this->actingAs(User::factory()->create());
+    foreach (range(1, 7) as $week) {
+        Jam::factory()->finished()->create(['name' => "Finished {$week}", 'starts_on' => now()->subWeeks($week)]);
+    }
+
+    visit('/jams')
+        ->assertSee('Finished 5')
+        ->assertDontSee('Finished 7')
+        ->click('2 more')
+        ->assertQueryStringHas('finished', 'all')
+        ->assertSee('Finished 7')
+        ->click('Finished 7')
+        ->click('main button:has-text("Jams")')
+        ->assertSee('Coming up')
+        ->assertQueryStringHas('finished', 'all')
+        ->assertSee('Finished 7')
+        ->screenshot(filename: 'finished-jams')
+        ->assertNoJavaScriptErrors();
+});

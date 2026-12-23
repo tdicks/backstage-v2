@@ -22,6 +22,7 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         played_songs_count: 0,
         featured_sets: [],
         your_song_count: 0,
+        your_played_song_count: 0,
         your_attendance: null,
         is_here: false,
         can_check_in: false,
@@ -36,7 +37,7 @@ describe('JamList', () => {
                 jams={[
                     jam({ id: 1, name: 'Thursday jam', status: 'in_session', your_song_count: 2 }),
                     jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming', free_parts_count: 6 }),
-                    jam({ id: 3, name: 'Christmas special', status: 'finished', starts_on: '2026-12-05', your_song_count: 5, played_songs_count: 14 }),
+                    jam({ id: 3, name: 'Christmas special', status: 'finished', starts_on: '2026-12-05', your_song_count: 5, your_played_song_count: 3, played_songs_count: 14 }),
                 ]}
             />,
         );
@@ -50,13 +51,28 @@ describe('JamList', () => {
         expect(within(upcoming).getByText('6 parts free')).toBeInTheDocument();
 
         const finished = screen.getByRole('region', { name: 'Finished' });
-        expect(within(finished).getByText(/14 songs played · you were on 5/)).toBeInTheDocument();
+        expect(within(finished).getByRole('link', { name: /Christmas special.*14 songs · you played 3/ })).toBeInTheDocument();
     });
 
     it('names the featured sets on a coming jam', async () => {
         await renderWithProviders(<JamList jams={[jam({ featured_sets: ['Soul corner', 'Big band night'] })]} />);
 
         expect(screen.getByText('Featuring Soul corner and Big band night')).toBeInTheDocument();
+    });
+
+    it('says "you were on" where nothing was marked played, and the year above earlier years', async () => {
+        await renderWithProviders(
+            <JamList
+                jams={[
+                    jam({ id: 4, name: 'Imported jam', status: 'finished', starts_on: '2025-11-02', your_song_count: 13 }),
+                    jam({ id: 5, name: 'Not yours', status: 'finished', starts_on: '2025-10-05', played_songs_count: 9 }),
+                ]}
+            />,
+        );
+
+        expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Imported jam\s*Sun 2 Nov · you were on 13/ })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Not yours\s*Sun 5 Oct · 9 songs$/ })).toBeInTheDocument();
     });
 
     it('shows five finished jams, then all of them on request', async () => {
@@ -66,7 +82,7 @@ describe('JamList', () => {
         await renderWithProviders(<JamList jams={finished} />);
 
         expect(screen.getAllByRole('link')).toHaveLength(5);
-        await userEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
+        await userEvent.click(screen.getByRole('button', { name: '2 more' }));
         expect(screen.getAllByRole('link')).toHaveLength(7);
     });
 
