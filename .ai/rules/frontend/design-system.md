@@ -372,8 +372,8 @@ in order:
   puts back what was saved. If someone else saves them meanwhile: "Jo just saved a change to this.
   Keep yours / Use Jo's". The page's title and description are plain text.
 - "Sign-ups" and, for the host or an admin, "Featured": sliding switches in their row (green
-  `bg-others` when on, no word on them, so they can't pass for Save), each with Undo. The
-  Notifications settings are to get the same switch (`p4-notification-switches`).
+  `bg-others` when on, no word on them, so they can't pass for Save), each with Undo. Every on/off
+  setting uses the one `Switch` component (`components/Switch.tsx`), the Notifications settings too.
 - "Song order": opens in its row, one line a song with ≡ to drag and ↑ ↓, each move saved with
   "Moved X up" and Undo putting back the order from when the row opened; no Done.
 - "Run by": add/remove a collaborator, "Hand over to…" for the owner or the host/admin:

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cn } from '@/lib/cn';
+import { Switch } from '@/components/Switch';
 import { LineButton } from '@/features/sheet/SetLines';
 import { phoneState, type PhoneState } from './phone';
 import { useSetOnPhone, useTurnOffPhone, useTurnOnPhone, type NotificationSettings } from './queries';
@@ -89,20 +89,11 @@ export function NotificationSettingsView({ settings }: { settings: NotificationS
                             <b>{setting.label}</b>
                             <span className="block text-xs text-muted">{setting.description}</span>
                         </span>
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={setting.phone}
-                            aria-label={`${setting.label} on your phone`}
-                            onClick={() => setOnPhone.mutate({ group: setting.group, phone: !setting.phone })}
-                            className={cn(
-                                'inline-flex min-h-11 min-w-14 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] px-3 text-sm font-semibold',
-                                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
-                                setting.phone ? 'border-ink bg-ink text-page' : 'border-muted/45 text-muted',
-                            )}
-                        >
-                            {setting.phone ? 'On' : 'Off'}
-                        </button>
+                        <Switch
+                            isOn={setting.phone}
+                            label={`${setting.label} on your phone`}
+                            onToggle={() => setOnPhone.mutate({ group: setting.group, phone: !setting.phone })}
+                        />
                     </li>
                 ))}
             </ul>

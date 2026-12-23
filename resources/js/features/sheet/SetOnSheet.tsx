@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { StatusBadge } from '@/components/StatusBadge';
+import { Switch } from '@/components/Switch';
 import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
 import { cn } from '@/lib/cn';
@@ -157,23 +158,7 @@ function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: s
                 <span className="block text-[14.5px] font-semibold">{label}</span>
                 <span className="block text-[12.5px] text-muted">{detail}</span>
             </span>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={isOn}
-                aria-label={label}
-                onClick={onToggle}
-                className="-my-1.5 inline-flex min-h-11 min-w-13 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ink"
-            >
-                <span className={cn('relative h-7 w-[46px] rounded-full transition-colors', isOn ? 'bg-others' : 'bg-muted/40')}>
-                    <span
-                        className={cn(
-                            'absolute top-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-[left] motion-reduce:transition-none',
-                            isOn ? 'left-[21px]' : 'left-[3px]',
-                        )}
-                    />
-                </span>
-            </button>
+            <Switch isOn={isOn} label={label} onToggle={onToggle} className="-my-1.5" />
         </div>
     );
 }
