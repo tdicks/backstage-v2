@@ -20,7 +20,8 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
         ->assertSee('Saved')
         ->screenshot(filename: 'adding-a-jam')
         ->click('Done')
-        ->assertSee('8pm · The Crown')
+        ->assertSeeIn('article[aria-label="Friday jam"]', '8pm')
+        ->assertSeeIn('article[aria-label="Friday jam"]', 'The Crown')
         ->click('Friday jam')
         // The address and Maps are in the jam's details, behind its when-and-where row.
         ->click('header button[aria-expanded="false"]')

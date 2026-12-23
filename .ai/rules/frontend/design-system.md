@@ -15,7 +15,7 @@ Use the tokens, never raw colours, so meaning stays consistent.
 New since you last looked: a small sky dot on the item.
 
 ## Shared building blocks
-One component per concept, used everywhere the concept appears: **Slot**, **Set card**, **Set
+One component per concept, used everywhere the concept appears: **Slot**, **Jam card**, **Set card**, **Set
 song row**, **Person chip**, **Status badge**, **Undo toast**, **Connection marker**,
 **Confirmation** (irreversible actions only). A feed item, a sheet row and the live view all use
 the same Slot. Extend a building block with a variant before creating a lookalike.
@@ -347,6 +347,15 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
 - Not inside slots, song rows or sentences, where the context already says what things are.
 - An icon never stands in for a word, and never means two things.
 
+## Jam card (agreed 2026-12-23, mock-up https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY)
+- One `JamCard` for a jam coming up or on now, on Jams and Home. Status dot and word, the name (no
+  icon, › beside it), then one line each: calendar = when ("in 3 days" in grey, "Tonight · started
+  8pm" on the night), pin = where (left out with no venue), list = sets ("2 parts free" in amber
+  while open, "featuring …" for featured sets).
+- Your row at the bottom, blue, "You’re on 4 songs · Going ›", opens the sheet on your songs. Home
+  leaves out going there because its going line says it, and puts its question in `children`.
+- The card stays paper on the night; green is for the live tray. Finished jams keep their short rows.
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a
@@ -396,8 +405,8 @@ with Undo; the Featured switch in Options, see below). A featured set shows firs
 and its row of set links, with a gold edge (`ring-feature` and a 5px `bg-feature` band on the left)
 and "★ Featured" above its name; the running order, and so "3rd up", stays as it is, because
 featured sets are usually played mid-evening when most people are there. The same edge and label on
-the Sets page; "★ Featuring Soul corner and Big band night" on a jam's card on Jams and in Home's
-"Your next jam" (`Featuring`). Planned sets can't be featured. The owner gets the usual
+the Sets page; "4 sets, featuring Soul corner and Big band night" on the sets line of the jam card
+(`JamCard`), on Jams and in Home's "Your next jam". Planned sets can't be featured. The owner gets the usual
 "(host) changed" notice. In the back office it's the "Featured" toggle on a set.
 
 

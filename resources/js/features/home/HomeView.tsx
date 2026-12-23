@@ -1,19 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { cameFrom } from '@/components/BackLink';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useUndo } from '@/components/UndoToast';
 import { DeskHeading } from '@/components/DeskHeading';
-import { Featuring } from '@/components/Featuring';
+import { JamCard } from '@/components/JamCard';
 import { meQueryOptions } from '@/features/auth/queries';
-import { cn } from '@/lib/cn';
-import { jamStatus } from '@/lib/status';
-import { ago, jamDate, startTime } from '@/lib/dates';
+import { ago, jamDate } from '@/lib/dates';
 import { jamQueryOptions, messageOf, useSetAttendance } from '@/features/sheet/queries';
 import { GoingLine } from '@/features/sheet/GoingLine';
-import { daysAway } from '@/features/sheet/JamHeader';
 import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useClearSince, useHomeWrite, type Gap, type Home, type NeedsYou } from './queries';
@@ -336,59 +332,31 @@ function NextForYou({ jamId }: { jamId: number }) {
 }
 
 /**
- * Your next jam as the top of its sheet in miniature (agreed 2026-12-23, mock-up
- * https://claude.ai/artifact/CehhCLdfr4hzKLu2YUUbrW): where it stands, its name, when and where, and
- * the same going line. Your songs live on its sheet: "You’re on 4 songs ›" opens it on "You’re on".
- * On the night: "I’m here", then "Next for you".
+ * Your next jam: the jam card, as on Jams (agreed 2026-12-23, mock-up
+ * https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY), with the going line under its facts. On the
+ * night: "I’m here", then "Next for you".
  */
 function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going: Home['next_jam_going'] }) {
     const { tell } = useUndo();
     const setAttendance = useSetAttendance(jam.id, tell);
-    const isLive = jam.status === 'in_session';
-    const status = jamStatus(jam);
-    const away = isLive ? null : daysAway(jam.starts_on);
-    const when = isLive
-        ? `Started ${jam.start_time ? startTime(jam.start_time) : 'today'}`
-        : [jamDate(jam.starts_on), jam.start_time ? startTime(jam.start_time) : null].filter(Boolean).join(' · ');
 
     return (
         <section aria-labelledby="next-jam">
             <DeskHeading>
-                <span id="next-jam">{isLive ? 'Tonight' : 'Your next jam'}</span>
+                <span id="next-jam">{jam.status === 'in_session' ? 'Tonight' : 'Your next jam'}</span>
             </DeskHeading>
-            <div className="paper rounded-[4px] px-4 pt-3">
-                <Link
-                    to="/jams/$jamId"
-                    state={cameFrom('Home')}
-                    params={{ jamId: jam.id }}
-                    className="-mx-1 flex items-center gap-2 rounded-[2px] px-1 focus-visible:outline-2 focus-visible:outline-ink"
-                >
-                    <span className="min-w-0 flex-1">
-                        <span className={cn('flex items-center gap-2 text-tag', isLive ? 'text-emerald-800' : 'text-muted')}>
-                            <span className={cn('size-2 rounded-full', status.dot)} aria-hidden="true" />
-                            {status.label}
-                        </span>
-                        <b className="mt-1 block text-heading">{jam.name}</b>
-                        <span className="mt-1 mb-2 block text-body">
-                            <b className="font-semibold">{when}</b>
-                            {jam.venue_name ? ` · ${jam.venue_name}` : null}
-                            {away ? <span className="text-muted">{` · ${away}`}</span> : null}
-                        </span>
-                    </span>
-                    <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
-                </Link>
-                <Featuring sets={jam.featured_sets} className="mb-2" />
+            <JamCard jam={jam} from="Home">
                 {jam.can_check_in && !jam.is_here ? (
                     <div className="border-t border-rule py-3">
                         <ImHere jam={jam} />
                     </div>
                 ) : jam.can_check_in ? (
                     <>
-                        {isLive ? <NextForYou jamId={jam.id} /> : null}
+                        {jam.status === 'in_session' ? <NextForYou jamId={jam.id} /> : null}
                         <p className="flex min-h-11 items-center border-t border-rule text-body font-semibold text-you-ink">✓ You’re here</p>
                     </>
                 ) : going ? (
-                    <div className="pb-1">
+                    <div className="border-t border-rule pb-1">
                         <GoingLine
                             answer={jam.your_attendance}
                             going={going}
@@ -398,18 +366,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
                         />
                     </div>
                 ) : null}
-                {jam.your_song_count > 0 ? (
-                    <Link
-                        to="/jams/$jamId"
-                        state={cameFrom('Home')}
-                        params={{ jamId: jam.id }}
-                        search={{ show: 'yours' }}
-                        className="flex min-h-11 items-center border-t border-rule text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
-                    >
-                        You’re on {jam.your_song_count === 1 ? '1 song' : `${jam.your_song_count} songs`} ›
-                    </Link>
-                ) : null}
-            </div>
+            </JamCard>
         </section>
     );
 }

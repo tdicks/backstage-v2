@@ -114,7 +114,7 @@ describe('Requests', () => {
         expect(screen.getByRole('link', { name: /Friday jam/ })).toHaveAttribute('href', '/jams/4');
         expect(screen.getByText('✓ Going')).toBeInTheDocument();
         expect(screen.getByText('14 going')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'You’re on 2 songs ›' })).toHaveAttribute('href', '/jams/4?show=yours');
+        expect(screen.getByRole('link', { name: 'You’re on 2 songs' })).toHaveAttribute('href', '/jams/4?show=yours');
     });
 });
 

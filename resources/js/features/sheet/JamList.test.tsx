@@ -44,10 +44,11 @@ describe('JamList', () => {
 
         const live = screen.getByRole('region', { name: 'On now' });
         expect(within(live).getByRole('link', { name: /Thursday jam/ })).toHaveAttribute('href', '/jams/1');
-        expect(within(live).getByText('In session')).toBeInTheDocument();
+        expect(within(live).getByRole('article', { name: 'Thursday jam' })).toHaveTextContent('On now');
+        expect(within(live).getByRole('link', { name: 'You’re on 2 songs' })).toHaveAttribute('href', '/jams/1?show=yours');
 
         const upcoming = screen.getByRole('region', { name: 'Coming up' });
-        expect(within(upcoming).getByText("You're on 4 songs · Going")).toBeInTheDocument();
+        expect(within(upcoming).getByRole('link', { name: 'You’re on 4 songs · Going' })).toHaveAttribute('href', '/jams/2?show=yours');
         expect(within(upcoming).getByText('6 parts free')).toBeInTheDocument();
 
         const finished = screen.getByRole('region', { name: 'Finished' });
@@ -57,7 +58,7 @@ describe('JamList', () => {
     it('names the featured sets on a coming jam', async () => {
         await renderWithProviders(<JamList jams={[jam({ featured_sets: ['Soul corner', 'Big band night'] })]} />);
 
-        expect(screen.getByText('Featuring Soul corner and Big band night')).toBeInTheDocument();
+        expect(screen.getByRole('article', { name: 'Friday jam' })).toHaveTextContent('sets, featuring Soul corner and Big band night');
     });
 
     it('says "you were on" where nothing was marked played, and the year above earlier years', async () => {
@@ -160,6 +161,9 @@ describe('JamList for admins', () => {
     it('shows the start time and venue on a jam card', async () => {
         await renderWithProviders(<JamList jams={[jam({ start_time: '19:30', venue_name: 'The Crown', sets_count: 2 })]} />);
 
-        expect(screen.getByText(/· 7:30pm · The Crown · 2 sets$/)).toBeInTheDocument();
+        const card = screen.getByRole('article', { name: 'Friday jam' });
+        expect(within(card).getByText(/· 7:30pm$/)).toBeInTheDocument();
+        expect(within(card).getByText('The Crown')).toBeInTheDocument();
+        expect(card).toHaveTextContent('2 sets');
     });
 });
