@@ -1,8 +1,9 @@
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { meQueryOptions, useLogout } from '@/features/auth/queries';
 import { ConfirmEmailNote } from '@/features/you/ConfirmEmailNote';
+import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
+import { cn } from '@/lib/cn';
 
 export const Route = createFileRoute('/_app/you')({
     component: YouPage,
@@ -22,54 +23,43 @@ function YouPage() {
                 </p>
             )}
             {me ? <ConfirmEmailNote me={me} /> : null}
-            <Link
-                to="/you/details"
-                className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-            >
-                Your details
-                <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
-            </Link>
-            <Link
-                to="/you/plays"
-                className="paper flex min-h-11 items-center justify-between gap-3 rounded-[4px] px-4 py-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-            >
-                <span>
-                    What you play
-                    <span className="mt-1 block text-detail font-normal text-muted">
-                        {me && me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : 'Not said yet'}
-                    </span>
-                </span>
-                <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
-            </Link>
-            {me?.can_invite ? (
-                <Link
-                    to="/you/invite"
-                    className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-                >
-                    Invite someone
-                    <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
-                </Link>
-            ) : null}
-            <Link
-                to="/you/notifications"
-                className="paper flex min-h-11 items-center justify-between rounded-[4px] px-4 py-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-            >
-                Notifications
-                <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
-            </Link>
-            {me?.is_admin && me.email_confirmed ? (
-                /* The back office is a separate (Filament) app, so a full page load, not a router Link. */
-                <a
-                    href="/admin"
-                    className="paper flex min-h-11 items-center justify-between gap-3 rounded-[4px] px-4 py-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-                >
-                    <span>
-                        Admin
-                        <span className="mt-1 block text-detail font-normal text-muted">Members and the back office, best on a laptop</span>
-                    </span>
-                    <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
-                </a>
-            ) : null}
+            <ul aria-label="Your account" className={cn('paper rounded-[4px] px-4', rowList)}>
+                <li>
+                    <Link to="/you/details" className={rowTap}>
+                        <RowWords title="Your details" />
+                        <RowSign kind="page" />
+                    </Link>
+                </li>
+                <li>
+                    <Link to="/you/plays" className={rowTap}>
+                        <RowWords title="What you play" detail={me && me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : 'Not said yet'} />
+                        <RowSign kind="page" />
+                    </Link>
+                </li>
+                {me?.can_invite ? (
+                    <li>
+                        <Link to="/you/invite" className={rowTap}>
+                            <RowWords title="Invite someone" />
+                            <RowSign kind="page" />
+                        </Link>
+                    </li>
+                ) : null}
+                <li>
+                    <Link to="/you/notifications" className={rowTap}>
+                        <RowWords title="Notifications" />
+                        <RowSign kind="page" />
+                    </Link>
+                </li>
+                {me?.is_admin && me.email_confirmed ? (
+                    <li>
+                        {/* The back office is a separate (Filament) app, so a full page load, not a router Link. */}
+                        <a href="/admin" className={rowTap}>
+                            <RowWords title="Admin" detail="Members and the back office, best on a laptop" />
+                            <RowSign kind="away" />
+                        </a>
+                    </li>
+                ) : null}
+            </ul>
             <button
                 type="button"
                 onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}
