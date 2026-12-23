@@ -7,13 +7,14 @@ import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
-import { field, LineButton, lineButton, minutes } from '@/features/sheet/SetLines';
+import { field, lineButton, minutes } from '@/features/sheet/SetLines';
 import { partsOptions } from '@/features/sheet/setQueries';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { addToSet, rubOutSet, rubOutSetSong, songbookPageKeys, songPageOptions, startSetWith, useSongWrite, type SongPage, type SongWrite } from './queries';
 import { Tray, TrayRow, TrayRows } from '@/features/sheet/Tray';
 import { QuietStandard } from './SongbookView';
+import { ToolWord } from '@/components/ToolWord';
 
 const chip =
     'inline-flex min-h-11 items-center gap-1 rounded-[3px] border-[1.5px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -195,34 +196,22 @@ function WhoCanPlay({ song }: { song: SongPage }) {
 function StandardControl({ song, change }: { song: SongPage; change: Change }) {
     if (song.abilities.mark_standard) {
         return song.is_standard ? (
-            <LineButton
-                onClick={() => change({ kind: 'standard', isStandard: false }, `${song.title} isn't a standard`, { kind: 'standard', isStandard: true })}
-            >
+            <ToolWord onClick={() => change({ kind: 'standard', isStandard: false }, `${song.title} isn't a standard`, { kind: 'standard', isStandard: true })}>
                 Not a standard
-            </LineButton>
+            </ToolWord>
         ) : (
-            <button
-                type="button"
-                onClick={() => change({ kind: 'standard', isStandard: true }, `${song.title} is a standard`, { kind: 'standard', isStandard: false })}
-                className={cn(lineButton, 'border-dashed border-action-quiet text-action-ink')}
-            >
+            <ToolWord onClick={() => change({ kind: 'standard', isStandard: true }, `${song.title} is a standard`, { kind: 'standard', isStandard: false })}>
                 Mark as a standard
-            </button>
+            </ToolWord>
         );
     }
 
     if (song.you_suggested) {
-        return <span className="inline-flex min-h-11 items-center px-1 text-body font-semibold text-muted">Suggested · waiting for an admin</span>;
+        return <span className="inline-flex min-h-11 items-center px-1 text-detail font-medium text-muted">Suggested · waiting for an admin</span>;
     }
 
     return song.abilities.suggest_standard ? (
-        <button
-            type="button"
-            onClick={() => change({ kind: 'suggest' }, `Suggested ${song.title} as a standard`, { kind: 'take-back' })}
-            className={cn(lineButton, 'border-dashed border-action-quiet text-action-ink')}
-        >
-            Suggest as a standard
-        </button>
+        <ToolWord onClick={() => change({ kind: 'suggest' }, `Suggested ${song.title} as a standard`, { kind: 'take-back' })}>Suggest as a standard</ToolWord>
     ) : null;
 }
 

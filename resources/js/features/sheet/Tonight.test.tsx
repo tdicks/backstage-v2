@@ -204,6 +204,8 @@ describe('The Now strip', () => {
         const finish = screen.getByRole('region', { name: 'Finish the jam' });
         expect(within(finish).getByText('Paranoid')).toBeInTheDocument();
         expect(within(finish).getByText('Valerie')).toBeInTheDocument();
+        // The pair: the plain word first, then the filled button.
+        expect(within(finish).getAllByRole('button').map((button) => button.textContent).slice(-2)).toEqual(['Not yet', 'Finish the jam']);
         await userEvent.click(within(finish).getByRole('button', { name: 'Finish the jam' }));
 
         expect(await screen.findByText('Friday jam finished · the sheet is locked')).toBeInTheDocument();

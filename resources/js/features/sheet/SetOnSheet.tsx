@@ -16,8 +16,9 @@ import { useLiveSheet } from './liveSheet';
 import { ReorderSongs } from './ReorderSongs';
 import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
-import { AddHelperLine, AddSongLine, HandOverLine, Line, LineButton } from './SetLines';
+import { AddHelperLine, AddSongLine, HandOverLine } from './SetLines';
 import { ToolWord } from '@/components/ToolWord';
+import { plainButton } from '@/components/buttons';
 import { ordinal, type SetTonight } from './tonight';
 import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll } from './tonightQueries';
@@ -537,20 +538,16 @@ export function SetOnSheet({
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
-                    <Line label={`Take ${set.name} off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} className="border-t-0 pt-0">
-                        <LineButton isQuiet onClick={unschedule}>
-                            Unschedule
-                        </LineButton>
-                    </Line>
+                    <RowAction words={`Take it off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} onClick={unschedule}>
+                        Unschedule
+                    </RowAction>
                 </OptionRow>
             ) : null}
             {canResetPlayed ? (
                 <OptionRow label="Played" detail="Put it back as not played" isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
-                    <Line label="" className="border-t-0 pt-0 [&>span:first-child]:sr-only">
-                        <LineButton isQuiet onClick={() => notPlayedAfterAll(set)}>
-                            Not played after all
-                        </LineButton>
-                    </Line>
+                    <RowAction words="Undo ticking off its songs." onClick={() => notPlayedAfterAll(set)}>
+                        Not played after all
+                    </RowAction>
                 </OptionRow>
             ) : null}
             {abilities.manage ? (
@@ -682,6 +679,18 @@ function OptionRow({
                 <RowSign kind="open" isOpen={isOpen} />
             </button>
             {isOpen && children ? <div className="pb-2">{children}</div> : null}
+        </div>
+    );
+}
+
+/** One action inside an open option row (agreed 2026-12-23): what it does, then a bold word at the right. It acts at once, with Undo. */
+function RowAction({ words, children, onClick }: { words: string; children: ReactNode; onClick: () => void }) {
+    return (
+        <div className="-mt-1 flex items-center gap-3 pb-2">
+            <p className="min-w-0 flex-1 text-body">{words}</p>
+            <button type="button" onClick={onClick} className={cn(plainButton, 'flex-none px-1')}>
+                {children}
+            </button>
         </div>
     );
 }

@@ -36,38 +36,6 @@ export function Line({ label, children, className }: { label?: string; children:
     );
 }
 
-/** `isQuiet` is for the rarer tools under a line's main choices: smaller, with a dashed edge. */
-export function LineButton({
-    children,
-    onClick,
-    tone,
-    label,
-    isQuiet = false,
-}: {
-    children: ReactNode;
-    onClick: () => void;
-    tone?: 'you' | 'problem' | 'go';
-    label?: string;
-    isQuiet?: boolean;
-}) {
-    return (
-        <button
-            type="button"
-            aria-label={label}
-            onClick={onClick}
-            className={cn(
-                lineButton,
-                isQuiet && 'min-h-10 border-dashed px-2.5 text-detail',
-                tone === 'you' && 'border-you-ink text-you-ink',
-                tone === 'problem' && 'text-problem',
-                tone === 'go' && 'border-action bg-action text-white',
-            )}
-        >
-            {children}
-        </button>
-    );
-}
-
 type WrittenAs = SongSearchResult['writtenAs'];
 
 /** The little mark beside things that came from Deezer. */
@@ -310,7 +278,11 @@ export function AddSongLine({
                     {isDeezerDown ? <li className="text-body text-muted">Couldn't reach Deezer, so only the songbook is shown.</li> : null}
                 </ul>
             ) : null}
-            <LineButton onClick={() => setIsOpen(false)}>Done</LineButton>
+            <span className="flex w-full justify-end">
+                <button type="button" onClick={() => setIsOpen(false)} className={plainButton}>
+                    Done
+                </button>
+            </span>
         </Line>
     );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Switch } from '@/components/Switch';
-import { LineButton } from '@/features/sheet/SetLines';
+import { filledButton, plainButton } from '@/components/buttons';
+import { cn } from '@/lib/cn';
 import { phoneState, type PhoneState } from './phone';
 import { RowWords, rowList } from '@/components/Row';
 import { useSetOnPhone, useTurnOffPhone, useTurnOnPhone, type NotificationSettings } from './queries';
@@ -53,16 +54,18 @@ function ThisPhone({ publicKey }: { publicKey: string | null }) {
                 <>
                     {say('This phone gets notifications for the groups turned on below.')}
                     <div>
-                        <LineButton onClick={off}>Turn off on this phone</LineButton>
+                        <button type="button" onClick={off} className={cn(plainButton, '-ml-2')}>
+                            Turn off on this phone
+                        </button>
                     </div>
                 </>
             ) : (
                 <>
                     {say("Get a notification when someone asks for your part, asks you to play, or there's news about your jam.")}
                     <div>
-                        <LineButton tone="go" onClick={on}>
+                        <button type="button" onClick={on} className={filledButton}>
                             Turn on phone notifications
-                        </LineButton>
+                        </button>
                     </div>
                 </>
             )}

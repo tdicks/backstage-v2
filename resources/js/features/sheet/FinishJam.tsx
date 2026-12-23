@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useUndo } from '@/components/UndoToast';
-import { cn } from '@/lib/cn';
 import type { JamSheet } from './queries';
-import { Line, LineButton } from './SetLines';
+import { filledButton, plainButton } from '@/components/buttons';
 import { useSetWrite } from './setQueries';
 import { tonightBySet } from './tonight';
 import { useTonight } from './tonightQueries';
@@ -99,9 +98,14 @@ export function FinishJam({ sheet }: { sheet: JamSheet }) {
             ) : (
                 <p className="mt-1 mb-2 text-body text-muted">Everything's ticked off.</p>
             )}
-            <Line className={cn('border-t-0 pt-0')}>
-                <LineButton
-                    tone="go"
+            {/* The pair: the plain word, then the filled button, at the right. */}
+            <div className="flex items-center justify-end gap-2">
+                <button type="button" className={plainButton} onClick={() => setIsOpen(false)}>
+                    Not yet
+                </button>
+                <button
+                    type="button"
+                    className={filledButton}
                     onClick={() => {
                         setIsOpen(false);
                         void night
@@ -116,9 +120,8 @@ export function FinishJam({ sheet }: { sheet: JamSheet }) {
                     }}
                 >
                     Finish the jam
-                </LineButton>
-                <LineButton onClick={() => setIsOpen(false)}>Not yet</LineButton>
-            </Line>
+                </button>
+            </div>
         </section>
     );
 }
