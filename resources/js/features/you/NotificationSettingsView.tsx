@@ -75,11 +75,8 @@ export function NotificationSettingsView({ settings }: { settings: NotificationS
     const setOnPhone = useSetOnPhone();
 
     return (
-        <section className="paper flex flex-col gap-3 rounded-[4px] px-4 py-3" aria-labelledby="notifications">
+        <section className="paper flex flex-col gap-3 rounded-[4px] p-4" aria-label="Notifications">
             <div>
-                <h2 id="notifications" className="text-heading">
-                    Notifications
-                </h2>
                 <p className="text-body text-muted">Home always shows everything. Choose what also comes to your phone.</p>
             </div>
             <ul>

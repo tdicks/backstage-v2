@@ -56,8 +56,7 @@ export function InviteView({ invite }: { invite: Invite }) {
     };
 
     return (
-        <div className="paper flex flex-col items-center gap-3 rounded-[4px] p-5 text-center">
-            <h2 className="text-heading">Invite someone</h2>
+        <div className="paper flex flex-col items-center gap-3 rounded-[4px] p-4 text-center">
             <p className="text-body text-muted">Let them scan this, or send them the link. They can join straight away and confirm their email later.</p>
             <div
                 role="img"

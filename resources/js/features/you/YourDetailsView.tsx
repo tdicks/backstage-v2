@@ -143,8 +143,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
 /** You › Your details: name, email (a new one waits for its link) and password. */
 export function YourDetailsView({ me, emailNotice }: { me: Me; emailNotice?: ReactNode }) {
     return (
-        <div className="paper flex flex-col gap-5 rounded-[4px] p-5">
-            <h2 className="text-heading">Your details</h2>
+        <div className="paper flex flex-col gap-4 rounded-[4px] p-4">
             <NameForm me={me} />
             <div className="border-t border-rule" />
             <EmailForm me={me} notice={emailNotice} />

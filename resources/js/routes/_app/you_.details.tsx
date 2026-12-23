@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { BackLink } from '@/components/BackLink';
 import { meQueryOptions } from '@/features/auth/queries';
 import { YourDetailsView } from '@/features/you/YourDetailsView';
 
@@ -25,14 +26,9 @@ function DetailsPage() {
     const said = email ? linkSays[email] : link ? linkSays[link] : null;
 
     return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-2">
-            <Link
-                to="/you"
-                className="inline-flex min-h-11 items-center self-start px-1 text-body font-semibold text-desk-muted focus-visible:outline-2 focus-visible:outline-desk-ink"
-            >
-                ‹ You
-            </Link>
-            <h1 className="sr-only">Your details</h1>
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
+            <BackLink to="/you" label="You" />
+            <h1 className="text-title text-desk-ink">Your details</h1>
             {me ? (
                 <YourDetailsView
                     me={me}

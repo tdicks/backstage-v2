@@ -109,9 +109,8 @@ export function WhatYouPlayView({ me }: { me: Me }) {
     const problem = otherProblem(setMyParts.error) ?? otherProblem(writeIn.error);
 
     return (
-        <div className="paper flex flex-col gap-5 rounded-[4px] p-5">
+        <div className="paper flex flex-col gap-4 rounded-[4px] p-4">
             <div>
-                <h2 className="text-heading">What you play</h2>
                 <p className="text-body text-muted">Helps people running sets think of you.</p>
             </div>
             <div>

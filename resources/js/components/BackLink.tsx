@@ -14,14 +14,14 @@ export function cameFrom(place: string): { from: string } {
 }
 
 const backClass =
-    '-ml-1 inline-flex min-h-11 items-center gap-0.5 self-start text-sm font-semibold text-desk-muted focus-visible:outline-2 focus-visible:outline-desk-ink';
+    '-ml-1 inline-flex min-h-11 items-center gap-1 self-start text-body font-semibold text-desk-muted focus-visible:outline-2 focus-visible:outline-desk-ink';
 
 /**
  * "‹ Songbook" at the top of a page (agreed 2026-12-22). Followed from somewhere in the app, it
  * names that place and goes back a step, so its filters, search and scroll come back too. Opened
  * any other way (a shared link, a notification), it opens the page's natural home instead.
  */
-export function BackLink({ to, label }: { to: '/jams' | '/sets' | '/songbook'; label: string }) {
+export function BackLink({ to, label }: { to: '/jams' | '/sets' | '/songbook' | '/you'; label: string }) {
     const router = useRouter();
     const canGoBack = useCanGoBack();
     const from = useRouterState({ select: (state) => state.location.state.from });
