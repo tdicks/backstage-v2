@@ -402,6 +402,29 @@ describe('Collaborators', () => {
     });
 });
 
+describe('An old link to one set on a jam', () => {
+    it("opens that set's page instead", async () => {
+        fakeApi(() => json(200, { data: sheetWith([yourSet()]) }));
+        window.history.replaceState(null, '', '/jams/3#set-1');
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(sheetKeys.jam(3), sheetWith([yourSet()]));
+
+        try {
+            await renderWithProviders(
+                <UndoProvider>
+                    <JamSheetView jamId={3} />
+                    <Where />
+                </UndoProvider>,
+                { path: '/jams/3', queryClient },
+            );
+
+            await waitFor(() => expect(screen.getByText('At /sets/1')).toBeInTheDocument());
+        } finally {
+            window.history.replaceState(null, '', '/');
+        }
+    });
+});
+
 describe('Deleting a set', () => {
     it('leaves its page for the jam, and Undo brings it back and opens it again', async () => {
         const calls = fakeApi((call) => {

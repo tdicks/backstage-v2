@@ -52,7 +52,7 @@ class Notices
             'data' => ['actor' => $actor?->displayName(), ...$data],
         ]);
 
-        $this->toPhone($to, $type->group(), PhoneNotice::forNotice($notice, $this->where($data), $this->url($data)));
+        $this->toPhone($to, $type->group(), PhoneNotice::forNotice($notice, $this->where($data), $notice->url()));
     }
 
     /**
@@ -139,7 +139,7 @@ class Notices
                 'data' => [...$about, 'sign_ups' => [$signUp]],
             ]);
 
-            $this->toPhone($runner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($about), $this->url($about)));
+            $this->toPhone($runner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($about), $notice->url()));
         }
     }
 
@@ -183,7 +183,7 @@ class Notices
             if ($notice === null) {
                 $data = ['jam' => $jam->name, 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => $set->name, 'songs' => [$song->title]]]];
                 $notice = Notice::query()->create(['person_id' => $person->id, 'type' => NoticeType::SetsAdded, 'key' => $key, 'data' => $data]);
-                $this->toPhone($person, NoticeGroup::Jams, PhoneNotice::forNotice($notice, $jam->name, $this->url($data)));
+                $this->toPhone($person, NoticeGroup::Jams, PhoneNotice::forNotice($notice, $jam->name, $notice->url()));
 
                 continue;
             }
@@ -244,7 +244,7 @@ class Notices
             'data' => ['actor' => $user->person?->displayName(), ...$data],
         ]);
 
-        $this->toPhone($owner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($data), $this->url($data)));
+        $this->toPhone($owner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($data), $notice->url()));
     }
 
     /** Undo: takes the change back out of the owner's unseen notice, and the notice with it if it was the only one. */
@@ -483,21 +483,6 @@ class Notices
         $where = implode(' · ', array_filter([$data['set'] ?? null, $data['jam'] ?? null]));
 
         return $where === '' ? null : $where;
-    }
-
-    /**
-     * Where tapping a notice goes: the jam's sheet, the song in the songbook, or Home.
-     *
-     * @param  array<string, mixed>  $data
-     */
-    private function url(array $data): string
-    {
-        return match (true) {
-            isset($data['jam_id']) => '/jams/'.$data['jam_id'],
-            isset($data['set_id']) => '/sets/'.$data['set_id'],
-            isset($data['song_id']) => '/songbook/'.$data['song_id'],
-            default => '/',
-        };
     }
 
     /** @phpstan-assert-if-true Person $to */

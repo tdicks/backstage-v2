@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\V1;
 
-use App\Enums\NoticeType;
 use App\Models\Notice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,8 +26,8 @@ class NoticeResource extends JsonResource
             'bold' => $bold,
             'jam_id' => isset($this->data['jam_id']) ? (int) $this->data['jam_id'] : null,
             'song_id' => isset($this->data['song_id']) ? (int) $this->data['song_id'] : null,
-            // A planned set's own page, for news about a set with no jam (not once it's rubbed out).
-            'set_id' => ! isset($this->data['jam_id']) && isset($this->data['set_id']) && $this->type !== NoticeType::SetRubbedOut ? (int) $this->data['set_id'] : null,
+            // The set's own page, for news about one set (not once it's deleted).
+            'set_id' => $this->linkedSetId(),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

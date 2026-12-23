@@ -625,31 +625,27 @@ export function JamSheetView({
     const now = sheet.tonight?.now ?? null;
     const hasScrolled = useRef(false);
 
-    // Opened from a link to one set (e.g. My sets): go to it, unfolding it if the night has moved past
-    // it. Otherwise, while the jam is on, go to the set that's on now.
+    // An old link to one set on the jam (`#set-{id}`, from before every set had a page) opens that set's
+    // page instead. Links in the row of sets only scroll, so only the address the page opened with counts.
+    const arrivedAt = useRef(window.location.hash);
+
     useEffect(() => {
-        if (hasScrolled.current) {
-            return;
+        const linked = /^#set-(\d+)$/.exec(arrivedAt.current);
+        arrivedAt.current = '';
+
+        if (linked) {
+            void navigate({ to: '/sets/$setId', params: { setId: Number(linked[1]) }, replace: true });
         }
+    }, [navigate]);
 
-        const linked = /^#set-(\d+)$/.exec(window.location.hash);
-        const setId = linked ? Number(linked[1]) : now?.set_id;
-
-        if (setId === undefined) {
+    // While the jam is on, go to the set that's on now.
+    useEffect(() => {
+        if (hasScrolled.current || now?.set_id === undefined) {
             return;
         }
 
         hasScrolled.current = true;
-
-        const scroll = () => document.getElementById(`set-${setId}`)?.scrollIntoView?.({ block: 'start' });
-
-        if (linked) {
-            // Once it has unfolded.
-            setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
-            window.requestAnimationFrame(scroll);
-        } else {
-            scroll();
-        }
+        document.getElementById(`set-${now.set_id}`)?.scrollIntoView?.({ block: 'start' });
     }, [now]);
 
     const takeOff = (song: SheetSong, slot: SheetSlot) => {

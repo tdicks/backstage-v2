@@ -161,10 +161,7 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                     )}
                                 </p>
                                 <p className="text-xs text-muted">
-                                    {where(item)} ·{' '}
-                                    <SheetLink jamId={item.jam_id} setId={item.set_id}>
-                                        See the set
-                                    </SheetLink>
+                                    {where(item)} · <SetLink setId={item.set_id}>See the set</SetLink>
                                 </p>
                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                     {item.kind === 'swap-ask' ? (
@@ -196,16 +193,15 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
     );
 }
 
-/** To the set on its jam's sheet, or a planned set's own page. */
-function SheetLink({ jamId, setId, children }: { jamId: number | null; setId: number; children: ReactNode }) {
-    const className = 'underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink';
-
-    return jamId === null ? (
-        <Link to="/sets/$setId" state={cameFrom('Home')} params={{ setId }} className={className}>
-            {children}
-        </Link>
-    ) : (
-        <Link to="/jams/$jamId" state={cameFrom('Home')} params={{ jamId }} hash={`set-${setId}`} className={className}>
+/** To the set's own page, scheduled or planned. */
+function SetLink({ setId, children }: { setId: number; children: ReactNode }) {
+    return (
+        <Link
+            to="/sets/$setId"
+            state={cameFrom('Home')}
+            params={{ setId }}
+            className="underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
+        >
             {children}
         </Link>
     );
@@ -252,20 +248,20 @@ function SinceCard({ since }: { since: Home['since'] }) {
             <ul className="paper rounded-[4px] px-4 py-1">
                 {shown.map((notice) => (
                     <li key={notice.id} className="border-t border-rule py-2 text-sm first:border-t-0">
-                        {notice.jam_id !== null ? (
-                            <Link
-                                to="/jams/$jamId"
-                                state={cameFrom('Home')}
-                                params={{ jamId: notice.jam_id }}
-                                className="focus-visible:outline-2 focus-visible:outline-ink"
-                            >
-                                <WithBold text={notice.text} bold={notice.bold} />
-                            </Link>
-                        ) : notice.set_id !== null ? (
+                        {notice.set_id !== null ? (
                             <Link
                                 to="/sets/$setId"
                                 state={cameFrom('Home')}
                                 params={{ setId: notice.set_id }}
+                                className="focus-visible:outline-2 focus-visible:outline-ink"
+                            >
+                                <WithBold text={notice.text} bold={notice.bold} />
+                            </Link>
+                        ) : notice.jam_id !== null ? (
+                            <Link
+                                to="/jams/$jamId"
+                                state={cameFrom('Home')}
+                                params={{ jamId: notice.jam_id }}
                                 className="focus-visible:outline-2 focus-visible:outline-ink"
                             >
                                 <WithBold text={notice.text} bold={notice.bold} />

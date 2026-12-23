@@ -122,14 +122,14 @@ describe('sending', function (): void {
         expect($notice->shouldSend($ana, WebPushChannel::class))->toBeFalse();
     });
 
-    it('sends notices to phones for groups that are on, and opens the jam', function (): void {
+    it('sends notices to phones for groups that are on, and opens the set’s page', function (): void {
         [$bass, , $priya, $jo] = phoneSheet();
 
         $this->actingAs($priya)->postJson(route('api.v1.slots.take-name-off', $bass), ['version' => $bass->version])->assertOk();
 
         Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'Priya removed you from bass on Valerie'
             && $notice->body === "Priya's set · Friday jam"
-            && $notice->url === '/jams/'.$bass->setSong->set->jam_id
+            && $notice->url === '/sets/'.$bass->setSong->set_id
             && $notice->delay !== null);
     });
 

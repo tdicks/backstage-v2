@@ -45,6 +45,28 @@ class Notice extends Model
      *
      * @param  Builder<Notice>  $query
      */
+    /**
+     * The set whose own page a notice opens: any notice about one set (agreed 2026-12-23: the set's page,
+     * not its jam), unless the set was deleted, which opens its jam instead.
+     */
+    public function linkedSetId(): ?int
+    {
+        return isset($this->data['set_id']) && $this->type !== NoticeType::SetRubbedOut ? (int) $this->data['set_id'] : null;
+    }
+
+    /** Where tapping the notice goes: the set's page, the jam's sheet, the song in the songbook, or Home. */
+    public function url(): string
+    {
+        $setId = $this->linkedSetId();
+
+        return match (true) {
+            $setId !== null => '/sets/'.$setId,
+            isset($this->data['jam_id']) => '/jams/'.$this->data['jam_id'],
+            isset($this->data['song_id']) => '/songbook/'.$this->data['song_id'],
+            default => '/',
+        };
+    }
+
     public function scopeUnread(Builder $query): void
     {
         $query->whereNull('read_at');

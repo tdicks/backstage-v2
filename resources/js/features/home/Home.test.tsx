@@ -73,7 +73,7 @@ describe('Requests', () => {
 
         expect(screen.getByRole('heading', { name: /Requests/ })).toHaveTextContent('Requests2');
         expect(screen.getAllByText(/^Priya's set · Friday jam ·/, { selector: 'p' })).toHaveLength(2);
-        expect(screen.getAllByRole('link', { name: 'See the set' })[0]).toHaveAttribute('href', '/jams/4#set-2');
+        expect(screen.getAllByRole('link', { name: 'See the set' })[0]).toHaveAttribute('href', '/sets/2');
 
         await userEvent.click(screen.getByRole('button', { name: 'Let Sam have bass' }));
 

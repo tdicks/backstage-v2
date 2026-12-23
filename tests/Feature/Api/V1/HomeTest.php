@@ -187,6 +187,26 @@ it('shows notices with the names jams and sets have now, and the old name once o
         ->assertJsonPath('data.since.1.bold', ['Blues night', 'Soul corner']);
 });
 
+it("opens a notice about one set on the set's page, a deleted set or several sets on their jam", function (): void {
+    $jo = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Monday jam']);
+    $set = Set::factory()->for($jam)->create(['name' => "Sam's set"]);
+    $about = ['set' => "Sam's set", 'set_id' => $set->id, 'jam' => 'Monday jam', 'jam_id' => $jam->id];
+    $changed = Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::SetChanged, 'key' => 'a', 'data' => ['actor' => 'Priya', ...$about, 'as' => 'host', 'changes' => ['renamed this set']]]);
+    $deleted = Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::SetRubbedOut, 'key' => 'b', 'data' => ['actor' => 'Priya', ...$about, 'what' => 'bass on Valerie']]);
+    $added = Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::SetsAdded, 'key' => 'c', 'data' => ['jam' => 'Monday jam', 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => "Sam's set", 'songs' => ['Valerie']]]]]);
+
+    expect($changed->url())->toBe('/sets/'.$set->id)
+        ->and($deleted->url())->toBe('/jams/'.$jam->id)
+        ->and($added->url())->toBe('/jams/'.$jam->id);
+
+    $since = collect($this->actingAs($jo)->getJson(route('api.v1.home'))->json('data.since'))->keyBy('id');
+
+    expect($since[$changed->id]['set_id'])->toBe($set->id)
+        ->and($since[$deleted->id]['set_id'])->toBeNull()
+        ->and($since[$added->id]['set_id'])->toBeNull();
+});
+
 it('says which words in a notice to show in bold', function (): void {
     $jo = User::factory()->create();
     Notice::factory()->create(['person_id' => $jo->person->id, 'type' => NoticeType::SignedUp, 'key' => 'a', 'data' => ['sign_ups' => [['name' => 'Priya', 'part' => 'Keys', 'song' => 'Jolene']]]]);
