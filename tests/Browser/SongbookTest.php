@@ -114,8 +114,20 @@ it('jumps to a letter not loaded yet, and changes the order from the word beside
         ->assertSee('Zebra')
         ->screenshot(filename: 'songbook-letters');
 
-    // Z is last, so the page scrolls as far as it goes and its heading comes on screen.
-    expect($page->script('window.scrollY'))->toBeGreaterThan(2000)
+    // Z is last, so the page scrolls as far as it goes and its heading comes on screen. The scroll
+    // follows the songs arriving, so give it a moment rather than reading it once.
+    $scrolled = 0;
+    foreach (range(1, 30) as $attempt) {
+        $scrolled = $page->script('window.scrollY');
+
+        if ($scrolled > 2000) {
+            break;
+        }
+
+        usleep(100_000);
+    }
+
+    expect($scrolled)->toBeGreaterThan(2000)
         ->and($page->script('document.getElementById("songbook-letter-Z").getBoundingClientRect().top < window.innerHeight'))->toBeTrue();
 
     $page->click('[aria-label="Order: A–Z"]')
