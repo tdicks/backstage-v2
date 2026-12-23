@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { cn } from '@/lib/cn';
 import { Link } from '@tanstack/react-router';
 import { cameFrom } from '@/components/BackLink';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { DeskHeading } from '@/components/DeskHeading';
 import { JamCard } from '@/components/JamCard';
 import { jamDate } from '@/lib/dates';
 import { JamDetailsForm } from './JamDetailsForm';
+import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
 import type { JamSummary } from './queries';
 
 /** How many finished jams show before "3 more". */
@@ -46,27 +47,24 @@ function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
         jam.your_song_count === 0 ? null : jam.played_songs_count > 0 ? `you played ${jam.your_played_song_count}` : `you were on ${jam.your_song_count}`;
 
     return (
-        <Link
-            to="/jams/$jamId"
-            params={{ jamId: jam.id }}
-            state={cameFrom('Jams')}
-            className="flex items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-ink"
-        >
-            <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold">{jam.name}</span>
-                <span className="mt-1 block text-detail text-muted">
-                    {/* Under a year heading the date drops the year. */}
-                    {jamDate(jam.starts_on, new Date(year, 0, 1))}
-                    {jam.played_songs_count > 0 ? ` · ${songs(jam.played_songs_count)}` : null}
-                    {yours ? (
-                        <>
-                            {' · '}
-                            <span className="font-semibold whitespace-nowrap text-you-ink">{yours}</span>
-                        </>
-                    ) : null}
-                </span>
-            </span>
-            <ChevronRightIcon className="size-[18px] flex-none text-muted/70" aria-hidden="true" />
+        <Link to="/jams/$jamId" params={{ jamId: jam.id }} state={cameFrom('Jams')} className={rowTap}>
+            <RowWords
+                title={jam.name}
+                detail={
+                    <>
+                        {/* Under a year heading the date drops the year. */}
+                        {jamDate(jam.starts_on, new Date(year, 0, 1))}
+                        {jam.played_songs_count > 0 ? ` · ${songs(jam.played_songs_count)}` : null}
+                        {yours ? (
+                            <>
+                                {' · '}
+                                <span className="font-semibold whitespace-nowrap text-you-ink">{yours}</span>
+                            </>
+                        ) : null}
+                    </>
+                }
+            />
+            <RowSign kind="page" />
         </Link>
     );
 }
@@ -137,14 +135,14 @@ export function JamList({
                     {byYear(finishedShown).map(({ year, jams: inYear }, index) => (
                         <div key={year} className="flex flex-col">
                             {year !== thisYear ? <h3 className="mt-4 mb-2 text-body font-bold text-desk-muted">{year}</h3> : null}
-                            <ul className="paper rounded-[4px] px-4">
+                            <ul className={cn('paper rounded-[4px] px-4', rowList)}>
                                 {inYear.map((jam) => (
-                                    <li key={jam.id} className="border-b border-rule last:border-b-0">
+                                    <li key={jam.id}>
                                         <FinishedRow jam={jam} year={year} />
                                     </li>
                                 ))}
                                 {index === byYear(finishedShown).length - 1 && finished.length > finishedShown.length ? (
-                                    <li className="border-t border-rule">
+                                    <li>
                                         <button
                                             type="button"
                                             className="min-h-11 text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"

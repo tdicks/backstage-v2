@@ -1,10 +1,10 @@
-import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { Cog6ToothIcon } from '@heroicons/react/24/outline';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { StatusBadge } from '@/components/StatusBadge';
+import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
 import { Switch } from '@/components/Switch';
 import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
@@ -153,11 +153,8 @@ function TextForm({
 /** On or off in one tap: a sliding switch, green when on, with no word on it so it can't pass for Save (agreed 2026-12-23). */
 function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: string; isOn: boolean; onToggle: () => void }) {
     return (
-        <div className="flex min-h-13 items-center gap-3 border-t border-rule py-2 first:border-t-0">
-            <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold">{label}</span>
-                <span className="mt-1 block text-detail text-muted">{detail}</span>
-            </span>
+        <div className="flex min-h-12 items-center gap-3 py-2.5">
+            <RowWords title={label} detail={detail} />
             <Switch isOn={isOn} label={label} onToggle={onToggle} className="-my-2" />
         </div>
     );
@@ -422,7 +419,7 @@ export function SetOnSheet({
     };
 
     const options = isShowingOptions ? (
-        <div role="group" aria-label={`${set.name} options`} className="line-open border-t border-dashed border-rule">
+        <div role="group" aria-label={`${set.name} options`} className={cn('line-open border-t border-dashed border-rule', rowList)}>
             {abilities.manage ? (
                 <OptionRow
                     label={abilities.rename ? 'Name and description' : 'Description'}
@@ -532,7 +529,7 @@ export function SetOnSheet({
             {!set.is_planned && abilities.take_off_jam ? (
                 <OptionRow
                     label={sheet ? `On ${sheet.name}` : 'On a jam'}
-                    detail={[place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : null, 'unschedule'].filter(Boolean).join(' · ')}
+                    detail={place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : undefined}
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
@@ -553,7 +550,7 @@ export function SetOnSheet({
                 </OptionRow>
             ) : null}
             {abilities.manage ? (
-                <div className="flex justify-end border-t border-rule pt-1">
+                <div className="flex justify-end pt-1">
                     <button type="button" onClick={deleteSet} className={cn(textButton, 'text-detail font-normal text-muted')}>
                         Delete set
                     </button>
@@ -673,18 +670,10 @@ function OptionRow({
     children?: ReactNode;
 }) {
     return (
-        <div className="border-t border-rule first:border-t-0">
-            <button
-                type="button"
-                aria-expanded={children === undefined ? undefined : isOpen}
-                onClick={onClick}
-                className="flex min-h-12 w-full items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
-            >
-                <span className="min-w-0 flex-1">
-                    <span className="block text-body font-semibold">{label}</span>
-                    {detail ? <span className="mt-1 block truncate text-detail text-muted">{detail}</span> : null}
-                </span>
-                <ChevronDownIcon className={cn('size-[18px] flex-none text-muted transition-transform', isOpen && 'rotate-180')} aria-hidden="true" />
+        <div>
+            <button type="button" aria-expanded={children === undefined ? undefined : isOpen} onClick={onClick} className={rowTap}>
+                <RowWords title={label} detail={detail} isCut />
+                <RowSign kind="open" isOpen={isOpen} />
             </button>
             {isOpen && children ? <div className="pb-2">{children}</div> : null}
         </div>

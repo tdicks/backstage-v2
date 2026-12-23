@@ -242,7 +242,7 @@ describe('A set on a jam', () => {
         expect(screen.queryByText('Openers')).not.toBeInTheDocument();
 
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'On Friday jam2nd up of 2 · unschedule' }));
+        await userEvent.click(screen.getByRole('button', { name: 'On Friday jam2nd up of 2' }));
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();

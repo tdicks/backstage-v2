@@ -1,4 +1,4 @@
-import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
+import { RowSign, rowList, rowTap } from '@/components/Row';
 import {
     songbookListOptions,
     songbookPageKeys,
@@ -231,7 +232,7 @@ export function SongbookView({
                         {groupsOf(songs, order).map((group) => (
                             <div key={group.key} className="flex flex-col">
                                 {group.heading}
-                                <ul aria-label={group.label} className="paper rounded-[4px] px-4">
+                                <ul aria-label={group.label} className={cn('paper rounded-[4px] px-4', rowList)}>
                                     {group.songs.map((song) => (
                                         <SongRow
                                             key={song.id}
@@ -375,13 +376,8 @@ function SongRow({
         );
 
     return (
-        <li className="border-b border-rule last:border-b-0">
-            <Link
-                to="/songbook/$songId"
-                params={{ songId: song.id }}
-                state={cameFrom('Songbook')}
-                className="flex items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-ink"
-            >
+        <li>
+            <Link to="/songbook/$songId" params={{ songId: song.id }} state={cameFrom('Songbook')} className={rowTap}>
                 <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
                         <span className="min-w-0 flex-1 text-body font-semibold">{song.title}</span>
@@ -395,7 +391,7 @@ function SongRow({
                         </span>
                     ) : null}
                 </span>
-                <ChevronRightIcon className="size-[18px] flex-none text-muted/70" aria-hidden="true" />
+                <RowSign kind="page" />
             </Link>
             {isSuggestedTab && song.suggestion ? (
                 <div className="pb-3">

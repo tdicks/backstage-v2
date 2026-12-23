@@ -19,6 +19,7 @@ import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
+import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
 
 const chip = 'rounded-full px-2 py-px text-tag whitespace-nowrap';
@@ -286,18 +287,15 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
     const lower = search.toLowerCase();
 
     return (
-        <ul aria-label={label} className="paper rounded-[4px] px-4 py-1 shadow-(--note-shadow)">
+        <ul aria-label={label} className={cn('paper rounded-[4px] px-4 shadow-(--note-shadow)', rowList)}>
             {sets.map((set) => {
                 const song = lower === '' ? undefined : set.songs.find((candidate) => candidate.title.toLowerCase().includes(lower));
                 const said = [set.run_by, song?.title].filter((part): part is string => Boolean(part));
 
                 return (
-                    <li key={set.id} className="border-t border-rule first:border-t-0">
-                        <SetLink
-                            set={set}
-                            className="flex min-h-11 items-center justify-between gap-3 text-body focus-visible:outline-2 focus-visible:outline-ink"
-                        >
-                            <span className="min-w-0">
+                    <li key={set.id}>
+                        <SetLink set={set} className={cn(rowTap, 'text-body')}>
+                            <span className="min-w-0 flex-1">
                                 <span className="font-semibold">{set.name}</span>
                                 {said.length > 0 ? <span className="text-muted"> · {said.join(' · ')}</span> : null}
                             </span>
@@ -306,6 +304,7 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
                                     ? `${jamDate(set.jam.starts_on)} · ${set.played_count} of ${set.song_count} played`
                                     : whenSay(set)}
                             </span>
+                            <RowSign kind="page" />
                         </SetLink>
                     </li>
                 );

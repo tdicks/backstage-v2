@@ -282,6 +282,16 @@ without going further than that (no handwriting, no torn edges).
 - Status badges are small outlined labels, not filled pills.
 - The stage theme uses the same texture, lightened, on dark card stock.
 
+## Row (agreed 2026-12-23, mock-up https://claude.ai/artifact/R6TosC7rE5TZfxAUi6FUN8)
+
+Every list you tap through uses `components/Row.tsx`: `rowTap` on the row's button or link (at
+least 48px, 10px above and below), `RowWords` (bold line, 4px, grey detail; `isCut` keeps a summary
+of a long value to one line), and one `RowSign` at the right: ⌄ opens here, › another page, ↗ leaves
+the app; or a `Switch`; or nothing when the tap acts at once, with Undo. A list's rows share one card
+with `rowList` (a line between rows, none above the first), not a card each. In a tray the same row
+is `TrayRow`, with its round mark. Rows pick one; chips pick several ("What you play"). The detail
+says how things are, never an action ("unschedule" is inside the row, not under it).
+
 ## Arrows (agreed 2026-12-23, as iPhone and Android do)
 - `ChevronDownIcon` (⌄): more to show right here. The row unfolds in place and the chevron turns
   up (`rotate-180`) when open. Choosing in place (the songbook's "A–Z ⌄") counts as unfolding.

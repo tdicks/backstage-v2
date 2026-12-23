@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Switch } from '@/components/Switch';
 import { LineButton } from '@/features/sheet/SetLines';
 import { phoneState, type PhoneState } from './phone';
+import { RowWords, rowList } from '@/components/Row';
 import { useSetOnPhone, useTurnOffPhone, useTurnOnPhone, type NotificationSettings } from './queries';
 
 /** What this phone can do about notifications, and the one thing to tap. */
@@ -79,13 +80,10 @@ export function NotificationSettingsView({ settings }: { settings: NotificationS
             <div>
                 <p className="text-body text-muted">Home always shows everything. Choose what also comes to your phone.</p>
             </div>
-            <ul>
+            <ul className={rowList}>
                 {settings.groups.map((setting) => (
-                    <li key={setting.group} className="flex items-center justify-between gap-3 border-t border-rule py-3 first:border-t-0">
-                        <span className="min-w-0 text-body">
-                            <b>{setting.label}</b>
-                            <span className="mt-1 block text-detail text-muted">{setting.description}</span>
-                        </span>
+                    <li key={setting.group} className="flex min-h-12 items-center gap-3 py-2.5">
+                        <RowWords title={setting.label} detail={setting.description} />
                         <Switch
                             isOn={setting.phone}
                             label={`${setting.label} on your phone`}
