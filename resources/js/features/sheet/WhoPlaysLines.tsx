@@ -79,15 +79,15 @@ function PickRow({
                 className="flex min-h-12 w-full items-center gap-2.5 px-2.5 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
                 <PersonChip kind={person.kind} name={person.name} />
-                <span className="text-xs leading-tight text-muted">{reason}</span>
+                <span className="text-detail leading-tight text-muted">{reason}</span>
                 <span className="ml-auto flex flex-wrap justify-end gap-1">
                     {frees ? (
-                        <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-1.5 text-[0.7rem] font-semibold text-action-ink">
+                        <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-1.5 text-tag text-action-ink">
                             Frees {frees}
                         </span>
                     ) : null}
                     {person.is_here ? (
-                        <span aria-hidden="true" className="rounded-[3px] bg-others-soft px-1.5 text-[0.7rem] font-semibold text-others-ink">
+                        <span aria-hidden="true" className="rounded-[3px] bg-others-soft px-1.5 text-tag text-others-ink">
                             Here
                         </span>
                     ) : null}
@@ -278,11 +278,11 @@ export function SwapToLine({
 
     return (
         <Line label={`Swap to ${part}?`}>
-            <p className="w-full text-sm">
+            <p className="w-full text-body">
                 You're on <strong className="font-semibold">{listInWords(freeing)}</strong> for this song. Taking {part} will{' '}
                 {freeing.length === 1 ? 'free it up' : 'free up those parts'} for someone else.
             </p>
-            {keeping.length > 0 ? <p className="-mt-1 w-full text-[13px] text-muted">You'd keep {listInWords(keeping)}.</p> : null}
+            {keeping.length > 0 ? <p className="-mt-1 w-full text-detail text-muted">You'd keep {listInWords(keeping)}.</p> : null}
             <LineButton tone="you" onClick={swap}>
                 Swap to {part}
             </LineButton>
@@ -315,9 +315,9 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk
 
     return (
         <Line label={label}>
-            {holder && slot.asks.length > 0 ? <p className="w-full text-sm text-muted">Asked {waitingOn} to swap in.</p> : null}
+            {holder && slot.asks.length > 0 ? <p className="w-full text-body text-muted">Asked {waitingOn} to swap in.</p> : null}
             {holder && slot.swap_asks.length > 0 ? (
-                <p className="w-full text-sm text-muted">
+                <p className="w-full text-body text-muted">
                     {slot.swap_asks.map((ask) => ask.person.name).join(' and ')} asked {holder.name} for this.
                 </p>
             ) : null}

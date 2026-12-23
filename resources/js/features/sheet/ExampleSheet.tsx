@@ -190,7 +190,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-sm text-hint-ink">
+            <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-body text-hint-ink">
                 Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (

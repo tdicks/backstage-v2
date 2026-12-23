@@ -71,7 +71,7 @@ function ConfirmEmailPage() {
                 </button>
             }
         >
-            <p aria-hidden="true" className="text-4xl leading-none">
+            <p aria-hidden="true" className="text-title leading-none">
                 ✉️
             </p>
             <CardTitle>{wasInvited ? 'Confirm your email to carry on' : 'Check your email to finish joining'}</CardTitle>

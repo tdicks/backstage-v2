@@ -38,7 +38,7 @@ export function setStatus(set: { is_planned: boolean; is_taking_names: boolean }
 /** The dot and its words, beside a title. */
 export function StatusDot({ status, className }: { status: Status; className?: string }) {
     return (
-        <span className={['inline-flex items-center gap-1.5 text-xs font-semibold', className].filter(Boolean).join(' ')}>
+        <span className={['inline-flex items-center gap-1.5 text-tag', className].filter(Boolean).join(' ')}>
             <span className={`size-2 flex-none rounded-full ${status.dot}`} aria-hidden="true" />
             {status.label}
         </span>

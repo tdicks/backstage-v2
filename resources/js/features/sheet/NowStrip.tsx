@@ -10,9 +10,9 @@ import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQu
 const primary =
     'inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-live-ink px-4 font-semibold text-live focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:opacity-60';
 const ghost =
-    'inline-flex min-h-11 items-center rounded-[3px] border border-live-ink/50 px-3.5 text-sm font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+    'inline-flex min-h-11 items-center rounded-[3px] border border-live-ink/50 px-3.5 text-body font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
 const small =
-    'inline-flex min-h-10 items-center rounded-[3px] border border-live-ink/45 px-3 text-sm font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+    'inline-flex min-h-10 items-center rounded-[3px] border border-live-ink/45 px-3 text-body font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
 const arrow =
     'inline-grid size-10 place-items-center rounded-[3px] border border-live-ink/40 text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
 
@@ -232,15 +232,15 @@ function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) 
             <Dot />
             {/* Tapping the words opens the strip too; the ▾ button is the keyboard way in. */}
             <div className="flex min-w-0 flex-1 cursor-pointer flex-col leading-tight" onClick={onOpen}>
-                <b className="truncate font-display text-base font-bold">{title}</b>
-                <span className="truncate text-xs opacity-80">{note}</span>
+                <b className="truncate text-heading">{title}</b>
+                <span className="truncate text-detail opacity-80">{note}</span>
             </div>
             {canMoveOn ? (
-                <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-sm')} onClick={() => moveOn('next')}>
+                <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-body')} onClick={() => moveOn('next')}>
                     Next →
                 </button>
             ) : turn ? (
-                <span className="shrink-0 rounded-[3px] bg-you-soft px-1.5 py-0.5 text-xs font-semibold text-you-ink">{yourTurnShort(turn.songsAway)}</span>
+                <span className="shrink-0 rounded-[3px] bg-you-soft px-1.5 py-0.5 text-tag text-you-ink">{yourTurnShort(turn.songsAway)}</span>
             ) : null}
             <button
                 type="button"
@@ -287,7 +287,7 @@ export function NowStrip({
             type="button"
             aria-label="Hide the Now strip"
             onClick={onHide}
-            className="-my-1 ml-auto min-h-9 shrink-0 px-1 text-[13px] font-semibold opacity-90 focus-visible:outline-2 focus-visible:outline-live-ink"
+            className="-my-1 ml-auto min-h-9 shrink-0 px-1 text-detail font-semibold opacity-90 focus-visible:outline-2 focus-visible:outline-live-ink"
         >
             Hide ▴
         </button>
@@ -301,22 +301,22 @@ export function NowStrip({
             {isLive ? (
                 now ? (
                     <>
-                        <p className="flex items-center gap-1.5 text-xs font-semibold opacity-85">
+                        <p className="flex items-center gap-1.5 text-tag opacity-85">
                             <Dot />
                             Now · {now.set.name}
                             {hideButton}
                         </p>
-                        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 font-display text-[22px] leading-tight font-bold lg:text-3xl">
+                        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
                             {now.song.title}
-                            <span className="font-sans text-sm font-normal opacity-80">{now.song.artist}</span>
+                            <span className="font-sans text-body font-normal opacity-80">{now.song.artist}</span>
                         </p>
-                        {now.song.slots.length > 0 ? <p className="mt-1 text-[13.5px] opacity-90 lg:text-base">{whosOn(now.song)}</p> : null}
+                        {now.song.slots.length > 0 ? <p className="mt-1 text-body opacity-90">{whosOn(now.song)}</p> : null}
                         <div className="mt-2.5">
                             <SongLinks song={now.song} tone="live" />
                         </div>
                     </>
                 ) : (
-                    <p className="flex items-center gap-1.5 py-1 text-sm font-semibold">
+                    <p className="flex items-center gap-1.5 py-1 text-body font-semibold">
                         <Dot />
                         That's everything on the sheet.
                         {hideButton}
@@ -324,7 +324,7 @@ export function NowStrip({
                 )
             ) : (
                 <div className="flex flex-col gap-2 py-1">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <p className="flex items-center gap-1.5 text-body font-semibold">
                         Tonight · goes live at {tonight.goes_live_at} by itself
                         {hideButton}
                     </p>
@@ -345,7 +345,7 @@ export function NowStrip({
             )}
 
             {turn ? (
-                <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-sm font-semibold text-you-ink">{yourTurnInWords(turn, now?.set.id)}</p>
+                <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">{yourTurnInWords(turn, now?.set.id)}</p>
             ) : null}
 
             {now && sheet.abilities.move_on ? (
@@ -363,7 +363,7 @@ export function NowStrip({
             ) : null}
 
             {after ? (
-                <p className="mt-1 text-[13px] opacity-85 lg:hidden">
+                <p className="mt-1 text-detail opacity-85 lg:hidden">
                     Then <b className="font-semibold">{after.song.title}</b>
                     {after.set.id !== now?.set.id ? ` · ${after.set.name}` : ''}
                     {firstFree(after.song) ? ` · ${firstFree(after.song)}` : ''}
@@ -373,9 +373,9 @@ export function NowStrip({
             {list.length > 1 && isLive ? (
                 <ol aria-label="Coming up" className="mt-3 hidden border-t border-live-ink/25 pt-1 lg:block">
                     {list.slice(1, 6).map(({ set, song }) => (
-                        <li key={song.id} className="flex min-h-10 items-center gap-3 border-b border-live-ink/10 text-[15px]">
+                        <li key={song.id} className="flex min-h-10 items-center gap-3 border-b border-live-ink/10 text-body">
                             <b className="font-semibold">{song.title}</b>
-                            <span className={cn('ml-auto text-right text-[13px]', firstFree(song) ? 'text-desk-action' : 'opacity-75')}>
+                            <span className={cn('ml-auto text-right text-detail', firstFree(song) ? 'text-desk-action' : 'opacity-75')}>
                                 {set.name}
                                 {firstFree(song) ? ` · ${firstFree(song)}` : ''}
                             </span>
@@ -390,7 +390,7 @@ export function NowStrip({
                     aria-expanded={isShowingOrder}
                     aria-label="Running order"
                     onClick={() => showOrder(!isShowingOrder)}
-                    className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
+                    className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-detail font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
                 >
                     <span>Running order</span>
                     <span>{isShowingOrder ? 'Hide ▴' : 'Show ▾'}</span>
@@ -508,7 +508,7 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
                 const label = (
                     <span className="flex min-w-0 flex-col leading-tight">
                         <b className="font-semibold">{set.name}</b>
-                        <span className="text-xs opacity-75">{rowNote(set, tonight)}</span>
+                        <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>
                     </span>
                 );
 
@@ -516,13 +516,13 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
                     <li key={set.id} className="flex flex-col">
                         <div
                             className={cn(
-                                'flex min-h-12 items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-2.5 text-sm',
+                                'flex min-h-12 items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-2.5 text-body',
                                 tonight.state === 'on_now' ? 'bg-live-ink/18' : 'bg-live-ink/8',
                                 !isActive && 'opacity-60',
                                 isOpen && 'outline-[1.5px] outline-live-ink/60',
                             )}
                         >
-                            <span className="w-5 shrink-0 font-display text-[13px] font-bold opacity-70" aria-hidden="true">
+                            <span className="w-5 shrink-0 font-display text-detail font-bold opacity-70" aria-hidden="true">
                                 {tonight.state === 'on_now' ? '▶' : tonight.state === 'played' ? '✓' : tonight.state === 'skipped' ? '–' : tonight.place}
                             </span>
                             <button

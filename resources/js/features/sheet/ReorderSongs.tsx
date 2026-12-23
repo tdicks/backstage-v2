@@ -115,7 +115,7 @@ export function ReorderSongs({ set, onReorder }: { set: SheetSet; onReorder: (so
                                     onPointerMove={drag}
                                     onPointerUp={drop}
                                     onPointerCancel={() => setDragging(null)}
-                                    className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-lg text-muted select-none"
+                                    className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-heading text-muted select-none"
                                 >
                                     ≡
                                 </span>

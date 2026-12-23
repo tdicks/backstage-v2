@@ -19,17 +19,17 @@ import {
 } from './setQueries';
 
 export const lineButton =
-    'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 bg-transparent px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-11 items-center rounded-[3px] border-[1.5px] border-muted/45 bg-transparent px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 export const field =
-    'min-h-11 w-full rounded-[3px] border border-line bg-white/70 px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-you-ink';
+    'min-h-11 w-full rounded-[3px] border border-line bg-white/70 px-3 text-input text-ink focus-visible:outline-2 focus-visible:outline-you-ink';
 export const match =
-    'flex min-h-11 w-full items-center justify-between gap-3 rounded-[3px] border border-line bg-white/70 px-3 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'flex min-h-11 w-full items-center justify-between gap-3 rounded-[3px] border border-line bg-white/70 px-3 py-1.5 text-left text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 /** A line that opens under the thing you tapped, never a pop-up. */
 export function Line({ label, children, className }: { label?: string; children: ReactNode; className?: string }) {
     return (
         <div className={cn('line-open flex flex-wrap items-center gap-2 border-t border-dashed border-rule pt-2.5', className)} role="group" aria-label={label}>
-            {label ? <span className="w-full text-sm font-semibold">{label}</span> : null}
+            {label ? <span className="w-full text-body font-semibold">{label}</span> : null}
             {children}
         </div>
     );
@@ -56,7 +56,7 @@ export function LineButton({
             onClick={onClick}
             className={cn(
                 lineButton,
-                isQuiet && 'min-h-10 border-dashed px-2.5 text-[13px]',
+                isQuiet && 'min-h-10 border-dashed px-2.5 text-detail',
                 tone === 'you' && 'border-you-ink text-you-ink',
                 tone === 'problem' && 'text-problem',
                 tone === 'go' && 'border-action bg-action text-white',
@@ -72,7 +72,7 @@ type WrittenAs = SongSearchResult['writtenAs'];
 /** The little mark beside things that came from Deezer. */
 export function DeezerMark() {
     return (
-        <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-[3px] bg-deezer text-[9px] font-bold text-white">
+        <span aria-hidden="true" className="inline-grid size-4 shrink-0 place-items-center rounded-[3px] bg-deezer text-tag font-bold text-white">
             D
         </span>
     );
@@ -103,7 +103,7 @@ function ArtistSuggestions({ typed, onPick }: { typed: string; onPick: (name: st
                     <button
                         type="button"
                         onClick={() => onPick(artist.name)}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] border border-line bg-white/70 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[3px] border border-line bg-white/70 px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                         aria-label={artist.from === 'deezer' ? `${artist.name}, from Deezer` : artist.name}
                     >
                         {artist.from === 'deezer' ? <DeezerMark /> : null}
@@ -177,7 +177,7 @@ export function SameSongTag({ note }: { note: SameSongNote }) {
     return (
         <span
             className={cn(
-                'mt-0.5 inline-flex rounded-[3px] px-1.5 text-xs font-semibold',
+                'mt-0.5 inline-flex rounded-[3px] px-1.5 text-tag',
                 note.isPlayed ? 'bg-others-soft text-others-ink' : 'bg-action-soft text-action-ink',
             )}
         >
@@ -217,8 +217,8 @@ export function AddSongLine({
                 onClick={() => setIsOpen(true)}
                 className={
                     isPrimary
-                        ? 'mt-2.5 inline-flex min-h-11 items-center self-start rounded-[4px] bg-action px-4 text-[14.5px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-                        : 'mt-2.5 flex min-h-11 w-full items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-sm font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+                        ? 'mt-2.5 inline-flex min-h-11 items-center self-start rounded-[4px] bg-action px-4 text-body font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+                        : 'mt-2.5 flex min-h-11 w-full items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
                 }
             >
                 + Add a song
@@ -266,7 +266,7 @@ export function AddSongLine({
                                 <button type="button" className={match} onClick={() => add(song)} aria-label={`Add ${song.title} by ${song.artist}`}>
                                     <span>
                                         <span className="font-semibold">{song.title}</span> · {song.artist}
-                                        <span className="block text-xs text-muted">{song.parts.join(', ')}</span>
+                                        <span className="block text-detail text-muted">{song.parts.join(', ')}</span>
                                         {note ? <SameSongTag note={note} /> : null}
                                     </span>
                                     <span className="text-muted">Add</span>
@@ -275,7 +275,7 @@ export function AddSongLine({
                         );
                     })}
                     {deezerSongs.length > 0 ? (
-                        <li className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted">
+                        <li className="mt-1.5 flex items-center gap-1.5 text-tag text-muted">
                             <DeezerMark />
                             From Deezer
                             <span aria-hidden="true" className="flex-1 border-t border-dashed border-muted/35" />
@@ -292,7 +292,7 @@ export function AddSongLine({
                             >
                                 <span>
                                     <span className="font-semibold">{song.title}</span> · {song.artist}
-                                    <span className="block text-xs text-muted">
+                                    <span className="block text-detail text-muted">
                                         {[song.album, song.duration_seconds ? minutes(song.duration_seconds) : null].filter(Boolean).join(' · ')}
                                     </span>
                                 </span>
@@ -300,13 +300,13 @@ export function AddSongLine({
                             </button>
                         </li>
                     ))}
-                    {addToSongbook.isError ? <li className="text-sm text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</li> : null}
+                    {addToSongbook.isError ? <li className="text-body text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</li> : null}
                     <li>
                         <button type="button" className={cn(match, 'border-dashed font-semibold text-action-ink')} onClick={() => setIsWritingIn(true)}>
                             {writtenAs ? `+ Add “${writtenAs.title}” by ${writtenAs.artist} to the songbook` : `+ Add “${search.trim()}” to the songbook`}
                         </button>
                     </li>
-                    {isDeezerDown ? <li className="text-sm text-muted">Couldn't reach Deezer, so only the songbook is shown.</li> : null}
+                    {isDeezerDown ? <li className="text-body text-muted">Couldn't reach Deezer, so only the songbook is shown.</li> : null}
                 </ul>
             ) : null}
             <LineButton onClick={() => setIsOpen(false)}>Done</LineButton>
@@ -382,7 +382,7 @@ export function AddHelperLine({ exclude, onAdd, onClose }: { exclude: number[]; 
                             </button>
                         </li>
                     ))}
-                    {found.length === 0 ? <li className="text-sm text-muted">No members called that.</li> : null}
+                    {found.length === 0 ? <li className="text-body text-muted">No members called that.</li> : null}
                 </ul>
             ) : null}
             <LineButton onClick={onClose}>Done</LineButton>
@@ -433,7 +433,7 @@ export function HandOverLine({
 
     if (picked !== null) {
         return (
-            <div role="group" aria-label={`Hand ${setName} to ${picked.name}?`} className="line-open rounded-[4px] bg-action/8 px-3 py-2.5 text-sm">
+            <div role="group" aria-label={`Hand ${setName} to ${picked.name}?`} className="line-open rounded-[4px] bg-action/8 px-3 py-2.5 text-body">
                 <p className="font-semibold">
                     Hand {setName} to {picked.name}?
                 </p>
@@ -465,7 +465,7 @@ export function HandOverLine({
             {search.trim().length >= 2 ? (
                 <ul className="flex w-full flex-col gap-1" aria-label="Members">
                     {found.map(pick)}
-                    {found.length === 0 ? <li className="text-sm text-muted">No members called that.</li> : null}
+                    {found.length === 0 ? <li className="text-body text-muted">No members called that.</li> : null}
                 </ul>
             ) : null}
             <LineButton onClick={onClose}>Cancel</LineButton>

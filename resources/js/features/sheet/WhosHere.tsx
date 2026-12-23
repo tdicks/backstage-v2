@@ -82,7 +82,7 @@ export function AreYouHere({ sheet }: { sheet: JamSheet }) {
                 {sheet.abilities.check_in ? (
                     <button
                         type="button"
-                        className="ml-auto min-h-11 text-sm font-semibold text-muted underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"
+                        className="ml-auto min-h-11 text-body font-semibold text-muted underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"
                         onClick={() => {
                             void write({ kind: 'you-out' });
                             offerUndo({ message: "Took you off who's here", onUndo: () => void write({ kind: 'you-in' }) });
@@ -101,7 +101,7 @@ export function AreYouHere({ sheet }: { sheet: JamSheet }) {
 
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2" role="group" aria-label="Are you here?">
-            <p className="min-w-40 flex-1 text-sm">
+            <p className="min-w-40 flex-1 text-body">
                 <span className="block font-semibold">Are you here?</span>
                 <span className="text-muted">So whoever runs a set knows you’re in the room.</span>
             </p>
@@ -174,7 +174,7 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex min-h-11 items-center gap-2 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ink"
+                className="flex min-h-11 items-center gap-2 text-left text-body font-semibold focus-visible:outline-2 focus-visible:outline-ink"
             >
                 {hereInWords(door)}
                 <span className="ml-auto font-normal text-muted">
@@ -183,7 +183,7 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
             </button>
             {isOpen ? (
                 <div className="flex flex-col gap-2" role="group" aria-label="Who's here">
-                    <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">Here · {door.here.length}</h3>
+                    <h3 className="text-tag tracking-wide text-muted uppercase">Here · {door.here.length}</h3>
                     <ul className="flex flex-wrap gap-1.5" aria-label="Here">
                         {door.here.map(({ person, at }) => (
                             <li key={person.id}>
@@ -203,11 +203,11 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                                 )}
                             </li>
                         ))}
-                        {door.here.length === 0 ? <li className="text-sm text-muted">Nobody yet.</li> : null}
+                        {door.here.length === 0 ? <li className="text-body text-muted">Nobody yet.</li> : null}
                     </ul>
                     {door.going.length > 0 ? (
                         <>
-                            <h3 className="mt-1 text-xs font-semibold tracking-wide text-muted uppercase">Going, not here yet · {door.going.length}</h3>
+                            <h3 className="mt-1 text-tag tracking-wide text-muted uppercase">Going, not here yet · {door.going.length}</h3>
                             <ul className="flex flex-wrap gap-1.5" aria-label="Going, not here yet">
                                 {door.going.map((person) =>
                                     canCheckIn && person.kind !== 'you' ? (
@@ -270,7 +270,7 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
 }
 
 const addButton =
-    'inline-flex min-h-10 items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-[13px] font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-10 items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-detail font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 function CheckSomeoneInLine({
     jamId,
@@ -311,7 +311,7 @@ function CheckSomeoneInLine({
                             </button>
                         </li>
                     ))}
-                    {found.length === 0 ? <li className="text-sm text-muted">No members called that.</li> : null}
+                    {found.length === 0 ? <li className="text-body text-muted">No members called that.</li> : null}
                 </ul>
             ) : null}
             <LineButton onClick={onClose}>Done</LineButton>

@@ -37,7 +37,7 @@ export function ConnectionMarker({ floating = false }: { floating?: boolean }) {
     const Icon = state === 'saving' ? CloudArrowUpIcon : SignalSlashIcon;
 
     return (
-        <div role="status" aria-live="polite" className={cn('text-xs', !floating && 'min-h-5')}>
+        <div role="status" aria-live="polite" className={cn('text-detail', !floating && 'min-h-5')}>
             {message ? (
                 <span
                     className={cn(

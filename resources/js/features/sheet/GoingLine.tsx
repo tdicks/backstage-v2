@@ -17,7 +17,7 @@ function Faces({ people }: { people: Going['faces'] }) {
                 <span
                     key={person.id}
                     className={cn(
-                        'grid size-5 place-items-center rounded-full bg-others text-[10px] font-bold text-white outline-2 outline-surface',
+                        'grid size-5 place-items-center rounded-full bg-others text-tag font-bold text-white outline-2 outline-surface',
                         index > 0 && '-ml-1.5',
                     )}
                 >
@@ -51,7 +51,7 @@ export function GoingLine({
     const answer = attendance === 'coming' || attendance === 'not_coming' ? attendance : null;
     const { count, faces } = going;
     const others = (
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+        <span className="inline-flex items-center gap-1.5 text-detail text-muted">
             <Faces people={faces} />
             {count > 0 ? `${count} ${isFinished ? 'went' : 'going'}` : 'Nobody’s said yet'}
         </span>
@@ -64,7 +64,7 @@ export function GoingLine({
     if (answer !== null && !isChanging) {
         return (
             <div
-                className="flex min-h-11 items-center gap-2 border-t border-rule pt-2 text-[13.5px] whitespace-nowrap"
+                className="flex min-h-11 items-center gap-2 border-t border-rule pt-2 text-body whitespace-nowrap"
                 role="group"
                 aria-label="Are you going?"
             >
@@ -78,7 +78,7 @@ export function GoingLine({
                 <button
                     type="button"
                     onClick={() => setIsChanging(true)}
-                    className="ml-auto min-h-10 text-[13px] text-muted underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
+                    className="ml-auto min-h-10 text-detail text-muted underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink"
                 >
                     Change
                 </button>
@@ -93,7 +93,7 @@ export function GoingLine({
 
     return (
         <div className="flex flex-col gap-1.5 border-t border-rule pt-2.5" role="group" aria-label="Are you going?">
-            <span className="text-[15px] font-semibold">Are you going?</span>
+            <span className="text-body font-semibold">Are you going?</span>
             <span className="flex flex-wrap items-center gap-2">
                 <button
                     type="button"

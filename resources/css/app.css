@@ -11,12 +11,11 @@
  */
 @theme {
     /*
-     * Line spacing (agreed 2026-12-23, option B): small and body text get 1.6, so a grey detail
-     * line under a bold one, and wrapped descriptions, read easily on a phone in a dim room.
-     * Headings keep their own tighter spacing.
+     * Tailwind's own sizes (text-xs, text-sm…) are off: text comes only from the six named styles
+     * below the theme (text-title, text-heading, text-body, text-detail, text-tag, text-input).
+     * Line spacing (agreed 2026-12-23, option B) lives in those styles: 1.6 for body and detail.
      */
-    --text-xs--line-height: 1.6;
-    --text-sm--line-height: 1.6;
+    --text-*: initial;
 
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
@@ -182,6 +181,9 @@ body {
     background: var(--color-desk) linear-gradient(180deg, var(--color-desk-deep), var(--color-desk) 18rem) no-repeat;
     color: var(--color-desk-ink);
     font-family: var(--font-sans);
+    /* Anything without a text style reads at the body size, not the browser's 16px. */
+    font-size: 0.875rem;
+    line-height: 1.6;
 }
 
 

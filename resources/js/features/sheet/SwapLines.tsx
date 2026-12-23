@@ -82,9 +82,9 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
                         Ask {holder} for {part}
                     </LineButton>
                 ) : null}
-                {!isWaiting && only.ask_to_swap_refusal ? <p className="w-full text-sm text-muted">{only.ask_to_swap_refusal}</p> : null}
+                {!isWaiting && only.ask_to_swap_refusal ? <p className="w-full text-body text-muted">{only.ask_to_swap_refusal}</p> : null}
                 {only.abilities.ask_to_swap && only.would_free.length > 0 ? (
-                    <p className="w-full text-sm text-muted">
+                    <p className="w-full text-body text-muted">
                         You're on {listInWords(only.would_free.map((freed) => freed.part.toLowerCase()))} for this song. If {holder} says yes, you'll come off{' '}
                         {only.would_free.length === 1 ? 'it' : 'those parts'}.
                     </p>
@@ -111,7 +111,7 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
             {slots
                 .filter((slot) => !slot.abilities.ask_to_swap && slot.ask_to_swap_refusal)
                 .map((slot) => (
-                    <p key={slot.id} className="w-full text-sm text-muted">
+                    <p key={slot.id} className="w-full text-body text-muted">
                         {slot.part.name}: {slot.ask_to_swap_refusal}
                     </p>
                 ))}

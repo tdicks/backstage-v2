@@ -57,7 +57,7 @@ export function ConnectionNotice({ updatedAt }: { updatedAt: number }) {
 
     return (
         <p role="status" className="-mb-2 flex justify-end">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-desk-ink/14 px-3 py-1 text-xs font-semibold text-desk-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-desk-ink/14 px-3 py-1 text-tag text-desk-ink">
                 <span aria-hidden="true">{state === 'lost' ? '○' : '●'}</span>
                 {state === 'lost' ? `No connection · last updated ${clockTime(new Date(updatedAt).toISOString())}` : 'Connected again'}
             </span>

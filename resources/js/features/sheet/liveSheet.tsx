@@ -240,7 +240,7 @@ export function useSharedText(saved: string, save: (text: string) => void) {
 /** “Jo just changed this to …”, with Keep yours and Use Jo’s. */
 export function TheirWords({ theirs, onKeep, onUse }: { theirs: { text: string; by: string }; onKeep: () => void; onUse: () => void }) {
     return (
-        <div role="status" className="mt-1 text-sm">
+        <div role="status" className="mt-1 text-body">
             <p className="text-muted">
                 {theirs.by} just changed this {theirs.text === '' ? 'to nothing' : <>to “{theirs.text}”</>}.
             </p>

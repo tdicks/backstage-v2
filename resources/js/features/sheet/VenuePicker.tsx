@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { messageOf, useAddVenue, venuesQueryOptions } from './queries';
 
 const chip =
-    'inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-11 items-center rounded-full border px-3.5 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 type VenuePickerProps = {
     labelId: string;
@@ -87,21 +87,21 @@ export function VenuePicker({ labelId, venueId, onChange }: VenuePickerProps) {
                         }
                     }}
                 >
-                    <label htmlFor={nameId} className="text-xs font-semibold text-muted">
+                    <label htmlFor={nameId} className="text-tag text-muted">
                         New venue
                     </label>
                     <input id={nameId} autoFocus value={name} onChange={(event) => setName(event.target.value)} className={lineInput} />
-                    <label htmlFor={addressId} className="text-xs font-semibold text-muted">
+                    <label htmlFor={addressId} className="text-tag text-muted">
                         Address, for the map
                     </label>
                     <input id={addressId} value={address} onChange={(event) => setAddress(event.target.value)} className={lineInput} />
                 </div>
             ) : null}
-            {problem ? <p className="text-sm text-problem">{problem}</p> : null}
+            {problem ? <p className="text-body text-problem">{problem}</p> : null}
         </div>
     );
 }
 
 /** A ruled line to write on, like the rest of the sheet. */
 export const lineInput =
-    'min-h-11 w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 text-base text-ink focus-visible:border-you-ink focus-visible:outline-none';
+    'min-h-11 w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 text-input text-ink focus-visible:border-you-ink focus-visible:outline-none';

@@ -58,7 +58,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
                         style={{ animationDuration: `${UNDO_TIMEOUT_MS}ms` }}
                         className="toast-life pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-xl bg-ink py-1 pr-1 pl-4 text-surface shadow-lg"
                     >
-                        <span className="flex min-h-11 flex-1 items-center text-sm">{offer.message}</span>
+                        <span className="flex min-h-11 flex-1 items-center text-body">{offer.message}</span>
                         {offer.onUndo ? (
                             <button
                                 type="button"

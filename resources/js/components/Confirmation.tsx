@@ -69,10 +69,10 @@ export function Confirmation({ open, title, lose, keep, confirmLabel, typeToConf
                     event.preventDefault();
                 }}
             >
-                <h2 id={titleId} className="font-display text-xl font-bold">
+                <h2 id={titleId} className="text-heading">
                     {title}
                 </h2>
-                <div className="text-[0.95rem]">
+                <div className="text-body">
                     <p>This can't be undone. You'll lose:</p>
                     <ul className="mt-1 list-disc pl-5">
                         {lose.map((item) => (
@@ -80,9 +80,9 @@ export function Confirmation({ open, title, lose, keep, confirmLabel, typeToConf
                         ))}
                     </ul>
                 </div>
-                {keep ? <p className="text-sm text-muted">{keep}</p> : null}
+                {keep ? <p className="text-body text-muted">{keep}</p> : null}
                 {typeToConfirm !== undefined ? (
-                    <label htmlFor={inputId} className="text-sm">
+                    <label htmlFor={inputId} className="text-body">
                         Type <strong>{typeToConfirm}</strong> to confirm
                         <input
                             id={inputId}
@@ -91,7 +91,7 @@ export function Confirmation({ open, title, lose, keep, confirmLabel, typeToConf
                             autoComplete="off"
                             autoCapitalize="off"
                             spellCheck={false}
-                            className="mt-1.5 block min-h-11 w-full rounded-lg border border-line bg-page px-3 text-base text-ink"
+                            className="mt-1.5 block min-h-11 w-full rounded-lg border border-line bg-page px-3 text-input text-ink"
                         />
                     </label>
                 ) : null}
