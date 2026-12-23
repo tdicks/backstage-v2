@@ -1,15 +1,23 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+
 /**
- * Where a jam or a set stands, as a small coloured dot and a word or two (agreed 2026-12-22). One
- * helper, so the jam's header, Home's next jam card and a set's page can't drift apart. The dot
- * colours are mid tones that read the same on the steel blue desk and on paper (2026-12-23).
+ * Status, tags and counts (agreed 2026-12-23, mock-up https://claude.ai/artifact/MGaS3TvvnnMbsFv6NVojnJ).
+ * Status: where a jam or a set stands, as a small coloured dot and a word or two, one per title.
+ * Green is on now, amber open or coming up, grey settled. The dot colours are mid tones that read
+ * the same on the steel blue desk and on paper. A tag is a filled box for a fact worth noticing; a
+ * count is the amber circle for what waits on your answer.
  */
 export type Status = { label: string; dot: string; isLive?: boolean };
 
-const dots = {
+export const dots = {
     open: 'bg-amber-400',
     live: 'bg-emerald-500',
     quiet: 'bg-slate-400',
 } as const;
+
+/** A set that has stopped taking names while its jam still is. */
+export const signUpsClosed: Status = { label: 'Sign-ups closed', dot: dots.quiet };
 
 export function jamStatus(jam: { status: string; is_taking_names: boolean }): Status {
     if (jam.status === 'in_session') {
@@ -38,9 +46,39 @@ export function setStatus(set: { is_planned: boolean; is_taking_names: boolean }
 /** The dot and its words, beside a title. */
 export function StatusDot({ status, className }: { status: Status; className?: string }) {
     return (
-        <span className={['inline-flex items-center gap-1.5 text-tag', className].filter(Boolean).join(' ')}>
+        <span className={cn('inline-flex items-center gap-1.5 text-tag whitespace-nowrap', className)}>
             <span className={`size-2 flex-none rounded-full ${status.dot}`} aria-hidden="true" />
             {status.label}
+        </span>
+    );
+}
+
+export type TagTone = 'you' | 'go' | 'done' | 'problem' | 'hint';
+
+const tagTones: Record<TagTone, string> = {
+    you: 'bg-you-soft text-you-ink',
+    go: 'bg-action-soft text-action-ink',
+    done: 'bg-others-soft text-others-ink',
+    problem: 'bg-problem-soft text-problem-ink',
+    hint: 'bg-hint-soft text-hint-ink',
+};
+
+/**
+ * A fact or a number worth noticing, in a filled box: blue about you, amber still to fill, green done
+ * or present, red only a problem, purple Backstage's own. Never outlined: an outline is a button.
+ */
+export function Tag({ tone, children, className }: { tone: TagTone; children: ReactNode; className?: string }) {
+    return (
+        <span className={cn('inline-flex h-6 shrink-0 items-center rounded-[3px] px-2 text-tag whitespace-nowrap', tagTones[tone], className)}>{children}</span>
+    );
+}
+
+/** How many things wait for your answer: the amber circle, as on the Home tab. Only on Requests. */
+export function Count({ count, label }: { count: number; label: string }) {
+    return (
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1.5 text-tag text-white">
+            <span aria-hidden="true">{count}</span>
+            <span className="sr-only">{label}</span>
         </span>
     );
 }

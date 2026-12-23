@@ -1,7 +1,7 @@
 import { Children, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { FreeParts } from './FreeParts';
-import { StatusBadge } from './StatusBadge';
+import { signUpsClosed, StatusDot } from '@/lib/status';
 import { WhoRuns, type Runner } from './WhoRuns';
 
 export type SetCardProps = {
@@ -162,7 +162,7 @@ export function SetCard({
                     {badge ??
                         (isClosed ? (
                             <span className="shrink-0">
-                                <StatusBadge status="not-taking-names" label="Closed" />
+                                <StatusDot status={signUpsClosed} className="mt-1 text-muted" />
                             </span>
                         ) : showsFreeParts ? (
                             <span className="shrink-0">

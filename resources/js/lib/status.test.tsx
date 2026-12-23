@@ -1,5 +1,6 @@
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { jamStatus, setStatus } from './status';
+import { Count, jamStatus, setStatus, StatusDot, Tag } from './status';
 
 describe('jamStatus', () => {
     it.each<[string, boolean, string]>([
@@ -27,5 +28,25 @@ describe('setStatus', () => {
         expect(setStatus({ is_planned: false, is_taking_names: true }, jam).label).toBe('Sign-ups open');
         expect(setStatus({ is_planned: false, is_taking_names: false }, jam).label).toBe('Sign-ups closed');
         expect(setStatus({ is_planned: false, is_taking_names: true }, { ...jam, is_taking_names: false }).label).toBe('Sign-ups closed');
+    });
+});
+
+describe('status, tags and counts', () => {
+    it('shows a status as its words', () => {
+        render(<StatusDot status={jamStatus({ status: 'in_session', is_taking_names: true })} />);
+
+        expect(screen.getByText('On now')).toBeInTheDocument();
+    });
+
+    it('shows a tag in its words, and a count with words for screen readers', () => {
+        render(
+            <>
+                <Tag tone="problem">1 can't work</Tag>
+                <Count count={2} label="2 waiting for your answer" />
+            </>,
+        );
+
+        expect(screen.getByText("1 can't work")).toBeInTheDocument();
+        expect(screen.getByText('2 waiting for your answer')).toBeInTheDocument();
     });
 });

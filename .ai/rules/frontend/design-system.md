@@ -236,8 +236,14 @@ Person chip: you are always a person icon and "You", never your initials. Others
 name (emerald); guests have a dashed outline and a "guest" tag; people who left show as "Former
 member". Attendance is a word beside the chip ("Going", "Checked in", "Not going").
 
-Status badge: one per header, plus a second only for a problem. "Requests" (solid amber, e.g.
-"2 gaps for you") belongs on headers and Home, never inside the sheet.
+Status, tags and counts (agreed 2026-12-23, mock-up https://claude.ai/artifact/MGaS3TvvnnMbsFv6NVojnJ),
+all in `lib/status.tsx`. Status (`StatusDot`): where a jam or set stands, a dot and words, one per
+title, no box. Green on now, amber open or coming up ("2nd up"), grey settled (closed, planned,
+played, skipped, finished); it doesn't pulse. Tag (`Tag`): a fact or number worth noticing in a
+filled box, never outlined (an outline is a button): blue about you, amber still to fill ("3 free" at
+any count, "Frees bass"), green done or present ("Full", "Here"), red only a problem, purple
+Backstage's own. Count (`Count`): the amber circle for what waits on your answer, only on Requests
+and the Home tab. A standard is quiet "★ Standard" words everywhere.
 
 Confirmation: only for actions that can't be undone (deleting a jam, deleting an account). It lists
 what will be lost and what stays, "Cancel" has focus, and the red button repeats the action. Where a

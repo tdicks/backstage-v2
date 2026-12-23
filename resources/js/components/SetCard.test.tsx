@@ -33,7 +33,7 @@ describe('SetCard', () => {
         );
 
         expect(screen.getByText('Your set')).toBeInTheDocument();
-        expect(screen.getByText('Closed')).toBeInTheDocument();
+        expect(screen.getByText('Sign-ups closed')).toBeInTheDocument();
     });
 
     it('marks a featured set with a gold edge and "Featured" above its name', () => {
@@ -61,14 +61,14 @@ describe('SetCard', () => {
         expect(who).toHaveTextContent('Priya’s set, with you, Jo, Sam, Alex, Kerry and Dee');
     });
 
-    it('shows how many parts are free beside the name, coloured by how many are left', () => {
+    it('shows how many parts are free beside the name, amber however many, green once full', () => {
         const { rerender } = render(
             <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 5, total: 8 }}>
                 {null}
             </SetCard>,
         );
 
-        expect(screen.getByText('5 free').parentElement).toHaveClass('text-problem-ink');
+        expect(screen.getByText('5 free').parentElement).toHaveClass('text-action-ink');
         expect(screen.getByText('5 of 8 parts free')).toBeInTheDocument();
 
         rerender(
@@ -76,7 +76,7 @@ describe('SetCard', () => {
                 {null}
             </SetCard>,
         );
-        expect(screen.getByText('1 free').parentElement).toHaveClass('text-others-ink');
+        expect(screen.getByText('1 free').parentElement).toHaveClass('text-action-ink');
 
         rerender(
             <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 0, total: 8 }}>
@@ -84,6 +84,7 @@ describe('SetCard', () => {
             </SetCard>,
         );
         expect(screen.getByText('Full')).toBeInTheDocument();
+        expect(screen.getByText('Full').parentElement).toHaveClass('text-others-ink');
     });
 
     it("doesn't repeat that sign-ups are closed when the whole jam is closed", () => {
@@ -93,6 +94,6 @@ describe('SetCard', () => {
             </SetCard>,
         );
 
-        expect(screen.queryByText('Closed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sign-ups closed')).not.toBeInTheDocument();
     });
 });

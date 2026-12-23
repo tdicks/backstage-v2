@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
-import { StatusBadge } from '@/components/StatusBadge';
+import { dots, StatusDot, type Status } from '@/lib/status';
 import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
 import { Switch } from '@/components/Switch';
 import { useUndo } from '@/components/UndoToast';
@@ -639,18 +639,20 @@ export function SetOnSheet({
     );
 }
 
-/** "On now", "2nd up", "Played" or "Skipped tonight" in a set's header. */
+/** "On now", "2nd up", "Played" or "Skipped" in a set's header, as a status (a dot and words). */
 function TonightBadge({ tonight }: { tonight: SetTonight }) {
-    switch (tonight.state) {
-        case 'on_now':
-            return <StatusBadge status="on-now" />;
-        case 'played':
-            return <StatusBadge status="played" />;
-        case 'skipped':
-            return <StatusBadge status="finished" label="Skipped tonight" />;
-        default:
-            return tonight.place === null ? null : <StatusBadge status="taking-names" label={`${ordinal(tonight.place)} up`} />;
-    }
+    const status: Status | null =
+        tonight.state === 'on_now'
+            ? { label: 'On now', dot: dots.live, isLive: true }
+            : tonight.state === 'played'
+              ? { label: 'Played', dot: dots.quiet }
+              : tonight.state === 'skipped'
+                ? { label: 'Skipped', dot: dots.quiet }
+                : tonight.place === null
+                  ? null
+                  : { label: `${ordinal(tonight.place)} up`, dot: dots.open };
+
+    return status ? <StatusDot status={status} className="mt-1 text-muted" /> : null;
 }
 
 export type OptionRowName = 'text' | 'place' | 'order' | 'runby' | 'played';

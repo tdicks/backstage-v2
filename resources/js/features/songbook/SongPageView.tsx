@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { addToSet, rubOutSet, rubOutSetSong, songbookPageKeys, songPageOptions, startSetWith, useSongWrite, type SongPage, type SongWrite } from './queries';
 import { Tray, TrayRow, TrayRows } from '@/features/sheet/Tray';
-import { StandardBadge } from './SongbookView';
+import { QuietStandard } from './SongbookView';
 
 const chip =
     'inline-flex min-h-11 items-center gap-1 rounded-[3px] border-[1.5px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -80,7 +80,7 @@ export function SongPageView({ songId }: { songId: number }) {
                         onSave={(artist) => change({ kind: 'update', artist }, `Changed to ${artist}`, { kind: 'update', artist: song.artist })}
                     />
                     {song.duration_seconds ? <span>· {minutes(song.duration_seconds)}</span> : null}
-                    {song.is_standard ? <StandardBadge /> : null}
+                    {song.is_standard ? <QuietStandard /> : null}
                     {song.added_by ? <span>· added by {song.added_by.kind === 'you' ? 'you' : song.added_by.name}</span> : null}
                 </p>
             </header>

@@ -65,10 +65,6 @@ function suggestedBy(suggestion: NonNullable<SongbookSong['suggestion']>) {
     );
 }
 
-export function StandardBadge() {
-    return <span className="rounded-[3px] border border-action-quiet px-2 text-tag text-action-ink">Standard</span>;
-}
-
 /**
  * Songbook (calmer style, agreed 2026-12-23, mock-up https://claude.ai/artifact/HqTMqjzVVNR7UPAicuZxRG):
  * the chips choose which songs, and a small "A–Z ▾" beside the count chooses their order. Songs
@@ -405,8 +401,8 @@ function SongRow({
 
 const capitalised = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
-/** A standard in a list row: a quiet ★ and the word, where the bordered badge would be too loud. */
-function QuietStandard() {
+/** A standard: a quiet ★ and the word, in a list row and on the song's page (never an outlined box, which reads as a button). */
+export function QuietStandard() {
     return (
         <span className="flex-none text-detail text-muted">
             <span className="text-action-ink" aria-hidden="true">

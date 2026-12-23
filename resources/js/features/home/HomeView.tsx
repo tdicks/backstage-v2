@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cameFrom } from '@/components/BackLink';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { StatusBadge } from '@/components/StatusBadge';
+import { Count } from '@/lib/status';
 import { useUndo } from '@/components/UndoToast';
 import { DeskHeading } from '@/components/DeskHeading';
 import { JamCard } from '@/components/JamCard';
@@ -130,7 +130,7 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
             <DeskHeading>
                 <span id="requests" className="flex items-center gap-2">
                     Requests
-                    {waiting > 0 ? <StatusBadge status="needs-you" label={String(waiting)} /> : null}
+                    {waiting > 0 ? <Count count={waiting} label={`${waiting} waiting for your answer`} /> : null}
                 </span>
             </DeskHeading>
             <ul className="paper rounded-[4px] px-4 py-1">

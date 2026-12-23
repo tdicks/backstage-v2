@@ -318,7 +318,7 @@ describe('Starting and running a set', () => {
         expect(within(row).getByRole('link', { name: "Sam's set, 1 free" })).toBeInTheDocument();
         expect(within(row).getByRole('link', { name: 'Closing set, closed' })).toBeInTheDocument();
         expect(within(screen.getByRole('article', { name: "Sam's set" })).getByText('1 of 2 parts free')).toBeInTheDocument();
-        expect(within(screen.getByRole('article', { name: 'Closing set' })).getByText('Closed')).toBeInTheDocument();
+        expect(within(screen.getByRole('article', { name: 'Closing set' })).getByText('Sign-ups closed')).toBeInTheDocument();
     });
 
     it("says nothing was written on a finished jam's empty sheet, with no prompt to start a set", async () => {
