@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import type { SetsFilter } from '@/features/sets/queries';
+import { setsOptions, type SetsFilter } from '@/features/sets/queries';
 import { SetsView } from '@/features/sets/SetsView';
+import { waitBriefly } from '@/lib/motion';
 
 type SetsSearch = { filter?: Exclude<SetsFilter, 'yours'>; q?: string };
 
@@ -9,6 +10,15 @@ export const Route = createFileRoute('/_app/sets/')({
         ...(search.filter === 'planned' || search.filter === 'everyone' || search.filter === 'past' ? { filter: search.filter } : {}),
         ...(typeof search.q === 'string' && search.q.trim() !== '' ? { q: search.q } : {}),
     }),
+    // Only on the way in: filters and search on the page don't wait.
+    loader: ({ context, cause, location }) => {
+        if (cause !== 'enter') {
+            return;
+        }
+        const { filter = 'yours', q = '' } = location.search as SetsSearch;
+
+        return waitBriefly(context.queryClient.prefetchQuery(setsOptions(filter, q)));
+    },
     component: SetsPage,
 });
 

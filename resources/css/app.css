@@ -219,19 +219,50 @@ body {
  * motion gets fades at most.
  */
 
-/* Changing place: going deeper slides in from the right, Back slides the other way, tabs crossfade. */
-.page-motion {
-    view-transition-name: page;
+/*
+ * Changing place (fixed 2026-12-23): the whole screen moves, never just the page area, so a page
+ * left scrolled down can't glide diagonally into place. Going deeper slides in from the right, Back
+ * slides the other way, and changing tab rises slightly as it fades. The bars, toast and markers
+ * (.stays-put) hold still: only their new picture shows.
+ */
+.stays-put-top {
+    view-transition-name: top-bar;
 }
 
-::view-transition-group(page) {
-    animation-duration: 200ms;
+.stays-put-markers {
+    view-transition-name: markers;
+}
+
+.stays-put-toast {
+    view-transition-name: toast;
+}
+
+@media (width < 48rem) {
+    .stays-put-tabs {
+        view-transition-name: tab-bar;
+    }
+}
+
+::view-transition-group(top-bar),
+::view-transition-group(tab-bar),
+::view-transition-group(markers),
+::view-transition-group(toast),
+::view-transition-new(top-bar),
+::view-transition-new(tab-bar),
+::view-transition-new(markers),
+::view-transition-new(toast) {
+    animation: none;
+}
+
+::view-transition-old(top-bar),
+::view-transition-old(tab-bar),
+::view-transition-old(markers),
+::view-transition-old(toast) {
+    display: none;
 }
 
 ::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-old(page),
-::view-transition-new(page) {
+::view-transition-new(root) {
     animation-duration: 150ms;
 }
 
@@ -249,22 +280,34 @@ body {
     }
 }
 
+@keyframes page-rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
 @keyframes page-out {
     to {
         opacity: 0;
     }
 }
 
-html:active-view-transition-type(deeper)::view-transition-new(page) {
+html:active-view-transition-type(deeper)::view-transition-new(root) {
     animation: page-in-right 200ms ease-out;
 }
 
-html:active-view-transition-type(back)::view-transition-new(page) {
+html:active-view-transition-type(back)::view-transition-new(root) {
     animation: page-in-left 200ms ease-out;
 }
 
-html:active-view-transition-type(deeper)::view-transition-old(page),
-html:active-view-transition-type(back)::view-transition-old(page) {
+html:active-view-transition-type(across)::view-transition-new(root) {
+    animation: page-rise 200ms ease-out;
+}
+
+html:active-view-transition-type(deeper)::view-transition-old(root),
+html:active-view-transition-type(back)::view-transition-old(root),
+html:active-view-transition-type(across)::view-transition-old(root) {
     animation: page-out 120ms ease-out forwards;
 }
 
@@ -356,9 +399,10 @@ html:active-view-transition-type(back)::view-transition-old(page) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html:active-view-transition-type(deeper)::view-transition-new(page),
-    html:active-view-transition-type(back)::view-transition-new(page) {
-        animation: none;
+    html:active-view-transition-type(deeper)::view-transition-new(root),
+    html:active-view-transition-type(back)::view-transition-new(root),
+    html:active-view-transition-type(across)::view-transition-new(root) {
+        animation: fade-in 150ms ease-out;
     }
 
     .line-open,

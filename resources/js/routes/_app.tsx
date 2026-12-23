@@ -35,7 +35,7 @@ function AppLayout() {
     return (
         <UndoProvider>
             <div className="min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0">
-                <header className="hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
+                <header className="stays-put-top hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
                     <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
                         <span className="font-display text-xl font-bold">Backstage</span>
                         <div className="flex-1">
@@ -45,11 +45,11 @@ function AppLayout() {
                         <ConnectionMarker />
                     </div>
                 </header>
-                <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex flex-col items-center gap-2 md:hidden">
+                <div className="stays-put-markers pointer-events-none fixed inset-x-0 top-3 z-30 flex flex-col items-center gap-2 md:hidden">
                     <NewVersionMarker floating />
                     <ConnectionMarker floating />
                 </div>
-                <main className="page-motion mx-auto max-w-5xl px-4 py-6">
+                <main className="mx-auto max-w-5xl px-4 py-6">
                     <Outlet />
                 </main>
                 <div className="md:hidden">

@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import type { ParsedLocation } from '@tanstack/react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from '@testing-library/user-event';
-import { Arrives, pageTransitionTypes, SettledAfterFirstShow } from './motion';
+import { Arrives, pageTransitionTypes, SettledAfterFirstShow, waitBriefly } from './motion';
 
 const at = (pathname: string) => ({ pathname }) as ParsedLocation;
 
@@ -57,5 +57,27 @@ describe('Arrives', () => {
         );
 
         expect(screen.getByText('Keys').parentElement).not.toHaveClass('arrive');
+    });
+});
+
+describe('waitBriefly', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('finishes as soon as a quick load does', async () => {
+        await expect(waitBriefly(Promise.resolve('songs'))).resolves.toBeUndefined();
+    });
+
+    it('stops waiting after 300ms for a slow load, and never fails', async () => {
+        vi.useFakeTimers();
+        let isDone = false;
+        void waitBriefly(new Promise(() => {})).then(() => (isDone = true));
+
+        await vi.advanceTimersByTimeAsync(299);
+        expect(isDone).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(isDone).toBe(true);
+        await expect(waitBriefly(Promise.reject(new Error('offline')))).resolves.toBeUndefined();
     });
 });

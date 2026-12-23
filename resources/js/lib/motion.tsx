@@ -36,7 +36,7 @@ const depth = (location: ParsedLocation): number => location.pathname.split('/')
 
 /**
  * How the page changes (agreed 2026-12-21): going deeper (a jam from Jams) slides in from the right,
- * coming back slides the other way, and changing tab crossfades. Search and filter changes don't move.
+ * coming back slides the other way, and changing tab rises slightly as it fades. Search and filter changes don't move.
  */
 export function pageTransitionTypes({
     fromLocation,
@@ -69,3 +69,14 @@ export function pageTransitionTypes({
 
     return ['across'];
 }
+
+/**
+ * For a page's loader: waits for its data for up to `ms` (agreed 2026-12-22, item 8), so a quick load
+ * changes the page once with everything in place, and a slow one changes straight away to its
+ * placeholders. Never fails: the page shows its own error.
+ */
+export function waitBriefly(load: Promise<unknown>, ms = 300): Promise<void> {
+    return Promise.race([load.then(noop, noop), new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+}
+
+function noop(): void {}

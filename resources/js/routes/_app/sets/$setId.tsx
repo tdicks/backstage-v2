@@ -1,12 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { BackLink } from '@/components/BackLink';
 import { PlannedSetView } from '@/features/sets/PlannedSetView';
+import { plannedSetOptions } from '@/features/sets/queries';
+import { waitBriefly } from '@/lib/motion';
 
 export const Route = createFileRoute('/_app/sets/$setId')({
     params: {
         parse: ({ setId }) => ({ setId: Number(setId) }),
         stringify: ({ setId }) => ({ setId: String(setId) }),
     },
+    loader: ({ context, params }) => waitBriefly(context.queryClient.prefetchQuery(plannedSetOptions(params.setId))),
     component: PlannedSetPage,
 });
 

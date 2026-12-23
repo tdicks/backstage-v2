@@ -367,7 +367,13 @@ Agreed 2026-12-21 (mock-up https://claude.ai/artifact/DD9timdaWgLeeHRMX7M5RQ). S
 small; nothing bounces or loops. All of it lives in `app.css` and `lib/motion.tsx`, with no motion
 library.
 - Changing place uses the router's view transitions (`pageTransitionTypes`): going deeper slides in
-  from the right, back slides the other way, tabs crossfade, and search or filter changes don't move.
+  from the right, back slides the other way, a tab change rises 8px as it fades, and search or filter
+  changes don't move. The whole screen (`root`) moves, never a page element, so a page left scrolled
+  can't glide diagonally (fixed 2026-12-23). Anything fixed that should hold still (the top bar, the
+  phone tab bar, the toast, the markers) carries a `.stays-put-*` class: only its new picture shows.
+  Mark any new fixed bar the same way. Pages whose data loads after the change wait for it up to
+  300ms on the way in (`waitBriefly` in the route's loader), so a quick load changes once with
+  content; a slow one changes straight away to its placeholders. `PageMotionTest` checks the motion.
 - A `Line` grows open (`.line-open`); closing is immediate.
 - A note's colour eases when it changes, and the tick pops in when it becomes yours (not on load).
 - The toast slides up and fades as its time runs out (`.toast-life`, length from `UNDO_TIMEOUT_MS`).
