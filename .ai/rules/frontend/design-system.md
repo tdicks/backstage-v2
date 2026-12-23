@@ -311,8 +311,12 @@ without going further than that (no handwriting, no torn edges).
 - Built as `Tray` (features/sheet/Tray.tsx, mock-up https://claude.ai/artifact/5kEekwFc3BrMBLpZ4R691S):
   a tinted tray with a point aiming at the tapped note (`data-note` with `aria-expanded`), the
   question in bold at the top. Decisions put `TrayPair` in it (plain word, then the filled button).
-  Done: Swap to drums, asking for someone's part. Lists (rows) next; `Line`/`LineButton` go once
-  nothing uses them.
+  Lists put `TrayRows` of `TrayRow` in it: a round mark (initial, + or −), the words with a grey line
+  under them, a tag or › at the right; removing is red and last. Tapping a person opens their pair
+  under the row (Put Jo on, then Ask Jo). The tray points at the tapped note, or with
+  `pointAt="song"` at the song's ⌄. No Cancel or Close: tapping the note again closes it.
+  Under notes: Swap to drums, asking for a part, Who's playing, a held part's choices, Remove which
+  part. `Line`/`LineButton` still serve check-in, collaborators, the song page and forms.
 
 ## Text styles (agreed 2026-12-23)
 Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;

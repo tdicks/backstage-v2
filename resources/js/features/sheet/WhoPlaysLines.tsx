@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { useId, useState } from 'react';
-import { PersonChip } from '@/components/PersonChip';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
 import { useUndoUnlessChanged, type SheetSlot } from './queries';
-import { field, Line, LineButton, match } from './SetLines';
+import { field, match } from './SetLines';
 import { peopleSearchOptions, type Member } from './setQueries';
 import { quickPicksOptions, useWhoPlays, type FreedPart, type WhoPlaysWrite } from './whoPlays';
 import { filledButton, plainButton } from '@/components/buttons';
-import { Tray, TrayPair } from './Tray';
+import { RowMore, Tray, TrayPair, TrayRow, TrayRows } from './Tray';
 
 type Choice = { person: Member; reason: string; frees?: string | null };
 
@@ -69,39 +68,53 @@ function PickRow({
     onPutOn: () => void;
 }) {
     const { person, reason, frees } = choice;
-    const isNotGoing = person.attendance === 'not_coming';
 
     return (
-        <li className={cn('rounded-[3px] border bg-surface', isSelected ? 'border-others-ink' : 'border-line', isNotGoing && !isSelected && 'opacity-60')}>
-            <button
-                type="button"
-                aria-expanded={isSelected}
-                aria-label={`${person.name}, ${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
-                onClick={onSelect}
-                className="flex min-h-12 w-full items-center gap-2.5 px-2.5 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-                <PersonChip kind={person.kind} name={person.name} />
-                <span className="text-detail leading-tight text-muted">{reason}</span>
-                <span className="ml-auto flex flex-wrap justify-end gap-1">
+        <TrayRow
+            mark={person.name.trim().charAt(0).toUpperCase()}
+            tone="others"
+            title={person.name}
+            detail={reason}
+            label={`${person.name}, ${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
+            isExpanded={isSelected}
+            isDim={person.attendance === 'not_coming'}
+            onClick={onSelect}
+            trailing={
+                <span className="flex flex-none flex-wrap justify-end gap-1">
                     {frees ? (
-                        <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-1.5 text-tag text-action-ink">
+                        <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-2 text-tag text-action-ink">
                             Frees {frees}
                         </span>
                     ) : null}
                     {person.is_here ? (
-                        <span aria-hidden="true" className="rounded-[3px] bg-others-soft px-1.5 text-tag text-others-ink">
+                        <span aria-hidden="true" className="rounded-[3px] bg-others-soft px-2 text-tag text-others-ink">
                             Here
                         </span>
                     ) : null}
                 </span>
-            </button>
-            {isSelected ? (
-                <span className="flex flex-wrap gap-2 px-2.5 pb-2.5">
-                    {onAsk ? <LineButton onClick={onAsk}>Ask {person.name}</LineButton> : null}
-                    <LineButton onClick={onPutOn}>Put {person.name} on</LineButton>
-                </span>
-            ) : null}
-        </li>
+            }
+            below={
+                isSelected ? (
+                    // Put on: already agreed in person. Ask: they answer (agreed 2026-12-23).
+                    <TrayPair>
+                        {onAsk ? (
+                            <>
+                                <button type="button" onClick={onPutOn} className={plainButton}>
+                                    Put {person.name} on
+                                </button>
+                                <button type="button" onClick={onAsk} className={filledButton}>
+                                    Ask {person.name}
+                                </button>
+                            </>
+                        ) : (
+                            <button type="button" onClick={onPutOn} className={filledButton}>
+                                Put {person.name} on
+                            </button>
+                        )}
+                    </TrayPair>
+                ) : null
+            }
+        />
     );
 }
 
@@ -196,49 +209,37 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
         onClose();
     };
 
-    const list =
-        choices.length > 0 ? (
-            <ul className={cn('flex w-full flex-col gap-1', isSearching ? null : picksFadeIn)} aria-label={isSearching ? 'Members' : 'Suggestions'}>
-                {choices.map((choice) => (
-                    <PickRow
-                        key={choice.person.id}
-                        choice={choice}
-                        isSelected={selectedId === choice.person.id}
-                        onSelect={() => setSelectedId(selectedId === choice.person.id ? null : choice.person.id)}
-                        onAsk={canAsk ? () => ask(choice) : undefined}
-                        onPutOn={() => putOn(choice)}
-                    />
-                ))}
-            </ul>
-        ) : null;
+    const people = !Array.isArray(choices)
+        ? null
+        : choices.map((choice) => (
+              <PickRow
+                  key={choice.person.id}
+                  choice={choice}
+                  isSelected={selectedId === choice.person.id}
+                  onSelect={() => setSelectedId(selectedId === choice.person.id ? null : choice.person.id)}
+                  onAsk={canAsk ? () => ask(choice) : undefined}
+                  onPutOn={() => putOn(choice)}
+              />
+          ));
 
     return (
-        <Line label={`Who's playing ${part}?`}>
-            {onMe ? (
-                <LineButton tone="you" onClick={onMe}>
-                    Me
-                </LineButton>
-            ) : null}
-            {!onMe && onSwap ? (
-                <LineButton tone="you" onClick={onSwap}>
-                    Swap to {part}
-                </LineButton>
-            ) : null}
-            {isSearching ? null : isFindingPicks ? <Placeholder label={`Finding people for ${part}`} rows={4} shape="person" className="w-full" /> : list}
+        <Tray label={`Who's playing ${part}?`}>
+            <TrayRows label={isSearching ? 'Members' : 'Suggestions'} className={isSearching ? null : picksFadeIn}>
+                {onMe && !isSearching ? <TrayRow mark="✓" tone="you" title="Me" onClick={onMe} /> : null}
+                {!onMe && onSwap && !isSearching ? <TrayRow mark="✓" tone="you" title={`Swap to ${part}`} onClick={onSwap} /> : null}
+                {isSearching || !isFindingPicks ? people : null}
+            </TrayRows>
+            {!isSearching && isFindingPicks ? <Placeholder label={`Finding people for ${part}`} rows={4} shape="person" className="w-full" /> : null}
             <label htmlFor={inputId} className="sr-only">
                 Type a name
             </label>
-            <input id={inputId} value={search} placeholder="Type a name" onChange={(event) => setSearch(event.target.value)} className={field} />
+            <input id={inputId} value={search} placeholder="Type a name" onChange={(event) => setSearch(event.target.value)} className={cn(field, 'my-2')} />
             {isSearching ? (
-                <>
-                    {list}
-                    <button type="button" className={cn(match, 'border-dashed font-semibold text-action-ink')} onClick={writeIn}>
-                        + Write in “{search.trim()}” as a guest
-                    </button>
-                </>
+                <button type="button" className={cn(match, 'mb-2 border-dashed font-semibold text-action-ink')} onClick={writeIn}>
+                    + Write in “{search.trim()}” as a guest
+                </button>
             ) : null}
-            <LineButton onClick={onClose}>Cancel</LineButton>
-        </Line>
+        </Tray>
     );
 }
 
@@ -319,52 +320,56 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk
     const waitingOn = slot.asks.map((ask) => ask.person.name).join(' or ');
     const label = holder ? `${holder.name}'s on ${part}` : `Waiting on ${waitingOn} for ${part}`;
 
+    const initial = (name: string) => name.trim().charAt(0).toUpperCase();
+
     return (
-        <Line label={label}>
-            {holder && slot.asks.length > 0 ? <p className="w-full text-body text-muted">Asked {waitingOn} to swap in.</p> : null}
+        <Tray label={label}>
+            {holder && slot.asks.length > 0 ? <p className="mt-1 text-body text-muted">Asked {waitingOn} to swap in.</p> : null}
             {holder && slot.swap_asks.length > 0 ? (
-                <p className="w-full text-body text-muted">
+                <p className="mt-1 text-body text-muted">
                     {slot.swap_asks.map((ask) => ask.person.name).join(' and ')} asked {holder.name} for this.
                 </p>
             ) : null}
-            {holder ? (
-                <>
-                    <LineButton
+            <TrayRows>
+                {holder ? (
+                    <>
+                        <TrayRow
+                            mark={initial(holder.name)}
+                            tone="others"
+                            title={`Take ${holder.name} off`}
+                            detail="With Undo"
+                            onClick={() => {
+                                void write({ kind: 'take-off', slotId: slot.id });
+                                offerUndo({
+                                    message: `Took ${holder.name} off ${part}`,
+                                    onUndo: unlessChanged(slot.id, null, () => void write({ kind: 'put-on', slotId: slot.id, personId: holder.id })),
+                                });
+                                onClose();
+                            }}
+                        />
+                        <TrayRow mark="+" tone="go" title="Swap for someone else" trailing={<RowMore />} onClick={onPick} />
+                    </>
+                ) : (
+                    <TrayRow mark="+" tone="go" title={canAsk ? 'Ask someone else too' : 'Put someone on'} trailing={<RowMore />} onClick={onPick} />
+                )}
+                {slot.asks.map((ask) => (
+                    <TrayRow
+                        key={ask.id}
+                        mark={initial(ask.person.name)}
+                        title={`Stop asking ${ask.person.name}`}
+                        detail="With Undo"
                         onClick={() => {
-                            void write({ kind: 'take-off', slotId: slot.id });
+                            void write({ kind: 'stop-asking', slotId: slot.id, askId: ask.id });
                             offerUndo({
-                                message: `Took ${holder.name} off ${part}`,
-                                onUndo: unlessChanged(slot.id, null, () => void write({ kind: 'put-on', slotId: slot.id, personId: holder.id })),
+                                message: `Stopped asking ${ask.person.name}`,
+                                onUndo: () => void write({ kind: 'ask-again', slotId: slot.id, askId: ask.id }),
                             });
-                            onClose();
                         }}
-                    >
-                        Take {holder.name} off
-                    </LineButton>
-                    <LineButton onClick={onPick}>Swap for someone else</LineButton>
-                </>
-            ) : (
-                <LineButton onClick={onPick}>{canAsk ? '+ Ask someone else too' : '+ Put someone on'}</LineButton>
-            )}
-            {slot.asks.map((ask) => (
-                <LineButton
-                    key={ask.id}
-                    onClick={() => {
-                        void write({ kind: 'stop-asking', slotId: slot.id, askId: ask.id });
-                        offerUndo({
-                            message: `Stopped asking ${ask.person.name}`,
-                            onUndo: () => void write({ kind: 'ask-again', slotId: slot.id, askId: ask.id }),
-                        });
-                    }}
-                >
-                    Stop asking {ask.person.name}
-                </LineButton>
-            ))}
-            <LineButton tone="problem" onClick={onRubOut}>
-                Remove {part}
-            </LineButton>
-            <LineButton onClick={onClose}>Close</LineButton>
-        </Line>
+                    />
+                ))}
+                <TrayRow mark="−" tone="problem" title={`Remove ${part}`} detail="From this song" onClick={onRubOut} />
+            </TrayRows>
+        </Tray>
     );
 }
 

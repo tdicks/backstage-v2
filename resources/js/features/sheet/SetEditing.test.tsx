@@ -296,12 +296,14 @@ describe('Starting and running a set', () => {
 
         await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
         expect(within(screen.getByRole('group', { name: "Who's playing bass?" })).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        // Tapping the note again closes its tray.
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        expect(screen.queryByRole('group', { name: "Who's playing bass?" })).not.toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
         await userEvent.click(screen.getByRole('button', { name: '− Remove a part' }));
         const line = screen.getByRole('group', { name: 'Remove which part from Valerie?' });
-        expect(within(line).getByRole('button', { name: 'Remove vocals' })).toHaveTextContent('Vocals(Jo)');
+        expect(within(line).getByRole('button', { name: 'Remove vocals' })).toHaveAccessibleDescription('Jo comes off too');
         await userEvent.click(within(line).getByRole('button', { name: 'Remove bass' }));
 
         expect(await screen.findByText('Removed bass from Valerie')).toBeInTheDocument();

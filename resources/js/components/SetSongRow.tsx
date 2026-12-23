@@ -97,6 +97,7 @@ export function SetSongRow({
                 >
                     <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{name}</span>
                     <ChevronDownIcon
+                        data-song-toggle=""
                         className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
                         aria-hidden="true"
                     />

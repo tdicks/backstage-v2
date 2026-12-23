@@ -15,11 +15,12 @@ import { listInWords } from '@/lib/words';
 import { GoingLine } from './GoingLine';
 import { JamHeader } from './JamHeader';
 import { useSetWrite, type SetWrite } from './setQueries';
-import { AddPartLine, Line, LineButton } from './SetLines';
+import { AddPartLine } from './SetLines';
 import { NewSetCard } from './NewSetCard';
 import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
+import { Tray, TrayRow, TrayRows } from './Tray';
 import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip } from './NowStrip';
@@ -206,15 +207,21 @@ export function SongOnSheet({
 
     if (open?.line === 'take-part-off') {
         below = (
-            <Line label={`Remove which part from ${song.title}?`}>
-                {song.slots.map((slot) => (
-                    <LineButton key={slot.id} tone="problem" label={`Remove ${slot.part.name.toLowerCase()}`} onClick={() => rubOutPart(slot)}>
-                        {slot.part.name}
-                        {slot.person ? <span className="ml-1 font-normal text-muted">({slot.person.kind === 'you' ? 'you' : slot.person.name})</span> : null}
-                    </LineButton>
-                ))}
-                <LineButton onClick={close}>Cancel</LineButton>
-            </Line>
+            <Tray label={`Remove which part from ${song.title}?`} pointAt="song">
+                <TrayRows>
+                    {song.slots.map((slot) => (
+                        <TrayRow
+                            key={slot.id}
+                            mark="−"
+                            tone="problem"
+                            title={slot.part.name}
+                            label={`Remove ${slot.part.name.toLowerCase()}`}
+                            detail={slot.person ? `${slot.person.kind === 'you' ? 'You come' : `${slot.person.name} comes`} off too` : 'Nobody’s on it'}
+                            onClick={() => rubOutPart(slot)}
+                        />
+                    ))}
+                </TrayRows>
+            </Tray>
         );
     } else if (open?.line === 'add-part') {
         below = (

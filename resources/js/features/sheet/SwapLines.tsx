@@ -2,10 +2,9 @@ import { useUndo } from '@/components/UndoToast';
 import type { SlotChoice } from '@/components/Slot';
 import { listInWords } from '@/lib/words';
 import type { SheetSlot } from './queries';
-import { Line, LineButton } from './SetLines';
 import { useWhoPlays, type WhoPlaysWrite } from './whoPlays';
 import { filledButton, plainButton } from '@/components/buttons';
-import { Tray, TrayPair } from './Tray';
+import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
 
 /** Writes a change; failures (and "This part changed") are told by the hook. */
 function useSwapWrite(jamId: number) {
@@ -106,28 +105,39 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
     }
 
     return (
-        <Line label={askable.length > 0 ? `Ask ${holder} for a part` : `${holder}'s on these parts`}>
-            {askable.map((slot) => (
-                <LineButton key={slot.id} tone="go" label={`Ask ${holder} for ${slot.part.name.toLowerCase()} on ${songTitle}`} onClick={() => ask(slot)}>
-                    {slot.part.name}
-                </LineButton>
-            ))}
-            {slots
-                .filter((slot) => yourAsk(slot))
-                .map((slot) => (
-                    <LineButton key={slot.id} onClick={() => stopAsking(slot)}>
-                        Stop asking for {slot.part.name.toLowerCase()}
-                    </LineButton>
+        <Tray label={askable.length > 0 ? `Ask ${holder} for a part` : `${holder}'s on these parts`}>
+            <TrayRows>
+                {askable.map((slot) => (
+                    <TrayRow
+                        key={slot.id}
+                        mark="+"
+                        tone="go"
+                        title={slot.part.name}
+                        label={`Ask ${holder} for ${slot.part.name.toLowerCase()} on ${songTitle}`}
+                        detail={`Ask ${holder} for it`}
+                        onClick={() => ask(slot)}
+                    />
                 ))}
+                {slots
+                    .filter((slot) => yourAsk(slot))
+                    .map((slot) => (
+                        <TrayRow
+                            key={slot.id}
+                            mark={holder.trim().charAt(0).toUpperCase()}
+                            title={`Stop asking for ${slot.part.name.toLowerCase()}`}
+                            detail="With Undo"
+                            onClick={() => stopAsking(slot)}
+                        />
+                    ))}
+            </TrayRows>
             {slots
                 .filter((slot) => !slot.abilities.ask_to_swap && slot.ask_to_swap_refusal)
                 .map((slot) => (
-                    <p key={slot.id} className="w-full text-body text-muted">
+                    <p key={slot.id} className="py-2 text-body text-muted">
                         {slot.part.name}: {slot.ask_to_swap_refusal}
                     </p>
                 ))}
-            <LineButton onClick={onClose}>Close</LineButton>
-        </Line>
+        </Tray>
     );
 }
 
