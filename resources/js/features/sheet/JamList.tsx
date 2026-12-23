@@ -49,14 +49,14 @@ function JamCard({ jam }: { jam: JamSummary }) {
             )}
         >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h3 className="font-display text-lg font-bold">{jam.name}</h3>
+                <h3 className="text-heading">{jam.name}</h3>
                 <StatusBadge
                     className="ml-auto"
                     status={isLive ? 'on-now' : jam.is_taking_names ? 'taking-names' : 'not-taking-names'}
                     label={isLive ? 'In session' : undefined}
                 />
             </div>
-            <p className={cn('text-sm', isLive ? 'opacity-80' : 'text-muted')}>
+            <p className={cn('mt-1 text-detail', isLive ? 'opacity-80' : 'text-muted')}>
                 {[
                     isLive ? 'Tonight' : jamDate(jam.starts_on),
                     jam.start_time ? startTime(jam.start_time) : null,
@@ -68,9 +68,9 @@ function JamCard({ jam }: { jam: JamSummary }) {
             </p>
             <Featuring sets={jam.featured_sets} className={isLive ? '' : 'text-ink'} />
             {!isLive && jam.is_taking_names && jam.free_parts_count > 0 ? (
-                <p className="text-sm font-semibold text-action-ink">{jam.free_parts_count === 1 ? '1 part free' : `${jam.free_parts_count} parts free`}</p>
+                <p className="text-body font-semibold text-action-ink">{jam.free_parts_count === 1 ? '1 part free' : `${jam.free_parts_count} parts free`}</p>
             ) : null}
-            {line ? <p className={cn('mt-1 text-sm font-semibold', isLive ? '' : 'text-you-ink')}>{line}</p> : null}
+            {line ? <p className={cn('mt-1 text-body font-semibold', isLive ? '' : 'text-you-ink')}>{line}</p> : null}
         </Link>
     );
 }
@@ -110,11 +110,11 @@ function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
             to="/jams/$jamId"
             params={{ jamId: jam.id }}
             state={cameFrom('Jams')}
-            className="flex items-center gap-2.5 py-2.5 focus-visible:outline-2 focus-visible:outline-ink"
+            className="flex items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-ink"
         >
             <span className="min-w-0 flex-1">
-                <span className="block text-[15px] leading-snug font-semibold">{jam.name}</span>
-                <span className="block text-[13px] text-muted">
+                <span className="block text-body font-semibold">{jam.name}</span>
+                <span className="mt-1 block text-detail text-muted">
                     {/* Under a year heading the date drops the year. */}
                     {jamDate(jam.starts_on, new Date(year, 0, 1))}
                     {jam.played_songs_count > 0 ? ` · ${songs(jam.played_songs_count)}` : null}
@@ -170,7 +170,7 @@ export function JamList({
                     {upcoming.length > 0 ? (
                         upcoming.map((jam) => <JamCard key={jam.id} jam={jam} />)
                     ) : writing === null ? (
-                        <p className="text-sm text-desk-muted">No jams coming up yet.</p>
+                        <p className="text-body text-desk-muted">No jams coming up yet.</p>
                     ) : null}
                     {writing !== null ? (
                         <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
@@ -196,8 +196,8 @@ export function JamList({
                     <DeskHeading id="jams-finished">Finished</DeskHeading>
                     {byYear(finishedShown).map(({ year, jams: inYear }, index) => (
                         <div key={year} className="flex flex-col">
-                            {year !== thisYear ? <h3 className="mx-0.5 mt-3.5 mb-1.5 text-[12.5px] font-semibold text-desk-ink/70">{year}</h3> : null}
-                            <ul className="paper rounded-[4px] px-3.5">
+                            {year !== thisYear ? <h3 className="mt-4 mb-2 text-body font-bold text-desk-muted">{year}</h3> : null}
+                            <ul className="paper rounded-[4px] px-4">
                                 {inYear.map((jam) => (
                                     <li key={jam.id} className="border-b border-rule last:border-b-0">
                                         <FinishedRow jam={jam} year={year} />
@@ -207,7 +207,7 @@ export function JamList({
                                     <li className="border-t border-rule">
                                         <button
                                             type="button"
-                                            className="min-h-11 text-sm font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+                                            className="min-h-11 text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
                                             onClick={() => (onShowAllFinished ? onShowAllFinished() : setShowAllHere(true))}
                                         >
                                             {finished.length - finishedShown.length} more

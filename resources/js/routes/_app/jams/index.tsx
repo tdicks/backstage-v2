@@ -20,7 +20,7 @@ function JamsPage() {
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
-            <h1 className="font-display text-3xl font-bold text-desk-ink">Jams</h1>
+            <h1 className="text-title text-desk-ink">Jams</h1>
             {jams.length > 0 || canAddJam ? (
                 <JamList
                     jams={jams}
@@ -30,7 +30,7 @@ function JamsPage() {
                 />
             ) : (
                 <>
-                    <p className="text-desk-muted">No jams yet. Here's how a sheet works in the meantime.</p>
+                    <p className="text-body text-desk-muted">No jams yet. Here's how a sheet works in the meantime.</p>
                     <ExampleSheet />
                 </>
             )}

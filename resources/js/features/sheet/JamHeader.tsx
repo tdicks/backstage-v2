@@ -48,7 +48,7 @@ export function ToolWord({ children, onClick, tone }: { children: ReactNode; onC
             type="button"
             onClick={onClick}
             className={cn(
-                'inline-flex min-h-10 items-center text-[13px] font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
+                'inline-flex min-h-11 items-center text-detail font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
                 tone === 'problem' ? 'text-problem' : 'text-muted',
             )}
         >
@@ -58,7 +58,7 @@ export function ToolWord({ children, onClick, tone }: { children: ReactNode; onC
 }
 
 const detailLink =
-    'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+    'inline-flex min-h-11 items-center gap-2 text-body font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 function setsInWords(count: number): string {
     return count === 1 ? 'Its set, and everyone’s names on it' : `All ${count} sets on it, and everyone’s names on them`;
@@ -121,12 +121,12 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
     return (
         <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-desk-ink">
-                <h1 className="font-display text-3xl leading-tight font-bold">
+                <h1 className="text-title">
                     <Changeable canChange={canChange} label={`Change the name, ${sheet.name}`} onChange={() => setEditing('name')}>
                         {sheet.name}
                     </Changeable>
                 </h1>
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
+                <span className="inline-flex items-center gap-2 text-detail font-semibold">
                     <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-emerald-400/25')} aria-hidden="true" />
                     {status.label}
                 </span>
@@ -136,7 +136,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setIsOpen(!isOpen)}
-                    className="-mx-1 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left text-[15px] focus-visible:outline-2 focus-visible:outline-ink"
+                    className="-mx-1 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
                 >
                     <span className="min-w-0 flex-1">
                         <b className="font-semibold">{isLive ? `Tonight${sheet.start_time ? ` · started ${startTime(sheet.start_time)}` : ''}` : when}</b>
@@ -149,7 +149,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                     />
                 </button>
                 {sheet.description ? (
-                    <p className="mb-2 max-w-prose text-sm whitespace-pre-line">
+                    <p className="mb-2 max-w-prose text-body whitespace-pre-line">
                         <Changeable canChange={canChange} label="Change what this jam is about" onChange={() => setEditing('description')}>
                             {sheet.description}
                         </Changeable>
@@ -158,7 +158,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                 {isOpen ? (
                     <div className="line-open mb-2 flex flex-col border-t border-rule pt-2" role="group" aria-label={`${sheet.name}: details`}>
                         {sheet.venue || host ? (
-                            <p className="text-sm">
+                            <p className="text-body">
                                 {sheet.venue ? (
                                     <>
                                         <b className="font-semibold">{sheet.venue.name}</b>

@@ -8,7 +8,7 @@ export function Featuring({ sets, className }: { sets: readonly string[]; classN
     }
 
     return (
-        <p className={cn('text-sm', className)}>
+        <p className={cn('text-body', className)}>
             <span aria-hidden="true" className="text-feature">
                 ★
             </span>{' '}
