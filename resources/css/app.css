@@ -181,7 +181,13 @@ body {
     background: var(--color-desk) linear-gradient(180deg, var(--color-desk-deep), var(--color-desk) 18rem) no-repeat;
     color: var(--color-desk-ink);
     font-family: var(--font-sans);
-    /* Anything without a text style reads at the body size, not the browser's 16px. */
+}
+
+/*
+ * Anything without a text style reads at the body size, not the browser's 16px. On body only: on
+ * html it would shrink the rem, and with it every spacing and tap size in the app.
+ */
+body {
     font-size: 0.875rem;
     line-height: 1.6;
 }
