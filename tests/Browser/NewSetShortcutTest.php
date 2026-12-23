@@ -43,7 +43,7 @@ it('has no + on a finished jam', function (): void {
         ->assertMissing('button[aria-label="Start a new set"]');
 });
 
-it('keeps the + at the top right beside a long jam name', function (): void {
+it('puts the + at the top right of the page, on the row with Jams, whatever the name', function (): void {
     $this->actingAs(User::factory()->create());
     $jam = Jam::factory()->create(['name' => 'Shred The Jamuary Blues', 'starts_on' => today()->addWeek()]);
 
@@ -52,8 +52,9 @@ it('keeps the + at the top right beside a long jam name', function (): void {
     $place = $page->script(<<<'JS'
         (() => {
             const plus = document.querySelector('button[aria-label="Start a new set"]').getBoundingClientRect();
-            const title = document.querySelector('h1').getBoundingClientRect();
-            return { topGap: Math.round(plus.top - title.top), rightGap: Math.round(window.innerWidth - plus.right) };
+            const back = [...document.querySelectorAll('a[href="/jams"]')].map((link) => link.getBoundingClientRect()).filter((box) => box.height > 0).sort((a, b) => a.top - b.top)[0];
+            const middle = (box) => box.top + box.height / 2;
+            return { topGap: Math.abs(Math.round(middle(plus) - middle(back))), rightGap: Math.round(window.innerWidth - plus.right) };
         })()
         JS);
 

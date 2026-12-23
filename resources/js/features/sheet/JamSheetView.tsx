@@ -600,10 +600,13 @@ export function JamSheetView({
     jamId,
     filter: filterInAddress,
     onFilterChange,
+    startSetRequest = 0,
 }: {
     jamId: number;
     filter?: SetFilter;
     onFilterChange?: (filter: SetFilter) => void;
+    /** Goes up each time the page's + is tapped: opens "+ Start a new set". */
+    startSetRequest?: number;
 }) {
     const { data: sheet, dataUpdatedAt } = useSuspenseQuery(jamQueryOptions(jamId));
     const navigate = useNavigate();
@@ -614,6 +617,11 @@ export function JamSheetView({
     const [newSetId, setNewSetId] = useState<number | null>(null);
     // A blank set waiting for Start set; nothing is saved until then (agreed 2026-12-21).
     const [isStartingSet, setIsStartingSet] = useState(false);
+    useEffect(() => {
+        if (startSetRequest > 0) {
+            setIsStartingSet(true);
+        }
+    }, [startSetRequest]);
     const { data: me } = useQuery(meQueryOptions());
     const [unfolded, setUnfolded] = useState<number[]>([]);
     // Sets the jam's host or an admin has tapped Edit on (see editAs.ts).
@@ -686,7 +694,7 @@ export function JamSheetView({
     const sheetColumn = (
         <div className="flex flex-col gap-4">
             <ConnectionNotice updatedAt={dataUpdatedAt} />
-            <JamHeader sheet={sheet} onStartSet={sheet.abilities.start_set && sheet.status !== 'finished' ? () => setIsStartingSet(true) : undefined}>
+            <JamHeader sheet={sheet}>
                 {/* On the night "Are you going?" becomes "Are you here?", with who's here under it (agreed 2026-12-20). */}
                 {sheet.door !== null ? (
                     <div className="flex flex-col gap-3 border-t border-rule pt-3">
