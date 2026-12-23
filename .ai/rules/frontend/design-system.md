@@ -298,6 +298,14 @@ without going further than that (no handwriting, no torn edges).
   more (Apple's 44pt).
 - Gap report against the design language: https://claude.ai/artifact/Xv2VjQQaao1GJc4yL8qHXB
 
+## Choices (agreed 2026-12-23, mock-up https://claude.ai/artifact/1WtJi8Yp9MkTfBsL8CgXet)
+- What unfolds when you tap a note must never look like a note. No rows of outlined boxes.
+- A decision (one or two ways forward): the button pair, plain word then filled, at the right.
+- A list (pick one of several: who plays, who you asked, what to do with a part): rows in a tinted
+  tray (`bg-page`, rounder corners) with a point aiming at the tapped note. People get initials.
+  Removing is red words at the bottom. Rows 44px or more.
+- The tapped note gets a ring; tapping it again closes the choices, so no Close or Cancel button.
+
 ## Line spacing (agreed 2026-12-23)
 - Small and body text (`text-xs`, `text-sm`, and the in-between sizes inside them) use line
   height 1.6, set once in the theme in `app.css`. Never set `leading-*` on body copy to squeeze a
