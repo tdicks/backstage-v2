@@ -1816,6 +1816,10 @@ export interface components {
                         name: string;
                         arriving_at: string | null;
                     }[] | null;
+                    songs: {
+                        set_song_id: number;
+                        starts_at: string;
+                    }[];
                 }[];
             } | null;
             door: {

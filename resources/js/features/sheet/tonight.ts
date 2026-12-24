@@ -182,3 +182,28 @@ export function finishInWords(timings: Timings): { finishes: string; spare: stri
         isOver: spare !== null && spare < 0,
     };
 }
+
+/** Roughly when a song still to come starts ("21:10"), from the running order's estimates. */
+export function songStartsAt(sheet: JamSheet, setSongId: number): string | null {
+    for (const timing of sheet.timings?.sets ?? []) {
+        const found = timing.songs.find((song) => song.set_song_id === setSongId);
+
+        if (found) {
+            return found.starts_at;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * A set card's place tonight, with its estimated time (agreed 2026-12-24): "2nd up · about 21:15",
+ * and before the jam has started "2nd up · about 20:30 if we start on time". Always "about".
+ */
+export function placeInWords(place: number, timing: SetTiming | undefined, isStarted: boolean): string {
+    if (!timing?.starts_at) {
+        return `${ordinal(place)} up`;
+    }
+
+    return `${ordinal(place)} up · about ${timing.starts_at}${isStarted ? '' : ' if we start on time'}`;
+}

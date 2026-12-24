@@ -8829,6 +8829,24 @@
                                                     "arriving_at"
                                                 ]
                                             }
+                                        },
+                                        "songs": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "set_song_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "starts_at": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "set_song_id",
+                                                    "starts_at"
+                                                ]
+                                            }
                                         }
                                     },
                                     "required": [
@@ -8842,7 +8860,8 @@
                                         "here",
                                         "of",
                                         "counts",
-                                        "waiting"
+                                        "waiting",
+                                        "songs"
                                     ]
                                 }
                             }

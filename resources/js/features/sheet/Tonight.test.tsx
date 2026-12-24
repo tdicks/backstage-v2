@@ -6,7 +6,7 @@ import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
-import { aimInWords, finishInWords, minutesInWords, readiness, type SetTiming } from './tonight';
+import { aimInWords, finishInWords, minutesInWords, placeInWords, readiness, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
@@ -373,6 +373,7 @@ function timedSheet(abilities: Partial<JamSheet['abilities']>, priyas: Partial<S
         of: 1,
         counts: 'here',
         waiting: [],
+        songs: [],
     });
 
     const aimedAt = priyas.aimed_at === undefined ? '21:00' : priyas.aimed_at;
@@ -469,10 +470,23 @@ describe('Estimated times in the running order', () => {
         ]);
     });
 
+    it('tells members roughly when their set and their song are on, always as "about"', async () => {
+        const sheet = timedSheet({}, { songs: [{ set_song_id: 22, starts_at: '21:15' }, { set_song_id: 21, starts_at: '21:20' }] });
+        const priyas = sheet.sets[1]!;
+        priyas.songs = [song(22, 'Respect', [slot(5, 'Vocals', jo)]), ...priyas.songs];
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        expect(screen.getByText(/You're on keys in 2 songs/)).toHaveTextContent("You're on keys in 2 songs: Valerie, in Priya's set · about 21:20");
+        expect(screen.getAllByText('2nd up · about 21:15').length).toBeGreaterThan(0);
+    });
+
     it('words the estimates', () => {
         const timing = timedSheet({}).timings!.sets[1]!;
 
         expect(minutesInWords(25)).toBe('25 min');
+        expect(placeInWords(2, timing, false)).toBe('2nd up · about 21:15 if we start on time');
+        expect(placeInWords(2, { ...timing, starts_at: null }, true)).toBe('2nd up');
         expect(readiness(set(2, "Priya's set", []), { ...timing, here: 1, of: 1 })).toEqual({ words: 'All here', isReady: true });
         expect(minutesInWords(60)).toBe('1 hr');
         expect(minutesInWords(100)).toBe('1 hr 40 min');

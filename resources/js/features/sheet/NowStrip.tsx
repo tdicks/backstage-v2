@@ -10,6 +10,7 @@ import {
     minutesInWords,
     readiness,
     timingsBySet,
+    songStartsAt,
     type SetTiming,
     firstFree,
     isStillToCome,
@@ -365,7 +366,12 @@ export function NowStrip({
             )}
 
             {turn && !isYoursNext ? (
-                <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">{yourTurnInWords(turn, now?.set.id)}</p>
+                <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">
+                    {yourTurnInWords(turn, now?.set.id)}
+                    {turn.songsAway > 0 && songStartsAt(sheet, turn.song.id) ? (
+                        <span className="font-normal"> · about {songStartsAt(sheet, turn.song.id)}</span>
+                    ) : null}
+                </p>
             ) : null}
 
             {now && sheet.abilities.move_on ? (

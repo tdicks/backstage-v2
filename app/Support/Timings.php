@@ -54,7 +54,8 @@ final class Timings
      *         here: int,
      *         of: int,
      *         counts: 'here'|'going',
-     *         waiting: list<array{name: string, arriving_at: string|null}>|null
+     *         waiting: list<array{name: string, arriving_at: string|null}>|null,
+     *         songs: list<array{set_song_id: int, starts_at: string}>
      *     }>
      * }|null
      */
@@ -98,6 +99,7 @@ final class Timings
 
             $seconds = 0;
             $changes = 0;
+            $songStarts = [];
             $startsAt = null;
 
             if ($isOwnerPresent) {
@@ -115,6 +117,10 @@ final class Timings
                         $startsAt = $clock;
                     } else {
                         $clock = $clock->addSeconds($changeover);
+                    }
+
+                    if (! ($isOnNow && $index === 0)) {
+                        $songStarts[] = ['set_song_id' => $setSong->id, 'starts_at' => self::roundedUp($clock)->format('H:i')];
                     }
 
                     if ($isOnNow && $index === 0) {
@@ -142,6 +148,7 @@ final class Timings
                 'of' => $people->count(),
                 'counts' => $countsHere ? 'here' : 'going',
                 'waiting' => $waiting,
+                'songs' => $songStarts,
             ];
         }
 

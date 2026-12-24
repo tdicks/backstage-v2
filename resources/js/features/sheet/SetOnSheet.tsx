@@ -19,7 +19,7 @@ import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, HandOverLine } from './SetLines';
 import { ToolWord } from '@/components/ToolWord';
 import { plainButton } from '@/components/buttons';
-import { ordinal, type SetTonight } from './tonight';
+import { ordinal, placeInWords, timingsBySet, type SetTiming, type SetTonight } from './tonight';
 import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll, useTonight } from './tonightQueries';
 
@@ -596,7 +596,11 @@ export function SetOnSheet({
             isTakingNames={set.is_taking_names}
             isJamTakingNames={isJamTakingNames}
             footer={footer}
-            badge={tonight ? <TonightBadge tonight={tonight} /> : undefined}
+            badge={
+                tonight ? (
+                    <TonightBadge tonight={tonight} timing={timingsBySet(sheet ?? ({} as JamSheet)).get(set.id)} isStarted={sheet?.status === 'in_session'} />
+                ) : undefined
+            }
             freeParts={freePartsOf(set)}
             note={
                 othersEditing.length > 0 || note ? (
@@ -665,7 +669,7 @@ export function SetOnSheet({
 }
 
 /** "On now", "2nd up", "Played" or "Skipped" in a set's header, as a status (a dot and words). */
-function TonightBadge({ tonight }: { tonight: SetTonight }) {
+function TonightBadge({ tonight, timing, isStarted }: { tonight: SetTonight; timing: SetTiming | undefined; isStarted: boolean }) {
     const status: Status | null =
         tonight.state === 'on_now'
             ? { label: 'On now', dot: dots.live, isLive: true }
@@ -675,7 +679,7 @@ function TonightBadge({ tonight }: { tonight: SetTonight }) {
                 ? { label: 'Skipped', dot: dots.quiet }
                 : tonight.place === null
                   ? null
-                  : { label: `${ordinal(tonight.place)} up`, dot: dots.open };
+                  : { label: placeInWords(tonight.place, timing, isStarted), dot: dots.open };
 
     return status ? <StatusDot status={status} className="mt-1 text-muted" /> : null;
 }

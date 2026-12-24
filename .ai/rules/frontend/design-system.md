@@ -243,7 +243,9 @@ owner isn't there shows "–" and "Sam isn't here · won't be played". The foot 
 23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Skip a set or a few
 songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its ⋯ in
 the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed
-time"), both with Undo. Each set card wears its place ("On now", "2nd up", "Skipped
+time"), both with Undo. Members see the times as estimates only, never notified when they move: a set card's
+place reads "2nd up · about 21:15" ("… if we start on time" before the jam starts), and the blue box
+adds "· about 21:20" for your song. Each set card wears its place ("On now", "2nd up", "Skipped
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
 jam again" in the same place (back in session, with Undo).

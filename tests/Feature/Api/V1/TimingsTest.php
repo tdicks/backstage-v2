@@ -62,6 +62,8 @@ it('estimates each set from song lengths and lineup changes, rounded up to 5 min
         'set_id' => $priyas->id, 'starts_at' => '20:15', 'minutes' => 5, 'lineup_changes' => 0,
         'aimed_at' => '20:00', 'minutes_off_aim' => 15, 'here' => 2, 'of' => 2, 'waiting' => [],
     ]);
+    // Each song's own start too, for "you're on bass · about 20:10".
+    expect(collect($timings['sets'][0]['songs'])->pluck('starts_at')->all())->toBe(['20:00', '20:10']);
     // Alex isn't going, so the set gets no time.
     expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => null, 'is_owner_present' => false]);
     expect($timings)->toMatchArray(['finishes_at' => '20:20', 'spare_minutes' => 100]);
