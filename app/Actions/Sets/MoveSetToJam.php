@@ -27,6 +27,7 @@ class MoveSetToJam
                 'jam_id' => $jam->id,
                 'position' => (int) $jam->sets()->max('position') + 1,
                 'running_order' => null,
+                'unscheduled_from_jam_id' => null,
                 'version' => $set->version + 1,
             ])->save();
         });
@@ -50,7 +51,7 @@ class MoveSetToJam
         // Before it leaves: an admin doing it tells the owner (agreed 2026-12-24).
         $this->notices->setChanged($user, $set, "unscheduled this set from {$set->jam->name}", "scheduled this set for {$set->jam->name}");
         $this->notices->setGone($set);
-        $set->forceFill(['jam_id' => null, 'position' => 0, 'running_order' => null, 'version' => $set->version + 1])->save();
+        $set->forceFill(['jam_id' => null, 'unscheduled_from_jam_id' => $set->jam_id, 'position' => 0, 'running_order' => null, 'version' => $set->version + 1])->save();
         $set->setRelation('jam', null);
 
         return Set::loadForSheet($set, $user->person);

@@ -158,7 +158,7 @@ it('lets an admin unschedule someone else\'s set, telling its owner, and Undo ta
     $set = Set::factory()->for($jam)->create(['owner_person_id' => $owner->person->id, 'name' => 'Funk hour']);
     SetSong::factory()->for($set)->create();
 
-    $this->actingAs($host)->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
+    $this->actingAs(User::factory()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
     $this->actingAs($admin)->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertOk()->assertJsonPath('data.is_planned', true);
 
     $notice = Notice::query()->where('person_id', $owner->person->id)->sole();
@@ -178,4 +178,24 @@ it('keeps a set on its jam once anything on it has been played, even for an admi
     $this->actingAs(User::factory()->admin()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))
         ->assertForbidden()
         ->assertJsonPath('message', 'Songs on this set have been played, so this set stays on the jam.');
+});
+
+it('lets the jam\'s host unschedule a set on their jam, and put it back on that jam but no other', function (): void {
+    $owner = User::factory()->create();
+    $host = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'host_person_id' => $host->person->id, 'starts_on' => now()->addWeek()->toDateString()]);
+    $otherJam = Jam::factory()->create(['host_person_id' => $host->person->id, 'starts_on' => now()->addWeeks(2)->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $owner->person->id]);
+    $neverOnTheirJam = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id]);
+
+    $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.0.abilities.take_off_jam', true);
+    $this->actingAs($host)->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertOk();
+    expect(Notice::query()->where('person_id', $owner->person->id)->sole()->data['changes'])->toBe(['unscheduled this set from Friday jam']);
+
+    $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $otherJam->id])->assertForbidden();
+    $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $neverOnTheirJam), ['jam_id' => $jam->id])->assertForbidden();
+    $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])->assertOk();
+
+    expect($set->fresh())->jam_id->toBe($jam->id)->unscheduled_from_jam_id->toBeNull()
+        ->and(Notice::query()->where('person_id', $owner->person->id)->count())->toBe(0);
 });

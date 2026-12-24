@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ParsedLocation } from '@tanstack/react-router';
 
 const SettledContext = createContext<RefObject<boolean> | null>(null);
@@ -80,3 +80,53 @@ export function waitBriefly(load: Promise<unknown>, ms = 300): Promise<void> {
 }
 
 function noop(): void {}
+
+/**
+ * Rows slide to their new places when a list's order changes (agreed 2026-12-24), so a swap is easy
+ * to follow: each row is drawn where it was, then glides to where it is now. The row that moved
+ * (`movedKey`) also glows briefly. Register each row with `rowRef(key)`; pass the order's keys.
+ * Nothing moves for people who ask for reduced motion, or where the browser can't animate.
+ */
+export function useSlideIntoPlace<Key>(order: Key[], movedKey?: Key | null) {
+    const rows = useRef(new Map<Key, HTMLElement>());
+    const wasAt = useRef(new Map<Key, number>());
+    const orderKey = order.join('|');
+    const lastOrderKey = useRef(orderKey);
+
+    // After every render the rows' places are noted, so they're fresh when the order next changes.
+    useLayoutEffect(() => {
+        const hasMoved = lastOrderKey.current !== orderKey;
+        lastOrderKey.current = orderKey;
+        const isStill = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const nowAt = new Map<Key, number>();
+
+        rows.current.forEach((row, key) => {
+            const top = row.getBoundingClientRect().top;
+            nowAt.set(key, top);
+            const before = wasAt.current.get(key);
+
+            if (!hasMoved || isStill || before === undefined || before === top || typeof row.animate !== 'function') {
+                return;
+            }
+
+            row.animate([{ transform: `translateY(${before - top}px)` }, { transform: 'translateY(0)' }], {
+                duration: 220,
+                easing: 'cubic-bezier(0.2, 0, 0, 1)',
+            });
+
+            if (key === movedKey) {
+                row.animate([{ backgroundColor: 'var(--color-you-soft)' }, { backgroundColor: 'transparent' }], { duration: 700, easing: 'ease-out' });
+            }
+        });
+
+        wasAt.current = nowAt;
+    });
+
+    return (key: Key) => (row: HTMLElement | null) => {
+        if (row) {
+            rows.current.set(key, row);
+        } else {
+            rows.current.delete(key);
+        }
+    };
+}

@@ -28,6 +28,7 @@ import {
     type SetTonight,
 } from './tonight';
 import { setStripShowing } from '@/lib/liveCorner';
+import { useSlideIntoPlace } from '@/lib/motion';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
@@ -378,6 +379,9 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     const shown = [...active, ...played, ...skipped];
     const order = shown.map(({ set }) => set.id);
     const now = upcoming(sheet)[0];
+    // Sets slide to their new places, and the one moved glows (agreed 2026-12-24).
+    const [lastMovedId, setLastMovedId] = useState<number | null>(null);
+    const slideRef = useSlideIntoPlace(order, lastMovedId);
 
     const move = (index: number, by: -1 | 1) => {
         const ids = active.map(({ set }) => set.id);
@@ -386,6 +390,8 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         if (moved === undefined) {
             return;
         }
+
+        setLastMovedId(moved);
 
         ids.splice(index + by, 0, moved);
         const next = [...ids, ...played.map(({ set }) => set.id), ...skipped.map(({ set }) => set.id)];
@@ -491,7 +497,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                   : null;
 
         return (
-            <li key={set.id} className="flex flex-col">
+            <li key={set.id} ref={slideRef(set.id)} className="flex flex-col">
                 <div
                     className={cn(
                         'flex items-center gap-2.5 rounded-[3px] pr-1.5 pl-2.5 text-body',

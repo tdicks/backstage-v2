@@ -196,7 +196,7 @@ description (max 200) sits under who runs the set for everyone as plain text; it
 while the song's line is open, saved on leaving it. Song order (`ReorderSongs`, in its Options row)
 is one line per song: a ≡ grip to drag (pointer events, no library) and ↑ ↓ buttons. Each move saves
 the whole order at once (`PUT sets/{set}/song-order`); played or skipped songs say "Played, stays
-here" and don't move, nor can others pass them. Undo sends the earlier order back with `undo`. Who runs the set is a sentence (`WhoRuns`, agreed 2026-12-21, issue #3,
+here" and don't move, nor can others pass them. Undo sends the earlier order back with `undo`. Rows slide to their new places and the song moved glows briefly (`useSlideIntoPlace` in lib/motion, agreed 2026-12-24; still for reduced motion); the running order's Reorder does the same. Who runs the set is a sentence (`WhoRuns`, agreed 2026-12-21, issue #3,
 mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh): "**Your set**, with **Jo** and **Sam**" or
 "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more", names bold, you first in `you-ink`; past
 three collaborators the rest fold into "N more", a button on the sheet and plain text on the Sets page
@@ -594,7 +594,7 @@ in order:
 - "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet · Schedule it on a jam", opening
   the upcoming jams). Moving straight to another jam isn't offered yet: Unschedule turns the row into
   the jam list.
-  Whoever runs the set, or an admin (the owner is told), can unschedule until anything on it has
+  Whoever runs the set, the jam's host or an admin (the owner is told) can unschedule until anything on it has
   been played or skipped; after that the row stays and says "Stays on: songs on it have been played"
   rather than vanishing (agreed 2026-12-24).
 - "Played" on a finished jam.

@@ -42,6 +42,7 @@ class Set extends Model
         return [
             'position' => 'integer',
             'running_order' => 'integer',
+            'unscheduled_from_jam_id' => 'integer',
             'skipped_at' => 'datetime',
             'is_featured' => 'boolean',
             'is_taking_names' => 'boolean',

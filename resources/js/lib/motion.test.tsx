@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ParsedLocation } from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from '@testing-library/user-event';
-import { Arrives, pageTransitionTypes, SettledAfterFirstShow, waitBriefly } from './motion';
+import { Arrives, pageTransitionTypes, SettledAfterFirstShow, useSlideIntoPlace, waitBriefly } from './motion';
 
 const at = (pathname: string) => ({ pathname }) as ParsedLocation;
 
@@ -79,5 +79,56 @@ describe('waitBriefly', () => {
         await vi.advanceTimersByTimeAsync(1);
         expect(isDone).toBe(true);
         await expect(waitBriefly(Promise.reject(new Error('offline')))).resolves.toBeUndefined();
+    });
+});
+
+function Order({ initial }: { initial: string[] }) {
+    const [order, setOrder] = useState(initial);
+    const [moved, setMoved] = useState<string | null>(null);
+    const slideRef = useSlideIntoPlace(order, moved);
+
+    return (
+        <>
+            <ol>
+                {order.map((name) => (
+                    <li key={name} ref={slideRef(name)}>
+                        {name}
+                    </li>
+                ))}
+            </ol>
+            <button
+                type="button"
+                onClick={() => {
+                    setMoved('Bass');
+                    setOrder([...order].reverse());
+                }}
+            >
+                Swap
+            </button>
+        </>
+    );
+}
+
+describe('useSlideIntoPlace', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('slides each row from where it was, and makes the one moved glow', async () => {
+        // Rows are 40px apart in the order they're in the list.
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            const index = Array.from(this.parentElement?.children ?? []).indexOf(this);
+
+            return { top: index * 40 } as DOMRect;
+        });
+        const animate = vi.fn();
+        HTMLElement.prototype.animate = animate;
+        render(<Order initial={['Bass', 'Drums']} />);
+        expect(animate).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Swap' }));
+
+        const slides = animate.mock.calls.map(([frames]) => (frames as Keyframe[])[0]?.transform).filter(Boolean);
+        expect(slides.sort()).toEqual(['translateY(-40px)', 'translateY(40px)']);
+        expect(animate.mock.calls.filter(([frames]) => (frames as Keyframe[])[0]?.backgroundColor)).toHaveLength(1);
+        delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
     });
 });

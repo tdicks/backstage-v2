@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { cn } from '@/lib/cn';
+import { useSlideIntoPlace } from '@/lib/motion';
 import type { SheetSet, SheetSong } from './queries';
 
 /** Played and skipped songs stay where they are (the night has moved past them). */
@@ -38,12 +39,19 @@ export function ReorderSongs({ set, onReorder }: { set: SheetSet; onReorder: (so
     const [dragging, setDragging] = useState<{ songId: number; songs: SheetSong[] } | null>(null);
     const rows = useRef(new Map<number, HTMLLIElement>());
     const songs = dragging?.songs ?? set.songs;
+    // The song last moved with the arrows glows as it slides; while dragging, the others slide aside.
+    const [lastMovedId, setLastMovedId] = useState<number | null>(null);
+    const slideRef = useSlideIntoPlace(
+        songs.map((song) => song.id),
+        dragging ? null : lastMovedId,
+    );
 
     const move = (from: number, to: number) => {
         const moved = moveSong(set.songs, from, to);
         const song = set.songs[from];
 
         if (moved && song) {
+            setLastMovedId(song.id);
             onReorder(moved, song, to < from);
         }
     };
@@ -100,6 +108,8 @@ export function ReorderSongs({ set, onReorder }: { set: SheetSet; onReorder: (so
                                 } else {
                                     rows.current.delete(song.id);
                                 }
+
+                                slideRef(song.id)(row);
                             }}
                             className={cn(
                                 'flex min-h-[52px] items-center gap-2 border-b border-rule last:border-b-0',
