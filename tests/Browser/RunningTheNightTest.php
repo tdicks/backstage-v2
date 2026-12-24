@@ -72,7 +72,7 @@ it('shows the strip beside the sheet on a wide screen', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('shrinks the strip to a slim bar pinned to the top once you scroll past it on a phone', function (): void {
+it('keeps Next on the Live pill once the strip has scrolled away on a phone', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
@@ -83,13 +83,11 @@ it('shrinks the strip to a slim bar pinned to the top once you scroll past it on
 
     $page->script('window.scrollTo(0, document.body.scrollHeight)');
 
-    $page->assertVisible('section[aria-label="Now bar"]')
-        ->assertVisible('button:text-is("Next →")')
-        ->screenshot(filename: 'now-bar')
-        ->click('button[aria-label="Show the Now strip"]')
-        ->assertVisible('div.sticky button:text-is("Next song →")')
-        ->click('div.sticky button[aria-label="Hide the Now strip"]')
-        ->assertVisible('section[aria-label="Now bar"]')
+    $page->assertVisible('.stays-put-live button:text-is("Next →")')
+        ->screenshot(filename: 'live-pill-next')
+        ->click('.stays-put-live button:text-is("Next →")')
+        ->assertSee('Enter Sandman played · Paranoid is on')
+        ->assertSee('Live · Paranoid · Heavy hour')
         ->assertNoJavaScriptErrors();
 });
 

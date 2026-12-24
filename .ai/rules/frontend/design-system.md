@@ -221,7 +221,7 @@ by itself" with Start now, then once live the song on now, who's on it and a cou
 drums · 4 open parts"; agreed 2026-12-24, mock-up https://claude.ai/artifact/NphpaFmHh6ov98GFEnW9tn), Lyrics and
 Tab links for it (outlined, open in a new tab; a microphone, and a guitar that turns into drums and
 back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
-not on the slim bar), "You're on
+not on the Live pill), "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
 (one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
 When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
@@ -251,8 +251,7 @@ https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the jam goes live empty, and
 or Next song on its last song) clears the stage. The strip says "Nothing on yet" (or "Nothing on ·
 Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam on sees its songs,
 length and readiness and a mint "Start Heavy hour →" (Undo clears the stage again); everyone else
-sees "Sam · about 20:15", and the blue box counts the set's first song as next. The slim bar says
-"Nothing on · Up next · Heavy hour" with Start →.
+sees "Sam · about 20:15", and the blue box counts the set's first song as next.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/7wEkUnNFy3b23t3DErJVwT and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
@@ -263,7 +262,8 @@ running order full screen, the one allowed full-screen view: the `live` search p
 Escape and the back gesture all close it and you land where you were. Inside, the Now strip
 (moving on, Start) and the running order; nothing pops up inside it, and Undo toasts show above
 it. The Now strip's "Running order ›" opens the same view. Two jams on at once: "Live · 2 jams on"
-goes to the Jams list. Each set card wears its place ("On now", "2nd up", "Skipped
+goes to the Jams list. Whoever can move the jam on gets Next → (Start → when nothing's on) on
+the pill itself, with Undo; everyone else sees when they're up ("You: next"). Each set card wears its place ("On now", "2nd up", "Skipped
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
 jam again" in the same place (back in session, with Undo).
@@ -280,12 +280,9 @@ tagged "Here" (`QuickPicks`; checked-in guests are offered as "Here tonight"). B
 going. Location-based check-in was considered and left for later: a web app can't see location in
 the background, so check-out on leaving isn't possible.
 
-The strip gets out of the way (agreed 2026-12-20, mock-up
-https://claude.ai/artifact/Pj7QQCF9MVicp4Xjm9Yanz): on phones the full strip scrolls away with the
-page and a one-line bar (song, set, Next → for whoever can move on, otherwise "You: in 2") stays
-pinned instead, without shifting the sheet. Tapping the bar opens the full strip pinned until you
-scroll on (not while the running order is open). Hide ▴ shrinks it to the bar on any screen and is
-remembered per device in localStorage (`backstage:now-strip-hidden`) until the bar is opened again.
+The strip scrolls away with the sheet on phones (a column beside it on wide screens). The slim
+pinned bar and Hide ▴ went on 2026-12-24: the Live pill keeps what's on in view on every page, with
+Next → (or Start →) for whoever can move the jam on, otherwise "You: in 2".
 
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried

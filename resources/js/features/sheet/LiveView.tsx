@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
 import { LiveSheetProvider } from './liveSheet';
-import { goToSetEvent, NowStrip } from './NowStrip';
+import { goToSetEvent, NowStrip, primary, useNight, yourTurnShort } from './NowStrip';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
 import { liveInWords } from './tonight';
 
@@ -73,16 +73,59 @@ export function LivePill({ jams, className }: { jams: JamSummary[]; className?: 
         return null;
     }
 
-    const live = sheet ? liveInWords(sheet) : { words: only.name, isOn: true };
+    if (!sheet) {
+        return (
+            <button type="button" aria-label={`Live: ${only.name}. Open the running order`} onClick={() => open(only.id)} className={style}>
+                <Dot isOn />
+                <span className="min-w-0 flex-1 truncate text-left">
+                    <b className="font-semibold">Live</b> · {only.name}
+                </span>
+                {chevron}
+            </button>
+        );
+    }
+
+    return <SheetPill sheet={sheet} className={style} chevron={chevron} onOpen={() => open(only.id)} />;
+}
+
+/**
+ * The pill once the sheet is in: whoever can move the jam on gets Next → (or Start → when
+ * nothing's on) beside the words, as the slim bar had (agreed 2026-12-24); everyone else sees
+ * when they're up ("You: next").
+ */
+function SheetPill({ sheet, className, chevron, onOpen }: { sheet: JamSheet; className: string; chevron: ReactNode; onOpen: () => void }) {
+    const { now, upFirst, turn, moveOn, startSet } = useNight(sheet);
+    const live = liveInWords(sheet);
+    const canMoveOn = sheet.abilities.move_on;
+    const action =
+        canMoveOn && now ? (
+            <button type="button" className={cn(primary, 'min-h-9 shrink-0 rounded-full px-3 text-detail')} onClick={() => moveOn('next')}>
+                Next →
+            </button>
+        ) : canMoveOn && upFirst ? (
+            <button type="button" className={cn(primary, 'min-h-9 shrink-0 rounded-full px-3 text-detail')} onClick={() => startSet(upFirst)}>
+                Start →
+            </button>
+        ) : turn ? (
+            <span className="shrink-0 rounded-full bg-you-soft px-2 py-0.5 text-tag text-you-ink">{yourTurnShort(turn.songsAway)}</span>
+        ) : null;
 
     return (
-        <button type="button" aria-label={`Live: ${live.words}. Open the running order`} onClick={() => open(only.id)} className={style}>
-            <Dot isOn={live.isOn} />
-            <span className="min-w-0 flex-1 truncate text-left">
-                <b className="font-semibold">Live</b> · {live.words}
-            </span>
-            {chevron}
-        </button>
+        <div className={cn(className, 'pl-0')}>
+            <button
+                type="button"
+                aria-label={`Live: ${live.words}. Open the running order`}
+                onClick={onOpen}
+                className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-full pl-3.5 text-left focus-visible:outline-2 focus-visible:outline-live-ink"
+            >
+                <Dot isOn={live.isOn} />
+                <span className="min-w-0 flex-1 truncate">
+                    <b className="font-semibold">Live</b> · {live.words}
+                </span>
+                {action ? null : chevron}
+            </button>
+            {action}
+        </div>
     );
 }
 

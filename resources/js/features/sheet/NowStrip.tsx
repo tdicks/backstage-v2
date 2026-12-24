@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
@@ -27,7 +27,7 @@ import {
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
-const primary =
+export const primary =
     'inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-live-ink px-4 font-semibold text-live focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:opacity-60';
 const ghost =
     'inline-flex min-h-11 items-center rounded-[3px] border border-live-ink/50 px-3.5 text-body font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
@@ -41,7 +41,7 @@ function Dot() {
 }
 
 /** Everything the Now strip and the slim bar share: what's on, what's next, your turn and moving on. */
-function useNight(sheet: JamSheet) {
+export function useNight(sheet: JamSheet) {
     const { offerUndo, tell } = useUndo();
     const night = useTonight(sheet.id, tell);
     const write = (change: TonightWrite) => night.mutateAsync(change).catch(() => null);
@@ -84,87 +84,15 @@ function useNight(sheet: JamSheet) {
     return { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet };
 }
 
-const hiddenKey = 'backstage:now-strip-hidden';
-
 /** Asks the jam's sheet to show a set; cancelled (handled) by the sheet that has it. */
 export const goToSetEvent = 'backstage:go-to-set';
 
-function readHidden(): boolean {
-    try {
-        return window.localStorage.getItem(hiddenKey) === '1';
-    } catch {
-        return false;
-    }
-}
-
-function saveHidden(isHidden: boolean) {
-    try {
-        if (isHidden) {
-            window.localStorage.setItem(hiddenKey, '1');
-        } else {
-            window.localStorage.removeItem(hiddenKey);
-        }
-    } catch {
-        // Private browsing or blocked storage: it just won't be remembered.
-    }
-}
-
 /**
- * The sheet on the jam's day, with the Now strip. On a phone the full strip sits at the top of the
- * sheet and scrolls away with it; once it's off screen a one-line bar stays pinned instead, and
- * tapping that opens the full strip pinned until you scroll on. On a wide screen the strip is a
- * column beside the sheet. Hide shrinks it to the bar everywhere, remembered on this device.
+ * The sheet on the jam's day, with the Now strip at the top (on a wide screen, a column beside
+ * the sheet). It scrolls away with the sheet: the Live pill keeps what's on in view on every page
+ * (the slim pinned bar went 2026-12-24).
  */
 export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSheet; onGoToSet: (setId: number) => void; children: ReactNode }) {
-    const [isHidden, setIsHidden] = useState(readHidden);
-    const [isPast, setIsPast] = useState(false);
-    const [isOpened, setIsOpened] = useState(false);
-    const fullRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const full = fullRef.current;
-
-        if (isHidden || !full || typeof IntersectionObserver === 'undefined') {
-            setIsPast(false);
-
-            return;
-        }
-
-        const observer = new IntersectionObserver(([entry]) => {
-            const past = entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top < 0;
-            setIsPast(past);
-
-            if (!past) {
-                setIsOpened(false);
-            }
-        });
-        observer.observe(full);
-
-        return () => observer.disconnect();
-    }, [isHidden]);
-
-    useEffect(() => {
-        if (!isOpened) {
-            return;
-        }
-
-        const openedAt = window.scrollY;
-        const shrink = () => Math.abs(window.scrollY - openedAt) > 48 && setIsOpened(false);
-        window.addEventListener('scroll', shrink, { passive: true });
-
-        return () => window.removeEventListener('scroll', shrink);
-    }, [isOpened]);
-
-    const hide = (hidden: boolean) => {
-        saveHidden(hidden);
-        setIsHidden(hidden);
-    };
-
-    const open = () => {
-        hide(false);
-        setIsOpened(true);
-    };
-
     // From the full-screen running order (LiveView): unfold the set and bring it into view.
     useEffect(() => {
         const onGo = (event: Event) => {
@@ -184,92 +112,19 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
         return () => window.removeEventListener(goToSetEvent, onGo);
     }, [sheet.id, onGoToSet]);
 
-    if (isHidden) {
-        return (
-            <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-4">
-                <div className="sticky top-2 z-20 lg:top-4">
-                    <SlimNowBar sheet={sheet} onOpen={open} />
-                </div>
-                {children}
-            </div>
-        );
-    }
-
     return (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-            <div ref={fullRef} inert={isPast && isOpened} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-                <NowStrip sheet={sheet} onHide={() => hide(true)} />
+            <div className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+                <NowStrip sheet={sheet} />
             </div>
-            {isPast ? (
-                // Takes no room on the page, so the sheet doesn't jump when it appears.
-                <div className="sticky top-2 z-20 -mb-4 h-0 lg:hidden">
-                    {isOpened ? (
-                        // At most 60% of the screen, so a set you jump to shows below it.
-                        <div className="max-h-[60dvh] overflow-y-auto rounded-[4px]">
-                            <NowStrip sheet={sheet} onHide={() => setIsOpened(false)} />
-                        </div>
-                    ) : (
-                        <SlimNowBar sheet={sheet} onOpen={() => setIsOpened(true)} />
-                    )}
-                </div>
-            ) : null}
             {children}
-            {/* Room to scroll the last sets clear of the pinned strip. */}
-            {isOpened ? <div aria-hidden="true" className="h-[60dvh] lg:hidden" /> : null}
         </div>
     );
 }
 
 /** "You: in 2" */
-function yourTurnShort(songsAway: number): string {
+export function yourTurnShort(songsAway: number): string {
     return songsAway === 0 ? 'You: now' : songsAway === 1 ? 'You: next' : `You: in ${songsAway}`;
-}
-
-/** The Now strip shrunk to one line: what's on, Next → for whoever can move it on, and ▾ to open it. */
-function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) {
-    const { isLive, now, upFirst, turn, moveOn, startSet } = useNight(sheet);
-    const canMoveOn = now !== null && sheet.abilities.move_on;
-    const title = now
-        ? now.song.title
-        : upFirst
-          ? 'Nothing on'
-          : isLive
-            ? "That's everything on the sheet"
-            : `Goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
-    const note = now ? `Now · ${now.set.name}` : upFirst ? `Up next · ${upFirst.name}` : isLive ? 'Now' : 'Tonight';
-
-    return (
-        <section
-            aria-label="Now bar"
-            className="flex min-h-13 items-center gap-2.5 rounded-[4px] bg-live py-1.5 pr-1.5 pl-3 text-live-ink shadow-[0_10px_24px_-10px_rgba(0,0,0,0.7)]"
-        >
-            <Dot />
-            {/* Tapping the words opens the strip too; the ▾ button is the keyboard way in. */}
-            <div className="flex min-w-0 flex-1 cursor-pointer flex-col leading-tight" onClick={onOpen}>
-                <b className="truncate text-heading">{title}</b>
-                <span className="truncate text-detail opacity-80">{note}</span>
-            </div>
-            {canMoveOn ? (
-                <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-body')} onClick={() => moveOn('next')}>
-                    Next →
-                </button>
-            ) : upFirst && sheet.abilities.move_on ? (
-                <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-body')} onClick={() => startSet(upFirst)}>
-                    Start →
-                </button>
-            ) : turn ? (
-                <span className="shrink-0 rounded-[3px] bg-you-soft px-1.5 py-0.5 text-tag text-you-ink">{yourTurnShort(turn.songsAway)}</span>
-            ) : null}
-            <button
-                type="button"
-                aria-label="Show the Now strip"
-                onClick={onOpen}
-                className="inline-grid size-10 shrink-0 place-items-center rounded-[3px] font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
-            >
-                ▾
-            </button>
-        </section>
-    );
 }
 
 /**
@@ -279,17 +134,7 @@ function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) 
  * wide screen it's a column beside the sheet, with the next few songs. Inside the full-screen view
  * (`isInView`) it has the running order under it instead, and no Hide.
  */
-export function NowStrip({
-    sheet,
-    onHide,
-    isInView = false,
-    onGoToSet,
-}: {
-    sheet: JamSheet;
-    onHide?: () => void;
-    isInView?: boolean;
-    onGoToSet?: (setId: number) => void;
-}) {
+export function NowStrip({ sheet, isInView = false, onGoToSet }: { sheet: JamSheet; isInView?: boolean; onGoToSet?: (setId: number) => void }) {
     const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet } = useNight(sheet);
     const tonight = sheet.tonight;
     const openRunningOrder = useOpenRunningOrder();
@@ -297,17 +142,6 @@ export function NowStrip({
     if (tonight === null) {
         return null;
     }
-
-    const hideButton = onHide ? (
-        <button
-            type="button"
-            aria-label="Hide the Now strip"
-            onClick={onHide}
-            className="-my-1 ml-auto min-h-9 shrink-0 px-1 text-detail font-semibold opacity-90 focus-visible:outline-2 focus-visible:outline-live-ink"
-        >
-            Hide ▴
-        </button>
-    ) : null;
 
     return (
         <section
@@ -320,7 +154,6 @@ export function NowStrip({
                         <p className="flex items-center gap-1.5 text-tag opacity-85">
                             <Dot />
                             Now · {now.set.name}
-                            {hideButton}
                         </p>
                         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
                             {now.song.title}
@@ -332,20 +165,16 @@ export function NowStrip({
                         </div>
                     </>
                 ) : upFirst ? (
-                    <EmptyStage sheet={sheet} set={upFirst} hideButton={hideButton} onStart={() => startSet(upFirst)} />
+                    <EmptyStage sheet={sheet} set={upFirst} onStart={() => startSet(upFirst)} />
                 ) : (
                     <p className="flex items-center gap-1.5 py-1 text-body font-semibold">
                         <Dot />
                         That's everything on the sheet.
-                        {hideButton}
                     </p>
                 )
             ) : (
                 <div className="flex flex-col gap-2 py-1">
-                    <p className="flex items-center gap-1.5 text-body font-semibold">
-                        Tonight · goes live at {tonight.goes_live_at} by itself
-                        {hideButton}
-                    </p>
+                    <p className="flex items-center gap-1.5 text-body font-semibold">Tonight · goes live at {tonight.goes_live_at} by itself</p>
                     {sheet.abilities.start_jam ? (
                         <button
                             type="button"
@@ -781,7 +610,7 @@ function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | n
  * night starts empty and each set ending clears the stage. It says what's up next; the host and
  * admins see how long it is and whether its people are here, and start it.
  */
-function EmptyStage({ sheet, set, hideButton, onStart }: { sheet: JamSheet; set: SheetSet; hideButton: ReactNode; onStart: () => void }) {
+function EmptyStage({ sheet, set, onStart }: { sheet: JamSheet; set: SheetSet; onStart: () => void }) {
     const timing = timingsBySet(sheet).get(set.id);
     const lastPlayed = setsInRunningOrder(sheet)
         .filter(({ tonight }) => tonight.state === 'played')
@@ -798,7 +627,6 @@ function EmptyStage({ sheet, set, hideButton, onStart }: { sheet: JamSheet; set:
             <p className="flex items-center gap-1.5 text-tag opacity-85">
                 <span className="size-2 rounded-full border-2 border-live-ink/60" aria-hidden="true" />
                 {lastPlayed ? `Nothing on · ${lastPlayed.name} played` : 'Nothing on yet'}
-                {hideButton}
             </p>
             <p className="mt-2 text-detail opacity-75">{lastPlayed ? 'Up next' : 'Up first'}</p>
             <p className="text-title">{set.name}</p>

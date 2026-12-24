@@ -250,34 +250,6 @@ describe('The Now strip', () => {
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/finish']);
     });
 
-    it('shrinks to a slim bar that keeps Next, and remembers that on this device', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet() }));
-        await renderSheet(liveSheet());
-
-        await userEvent.click(screen.getByRole('button', { name: 'Hide the Now strip' }));
-        expect(screen.queryByRole('region', { name: 'Now' })).not.toBeInTheDocument();
-        const bar = screen.getByRole('region', { name: 'Now bar' });
-        expect(within(bar).getByText('Paranoid')).toBeInTheDocument();
-        expect(window.localStorage.getItem('backstage:now-strip-hidden')).toBe('1');
-
-        await userEvent.click(within(bar).getByRole('button', { name: 'Next →' }));
-        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/next']);
-
-        await userEvent.click(within(bar).getByRole('button', { name: 'Show the Now strip' }));
-        expect(screen.getByRole('region', { name: 'Now' })).toBeInTheDocument();
-        expect(window.localStorage.getItem('backstage:now-strip-hidden')).toBeNull();
-    });
-
-    it("shows when you're up on the slim bar for anyone not on stage", async () => {
-        window.localStorage.setItem('backstage:now-strip-hidden', '1');
-        fakeApi(() => json(200, { data: liveSheet({ move_on: false }) }));
-        await renderSheet(liveSheet({ move_on: false }));
-
-        const bar = screen.getByRole('region', { name: 'Now bar' });
-        expect(within(bar).getByText('You: next')).toBeInTheDocument();
-        expect(within(bar).queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
-    });
-
     it('jumps to a set on the sheet from the running order, opening it if the night has moved past it', async () => {
         const scrolled = vi.fn();
         Element.prototype.scrollIntoView = scrolled;
@@ -601,6 +573,32 @@ describe('The Live pill', () => {
         await screen.findByRole('dialog', { name: 'Running order' });
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('keeps Next → on the pill for whoever can move the jam on, with Undo (the slim bar went 2026-12-24)', async () => {
+        const calls = fakeApi((call) =>
+            call.url.endsWith('/jams')
+                ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
+                : json(200, { data: liveSheet() }),
+        );
+        await renderLayout(liveSheet());
+
+        await userEvent.click(screen.getByRole('button', { name: 'Next →' }));
+        expect(await screen.findByText(/^Paranoid played/)).toBeInTheDocument();
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/next']);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it("shows everyone else when they're up instead", async () => {
+        fakeApi((call) =>
+            call.url.endsWith('/jams')
+                ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
+                : json(200, { data: liveSheet({ move_on: false }) }),
+        );
+        await renderLayout(liveSheet({ move_on: false }));
+
+        expect(screen.getByText('You: next')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
     });
 
     it('is not there unless a jam is on', async () => {
