@@ -222,7 +222,8 @@ not on the slim bar), "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
 (one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
 When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
-lead vocals" in blue; further off, the box stays. The mint Next song stays: amber looks out of place
+lead vocals" in blue; further off, the box stays. The Then line (and Coming up) names your part on
+that song whenever you're on it, even while you're on the song on now. The mint Next song stays: amber looks out of place
 on the dark green. Every move has Undo. "Running order" (a row with ⌄, like other drawers)
 unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if
 it's folded). The running order stays open: on a phone the strip stays pinned open (at most 60% of

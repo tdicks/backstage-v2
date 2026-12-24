@@ -69,13 +69,20 @@ export function firstFree(song: SheetSong): string | null {
     return free ? `${free.part.name.toLowerCase()} open` : null;
 }
 
+/** Your parts on a song, "rhythm guitar and vocals", or null when you're not on it. */
+export function yourParts(song: SheetSong): string | null {
+    const yours = song.slots.filter((slot) => slot.person?.kind === 'you').map((slot) => slot.part.name.toLowerCase());
+
+    return yours.length > 0 ? yours.join(' and ') : null;
+}
+
 /** When you're next up: how many songs away (0 is now), which song, set and part. */
 export function yourNextTurn(list: Upcoming[]): { songsAway: number; set: SheetSet; song: SheetSong; part: string } | null {
     for (const [songsAway, item] of list.entries()) {
-        const yours = item.song.slots.filter((slot) => slot.person?.kind === 'you').map((slot) => slot.part.name.toLowerCase());
+        const part = yourParts(item.song);
 
-        if (yours.length > 0) {
-            return { songsAway, ...item, part: yours.join(' and ') };
+        if (part !== null) {
+            return { songsAway, ...item, part };
         }
     }
 

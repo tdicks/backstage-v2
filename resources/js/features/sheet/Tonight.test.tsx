@@ -124,7 +124,7 @@ describe('The Now strip', () => {
         // Agreed 2026-12-24: who's on, then a count of open parts.
         expect(within(strip).getByText('1 open part').closest('p')).toHaveTextContent('Jo on drums · 1 open part');
         // Your song is the next one, so the Then line says it and there's no blue box.
-        expect(within(strip).getByText("you're on keys").closest('p')).toHaveTextContent("Then Valerie · Priya's set · you're on keys");
+        expect(within(strip).getAllByText("you're on keys")[0].closest('p')).toHaveTextContent("Then Valerie · Priya's set · you're on keys");
         expect(within(strip).queryByText(/You're on keys next/)).not.toBeInTheDocument();
         expect(screen.getByRole('article', { name: 'Heavy hour' })).toHaveTextContent('On now');
         expect(screen.getByRole('article', { name: "Priya's set" })).toHaveTextContent('2nd up');
@@ -138,10 +138,23 @@ describe('The Now strip', () => {
 
         const strip = screen.getByRole('region', { name: 'Now' });
         expect(within(strip).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
-        expect(within(strip).getByText('rhythm guitar open').closest('p')).toHaveTextContent("Then Respect · Priya's set · rhythm guitar open");
+        expect(within(strip).getAllByText('rhythm guitar open')[0].closest('p')).toHaveTextContent("Then Respect · Priya's set · rhythm guitar open");
         // The running order unfolds with a chevron, like every other drawer.
         expect(within(strip).getByRole('button', { name: 'Running order' })).toHaveAttribute('aria-expanded', 'false');
+        // Wide screens list what's coming up with the same words.
+        expect(within(within(strip).getByRole('list', { name: 'Coming up' })).getByText('rhythm guitar open')).toBeInTheDocument();
         expect(within(strip).queryByText('Show ▾')).not.toBeInTheDocument();
+    });
+
+    it("says your part on the next song even while you're on the one on now", async () => {
+        const sheet = liveSheet();
+        sheet.sets[0] = set(1, 'Heavy hour', [song(12, 'Paranoid', [slot(2, 'Lead guitar', you), slot(3, 'Bass', null)]), song(13, 'Attack', [slot(7, 'Lead guitar', null), slot(8, 'Rhythm guitar', you)])]);
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).getByText("You're on lead guitar now")).toBeInTheDocument();
+        expect(within(strip).getAllByText("you're on rhythm guitar")[0].closest('p')).toHaveTextContent("Then Attack · you're on rhythm guitar");
     });
 
     it('moves on with Next song, and puts it back on Undo', async () => {

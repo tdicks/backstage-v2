@@ -4,7 +4,19 @@ import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSong } from './queries';
-import { firstFree, isStillToCome, openParts, ordinal, setsInRunningOrder, upcoming, whosOn, yourNextTurn, yourTurnInWords, type SetTonight } from './tonight';
+import {
+    firstFree,
+    isStillToCome,
+    openParts,
+    yourParts,
+    ordinal,
+    setsInRunningOrder,
+    upcoming,
+    whosOn,
+    yourNextTurn,
+    yourTurnInWords,
+    type SetTonight,
+} from './tonight';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
 const primary =
@@ -368,17 +380,7 @@ export function NowStrip({
                 <p className="mt-1 text-detail opacity-85 lg:hidden">
                     Then <b className="font-semibold">{after.song.title}</b>
                     {after.set.id !== now?.set.id ? ` · ${after.set.name}` : ''}
-                    {isYoursNext ? (
-                        <>
-                            {' · '}
-                            <span className="font-semibold text-sky-300">you're on {turn?.part}</span>
-                        </>
-                    ) : firstFree(after.song) ? (
-                        <>
-                            {' · '}
-                            <span className="font-semibold text-desk-action">{firstFree(after.song)}</span>
-                        </>
-                    ) : null}
+                    <WhatsInItForYou song={after.song} />
                 </p>
             ) : null}
 
@@ -387,9 +389,9 @@ export function NowStrip({
                     {list.slice(1, 6).map(({ set, song }) => (
                         <li key={song.id} className="flex min-h-10 items-center gap-3 border-b border-live-ink/10 text-body">
                             <b className="font-semibold">{song.title}</b>
-                            <span className={cn('ml-auto text-right text-detail', firstFree(song) ? 'text-desk-action' : 'opacity-75')}>
-                                {set.name}
-                                {firstFree(song) ? ` · ${firstFree(song)}` : ''}
+                            <span className="ml-auto text-right text-detail">
+                                <span className="opacity-75">{set.name}</span>
+                                <WhatsInItForYou song={song} />
                             </span>
                         </li>
                     ))}
@@ -644,5 +646,30 @@ function WhosOn({ song }: { song: SheetSong }) {
             {names !== '' && open !== null ? ' · ' : null}
             {open !== null ? <span className="font-semibold text-desk-action">{open}</span> : null}
         </p>
+    );
+}
+
+/**
+ * After a song still to come: " · you're on rhythm guitar" in blue when you're on it, whatever you're
+ * on now (2026-12-24), otherwise its first open part in amber.
+ */
+function WhatsInItForYou({ song }: { song: SheetSong }) {
+    const yours = yourParts(song);
+    const open = firstFree(song);
+
+    if (yours !== null) {
+        return (
+            <>
+                {' · '}
+                <span className="font-semibold text-sky-300">you're on {yours}</span>
+            </>
+        );
+    }
+
+    return open === null ? null : (
+        <>
+            {' · '}
+            <span className="font-semibold text-desk-action">{open}</span>
+        </>
     );
 }
