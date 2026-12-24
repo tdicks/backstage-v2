@@ -847,7 +847,7 @@ function FreeJam({
                         maxLength={60}
                         placeholder="Free jam"
                         onChange={(event) => setTyped(event.target.value)}
-                        className="min-h-10 min-w-0 flex-1 rounded-[3px] border border-live-ink/45 bg-transparent px-2 text-body text-live-ink placeholder:text-live-ink/50 focus-visible:outline-2 focus-visible:outline-live-ink"
+                        className="min-h-10 min-w-0 flex-1 rounded-[3px] border border-live-ink/45 bg-transparent px-2 text-input text-live-ink placeholder:text-live-ink/50 focus-visible:outline-2 focus-visible:outline-live-ink"
                     />
                     <button type="submit" className={small}>
                         Save

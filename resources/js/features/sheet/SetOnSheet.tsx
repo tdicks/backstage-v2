@@ -254,6 +254,9 @@ export function SetOnSheet({
 
     // On someone else's set the jam's host or an admin gets the cog once they tap Edit at the top of the
     // page (agreed 2026-12-24); it's the set's settings, not the way into editing.
+    const hasStarted =
+        set.songs.some((song) => song.played_at !== null || song.is_skipped) ||
+        sheet?.tonight?.sets.some((each) => each.set_id === set.id && each.state === 'played') === true;
     const hasOptions =
         isPage &&
         (set.edit_as === null || isEditing) &&
@@ -559,6 +562,17 @@ export function SetOnSheet({
                     <RowAction words={`Take it off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} onClick={unschedule}>
                         Unschedule
                     </RowAction>
+                </OptionRow>
+            ) : null}
+            {!set.is_planned && !abilities.take_off_jam && (abilities.manage || set.edit_as !== null) && hasStarted ? (
+                // Rather than the row vanishing, say why it can't come off (agreed 2026-12-24).
+                <OptionRow
+                    label={sheet ? `On ${sheet.name}` : 'On a jam'}
+                    detail="Stays on: songs on it have been played"
+                    isOpen={openRow === 'place'}
+                    onClick={() => toggleRow('place')}
+                >
+                    <p className="text-body text-muted">Once anything on a set has been played or skipped, it stays on its jam.</p>
                 </OptionRow>
             ) : null}
             {canResetPlayed ? (

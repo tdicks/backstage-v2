@@ -32,6 +32,8 @@ class MoveSetToJam
         });
 
         $set->setRelation('jam', $jam);
+        // An admin putting it back (Undo) takes their "unscheduled" back out of the owner's notice.
+        $this->notices->setChanged($user, $set, "scheduled this set for {$jam->name}", "unscheduled this set from {$jam->name}");
         $first = $set->setSongs()->with('song')->orderBy('position')->first();
 
         if ($first !== null) {
@@ -45,6 +47,8 @@ class MoveSetToJam
     {
         Gate::forUser($user)->authorize('takeOffJam', $set->loadMissing(['jam', 'collaborators']));
 
+        // Before it leaves: an admin doing it tells the owner (agreed 2026-12-24).
+        $this->notices->setChanged($user, $set, "unscheduled this set from {$set->jam->name}", "scheduled this set for {$set->jam->name}");
         $this->notices->setGone($set);
         $set->forceFill(['jam_id' => null, 'position' => 0, 'running_order' => null, 'version' => $set->version + 1])->save();
         $set->setRelation('jam', null);

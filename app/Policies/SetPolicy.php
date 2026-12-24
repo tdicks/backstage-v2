@@ -74,7 +74,8 @@ class SetPolicy
             return Response::deny('This set is already scheduled.');
         }
 
-        if (! $this->runs($user->person, $set)) {
+        // An admin too, so Undo works after they unschedule someone else's set.
+        if (! $this->runs($user->person, $set) && ! $user->is_admin) {
             return Response::deny('Only the people running this set can schedule this set.');
         }
 
@@ -82,8 +83,8 @@ class SetPolicy
     }
 
     /**
-     * Taking a set off its jam, back to planned: whoever runs it, until anything on it has been
-     * played or the jam has finished.
+     * Taking a set off its jam, back to planned: whoever runs it, or an admin (agreed 2026-12-24;
+     * the owner is told), until anything on it has been played or the jam has finished.
      */
     public function takeOffJam(User $user, Set $set): Response
     {
@@ -91,7 +92,7 @@ class SetPolicy
             return Response::deny("This set isn't scheduled.");
         }
 
-        if (! $this->runs($user->person, $set)) {
+        if (! $this->runs($user->person, $set) && ! ($user->is_admin && $this->overrides($user, $set))) {
             return Response::deny('Only the people running this set can unschedule this set.');
         }
 

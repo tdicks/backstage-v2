@@ -594,6 +594,9 @@ in order:
 - "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet · Schedule it on a jam", opening
   the upcoming jams). Moving straight to another jam isn't offered yet: Unschedule turns the row into
   the jam list.
+  Whoever runs the set, or an admin (the owner is told), can unschedule until anything on it has
+  been played or skipped; after that the row stays and says "Stays on: songs on it have been played"
+  rather than vanishing (agreed 2026-12-24).
 - "Played" on a finished jam.
 - "Delete set", a small grey word under the rows: the page goes back where it was opened from (or
   the jam, or Sets), and Undo brings the set back and opens its page again.

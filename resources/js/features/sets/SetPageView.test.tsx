@@ -207,6 +207,29 @@ describe('A planned set deleted by someone else', () => {
 });
 
 describe('A set on a jam', () => {
+    it("says why a set can't come off its jam once a song on it has been played, rather than hiding the row", async () => {
+        const base = plannedSet();
+        const set = plannedSet({
+            is_planned: false,
+            jam_id: 3,
+            abilities: { ...base.abilities, put_on_jam: false, take_off_jam: false },
+            songs: base.songs.map((song, index) => (index === 0 ? { ...song, played_at: '2026-12-24T21:00:00Z' } : song)),
+        });
+        fakeApi((call) => json(200, { data: call.url.endsWith('/sets/5') ? set : fridayJam([set]) }));
+        await renderWithProviders(
+            <UndoProvider>
+                <SetPageView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        const about = await screen.findByRole('region', { name: 'About Soul corner' });
+        await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'On Friday jamStays on: songs on it have been played' }));
+        expect(screen.getByText('Once anything on a set has been played or skipped, it stays on its jam.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Unschedule' })).not.toBeInTheDocument();
+    });
+
     it('has the same page: its name and status on the desk, where it sits, and its songs from the jam', async () => {
         const opener = plannedSet({ id: 4, name: 'Openers', is_planned: false, jam_id: 3, is_taking_names: true, songs: [] });
         const set = plannedSet({

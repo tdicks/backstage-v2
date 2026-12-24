@@ -93,12 +93,12 @@ it('takes a set off its jam back to planned, and the new-set notice with it', fu
         ->and(Notice::query()->where('person_id', $member->person->id)->count())->toBe(0);
 });
 
-it("keeps a set on its jam once a song on it has been played, or for anyone who doesn't run it", function (): void {
+it("keeps a set on its jam once a song on it has been played, or for anyone who doesn't run it (admins aside, agreed 2026-12-24)", function (): void {
     $owner = User::factory()->create();
     $set = Set::factory()->for(Jam::factory()->inSession())->create(['owner_person_id' => $owner->person->id]);
     $setSong = SetSong::factory()->for($set)->create();
 
-    $this->actingAs(User::factory()->admin()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
+    $this->actingAs(User::factory()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
 
     $setSong->forceFill(['played_at' => now()])->save();
 
@@ -148,4 +148,34 @@ it('starts and plans a set with the name written before it was saved', function 
     $this->actingAs($user)->postJson(route('api.v1.sets.store', $jam), ['name' => '  Soul corner '])->assertCreated()->assertJsonPath('data.name', 'Soul corner');
     $this->actingAs($user)->postJson(route('api.v1.sets.plan'), ['name' => 'Funk ideas'])->assertCreated()->assertJsonPath('data.name', 'Funk ideas');
     $this->actingAs($user)->postJson(route('api.v1.sets.plan'), ['name' => str_repeat('x', 81)])->assertUnprocessable();
+});
+
+it('lets an admin unschedule someone else\'s set, telling its owner, and Undo takes that back', function (): void {
+    $owner = User::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $host = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'host_person_id' => $host->person->id, 'starts_on' => now()->addWeek()->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $owner->person->id, 'name' => 'Funk hour']);
+    SetSong::factory()->for($set)->create();
+
+    $this->actingAs($host)->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
+    $this->actingAs($admin)->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertOk()->assertJsonPath('data.is_planned', true);
+
+    $notice = Notice::query()->where('person_id', $owner->person->id)->sole();
+    expect($notice->data['changes'])->toBe(['unscheduled this set from Friday jam']);
+
+    $this->actingAs($admin)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])->assertOk();
+
+    expect($set->fresh()->jam_id)->toBe($jam->id)
+        ->and(Notice::query()->where('person_id', $owner->person->id)->count())->toBe(0);
+});
+
+it('keeps a set on its jam once anything on it has been played, even for an admin', function (): void {
+    $jam = Jam::factory()->inSession()->create();
+    $set = Set::factory()->for($jam)->create();
+    SetSong::factory()->for($set)->create(['played_at' => now()]);
+
+    $this->actingAs(User::factory()->admin()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Songs on this set have been played, so this set stays on the jam.');
 });
