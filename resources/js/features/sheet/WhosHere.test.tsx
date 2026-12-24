@@ -18,6 +18,7 @@ function priyasSet(): SheetSet {
         id: 1,
         version: 1,
         name: "Priya's set",
+        aimed_at: null,
         is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
@@ -37,7 +38,7 @@ function priyasSet(): SheetSet {
             reset_played: false,
             put_on_jam: false,
             take_off_jam: false,
-            feature: false,
+            feature: false, aim: false,
         },
         songs: [
             {

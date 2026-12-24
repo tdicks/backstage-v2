@@ -261,6 +261,12 @@ class SetPolicy
      * Featuring a set on a jam (agreed 2026-12-21): the jam's host and admins, until the jam
      * finishes. Planned sets can't be featured: featuring belongs to a jam.
      */
+    /** Aiming the set at a time: the jam's host or an admin, until the jam finishes (agreed 2026-12-24). */
+    public function aim(User $user, Set $set): Response
+    {
+        return $set->jam === null ? Response::deny('Schedule this set for a jam first.') : app(JamPolicy::class)->aim($user, $set->jam);
+    }
+
     public function feature(User $user, Set $set): Response
     {
         if ($set->jam === null) {

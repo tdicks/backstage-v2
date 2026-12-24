@@ -41,7 +41,7 @@ const sheet: JamSheet = {
     your_check_in: null,
     door: null,
     going: { count: 0, faces: [] },
-    abilities: { set_attendance: true, check_in: false, check_in_others: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false , aim: false},
+    abilities: { set_attendance: true, check_in: false, check_in_others: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false, aim: false },
     timings: null,
     tonight: null,
     sets: [
@@ -49,6 +49,7 @@ const sheet: JamSheet = {
             id: 1,
             version: 1,
             name: 'Early doors',
+            aimed_at: null,
             is_featured: false,
             is_taking_names: true,
             is_taking_names_on_set: true,
@@ -58,7 +59,7 @@ const sheet: JamSheet = {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
             songs: [
                 {
                     id: 11,

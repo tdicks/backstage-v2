@@ -9859,6 +9859,12 @@
                     "is_featured": {
                         "type": "boolean"
                     },
+                    "aimed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "is_taking_names": {
                         "type": "boolean"
                     },
@@ -9909,6 +9915,9 @@
                             },
                             "feature": {
                                 "type": "boolean"
+                            },
+                            "aim": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -9922,7 +9931,8 @@
                             "reset_played",
                             "put_on_jam",
                             "take_off_jam",
-                            "feature"
+                            "feature",
+                            "aim"
                         ]
                     },
                     "is_planned": {
@@ -9958,6 +9968,7 @@
                     "name",
                     "description",
                     "is_featured",
+                    "aimed_at",
                     "is_taking_names",
                     "is_taking_names_on_set",
                     "owner",

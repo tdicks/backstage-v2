@@ -2094,6 +2094,7 @@ export interface components {
             name: string;
             description: string | null;
             is_featured: boolean;
+            aimed_at: string | null;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;
             owner: components["schemas"]["PersonResource"];
@@ -2110,6 +2111,7 @@ export interface components {
                 put_on_jam: boolean;
                 take_off_jam: boolean;
                 feature: boolean;
+                aim: boolean;
             };
             is_planned: boolean;
             jam_id: number | null;

@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Jam;
+use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
@@ -119,4 +121,33 @@ it('keeps the running order on screen after jumping to a set from it on a phone'
     expect($page->script("({$clearOfTheStrip})({$jam->sets()->where('name', "Priya's set")->value('id')})"))->toBeTrue();
 
     $page->screenshot(filename: 'jump-to-set')->assertNoJavaScriptErrors();
+});
+
+it('shows estimated times, who is here and an aimed time in the running order', function (): void {
+    ['jam' => $jam] = liveJam();
+    $jam->update(['end_time' => '23:00']);
+    $sam = Person::query()->where('name', 'Sam')->sole();
+    $priya = Person::query()->where('name', 'Priya')->sole();
+    foreach ([$sam, $priya] as $person) {
+        Attendance::factory()->for($jam)->for($person)->create(['checked_in_at' => now()]);
+    }
+    $this->actingAs(User::factory()->admin()->create());
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Running order · times are estimates')
+        ->click('button[aria-label="Running order"]')
+        // Heavy hour is on; Priya has checked in for hers.
+        ->assertSee('left')
+        ->assertSee('Priya · All here')
+        ->assertSee('Finishes about')
+        ->click('button[aria-label="Priya\'s set options"]')
+        ->fill('[role="group"][aria-label="Priya\'s set"] input[type="time"]', '22:30')
+        ->click('[role="group"][aria-label="Priya\'s set"] button:text-is("Save")')
+        ->assertSee("Aimed Priya's set at 22:30")
+        ->assertSee('Aimed at 22:30')
+        ->screenshot(filename: 'running-order-times')
+        ->assertNoJavaScriptErrors();
+
+    expect($jam->sets()->where('name', "Priya's set")->value('aimed_at'))->toStartWith('22:30');
 });

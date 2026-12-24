@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -6,6 +6,7 @@ import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
+import { aimInWords, finishInWords, minutesInWords, readiness, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
@@ -35,6 +36,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         id,
         version: 1,
         name,
+        aimed_at: null,
         is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
@@ -44,7 +46,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false },
+        abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
         songs,
     };
 }
@@ -215,8 +217,8 @@ describe('The Now strip', () => {
     });
 
     it('lets the host move a set in the running order without touching the sheet', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true , aim: false}) }));
-        await renderSheet(liveSheet({ arrange: true , aim: false}));
+        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true, aim: false }) }));
+        await renderSheet(liveSheet({ arrange: true, aim: false }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const order = screen.getByRole('list', { name: 'Running order' });
@@ -336,7 +338,7 @@ describe('The Now strip', () => {
 
 /** Heavy hour has been played; Priya's set is on now. The host can reset Heavy hour. */
 function heavyHourPlayed(): JamSheet {
-    const sheet = liveSheet({ arrange: true , aim: false});
+    const sheet = liveSheet({ arrange: true, aim: false });
     const [heavy, priyas] = sheet.sets as [SheetSet, SheetSet];
     heavy.abilities = { ...heavy.abilities, reset_played: true };
     heavy.songs = heavy.songs.map((played) => ({ ...played, played_at: '2027-01-15T21:40:00Z' }));
@@ -355,3 +357,128 @@ function heavyHourPlayed(): JamSheet {
         },
     };
 }
+
+/** Heavy hour on now with 10 minutes left, then Priya's set, two of its three here, aimed at 21:00 (agreed 2026-12-24). */
+function timedSheet(abilities: Partial<JamSheet['abilities']>, priyas: Partial<SetTiming> = {}): JamSheet {
+    const sheet = liveSheet(abilities);
+    const timing = (setId: number, startsAt: string, minutes: number): SetTiming => ({
+        set_id: setId,
+        starts_at: startsAt,
+        minutes,
+        lineup_changes: 0,
+        is_owner_present: true,
+        aimed_at: null,
+        minutes_off_aim: null,
+        here: 1,
+        of: 1,
+        counts: 'here',
+        waiting: [],
+    });
+
+    const aimedAt = priyas.aimed_at === undefined ? '21:00' : priyas.aimed_at;
+
+    return {
+        ...sheet,
+        end_time: '00:00',
+        sets: sheet.sets.map((each) => (each.id === 2 ? { ...each, aimed_at: aimedAt } : each)),
+        timings: {
+            finishes_at: '00:20',
+            spare_minutes: -20,
+            sets: [
+                timing(1, '21:00', 10),
+                {
+                    ...timing(2, '21:15', 25),
+                    lineup_changes: 2,
+                    aimed_at: '21:00',
+                    minutes_off_aim: 15,
+                    here: 2,
+                    of: 3,
+                    waiting: [{ name: 'Kim Lee', arriving_at: '22:00' }],
+                    ...priyas,
+                },
+            ],
+        },
+    };
+}
+
+describe('Estimated times in the running order', () => {
+    it('shows each set’s time, length and readiness, and whether it all fits before the end', async () => {
+        fakeApi(() => json(200, { data: timedSheet({ arrange: true, aim: true }) }));
+        await renderSheet(timedSheet({ arrange: true, aim: true }));
+
+        expect(screen.getByRole('button', { name: 'Running order' })).toHaveTextContent('Running order · times are estimates');
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        const [onNow, priyas] = within(screen.getByRole('list', { name: 'Running order' })).getAllByRole('listitem');
+
+        expect(onNow).toHaveTextContent('NowHeavy hourJo · on now · 1 of 2 played · 10 min left');
+        expect(priyas).toHaveTextContent('21:1525 min');
+        expect(priyas).toHaveTextContent("Priya's setJo · 2 of 3 here · Kim arrives around 10pm · Aimed at 21:00 · 15 min late · 2 lineup changes");
+        expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent('Finishes about 00:2020 min overSkip a set or a few songs to finish by midnight.');
+    });
+
+    it('gives a set whose owner isn’t here no time, and says why', async () => {
+        const sheet = timedSheet({}, { starts_at: null, is_owner_present: false, waiting: null });
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        const priyas = within(screen.getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[1];
+
+        expect(priyas).toHaveTextContent('–');
+        expect(priyas).toHaveTextContent('Jo isn’t here · won’t be played');
+        // Members don't see lineup changes, or the line about skipping.
+        expect(priyas).not.toHaveTextContent('lineup');
+        expect(screen.queryByText(/Skip a set or a few songs/)).not.toBeInTheDocument();
+    });
+
+    it('lets the host aim a set at a time from its ⋯, with Undo', async () => {
+        const calls = fakeApi((call) => json(200, { data: timedSheet({ aim: true }, call.method === 'PUT' ? { aimed_at: '21:30', minutes_off_aim: -15 } : {}) }));
+        await renderSheet(timedSheet({ aim: true }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: "Priya's set options" }));
+        const options = screen.getByRole('group', { name: "Priya's set" });
+        // Only aiming: without arrange there's no Skip or Mark as played.
+        expect(within(options).queryByRole('button', { name: 'Skip tonight' })).not.toBeInTheDocument();
+        expect(within(options).getByLabelText('Aim at')).toHaveValue('21:00');
+        fireEvent.change(within(options).getByLabelText('Aim at'), { target: { value: '21:30' } });
+        await userEvent.click(within(options).getByRole('button', { name: 'Save' }));
+
+        await screen.findByText("Aimed Priya's set at 21:30");
+        expect(calls.filter((call) => call.method === 'PUT').map((call) => [new URL(call.url).pathname, call.body])).toEqual([
+            ['/api/v1/jams/3/tonight/sets/2/aim', { aimed_at: '21:30' }],
+        ]);
+        expect(screen.getByText(/Aimed at 21:30/)).toHaveTextContent('Aimed at 21:30 · 15 min early');
+    });
+
+    it('lets the host aim a set at a time from its Options, before the night too', async () => {
+        const sheet = timedSheet({}, { aimed_at: null });
+        const [heavy, priyas] = sheet.sets as [SheetSet, SheetSet];
+        priyas.abilities = { ...priyas.abilities, aim: true };
+        const calls = fakeApi(() => json(200, { data: sheet }));
+        await renderSetPage({ ...sheet, sets: [heavy, priyas] }, 2);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Aimed timeNone/ }));
+        fireEvent.change(screen.getByLabelText('Aim at'), { target: { value: '21:15' } });
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await screen.findByText("Aimed Priya's set at 21:15");
+        expect(calls.filter((call) => call.method === 'PUT').map((call) => [new URL(call.url).pathname, call.body])).toEqual([
+            ['/api/v1/jams/3/tonight/sets/2/aim', { aimed_at: '21:15' }],
+        ]);
+    });
+
+    it('words the estimates', () => {
+        const timing = timedSheet({}).timings!.sets[1]!;
+
+        expect(minutesInWords(25)).toBe('25 min');
+        expect(readiness(set(2, "Priya's set", []), { ...timing, here: 1, of: 1 })).toEqual({ words: 'All here', isReady: true });
+        expect(minutesInWords(60)).toBe('1 hr');
+        expect(minutesInWords(100)).toBe('1 hr 40 min');
+        expect(aimInWords({ ...timing, minutes_off_aim: 0 })).toBe('Aimed at 21:00 · on time');
+        expect(aimInWords({ ...timing, starts_at: null, minutes_off_aim: null })).toBe('Aimed at 21:00');
+        expect(readiness(set(2, "Priya's set", []), { ...timing, here: 3, of: 3, counts: 'going' })).toEqual({ words: 'All 3 going', isReady: true });
+        expect(finishInWords({ finishes_at: '23:10', spare_minutes: 50, sets: [] })).toEqual({ finishes: 'Finishes about 23:10', spare: '50 min to spare', isOver: false });
+    });
+});

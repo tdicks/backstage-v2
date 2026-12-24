@@ -233,7 +233,17 @@ it's folded). The running order stays open: on a phone the strip stays pinned op
 the screen) and the set lands just below it, so you can jump again. The host and admins also get ↑↓ and
 a ⋯ button per set: Put on now, Skip tonight (Bring back), Mark as played, or on a played set Not
 played after all. Once a jam has finished, admins find Not played after all at the foot of a
-played set's card instead. Each set card wears its place ("On now", "2nd up", "Skipped
+played set's card instead. Estimated times (agreed 2026-12-24, mock-up
+https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G): the drawer's row says "Running order · times are
+estimates"; each set still to come shows its start over its length ("21:15 / 25 min", 24-hour, rounded up
+to 5 minutes), then "Jo · All 5 here" in green or "3 of 4 here · Kim arrives around 10pm" in amber
+(arrivals for the host and admins only), "· Aimed at 21:00 · 15 min late" in amber, and for the host and
+admins "· 2 lineup changes". The set on now says "Now", with "· 15 min left" on its line. A set whose
+owner isn't there shows "–" and "Sam isn't here · won't be played". The foot says "Finishes about
+23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Skip a set or a few
+songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its ⋯ in
+the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed
+time"), both with Undo. Each set card wears its place ("On now", "2nd up", "Skipped
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
 jam again" in the same place (back in session, with Undo).

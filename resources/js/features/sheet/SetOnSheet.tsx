@@ -5,7 +5,7 @@ import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { dots, StatusDot, type Status } from '@/lib/status';
 import { rowList } from '@/components/Row';
-import { fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
+import { dateTimeClass, fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
 import { cn } from '@/lib/cn';
@@ -21,7 +21,7 @@ import { ToolWord } from '@/components/ToolWord';
 import { plainButton } from '@/components/buttons';
 import { ordinal, type SetTonight } from './tonight';
 import { Tray, TrayRow, TrayRows } from './Tray';
-import { useNotPlayedAfterAll } from './tonightQueries';
+import { useNotPlayedAfterAll, useTonight } from './tonightQueries';
 
 const textButton = 'min-h-11 text-body font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
 
@@ -263,6 +263,7 @@ export function SetOnSheet({
             abilities.manage_helpers ||
             abilities.take_off_jam ||
             abilities.feature ||
+            abilities.aim ||
             canResetPlayed ||
             scheduleChoices !== undefined);
 
@@ -381,6 +382,25 @@ export function SetOnSheet({
         });
     };
 
+    const night = useTonight(set.jam_id ?? 0, tell);
+
+    // On the set's page its sheet is a stand-in, so it's fetched again to show the aim.
+    const aimAt = (aimedAt: string | null, isUndo = false) =>
+        night
+            .mutateAsync({ kind: 'aim', setId: set.id, aimedAt })
+            .then(() => void queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) }))
+            .then(() => {
+                if (!isUndo) {
+                    const before = set.aimed_at;
+                    setOpenRow(null);
+                    offerUndo({
+                        message: aimedAt ? `Aimed ${set.name} at ${aimedAt}` : `Stopped aiming ${set.name}`,
+                        onUndo: () => void aimAt(before, true),
+                    });
+                }
+            })
+            .catch(() => null);
+
     const toggleFeatured = () => {
         const wasFeatured = set.is_featured;
 
@@ -449,6 +469,16 @@ export function SetOnSheet({
             ) : null}
             {abilities.feature ? (
                 <SwitchRow label="Featured" detail="Shows first on the jam, with a gold edge" isOn={set.is_featured} onToggle={toggleFeatured} />
+            ) : null}
+            {abilities.aim ? (
+                <OptionRow
+                    label="Aimed time"
+                    detail={set.aimed_at ? `${set.aimed_at} · the running order shows how far off it is` : 'None'}
+                    isOpen={openRow === 'aim'}
+                    onClick={() => toggleRow('aim')}
+                >
+                    <AimForm aimedAt={set.aimed_at} onSave={(aimedAt) => void aimAt(aimedAt)} onCancel={() => setOpenRow(null)} />
+                </OptionRow>
             ) : null}
             {abilities.manage && set.songs.length > 1 ? (
                 <OptionRow
@@ -650,7 +680,37 @@ function TonightBadge({ tonight }: { tonight: SetTonight }) {
     return status ? <StatusDot status={status} className="mt-1 text-muted" /> : null;
 }
 
-export type OptionRowName = 'text' | 'place' | 'order' | 'runby' | 'played';
+/**
+ * Roughly when the set should go on (agreed 2026-12-24: any set, host or admin only), e.g. when its
+ * people say they'll all be there by 9. Only an aim: the running order shows how far off it is.
+ */
+function AimForm({ aimedAt, onSave, onCancel }: { aimedAt: string | null; onSave: (aimedAt: string | null) => void; onCancel: () => void }) {
+    const [time, setTime] = useState(aimedAt ?? '');
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                onSave(time === '' ? null : time);
+            }}
+        >
+            <label className="block max-w-40">
+                <span className={labelClass}>Aim at</span>
+                <input type="time" name="aimed_at" value={time} onChange={(event) => setTime(event.target.value)} className={cn(fieldClass, dateTimeClass)} />
+            </label>
+            <div className="flex items-center">
+                {aimedAt !== null ? (
+                    <button type="button" onClick={() => onSave(null)} className={cn(textButton, 'mt-3 text-detail font-normal text-muted')}>
+                        Stop aiming
+                    </button>
+                ) : null}
+                <SavePair canSave={time !== '' && time !== aimedAt} onCancel={onCancel} className="ml-auto" />
+            </div>
+        </form>
+    );
+}
+
+export type OptionRowName = 'text' | 'place' | 'order' | 'runby' | 'played' | 'aim';
 
 /** Whether a set's Options is open and which row, when the page keeps them. */
 export type SetOptionsState = {

@@ -20,6 +20,7 @@ export type TonightWrite =
     | { kind: 'back'; setSongId: number }
     | { kind: 'order'; setIds: number[] }
     | { kind: 'on-now' | 'skip-set' | 'bring-back' | 'set-played'; setId: number }
+    | { kind: 'aim'; setId: number; aimedAt: string | null }
     | { kind: 'set-not-played'; setId: number; setSongIds: number[] }
     | { kind: 'reset-set'; setId: number }
     | { kind: 'restore-set'; setId: number; was: HowItWas };
@@ -65,6 +66,8 @@ async function send(jamId: number, write: TonightWrite): Promise<Answer> {
 
             return { sheet: body.data, ticked: body.meta?.ticked ?? [] };
         }
+        case 'aim':
+            return sheetOnly(unwrap(await api.PUT('/jams/{jam}/tonight/sets/{set}/aim', { ...onSet(write.setId), body: { aimed_at: write.aimedAt } })));
         case 'set-not-played':
             return sheetOnly(
                 unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/not-played', { ...onSet(write.setId), body: { set_song_ids: write.setSongIds } })),

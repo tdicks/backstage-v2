@@ -18,6 +18,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
         id: 5,
         version: 1,
         name: 'Soul corner',
+        aimed_at: null,
         is_featured: false,
         is_taking_names: false,
         is_taking_names_on_set: true,
@@ -37,7 +38,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
             reset_played: false,
             put_on_jam: true,
             take_off_jam: false,
-            feature: false,
+            feature: false, aim: false,
         },
         songs: [
             {
@@ -316,7 +317,7 @@ describe('Taking a set off its jam', () => {
             is_planned: false,
             jam_id: 3,
             is_taking_names: true,
-            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true, feature: false },
+            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true, feature: false, aim: false },
         });
         const sheet: JamSheet = {
             id: 3,
@@ -398,6 +399,7 @@ describe('Taking a set off its jam', () => {
             id: 5,
             name: 'Soul corner',
             description: 'Classic soul.',
+            aimed_at: null,
             is_featured: false,
             is_taking_names: false,
             when: 'planned',

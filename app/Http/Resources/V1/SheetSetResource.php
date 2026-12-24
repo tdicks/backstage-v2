@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, hand_over: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, aimed_at: string|null, is_taking_names: bool, is_taking_names_on_set: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, hand_over: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool, aim: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -34,6 +34,7 @@ class SheetSetResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'is_featured' => $this->is_featured,
+            'aimed_at' => $this->aimed_at === null ? null : substr((string) $this->aimed_at, 0, 5),
             'is_taking_names' => $this->is_taking_names && $this->jam?->is_taking_names === true,
             'is_taking_names_on_set' => $this->is_taking_names,
             'owner' => new PersonResource($this->owner),
@@ -50,6 +51,7 @@ class SheetSetResource extends JsonResource
                 'put_on_jam' => $this->jam_id === null && app(SetPolicy::class)->runs($request->user()?->person, $this->resource),
                 'take_off_jam' => $gate->allows('takeOffJam', $this->resource),
                 'feature' => $gate->allows('feature', $this->resource),
+                'aim' => $gate->allows('aim', $this->resource),
             ],
             'is_planned' => $this->jam_id === null,
             'jam_id' => $this->jam_id,

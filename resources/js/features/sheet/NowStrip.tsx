@@ -5,6 +5,12 @@ import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSong } from './queries';
 import {
+    aimInWords,
+    finishInWords,
+    minutesInWords,
+    readiness,
+    timingsBySet,
+    type SetTiming,
     firstFree,
     isStillToCome,
     openParts,
@@ -406,7 +412,10 @@ export function NowStrip({
                     onClick={() => showOrder(!isShowingOrder)}
                     className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-detail font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
                 >
-                    <span>Running order</span>
+                    <span>
+                        Running order
+                        {sheet.timings && sheet.timings.sets.length > 0 ? <span className="font-normal opacity-75"> · times are estimates</span> : null}
+                    </span>
                     <ChevronDownIcon
                         className={cn('size-5 flex-none opacity-85 transition-transform motion-reduce:transition-none', isShowingOrder && 'rotate-180')}
                         aria-hidden="true"
@@ -438,14 +447,22 @@ type Write = (change: TonightWrite) => Promise<{ sheet: JamSheet; ticked: number
 
 /**
  * The running order, for everyone to see. Tapping a set takes you to it on the sheet. The host
- * and admins move sets with the arrows, and ⋯ gives Put on now, Skip tonight and Mark as played
- * (Not played after all on a played set), each with Undo. Nothing here moves sets on the sheet.
+ * and admins move sets with the arrows, and ⋯ gives Aim at, Put on now, Skip tonight and Mark as
+ * played (Not played after all on a played set), each with Undo. Nothing here moves sets on the sheet.
+ *
+ * Each set still to come shows its estimated start and length, whether its people are here and how
+ * far it is off its aim, and the foot says when it all finishes against the jam's end (agreed
+ * 2026-12-24, mock-up https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G). Never promised: they move as
+ * the night does.
  */
 function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write: Write; onGoToSet?: (setId: number) => void }) {
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     const [openSetId, setOpenSetId] = useState<number | null>(null);
     const canArrange = sheet.abilities.arrange;
+    const canAim = sheet.abilities.aim;
+    const timings = timingsBySet(sheet);
+    const finish = sheet.timings ? finishInWords(sheet.timings) : null;
     const all = setsInRunningOrder(sheet);
     const active = all.filter(({ tonight }) => tonight.state === 'on_now' || tonight.state === 'to_come');
     const played = all.filter(({ tonight }) => tonight.state === 'played');
@@ -503,6 +520,19 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
         );
     };
 
+    const aim = (set: SheetSet, aimedAt: string | null) => {
+        const before = set.aimed_at;
+        setOpenSetId(null);
+        void write({ kind: 'aim', setId: set.id, aimedAt }).then(
+            (answer) =>
+                answer &&
+                offerUndo({
+                    message: aimedAt ? `Aimed ${set.name} at ${aimedAt}` : `Stopped aiming ${set.name}`,
+                    onUndo: () => void write({ kind: 'aim', setId: set.id, aimedAt: before }),
+                }),
+        );
+    };
+
     const markPlayed = (set: SheetSet) => {
         setOpenSetId(null);
         void write({ kind: 'set-played', setId: set.id }).then(
@@ -516,122 +546,227 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
     };
 
     return (
-        <ol aria-label="Running order" className="mt-1.5 flex flex-col gap-1.5">
-            {shown.map(({ set, tonight }) => {
-                const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
-                const index = active.findIndex((row) => row.set.id === set.id);
-                const isOpen = openSetId === set.id;
-                const hasOptions = canArrange && (isActive || (tonight.state === 'played' && set.abilities.reset_played));
-                const label = (
-                    <span className="flex min-w-0 flex-col leading-tight">
-                        <b className="font-semibold">{set.name}</b>
-                        <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>
-                    </span>
-                );
-
-                return (
-                    <li key={set.id} className="flex flex-col">
-                        <div
-                            className={cn(
-                                'flex min-h-12 items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-2.5 text-body',
-                                tonight.state === 'on_now' ? 'bg-live-ink/18' : 'bg-live-ink/8',
-                                !isActive && 'opacity-60',
-                                isOpen && 'outline-[1.5px] outline-live-ink/60',
-                            )}
-                        >
-                            <span className="w-5 shrink-0 font-display text-detail font-bold opacity-70" aria-hidden="true">
-                                {tonight.state === 'on_now' ? '▶' : tonight.state === 'played' ? '✓' : tonight.state === 'skipped' ? '–' : tonight.place}
-                            </span>
-                            <button
-                                type="button"
-                                aria-label={`Go to ${set.name}`}
-                                onClick={() => onGoToSet?.(set.id)}
-                                className="flex min-h-11 min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-live-ink"
-                            >
-                                {label}
-                            </button>
-                            {hasOptions ? (
-                                <button
-                                    type="button"
-                                    aria-expanded={isOpen}
-                                    aria-label={`${set.name} options`}
-                                    onClick={() => setOpenSetId(isOpen ? null : set.id)}
-                                    className={arrow}
-                                >
-                                    <EllipsisHorizontalIcon className="size-4" aria-hidden="true" />
-                                </button>
-                            ) : null}
-                            {canArrange && tonight.state === 'to_come' ? (
-                                <span className="ml-auto flex shrink-0 gap-1">
-                                    {index > 0 && active[index - 1]?.tonight.state === 'to_come' ? (
-                                        <button type="button" aria-label={`Move ${set.name} up`} className={arrow} onClick={() => move(index, -1)}>
-                                            <ArrowUpIcon className="size-4" aria-hidden="true" />
-                                        </button>
-                                    ) : null}
-                                    {index < active.length - 1 ? (
-                                        <button type="button" aria-label={`Move ${set.name} down`} className={arrow} onClick={() => move(index, 1)}>
-                                            <ArrowDownIcon className="size-4" aria-hidden="true" />
-                                        </button>
-                                    ) : null}
+        <>
+            <ol aria-label="Running order" className="mt-1.5 flex flex-col gap-1.5">
+                {shown.map(({ set, tonight }) => {
+                    const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
+                    const index = active.findIndex((row) => row.set.id === set.id);
+                    const isOpen = openSetId === set.id;
+                    const hasOptions = (isActive && (canArrange || canAim)) || (canArrange && tonight.state === 'played' && set.abilities.reset_played);
+                    const timing = isActive ? timings.get(set.id) : undefined;
+                    const label = (
+                        <span className="flex min-w-0 flex-col leading-tight">
+                            <b className="font-semibold">{set.name}</b>
+                            {timing && tonight.state === 'to_come' ? (
+                                <TimingNote set={set} timing={timing} showsChanges={canArrange || canAim} />
+                            ) : (
+                                <span className="text-detail opacity-75">
+                                    {rowNote(set, tonight)}
+                                    {timing && tonight.state === 'on_now' ? ` · ${minutesInWords(timing.minutes)} left` : null}
                                 </span>
-                            ) : null}
-                            {canArrange && tonight.state === 'skipped' ? (
+                            )}
+                        </span>
+                    );
+
+                    return (
+                        <li key={set.id} className="flex flex-col">
+                            <div
+                                className={cn(
+                                    'flex min-h-12 items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-2.5 text-body',
+                                    tonight.state === 'on_now' ? 'bg-live-ink/18' : 'bg-live-ink/8',
+                                    !isActive && 'opacity-60',
+                                    isOpen && 'outline-[1.5px] outline-live-ink/60',
+                                )}
+                            >
+                                {timing ? (
+                                    <TimeCell timing={timing} isOnNow={tonight.state === 'on_now'} />
+                                ) : (
+                                    <span className="w-5 shrink-0 font-display text-detail font-bold opacity-70" aria-hidden="true">
+                                        {tonight.state === 'on_now'
+                                            ? '▶'
+                                            : tonight.state === 'played'
+                                              ? '✓'
+                                              : tonight.state === 'skipped'
+                                                ? '–'
+                                                : tonight.place}
+                                    </span>
+                                )}
                                 <button
                                     type="button"
-                                    className={cn(small, 'ml-auto')}
-                                    onClick={() =>
-                                        void write({ kind: 'bring-back', setId: set.id }).then(
-                                            (answer) =>
-                                                answer &&
-                                                offerUndo({
-                                                    message: `Brought back ${set.name}`,
-                                                    onUndo: () => void write({ kind: 'skip-set', setId: set.id }),
-                                                }),
-                                        )
-                                    }
+                                    aria-label={`Go to ${set.name}`}
+                                    onClick={() => onGoToSet?.(set.id)}
+                                    className="flex min-h-11 min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-live-ink"
                                 >
-                                    Bring back
+                                    {label}
                                 </button>
-                            ) : null}
-                        </div>
-                        {isOpen ? (
-                            <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
-                                {tonight.state === 'played' ? (
+                                {hasOptions ? (
                                     <button
                                         type="button"
-                                        className={small}
-                                        onClick={() => {
-                                            setOpenSetId(null);
-                                            notPlayedAfterAll(set);
-                                        }}
+                                        aria-expanded={isOpen}
+                                        aria-label={`${set.name} options`}
+                                        onClick={() => setOpenSetId(isOpen ? null : set.id)}
+                                        className={arrow}
                                     >
-                                        Not played after all
+                                        <EllipsisHorizontalIcon className="size-4" aria-hidden="true" />
                                     </button>
                                 ) : null}
-                                {tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
-                                    <button type="button" className={small} onClick={() => putOnNow(set)}>
-                                        Put on now
+                                {canArrange && tonight.state === 'to_come' ? (
+                                    <span className="ml-auto flex shrink-0 gap-1">
+                                        {index > 0 && active[index - 1]?.tonight.state === 'to_come' ? (
+                                            <button type="button" aria-label={`Move ${set.name} up`} className={arrow} onClick={() => move(index, -1)}>
+                                                <ArrowUpIcon className="size-4" aria-hidden="true" />
+                                            </button>
+                                        ) : null}
+                                        {index < active.length - 1 ? (
+                                            <button type="button" aria-label={`Move ${set.name} down`} className={arrow} onClick={() => move(index, 1)}>
+                                                <ArrowDownIcon className="size-4" aria-hidden="true" />
+                                            </button>
+                                        ) : null}
+                                    </span>
+                                ) : null}
+                                {canArrange && tonight.state === 'skipped' ? (
+                                    <button
+                                        type="button"
+                                        className={cn(small, 'ml-auto')}
+                                        onClick={() =>
+                                            void write({ kind: 'bring-back', setId: set.id }).then(
+                                                (answer) =>
+                                                    answer &&
+                                                    offerUndo({
+                                                        message: `Brought back ${set.name}`,
+                                                        onUndo: () => void write({ kind: 'skip-set', setId: set.id }),
+                                                    }),
+                                            )
+                                        }
+                                    >
+                                        Bring back
                                     </button>
                                 ) : null}
-                                {isActive ? (
-                                    <button type="button" className={small} onClick={() => skipTonight(set)}>
-                                        Skip tonight
-                                    </button>
-                                ) : null}
-                                {isActive && sheet.status === 'in_session' ? (
-                                    <button type="button" className={small} onClick={() => markPlayed(set)}>
-                                        Mark as played
-                                    </button>
-                                ) : null}
-                                <button type="button" className={small} onClick={() => setOpenSetId(null)}>
-                                    Close
-                                </button>
                             </div>
-                        ) : null}
-                    </li>
-                );
-            })}
-        </ol>
+                            {isOpen ? (
+                                <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
+                                    {canAim && isActive ? (
+                                        <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} />
+                                    ) : null}
+                                    {tonight.state === 'played' ? (
+                                        <button
+                                            type="button"
+                                            className={small}
+                                            onClick={() => {
+                                                setOpenSetId(null);
+                                                notPlayedAfterAll(set);
+                                            }}
+                                        >
+                                            Not played after all
+                                        </button>
+                                    ) : null}
+                                    {canArrange && tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
+                                        <button type="button" className={small} onClick={() => putOnNow(set)}>
+                                            Put on now
+                                        </button>
+                                    ) : null}
+                                    {canArrange && isActive ? (
+                                        <button type="button" className={small} onClick={() => skipTonight(set)}>
+                                            Skip tonight
+                                        </button>
+                                    ) : null}
+                                    {canArrange && isActive && sheet.status === 'in_session' ? (
+                                        <button type="button" className={small} onClick={() => markPlayed(set)}>
+                                            Mark as played
+                                        </button>
+                                    ) : null}
+                                    <button type="button" className={small} onClick={() => setOpenSetId(null)}>
+                                        Close
+                                    </button>
+                                </div>
+                            ) : null}
+                        </li>
+                    );
+                })}
+            </ol>
+            {finish ? (
+                <div className="mt-2 border-t border-live-ink/25 pt-2 text-detail">
+                    <p className="flex justify-between gap-3 font-semibold">
+                        <span>{finish.finishes}</span>
+                        {finish.spare ? <span className={finish.isOver ? 'text-desk-action' : 'opacity-85'}>{finish.spare}</span> : null}
+                    </p>
+                    {finish.isOver && canArrange ? (
+                        <p className="mt-1 opacity-80">
+                            Skip a set or a few songs to finish by {sheet.end_time?.startsWith('00:00') ? 'midnight' : sheet.end_time}.
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
+        </>
+    );
+}
+
+/** A set's estimated start ("21:15") over its length ("25 min"); "Now" on the set on now; "–" when it won't be played. */
+function TimeCell({ timing, isOnNow }: { timing: SetTiming; isOnNow: boolean }) {
+    return (
+        <span className="w-12 shrink-0 leading-tight tabular-nums">
+            <b className="block font-semibold">{isOnNow ? 'Now' : (timing.starts_at ?? '–')}</b>
+            {!isOnNow && timing.starts_at !== null ? <span className="block text-detail opacity-75">{minutesInWords(timing.minutes)}</span> : null}
+        </span>
+    );
+}
+
+/**
+ * Under a set still to come: who runs it, whether its people are here (green when they all are,
+ * amber when not), how far it is off its aim, and for the host and admins its lineup changes.
+ */
+function TimingNote({ set, timing, showsChanges }: { set: SheetSet; timing: SetTiming; showsChanges: boolean }) {
+    const ready = readiness(set, timing);
+    const aimed = aimInWords(timing);
+    const changes = showsChanges && timing.lineup_changes > 0 ? `${timing.lineup_changes} lineup ${timing.lineup_changes === 1 ? 'change' : 'changes'}` : null;
+
+    return (
+        <span className="text-detail">
+            {timing.is_owner_present ? <span className="opacity-75">{set.owner.name}</span> : null}
+            {ready ? (
+                <>
+                    {timing.is_owner_present ? <span className="opacity-75"> · </span> : null}
+                    <span className={cn('font-semibold', ready.isReady ? 'text-emerald-300' : 'text-desk-action')}>{ready.words}</span>
+                </>
+            ) : null}
+            {aimed ? <span className="text-desk-action"> · {aimed}</span> : null}
+            {changes ? <span className="opacity-75"> · {changes}</span> : null}
+        </span>
+    );
+}
+
+/** "Aim at [21:15] Save", and Stop aiming once it's aimed: the host and admins, in a set's ⋯. */
+function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | null; onAim: (aimedAt: string | null) => void }) {
+    const [time, setTime] = useState(set.aimed_at ?? suggested ?? '');
+
+    return (
+        <form
+            className="flex w-full flex-wrap items-center gap-2"
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (time !== '') {
+                    onAim(time);
+                }
+            }}
+        >
+            <label className="flex items-center gap-2 text-body font-semibold">
+                Aim at
+                <input
+                    type="time"
+                    value={time}
+                    onChange={(event) => setTime(event.target.value)}
+                    className="min-h-10 rounded-[3px] border border-live-ink/45 bg-transparent px-2 text-body text-live-ink [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-live-ink"
+                />
+            </label>
+            <button type="submit" className={small} disabled={time === '' || time === set.aimed_at}>
+                Save
+            </button>
+            {set.aimed_at !== null ? (
+                <button type="button" className={small} onClick={() => onAim(null)}>
+                    Stop aiming
+                </button>
+            ) : null}
+        </form>
     );
 }
 

@@ -50,7 +50,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
     };
 }
 
-const admin = { set_attendance: true, check_in: false, check_in_others: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false , aim: false};
+const admin = { set_attendance: true, check_in: false, check_in_others: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false, aim: false };
 
 afterEach(() => {
     vi.unstubAllGlobals();

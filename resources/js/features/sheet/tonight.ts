@@ -1,8 +1,11 @@
+import { startTime } from '@/lib/dates';
 import type { JamSheet, SheetSet, SheetSlot, SheetSong } from './queries';
 
 export type Tonight = NonNullable<JamSheet['tonight']>;
 export type SetTonight = Tonight['sets'][number];
 export type Upcoming = { set: SheetSet; song: SheetSong };
+export type Timings = NonNullable<JamSheet['timings']>;
+export type SetTiming = Timings['sets'][number];
 
 /** "1st", "2nd", "3rd", "4th"… */
 export function ordinal(place: number): string {
@@ -100,4 +103,82 @@ export function yourTurnInWords(turn: NonNullable<ReturnType<typeof yourNextTurn
     return turn.songsAway === 1
         ? `You're on ${turn.part} next: ${turn.song.title}${where}`
         : `You're on ${turn.part} in ${turn.songsAway} songs: ${turn.song.title}${where}`;
+}
+
+/** Each set's estimated times, by set id (agreed 2026-12-24). Empty once the jam has finished. */
+export function timingsBySet(sheet: JamSheet): Map<number, SetTiming> {
+    return new Map((sheet.timings?.sets ?? []).map((timing) => [timing.set_id, timing]));
+}
+
+/** "25 min", "1 hr", "1 hr 40 min". */
+export function minutesInWords(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    if (hours === 0) {
+        return `${rest} min`;
+    }
+
+    return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+}
+
+/**
+ * Whether a set's people are here (going, before check-in opens): "All 5 here" in green, or
+ * "3 of 4 here · Jo arrives around 10pm" in amber, the arrival only for the host and admins. A set
+ * whose owner isn't there won't be played (agreed 2026-12-24): "Sam isn't going · won't be played".
+ */
+export function readiness(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean } | null {
+    if (!timing.is_owner_present) {
+        const who = set.owner.kind === 'you' ? 'You aren’t' : `${set.owner.name.split(' ')[0]} isn’t`;
+
+        return { words: `${who} ${timing.counts} · won’t be played`, isReady: false };
+    }
+
+    if (timing.of === 0) {
+        return null;
+    }
+
+    if (timing.here === timing.of) {
+        return { words: timing.of === 1 ? `All ${timing.counts}` : `All ${timing.of} ${timing.counts}`, isReady: true };
+    }
+
+    const arriving = timing.waiting?.find((person) => person.arriving_at !== null);
+    const hint = arriving?.arriving_at ? ` · ${arriving.name.split(' ')[0]} arrives around ${startTime(arriving.arriving_at)}` : '';
+
+    return { words: `${timing.here} of ${timing.of} ${timing.counts}${hint}`, isReady: false };
+}
+
+/** "Aimed at 21:15 · 10 min late", "· 10 min early" or "· on time"; null when it isn't aimed. */
+export function aimInWords(timing: SetTiming): string | null {
+    if (timing.aimed_at === null) {
+        return null;
+    }
+
+    const aimed = `Aimed at ${timing.aimed_at}`;
+    const off = timing.minutes_off_aim;
+
+    if (off === null) {
+        return aimed;
+    }
+
+    if (Math.abs(off) < 5) {
+        return `${aimed} · on time`;
+    }
+
+    return `${aimed} · ${minutesInWords(Math.abs(off))} ${off > 0 ? 'late' : 'early'}`;
+}
+
+/** "Finishes about 23:15" and "48 min to spare" or "20 min over" against the jam's end. */
+export function finishInWords(timings: Timings): { finishes: string; spare: string | null; isOver: boolean } | null {
+    if (timings.finishes_at === null) {
+        return null;
+    }
+
+    const spare = timings.spare_minutes;
+
+    return {
+        finishes: `Finishes about ${timings.finishes_at}`,
+        spare: spare === null ? null : spare < 0 ? `${minutesInWords(-spare)} over` : `${minutesInWords(spare)} to spare`,
+        isOver: spare !== null && spare < 0,
+    };
 }
