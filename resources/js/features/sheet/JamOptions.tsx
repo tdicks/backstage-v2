@@ -170,7 +170,8 @@ function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (chang
                 onSave(changes);
             }}
         >
-            <div className="grid grid-cols-3 gap-3">
+            {/* The date is the longest, so it gets more of the row than the times (2026-12-24). */}
+            <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
                 <label className="block min-w-0">
                     <span className={labelClass}>Date</span>
                     <input

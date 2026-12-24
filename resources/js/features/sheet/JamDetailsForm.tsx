@@ -23,9 +23,9 @@ function fourHoursAfter(time: string): string {
 
 const emptyDraft: Draft = { name: '', start_time: usualStartTime, end_time: fourHoursAfter(usualStartTime), venue_id: null, description: '' };
 
-function Line({ label, htmlFor, id, children }: { label: string; htmlFor?: string; id?: string; children: ReactNode }) {
+function Line({ label, htmlFor, id, className, children }: { label: string; htmlFor?: string; id?: string; className?: string; children: ReactNode }) {
     return (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className={cn('flex min-w-0 flex-col gap-1', className)}>
             <label id={id} htmlFor={htmlFor} className="text-detail font-semibold text-muted">
                 {label}
             </label>
@@ -181,7 +181,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
                     }}
                 />
             </Line>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
                 <Line label="Date" htmlFor={ids.date}>
                     <input
                         id={ids.date}

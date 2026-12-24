@@ -14,13 +14,18 @@ use Illuminate\Support\Facades\DB;
 it('lets an admin log in to the back office', function (): void {
     User::factory()->admin()->create(['email' => 'admin@example.com']);
 
-    visit('/admin/login')
+    $page = visit('/admin/login')
         ->assertSee('Sign in')
         ->type('input[type="email"]', 'admin@example.com')
         ->type('input[type="password"]', 'password')
-        ->click('button[type="submit"]')
-        ->wait(2)
-        ->assertSee('Dashboard')
+        ->click('button[type="submit"]');
+
+    // Wait for the sign-in to land rather than a fixed time: CI runners can be slow.
+    for ($tries = 0; $tries < 30 && $page->script('window.location.pathname') !== '/admin'; $tries++) {
+        $page->wait(0.5);
+    }
+
+    $page->assertSee('Dashboard')
         ->assertPathIs('/admin')
         ->screenshot(filename: 'admin-dashboard')
         ->assertNoJavaScriptErrors();
