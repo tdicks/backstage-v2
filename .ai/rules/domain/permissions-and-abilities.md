@@ -61,7 +61,7 @@ it hides those controls (`features/sheet/editAs.ts`) until they tap Edit at the 
 page, which shows "Editing {owner}'s set as admin" (amber, shield icon) until they tap Done. On the jam
 itself they only choose who plays (agreed 2026-12-24, mock-up https://claude.ai/artifact/MqXrzk8rcjPHW6GvFYuQyi):
 a cog left of the ⌄ on someone else's open set card shows "Editing as host" (or admin) and makes every
-part tappable, with the runner's who-plays trays but no song or part tools, no Remove {part}, no
+part tappable, with the runner's who-plays trays but no song or part tools, no
 options; Manage set › is there for the rest. The owner gets one grouped notice
 (`Notices::setChanged`) either way. The back office still never tells anyone this way.
 

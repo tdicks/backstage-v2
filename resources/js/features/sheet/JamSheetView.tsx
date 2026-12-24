@@ -294,7 +294,6 @@ export function SongOnSheet({
                 jamId={jamId}
                 slot={slot}
                 onPick={() => onOpen({ songId: song.id, line: 'slot', slotIds: [slot.id], isPicking: true })}
-                onRubOut={runsSet ? () => rubOutPart(slot) : undefined}
                 onClose={close}
                 canAsk={set.abilities.ask_to_play}
             />

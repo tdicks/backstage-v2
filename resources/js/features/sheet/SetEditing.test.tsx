@@ -269,15 +269,15 @@ describe('Starting and running a set', () => {
         expect(screen.queryByRole('textbox', { name: 'Set name' })).not.toBeInTheDocument();
     });
 
-    it("rubs out a part someone's on, from the set you run", async () => {
-        const calls = fakeApi((call) => (call.method === 'DELETE' ? new Response(null, { status: 204 }) : json(200, { data: sheetWith([yourSet()]) })));
+    it("leaves removing a part to the song's Remove a part, not the part's tray", async () => {
+        fakeApi(() => json(200, { data: sheetWith([yourSet()]) }));
         await renderSheet(sheetWith([yourSet()]));
 
         await userEvent.click(screen.getByRole('button', { name: 'Jo on vocals, Valerie' }));
         const line = screen.getByRole('group', { name: "Jo's on vocals" });
-        await userEvent.click(within(line).getByRole('button', { name: 'Remove vocals' }));
-
-        expect(writes(calls)).toEqual(['DELETE /api/v1/slots/1']);
+        // Agreed 2026-12-24: rarely used, and "Remove a part" on the song does it.
+        expect(within(line).getByRole('button', { name: /^Take Jo off/ })).toBeInTheDocument();
+        expect(within(line).queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
     });
 
     it('asks who is playing a free part, and signs you up on Me', async () => {

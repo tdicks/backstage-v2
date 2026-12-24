@@ -201,7 +201,8 @@ three collaborators the rest fold into "N more", a button on the sheet and plain
 with Close; for the people running the set, small underlined tool words underneath (`ToolWord`):
 "✓ Played", "+ Add a part", "− Remove a part" (picks which part, with who's on it) and "Delete
 song" (moving songs is Song order in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
-Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (Remove {part}). Every delete or remove
+Me, a name, or Cancel; tapping a held one opens "{Name}'s on {part}" (take off, swap; removing the part itself is only
+"− Remove a part", agreed 2026-12-24). Every delete or remove
 offers Undo; nothing asks first.
 
 Ticking songs off (agreed 2026-12-19, mock-up https://claude.ai/artifact/WQMopV6zEhkorh1ebMQiKJ):
