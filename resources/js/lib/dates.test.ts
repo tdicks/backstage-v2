@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, jamDate, startTime, weekday } from './dates';
+import { byMonth, clockTime, jamDate, monthHeading, startTime, weekday } from './dates';
 
 describe('jamDate', () => {
     const today = new Date(2027, 0, 5);
@@ -31,5 +31,28 @@ describe('weekday', () => {
 describe('clockTime', () => {
     it('shows a 24-hour time', () => {
         expect(clockTime(new Date(2027, 0, 9, 21, 40).toISOString())).toBe('21:40');
+    });
+});
+
+describe('months', () => {
+    const today = new Date(2026, 11, 24);
+
+    it('heads a month with its year only when it is not this year', () => {
+        expect(monthHeading('2026-12-31', today)).toBe('December');
+        expect(monthHeading('2027-01-08', today)).toBe('January 2027');
+    });
+
+    it('groups things coming up by month, keeping their order, and leaves out empty months', () => {
+        const dates = ['2026-12-31', '2027-01-08', '2027-01-22', '2027-03-05'];
+
+        expect(byMonth(dates, (date) => date, today).map(({ heading, items }) => [heading, items])).toEqual([
+            ['December', ['2026-12-31']],
+            ['January 2027', ['2027-01-08', '2027-01-22']],
+            ['March 2027', ['2027-03-05']],
+        ]);
+    });
+
+    it('can leave the year off a date under a month heading', () => {
+        expect(jamDate('2027-01-08', today, false)).toBe('Fri 8 Jan');
     });
 });

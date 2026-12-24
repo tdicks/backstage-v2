@@ -111,8 +111,11 @@ describe('Sets', () => {
             { plannedCount: 1 },
         );
 
-        const comingUp = await screen.findByRole('list', { name: 'Coming up' });
-        expect(cardOf(within(comingUp).getByRole('link', { name: 'Soul corner, January jam' }))).toHaveTextContent('January jamFri 8 Jan');
+        // By month, then under the jam, so the card leaves the jam and the date out.
+        const comingUp = await screen.findByRole('region', { name: 'Coming up' });
+        expect(within(comingUp).getByRole('heading', { name: /^January( 2027)?$/ })).toBeInTheDocument();
+        const onJam = within(comingUp).getByRole('list', { name: 'Fri 8 Jan · January jam' });
+        expect(cardOf(within(onJam).getByRole('link', { name: 'Soul corner, January jam' }))).not.toHaveTextContent('January jam');
         expect(screen.queryByRole('list', { name: /Tonight/ })).not.toBeInTheDocument();
 
         const planned = within(screen.getByRole('list', { name: 'Planned · not on a jam yet' })).getByRole('link', { name: 'Funk ideas, planned' });

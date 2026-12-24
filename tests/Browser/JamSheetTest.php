@@ -18,7 +18,7 @@ it('opens a jam from the list, signs up, says who is coming, and takes the name 
     $this->actingAs($user);
 
     visit('/jams')
-        ->assertSee('Coming up')
+        ->assertPresent('section[aria-label="Coming up"]')
         ->click('Friday jam')
         ->assertSee('Early doors')
         ->click('[aria-label="Sign up for bass on Valerie"]')
@@ -73,7 +73,7 @@ it('opens the rest of the finished jams in place, and keeps them open after visi
         ->assertSee('Finished 7')
         ->click('Finished 7')
         ->click('main button:has-text("Jams")')
-        ->assertSee('Coming up')
+        ->assertPresent('section[aria-label="Coming up"]')
         ->assertQueryStringHas('finished', 'all')
         ->assertSee('Finished 7')
         ->screenshot(filename: 'finished-jams')

@@ -120,7 +120,9 @@ and says what it couldn't ("Couldn't give back lead guitar (Jo has it)").
 Someone got there first: the slot shows the other person straight away and the toast says so in
 words ("Sam got there first").
 
-Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first),
+Jams place: one list in three groups: On now (dark emerald card), Coming up (soonest first, under a
+heading a month: "December" this year, "January 2027" otherwise, and the cards' dates then leave the
+year out; `byMonth` in lib/dates.ts, agreed 2026-12-24, mock-up https://claude.ai/artifact/Ti1NWXMZzCX4wht5XZYAJi),
 Finished (latest first, five shown, then a plain "N more" at the foot of the card that opens the
 rest in place and stays open via `?finished=all`). Each finished row stacks the name over
 "Mon 21 Dec · 11 songs · you played 9", with only your figure in sky; "you were on 13" where
@@ -166,7 +168,7 @@ pills: a set's name or who runs it finds the whole set; a song's title or artist
 only the matching songs. It works within the chosen filter and isn't kept in the address. Jams imported from v1 have no venue
 or start time and show the date only until an admin adds them.
 
-Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens a card in place
+Adding a jam (admins only, agreed 2026-12-18): "+ New jam" after the last month opens a card in place
 (name, date, starts, venue, about). Nothing is saved, and nobody hears, until "Add jam" (faded until
 there's a date; "Members hear about it once it's added."), then "Added Friday jam" with Undo; Cancel
 drops it (agreed 2026-12-21, mock-up https://claude.ai/artifact/VHtGR2o3RzzvK8jkZZtspm). The name
@@ -479,7 +481,8 @@ Agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP; it
 (https://claude.ai/artifact/WLf6bbf2xn4JkXeZrCSueA), and `/my-sets` redirects. A search box ("Find a
 set or a song": set names, songs, who runs it) and filter chips, kept in `?filter=` (`GET sets`):
 - **Yours** (default): sets you run, help with or play in. Tonight (yours first, then ones you play
-  in, in running order, with "2nd up" or "on now"), Coming up (soonest first), then Planned · not on
+  in, in running order, with "2nd up" or "on now"), Coming up (soonest first, by month as on Jams,
+  then by jam: "Fri 8 Jan · Friday jam" with its sets under it, whose cards leave the jam out), then Planned · not on
   a jam yet, then "+ Plan a set".
 - **Planned** (with a count): just your planned sets.
 - **Everyone's**: every set tonight and coming up, then your planned ones; nobody else's planned sets.

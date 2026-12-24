@@ -55,6 +55,24 @@ describe('JamList', () => {
         expect(within(finished).getByRole('link', { name: /Christmas special.*14 songs · you played 3/ })).toBeInTheDocument();
     });
 
+    it('heads the jams coming up by month, and leaves the year off their dates', async () => {
+        const year = new Date().getFullYear();
+        await renderWithProviders(
+            <JamList
+                jams={[
+                    jam({ id: 1, name: 'First jam', starts_on: `${year + 1}-01-08` }),
+                    jam({ id: 2, name: 'Second jam', starts_on: `${year + 1}-01-22` }),
+                    jam({ id: 3, name: 'Third jam', starts_on: `${year + 1}-02-12` }),
+                ]}
+            />,
+        );
+
+        const january = screen.getByRole('region', { name: `January ${year + 1}` });
+        expect(within(january).getAllByRole('article').map((card) => card.getAttribute('aria-label'))).toEqual(['First jam', 'Second jam']);
+        expect(within(january).getByRole('article', { name: 'First jam' })).not.toHaveTextContent(String(year + 1));
+        expect(screen.getByRole('region', { name: `February ${year + 1}` })).toBeInTheDocument();
+    });
+
     it('names the featured sets on a coming jam', async () => {
         await renderWithProviders(<JamList jams={[jam({ featured_sets: ['Soul corner', 'Big band night'] })]} />);
 

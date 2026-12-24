@@ -4,7 +4,7 @@ import { cameFrom } from '@/components/BackLink';
 import { useState } from 'react';
 import { DeskHeading } from '@/components/DeskHeading';
 import { JamCard } from '@/components/JamCard';
-import { jamDate } from '@/lib/dates';
+import { byMonth, jamDate } from '@/lib/dates';
 import { JamDetailsForm } from './JamDetailsForm';
 import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
 import type { JamSummary } from './queries';
@@ -69,7 +69,7 @@ function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
     );
 }
 
-/** The Jams place: on now, coming up, and finished. Admins add jams in place under Coming up. */
+/** The Jams place: on now, coming up by month, and finished. Admins add jams in place after the last month. */
 export function JamList({
     jams,
     canAddJam = false,
@@ -102,32 +102,36 @@ export function JamList({
                     </div>
                 </section>
             ) : null}
-            <section aria-labelledby="jams-upcoming">
-                <DeskHeading id="jams-upcoming">Coming up</DeskHeading>
-                <div className="flex flex-col gap-3">
-                    {upcoming.length > 0 ? (
-                        upcoming.map((jam) => <JamCard key={jam.id} jam={jam} from="Jams" />)
-                    ) : writing === null ? (
-                        <p className="text-body text-desk-muted">No jams coming up yet.</p>
-                    ) : null}
-                    {writing !== null ? (
-                        <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
-                            <JamDetailsForm
-                                jamId={writing === 'new' ? null : writing}
-                                onCreated={(sheet) => setWriting(sheet.id)}
-                                onDone={() => setWriting(null)}
-                            />
+            {/* Coming up, a heading a month, the year only when it isn't this one (agreed 2026-12-24, mock-up https://claude.ai/artifact/Ti1NWXMZzCX4wht5XZYAJi). */}
+            <section aria-label="Coming up" className="flex flex-col gap-3">
+                {byMonth(upcoming, (jam) => jam.starts_on).map(({ month, heading, items }) => (
+                    <section key={month} aria-labelledby={`jams-${month}`}>
+                        <DeskHeading id={`jams-${month}`}>{heading}</DeskHeading>
+                        <div className="flex flex-col gap-3">
+                            {items.map((jam) => (
+                                <JamCard key={jam.id} jam={jam} from="Jams" isUnderMonth />
+                            ))}
                         </div>
-                    ) : canAddJam ? (
-                        <button
-                            type="button"
-                            onClick={() => setWriting('new')}
-                            className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-                        >
-                            + New jam
-                        </button>
-                    ) : null}
-                </div>
+                    </section>
+                ))}
+                {upcoming.length === 0 && writing === null ? <p className="mt-2 text-body text-desk-muted">No jams coming up yet.</p> : null}
+                {writing !== null ? (
+                    <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
+                        <JamDetailsForm
+                            jamId={writing === 'new' ? null : writing}
+                            onCreated={(sheet) => setWriting(sheet.id)}
+                            onDone={() => setWriting(null)}
+                        />
+                    </div>
+                ) : canAddJam ? (
+                    <button
+                        type="button"
+                        onClick={() => setWriting('new')}
+                        className="min-h-14 rounded-[4px] border-[1.5px] border-dashed border-desk-action/70 font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                    >
+                        + New jam
+                    </button>
+                ) : null}
             </section>
             {finished.length > 0 ? (
                 <section aria-labelledby="jams-finished" className="flex flex-col">

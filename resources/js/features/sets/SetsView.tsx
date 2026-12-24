@@ -14,7 +14,8 @@ import { SongOnSheet, type OpenLine } from '@/features/sheet/JamSheetView';
 import { jamQueryOptions, messageOf, useSignUp, useTakeNameOff, useUndoUnlessChanged } from '@/features/sheet/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
-import { jamDate } from '@/lib/dates';
+import { byMonth, jamDate } from '@/lib/dates';
+import { DeskHeading } from '@/components/DeskHeading';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import { listInWords } from '@/lib/words';
@@ -212,7 +213,7 @@ export function SetsView({
                     </div>
                 ) : null}
                 {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
-                {comingUp.length > 0 ? <Group title="Coming up" sets={comingUp} /> : null}
+                {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
                 {planned.length > 0 ? <Group title={filter === 'planned' ? 'Not on a jam yet' : 'Planned · not on a jam yet'} sets={planned} /> : null}
                 {filter !== 'everyone'
                     ? (planning ?? (
@@ -256,6 +257,57 @@ export function SetsView({
                 onChange={onFilterChange}
             />
             {body}
+        </section>
+    );
+}
+
+/**
+ * Sets coming up by month, then by jam: "Fri 8 Jan · Friday jam" and its sets, whose cards then leave
+ * the jam out (agreed 2026-12-24, option B of https://claude.ai/artifact/Ti1NWXMZzCX4wht5XZYAJi).
+ */
+function ComingUp({ sets }: { sets: ListedSet[] }) {
+    const dated = sets.flatMap((set) => (set.jam ? [{ set, jam: set.jam }] : [])).sort((a, b) => a.jam.starts_on.localeCompare(b.jam.starts_on));
+
+    return (
+        <section aria-label="Coming up" className="flex flex-col">
+            {byMonth(dated, ({ jam }) => jam.starts_on).map(({ month, heading, items }) => {
+                const jams = items.reduce<{ jam: NonNullable<ListedSet['jam']>; sets: ListedSet[] }[]>((groups, { set, jam }) => {
+                    const last = groups.at(-1);
+
+                    if (last?.jam.id === jam.id) {
+                        last.sets.push(set);
+                    } else {
+                        groups.push({ jam, sets: [set] });
+                    }
+
+                    return groups;
+                }, []);
+
+                return (
+                    <section key={month} aria-labelledby={`sets-${month}`}>
+                        <DeskHeading id={`sets-${month}`}>{heading}</DeskHeading>
+                        {jams.map(({ jam, sets: onJam }) => {
+                            const label = `${jamDate(jam.starts_on, undefined, false)} · ${jam.name}`;
+
+                            return (
+                                <div key={jam.id}>
+                                    <h3 className="mb-2 flex items-center gap-1.5 text-detail font-semibold text-desk-muted">
+                                        <TicketIcon className="size-4 flex-none" aria-hidden="true" />
+                                        {label}
+                                    </h3>
+                                    <ul aria-label={label} className="flex flex-col gap-4">
+                                        {onJam.map((set) => (
+                                            <li key={set.id}>
+                                                <SetCard set={set} isUnderJam />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            );
+                        })}
+                    </section>
+                );
+            })}
         </section>
     );
 }
@@ -311,7 +363,7 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
  * Tapping a song opens its notes underneath, doing what they do on the sheet; tapping anywhere
  * else opens the set: its own page while planned, or its jam's sheet.
  */
-function SetCard({ set }: { set: ListedSet }) {
+function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its jam's heading, which says the jam and the date. */ isUnderJam?: boolean }) {
     const yourSongs = set.songs.filter((song) => song.your_parts.length > 0);
     const songs = set.role === 'plays' ? yourSongs : set.songs;
     const isPlanned = set.jam === null;
@@ -362,7 +414,7 @@ function SetCard({ set }: { set: ListedSet }) {
                     <Fact Icon={TicketIcon} className="text-muted">
                         Not on a jam yet · {set.song_count} {set.song_count === 1 ? 'song' : 'songs'}
                     </Fact>
-                ) : (
+                ) : isUnderJam ? null : (
                     <>
                         <Fact Icon={TicketIcon}>{set.jam.name}</Fact>
                         <Fact Icon={CalendarIcon}>

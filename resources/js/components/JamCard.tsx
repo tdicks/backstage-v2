@@ -62,7 +62,18 @@ function yourLine(jam: JamSummary, withAttendance: boolean): string | null {
  * its sets, each with its icon. Home puts its question (going, I'm here) in `children`, between the
  * facts and your row. Your row is the one blue thing and opens the sheet on your songs.
  */
-export function JamCard({ jam, from, children }: { jam: JamSummary; from: Place; children?: ReactNode }) {
+export function JamCard({
+    jam,
+    from,
+    isUnderMonth = false,
+    children,
+}: {
+    jam: JamSummary;
+    from: Place;
+    /** Under a month heading, which says the year, so the date never does. */
+    isUnderMonth?: boolean;
+    children?: ReactNode;
+}) {
     const status = jamStatus(jam);
     const isLive = jam.status === 'in_session';
     const away = isLive ? null : daysAway(jam.starts_on);
@@ -83,7 +94,9 @@ export function JamCard({ jam, from, children }: { jam: JamSummary; from: Place;
                     <b className="mt-1 block text-heading">{jam.name}</b>
                     <span className="mt-2 block">
                         <Fact Icon={CalendarIcon}>
-                            {isLive ? `Tonight${time ? ` · started ${time}` : ''}` : [jamDate(jam.starts_on), time].filter(Boolean).join(' · ')}
+                            {isLive
+                                ? `Tonight${time ? ` · started ${time}` : ''}`
+                                : [jamDate(jam.starts_on, undefined, isUnderMonth ? false : 'auto'), time].filter(Boolean).join(' · ')}
                             {away ? <span className="text-muted">{` · ${away}`}</span> : null}
                         </Fact>
                         {jam.venue_name ? <Fact Icon={MapPinIcon}>{jam.venue_name}</Fact> : null}

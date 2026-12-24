@@ -2,7 +2,7 @@
  * A jam's date the way people say it: "Fri 9 Jan", with the year only when it isn't this year.
  * Takes the API's "YYYY-MM-DD" and reads it as a local date, never as UTC midnight.
  */
-export function jamDate(isoDate: string, today: Date = new Date()): string {
+export function jamDate(isoDate: string, today: Date = new Date(), isYearShown: boolean | 'auto' = 'auto'): string {
     const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number);
     const date = new Date(year, month - 1, day);
 
@@ -10,13 +10,43 @@ export function jamDate(isoDate: string, today: Date = new Date()): string {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
-        ...(year === today.getFullYear() ? {} : { year: 'numeric' }),
+        ...(isYearShown === true || (isYearShown === 'auto' && year !== today.getFullYear()) ? { year: 'numeric' } : {}),
     }).formatToParts(date);
 
     return parts
         .filter((part) => part.type !== 'literal')
         .map((part) => part.value)
         .join(' ');
+}
+
+/** A month heading for jams and sets coming up: "December" this year, "January 2027" otherwise (agreed 2026-12-24). */
+export function monthHeading(isoDate: string, today: Date = new Date()): string {
+    const [year = 0, month = 1] = isoDate.split('-').map(Number);
+    const name = new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(new Date(year, month - 1, 1));
+
+    return year === today.getFullYear() ? name : `${name} ${year}`;
+}
+
+/**
+ * Things coming up in months, keeping their order: one group per month that has any, each with its
+ * heading (see monthHeading). Used by Jams and Sets so the two always agree.
+ */
+export function byMonth<T>(items: readonly T[], dateOf: (item: T) => string, today: Date = new Date()): { month: string; heading: string; items: T[] }[] {
+    const groups: { month: string; heading: string; items: T[] }[] = [];
+
+    for (const item of items) {
+        const date = dateOf(item);
+        const month = date.slice(0, 7);
+        const last = groups.at(-1);
+
+        if (last?.month === month) {
+            last.items.push(item);
+        } else {
+            groups.push({ month, heading: monthHeading(date, today), items: [item] });
+        }
+    }
+
+    return groups;
 }
 
 /** A start time the way a poster says it: "20:00" → "8pm", "19:30" → "7:30pm". */
