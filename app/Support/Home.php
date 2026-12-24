@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
-use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Person;
@@ -87,7 +86,7 @@ class Home
      * The next jam you're going to or down to play at, or failing that the next jam on the sheet,
      * with your parts in it.
      *
-     * @return array{jam: Jam, parts: list<array{slot_id: int, part: string, song: string, set_id: int, set: string, is_your_set: bool}>, going: Collection<int, Attendance>}|null
+     * @return array{jam: Jam, parts: list<array{slot_id: int, part: string, song: string, set_id: int, set: string, is_your_set: bool}>}|null
      */
     public function nextJam(Person $person): ?array
     {
@@ -118,10 +117,10 @@ class Home
             ->sortBy(fn (Slot $slot): array => [$slot->setSong->set->position, $slot->setSong->position, $slot->position]);
 
         $jam->setAttribute('your_song_count', $slots->unique('set_song_id')->count());
+        JamCards::attach(collect([$jam]), $person);
 
         return [
             'jam' => $jam,
-            'going' => Attendance::query()->where('jam_id', $jam->id)->where('status', AttendanceStatus::Coming)->with('person')->get(),
             'parts' => $slots->map(fn (Slot $slot): array => [
                 'slot_id' => $slot->id,
                 'part' => $slot->part->name,

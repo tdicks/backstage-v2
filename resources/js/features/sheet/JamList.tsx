@@ -85,6 +85,12 @@ export function JamList({
     const showAllFinished = showAllInAddress ?? showAllHere;
     /** The jam an admin is writing: 'new' until it has a date, then its id. */
     const [writing, setWriting] = useState<'new' | number | null>(null);
+    // One card's songs open at a time, so the list doesn't grow under you.
+    const [songsOpenFor, setSongsOpenFor] = useState<number | null>(null);
+    const songsProps = (jamId: number) => ({
+        isSongsOpen: songsOpenFor === jamId,
+        onSongsToggle: () => setSongsOpenFor(songsOpenFor === jamId ? null : jamId),
+    });
     const live = jams.filter((jam) => jam.status === 'in_session');
     const upcoming = jams.filter((jam) => jam.status === 'upcoming' && jam.id !== writing);
     const finished = jams.filter((jam) => jam.status === 'finished');
@@ -97,7 +103,7 @@ export function JamList({
                     <DeskHeading id="jams-live">On now</DeskHeading>
                     <div className="flex flex-col gap-3">
                         {live.map((jam) => (
-                            <JamCard key={jam.id} jam={jam} from="Jams" />
+                            <JamCard key={jam.id} jam={jam} from="Jams" {...songsProps(jam.id)} />
                         ))}
                     </div>
                 </section>
@@ -109,7 +115,7 @@ export function JamList({
                         <DeskHeading id={`jams-${month}`}>{heading}</DeskHeading>
                         <div className="flex flex-col gap-3">
                             {items.map((jam) => (
-                                <JamCard key={jam.id} jam={jam} from="Jams" isUnderMonth />
+                                <JamCard key={jam.id} jam={jam} from="Jams" isUnderMonth {...songsProps(jam.id)} />
                             ))}
                         </div>
                     </section>

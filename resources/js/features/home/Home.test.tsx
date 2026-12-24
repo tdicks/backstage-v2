@@ -28,7 +28,6 @@ function home(changes: Partial<Home> = {}): Home {
     return {
         needs_you: [],
         next_jam: null,
-        next_jam_going: null,
         your_parts: [],
         gaps: { total: 0, jam_ids: [], shown: [] },
         since: [],
@@ -108,13 +107,31 @@ describe('Requests', () => {
 
     it('shows no Requests when nothing needs you, just your next jam', async () => {
         fakeApi(() => json(200, {}));
-        await renderHome(home({ next_jam: friday(), next_jam_going: { count: 14, faces: [priya] } }));
+        await renderHome(home({
+                next_jam: friday({
+                    going: { count: 14, faces: [priya] },
+                    your_sets: [
+                        { id: 2, name: 'Soul corner', run_by: 'Jo', place: 1, songs: [{ id: 7, title: 'Respect', parts: ['Bass'] }] },
+                        { id: 3, name: 'Heavy hour', run_by: null, place: 2, songs: [{ id: 8, title: 'Paranoid', parts: ['Vocals'] }] },
+                    ],
+                }),
+            }));
 
         expect(screen.queryByRole('heading', { name: /requests/i })).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Friday jam/ })).toHaveAttribute('href', '/jams/4');
         expect(screen.getByText('✓ Going')).toBeInTheDocument();
         expect(screen.getByText('14 going')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'You’re on 2 songs' })).toHaveAttribute('href', '/jams/4?show=yours');
+        // Your songs fold down in place, under their sets (agreed 2026-12-24).
+        const yours = screen.getByRole('button', { name: 'You’re on 2 songs' });
+        expect(yours).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByText('Respect')).not.toBeInTheDocument();
+        await userEvent.click(yours);
+        const soul = screen.getByRole('list', { name: 'Soul corner' });
+        expect(soul).toHaveTextContent('Respect');
+        expect(soul).toHaveTextContent('Bass');
+        expect(screen.getByText('· Jo’s set · 1st up')).toBeInTheDocument();
+        expect(screen.getByText('· your set · 2nd up')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Show on jam page' })).toHaveAttribute('href', '/jams/4?show=yours');
     });
 });
 
@@ -138,6 +155,8 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
         your_attendance: 'coming',
         is_here: false,
         can_check_in: false,
+        going: null,
+        your_sets: [],
         ...changes,
     };
 }
@@ -145,19 +164,19 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
 describe('Next jam', () => {
     it('asks "Are you going?" like the sheet does, and folds once answered', async () => {
         const calls = fakeApi(() => new Response(null, { status: 204 }));
-        await renderHome(home({ next_jam: friday({ your_attendance: null, your_song_count: 0 }), next_jam_going: { count: 3, faces: [priya] } }));
+        await renderHome(home({ next_jam: friday({ your_attendance: null, your_song_count: 0, going: { count: 3, faces: [priya] } }) }));
 
         expect(screen.getByRole('heading', { name: 'Next jam' })).toBeInTheDocument();
         expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Going' }));
 
         await waitFor(() => expect(calls.some((call) => call.method === 'PUT' && new URL(call.url).pathname.endsWith('/jams/4/attendance'))).toBe(true));
-        expect(screen.queryByRole('link', { name: /You’re on/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /You’re on/ })).not.toBeInTheDocument();
     });
 
     it("offers I'm here on the night, in place of the question", async () => {
         fakeApi(() => json(200, {}));
-        await renderHome(home({ next_jam: friday({ status: 'in_session', can_check_in: true }), next_jam_going: { count: 3, faces: [] } }));
+        await renderHome(home({ next_jam: friday({ status: 'in_session', can_check_in: true, going: { count: 3, faces: [] } }) }));
 
         expect(screen.getByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
         expect(screen.getByText('On now')).toBeInTheDocument();

@@ -207,6 +207,13 @@ export function useTakeNameOff(jamId: number, onProblem: (message: string) => vo
     return useSlotWrite(jamId, 'take-name-off', onProblem);
 }
 
+/** A jam card with your new answer, its going count moved by one to match. */
+function answered<Card extends { your_attendance: string | null; going?: { count: number } | null }>(jam: Card, status: Attendance): Card {
+    const change = (status === 'coming' ? 1 : 0) - (jam.your_attendance === 'coming' ? 1 : 0);
+
+    return { ...jam, your_attendance: status, going: jam.going ? { ...jam.going, count: jam.going.count + change } : jam.going } as Card;
+}
+
 /** "Are you going?" Changes at once; puts the old answer back if it doesn't save. */
 export function useSetAttendance(jamId: number, onProblem: (message: string) => void) {
     const queryClient = useQueryClient();
@@ -223,7 +230,11 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
             queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => (sheet ? { ...sheet, your_attendance: status } : sheet));
             // Home's next jam card asks the same question (agreed 2026-12-23), so it shows the answer at once too.
             queryClient.setQueryData<HomeWithJam>(homeKey, (home) =>
-                home?.next_jam?.id === jamId ? { ...home, next_jam: { ...home.next_jam, your_attendance: status } } : home,
+                home?.next_jam?.id === jamId ? { ...home, next_jam: answered(home.next_jam, status) } : home,
+            );
+            // And the Jams list's cards (agreed 2026-12-24).
+            queryClient.setQueryData<JamsList>(sheetKeys.jams(), (list) =>
+                list ? { ...list, jams: list.jams.map((jam) => (jam.id === jamId ? answered(jam, status) : jam)) } : list,
             );
 
             return { before };
@@ -242,7 +253,7 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
 /** Home's query key, written out here because Home's queries already import the sheet's. */
 const homeKey = ['home'] as const;
 
-type HomeWithJam = { next_jam: { id: number; your_attendance: Attendance | null } | null };
+type HomeWithJam = { next_jam: { id: number; your_attendance: Attendance | null; going?: { count: number } | null } | null };
 
 /** The 409 body for a jam: what happened, and the jam as it is now. */
 function isJamConflict(error: unknown): error is ApiError & { body: { message: string; data: JamSheet } } {

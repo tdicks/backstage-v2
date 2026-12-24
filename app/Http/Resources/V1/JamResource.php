@@ -4,6 +4,7 @@ namespace App\Http\Resources\V1;
 
 use App\Models\Jam;
 use App\Models\Set;
+use App\Support\JamCards;
 use App\Support\RunningOrder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -16,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class JamResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, starts_on: string, start_time: string|null, venue_name: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, free_parts_count: int, played_songs_count: int, featured_sets: list<string>, your_song_count: int, your_played_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null, is_here: bool, can_check_in: bool}
+     * @return array{id: int, name: string, starts_on: string, start_time: string|null, venue_name: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, free_parts_count: int, played_songs_count: int, featured_sets: list<string>, your_song_count: int, your_played_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null, is_here: bool, can_check_in: bool, going: array{count: int, faces: list<PersonResource>}|null, your_sets: list<array{id: int, name: string, run_by: string|null, place: int|null, songs: list<array{id: int, title: string, parts: list<string>}>}>}
      */
     public function toArray(Request $request): array
     {
@@ -37,6 +38,9 @@ class JamResource extends JsonResource
             'your_attendance' => $this->attendances->first()?->status->value,
             'is_here' => $this->attendances->first()?->checked_in_at !== null,
             'can_check_in' => RunningOrder::isCheckInOpen($this->resource),
+            // From JamCards: who's going and your songs by set, for jams not yet finished.
+            'going' => JamCards::going($this->resource),
+            'your_sets' => JamCards::yourSets($this->resource),
         ];
     }
 }

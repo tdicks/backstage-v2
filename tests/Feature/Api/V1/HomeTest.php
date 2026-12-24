@@ -97,8 +97,8 @@ describe('your next jam', function (): void {
         Attendance::factory()->for($jam)->for(homeMember('Lee')->person)->notComing()->create();
 
         $this->actingAs($jo)->getJson(route('api.v1.home'))
-            ->assertJsonPath('data.next_jam_going.count', 3)
-            ->assertJsonPath('data.next_jam_going.faces.*.name', ['Ana', 'Priya']);
+            ->assertJsonPath('data.next_jam.going.count', 3)
+            ->assertJsonPath('data.next_jam.going.faces.*.name', ['Ana', 'Priya']);
     });
 
     it("falls back to the next jam on the sheet you haven't said no to", function (): void {

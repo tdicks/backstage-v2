@@ -8,8 +8,7 @@ import { DeskHeading } from '@/components/DeskHeading';
 import { JamCard } from '@/components/JamCard';
 import { meQueryOptions } from '@/features/auth/queries';
 import { ago, jamDate } from '@/lib/dates';
-import { jamQueryOptions, messageOf, useSetAttendance } from '@/features/sheet/queries';
-import { GoingLine } from '@/features/sheet/GoingLine';
+import { jamQueryOptions, messageOf } from '@/features/sheet/queries';
 import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useClearSince, useHomeWrite, type Gap, type Home, type NeedsYou } from './queries';
@@ -332,14 +331,11 @@ function NextForYou({ jamId }: { jamId: number }) {
 }
 
 /**
- * Next jam (whether or not you're going, agreed 2026-12-24): the jam card, as on Jams (agreed 2026-12-23, mock-up
- * https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY), with the going line under its facts. On the
- * night: "I’m here", then "Next for you".
+ * Next jam (whether or not you're going, agreed 2026-12-24): the jam card, as on Jams (agreed 2026-12-24, mock-up
+ * https://claude.ai/artifact/JWv47dve8rUuyWF28mYwFs), going line and your songs included. On the
+ * night: "I’m here", then "Next for you", in place of going.
  */
-function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going: Home['next_jam_going'] }) {
-    const { tell } = useUndo();
-    const setAttendance = useSetAttendance(jam.id, tell);
-
+function NextJamCard({ jam }: { jam: NonNullable<Home['next_jam']> }) {
     return (
         <section aria-labelledby="next-jam">
             <DeskHeading>
@@ -355,17 +351,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
                         {jam.status === 'in_session' ? <NextForYou jamId={jam.id} /> : null}
                         <p className="flex min-h-11 items-center border-t border-rule text-body font-semibold text-you-ink">✓ You’re here</p>
                     </>
-                ) : going ? (
-                    <div className="border-t border-rule pb-1">
-                        <GoingLine
-                            answer={jam.your_attendance}
-                            going={going}
-                            isFinished={false}
-                            canAnswer={true}
-                            onChange={(status) => setAttendance.mutate(status)}
-                        />
-                    </div>
-                ) : null}
+                ) : undefined}
             </JamCard>
         </section>
     );
@@ -458,7 +444,7 @@ export function HomeView({ home }: { home: Home }) {
             <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
             <NeedsYouCard items={home.needs_you} />
             <SinceCard since={home.since} />
-            {home.next_jam ? <NextJamCard jam={home.next_jam} going={home.next_jam_going} /> : null}
+            {home.next_jam ? <NextJamCard jam={home.next_jam} /> : null}
             <GapsCard gaps={home.gaps} nextJamId={home.next_jam?.id ?? null} />
             {isEmpty ? <p className="px-1 text-body text-desk-muted">No jams on the sheet yet. The next one will show here.</p> : null}
         </div>

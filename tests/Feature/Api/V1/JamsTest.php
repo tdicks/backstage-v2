@@ -38,7 +38,8 @@ describe('the jams list', function (): void {
 
         $this->actingAs($user)->getJson(route('api.v1.jams.index'))
             ->assertOk()
-            ->assertJsonPath('data.0', [
+            // The card's going line and your songs are checked under "the jam card".
+            ->assertJson(['data' => [[
                 'id' => $jam->id,
                 'name' => $jam->name,
                 'starts_on' => $jam->starts_on->toDateString(),
@@ -55,7 +56,7 @@ describe('the jams list', function (): void {
                 'your_attendance' => 'coming',
                 'is_here' => false,
                 'can_check_in' => false,
-            ]);
+            ]]]);
     });
 
     it('counts free parts only on sets taking names, leaving out asked and rubbed-out parts', function (): void {
@@ -167,5 +168,41 @@ describe("a jam's sheet", function (): void {
 
     it('is 404 for a jam that does not exist', function (): void {
         $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', 999))->assertNotFound();
+    });
+});
+
+describe('the jam card', function (): void {
+    it("says who's going and lists your songs under their sets, in running order", function (): void {
+        $user = User::factory()->create();
+        $jo = Person::factory()->create(['name' => 'Jo']);
+        $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+        $soul = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $jo->id, 'position' => 2]);
+        $heavy = Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'owner_person_id' => $user->person->id, 'position' => 1]);
+        foreach ([[$soul, 'Respect', ['bass', 'vocals']], [$soul, 'Valerie', ['bass']], [$heavy, 'Paranoid', ['vocals']]] as $i => [$set, $title, $parts]) {
+            $song = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => $title])->id, 'position' => $i + 1]);
+            foreach ($parts as $position => $part) {
+                Slot::factory()->for($song)->forPart($part)->create(['person_id' => $user->person->id, 'position' => $position + 1]);
+            }
+        }
+        Attendance::factory()->for($jam)->for($user->person)->create();
+        Attendance::factory()->for($jam)->for(Person::factory()->create(['name' => 'Priya']))->create();
+
+        $this->actingAs($user)->getJson(route('api.v1.jams.index'))
+            ->assertJsonPath('data.0.going.count', 2)
+            ->assertJsonPath('data.0.going.faces.*.name', ['Priya'])
+            ->assertJsonPath('data.0.your_sets.*.name', ['Heavy hour', 'Soul corner'])
+            ->assertJsonPath('data.0.your_sets.*.run_by', [null, 'Jo'])
+            ->assertJsonPath('data.0.your_sets.*.place', [1, 2])
+            ->assertJsonPath('data.0.your_sets.1.songs.*.title', ['Respect', 'Valerie'])
+            ->assertJsonPath('data.0.your_sets.1.songs.0.parts', ['Bass', 'Vocals']);
+    });
+
+    it('leaves both off a finished jam', function (): void {
+        $user = User::factory()->create();
+        Jam::factory()->finished()->create();
+
+        $this->actingAs($user)->getJson(route('api.v1.jams.index'))
+            ->assertJsonPath('data.0.going', null)
+            ->assertJsonPath('data.0.your_sets', []);
     });
 });

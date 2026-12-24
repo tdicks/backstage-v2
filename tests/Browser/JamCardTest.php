@@ -1,0 +1,40 @@
+<?php
+
+use App\Models\Attendance;
+use App\Models\Jam;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+
+it('answers going on a jam card, and folds down the songs you are on', function (): void {
+    $user = User::factory()->create();
+    $jo = Person::factory()->create(['name' => 'Jo Bloggs']);
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $jo->id]);
+    foreach (['Respect', 'Superstition'] as $position => $title) {
+        $song = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => $title])->id, 'position' => $position + 1]);
+        Slot::factory()->for($song)->forPart('bass')->create(['person_id' => $user->person->id]);
+    }
+    Attendance::factory()->for($jam)->for(Person::factory()->create(['name' => 'Priya Shah']))->create();
+    $this->actingAs($user);
+
+    visit('/jams')
+        ->on()->mobile()
+        ->assertSee('Are you going?')
+        ->click('button:text-is("Going")')
+        ->assertSee('✓ Going')
+        ->assertSee('2 going')
+        ->assertDontSee('Respect')
+        ->click('button:has-text("You’re on 2 songs")')
+        ->assertSee('Respect')
+        ->assertSee('Jo Bloggs’s set · 1st up')
+        ->screenshot(filename: 'jam-card')
+        ->click('a:has-text("Show on jam page")')
+        ->assertPathIs("/jams/{$jam->id}")
+        ->assertNoJavaScriptErrors();
+
+    expect($user->person->attendances()->sole()->status->value)->toBe('coming');
+});

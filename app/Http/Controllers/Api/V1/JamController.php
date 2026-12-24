@@ -13,6 +13,7 @@ use App\Http\Requests\Api\V1\UpdateJamRequest;
 use App\Http\Resources\V1\JamResource;
 use App\Http\Resources\V1\JamSheetResource;
 use App\Models\Jam;
+use App\Support\JamCards;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -58,6 +59,8 @@ class JamController extends Controller
                 JamStatus::Finished => [2, -$jam->starts_on->timestamp],
             })
             ->values();
+
+        JamCards::attach($jams, $request->user()->person);
 
         return JamResource::collection($jams)->additional([
             'abilities' => ['add_jam' => Gate::allows('create', Jam::class)],

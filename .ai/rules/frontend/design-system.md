@@ -412,8 +412,14 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
   icon, › beside it), then one line each: calendar = when ("in 3 days" in grey, "Tonight · started
   8pm" on the night), pin = where (left out with no venue), list = sets ("2 parts free" in amber
   while open, "featuring …" for featured sets).
-- Your row at the bottom, blue, "You’re on 4 songs · Going ›", opens the sheet on your songs. Home
-  leaves out going there because its going line says it, and puts its question in `children`.
+- Three parts, the same on Jams and Home (agreed 2026-12-24, mock-up
+  https://claude.ai/artifact/JWv47dve8rUuyWF28mYwFs): the jam ›, then the going line (`GoingLine`:
+  "Are you going?" with Going filled, or "✓ Going · faces · 4 going · Change"), then "You’re on 3
+  songs ⌄". The drawer unfolds in place: a group per set in running order ("Soul corner · Jo’s set ·
+  1st up", "your set"), your songs under a blue rule with your parts as blue tags, then "Show on jam
+  page ›" to the sheet on your songs. One card's drawer open at a time on Jams. On the night Home
+  puts I'm here in `children`, in place of going. Finished jams keep one row, "You’re on 4 songs ›".
+- The server sends `going` and `your_sets` on each jam still to come (`App\Support\JamCards`).
 - The card stays paper on the night; green is for the live tray. Finished jams keep their short rows.
 
 ## Set card facts (agreed 2026-12-23, mock-up https://claude.ai/artifact/4XYPc9jiUGWBdyZz38ddng)

@@ -76,6 +76,8 @@ function jam(id: number, name: string, startsOn: string, status: JamSummary['sta
         your_attendance: null,
         is_here: false,
         can_check_in: false,
+        going: null,
+        your_sets: [],
     };
 }
 

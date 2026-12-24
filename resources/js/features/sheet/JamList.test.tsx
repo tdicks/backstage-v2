@@ -3,10 +3,19 @@ import userEvent from '@testing-library/user-event';
 import { fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
-import { renderWithProviders } from '@/lib/test/render';
+import { renderWithProviders as renderBare } from '@/lib/test/render';
+
 import { JamList } from './JamList';
 import type { JamSheet, JamSummary } from './queries';
 import { fakeApi, json } from './testServer';
+
+/** Your songs on one set, for a card's drawer. */
+function setOf(count: number): JamSummary['your_sets'] {
+    return [{ id: 9, name: 'Soul corner', run_by: 'Jo', place: 1, songs: Array.from({ length: count }, (_, index) => ({ id: index + 1, title: `Song ${index + 1}`, parts: ['Bass'] })) }];
+}
+
+/** The app wraps every page in Undo; the card's going line needs it. */
+const renderWithProviders = (ui: React.ReactElement, options?: Parameters<typeof renderBare>[1]) => renderBare(<UndoProvider>{ui}</UndoProvider>, options);
 
 function jam(overrides: Partial<JamSummary>): JamSummary {
     return {
@@ -26,17 +35,40 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         your_attendance: null,
         is_here: false,
         can_check_in: false,
+        going: null,
+        your_sets: [],
         ...overrides,
     };
 }
 
 describe('JamList', () => {
+    it("folds your songs down in place under their sets, one card at a time", async () => {
+        const yours = (id: number, title: string) => [{ id, name: 'Soul corner', run_by: 'Jo', place: 1, songs: [{ id, title, parts: ['Bass'] }] }];
+        await renderWithProviders(
+            <JamList
+                jams={[
+                    jam({ id: 1, your_song_count: 1, going: { count: 2, faces: [] }, your_attendance: 'coming', your_sets: yours(1, 'Respect') }),
+                    jam({ id: 2, name: 'Spring jam', starts_on: '2027-03-05', your_song_count: 1, going: { count: 0, faces: [] }, your_sets: yours(2, 'Valerie') }),
+                ]}
+            />,
+        );
+
+        expect(screen.getByText('✓ Going')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Going' })).toBeInTheDocument();
+        const [first, second] = screen.getAllByRole('button', { name: 'You’re on 1 song' });
+        await userEvent.click(first!);
+        expect(screen.getByText('Respect')).toBeInTheDocument();
+        await userEvent.click(second!);
+        expect(screen.getByText('Valerie')).toBeInTheDocument();
+        expect(screen.queryByText('Respect')).not.toBeInTheDocument();
+    });
+
     it('groups jams into on now, coming up and finished', async () => {
         await renderWithProviders(
             <JamList
                 jams={[
-                    jam({ id: 1, name: 'Thursday jam', status: 'in_session', your_song_count: 2 }),
-                    jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming', free_parts_count: 6 }),
+                    jam({ id: 1, name: 'Thursday jam', status: 'in_session', your_song_count: 2, your_sets: setOf(2) }),
+                    jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming', free_parts_count: 6, going: { count: 3, faces: [] }, your_sets: setOf(4) }),
                     jam({ id: 3, name: 'Christmas special', status: 'finished', starts_on: '2026-12-05', your_song_count: 5, your_played_song_count: 3, played_songs_count: 14 }),
                 ]}
             />,
@@ -45,10 +77,12 @@ describe('JamList', () => {
         const live = screen.getByRole('region', { name: 'On now' });
         expect(within(live).getByRole('link', { name: /Thursday jam/ })).toHaveAttribute('href', '/jams/1');
         expect(within(live).getByRole('article', { name: 'Thursday jam' })).toHaveTextContent('On now');
-        expect(within(live).getByRole('link', { name: 'You’re on 2 songs' })).toHaveAttribute('href', '/jams/1?show=yours');
+        expect(within(live).getByRole('button', { name: 'You’re on 2 songs' })).toHaveAttribute('aria-expanded', 'false');
 
         const upcoming = screen.getByRole('region', { name: 'Coming up' });
-        expect(within(upcoming).getByRole('link', { name: 'You’re on 4 songs · Going' })).toHaveAttribute('href', '/jams/2?show=yours');
+        // Going has its own line now, as on Home (agreed 2026-12-24).
+        expect(within(upcoming).getByRole('button', { name: 'You’re on 4 songs' })).toBeInTheDocument();
+        expect(within(upcoming).getByText('✓ Going')).toBeInTheDocument();
         expect(within(upcoming).getByText('6 parts free')).toBeInTheDocument();
 
         const finished = screen.getByRole('region', { name: 'Finished' });

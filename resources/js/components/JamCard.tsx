@@ -1,11 +1,14 @@
 import { CalendarIcon, MapPinIcon, QueueListIcon } from '@heroicons/react/24/outline';
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cameFrom } from '@/components/BackLink';
 import { Fact } from '@/components/Fact';
+import { useUndo } from '@/components/UndoToast';
+import { GoingLine } from '@/features/sheet/GoingLine';
 import { daysAway } from '@/features/sheet/JamHeader';
-import type { JamSummary } from '@/features/sheet/queries';
+import { useSetAttendance, type JamSummary } from '@/features/sheet/queries';
+import { cn } from '@/lib/cn';
 import { jamDate, startTime } from '@/lib/dates';
 import { jamStatus, StatusDot } from '@/lib/status';
 import { listInWords } from '@/lib/words';
@@ -39,7 +42,7 @@ function SetsLine({ jam }: { jam: JamSummary }) {
     );
 }
 
-/** "You’re on 4 songs · Going", your own figure; Home leaves out going, since its question says it. */
+/** A finished jam’s "You’re on 4 songs · Going": the jams still to come say going on its own line. */
 function yourLine(jam: JamSummary, withAttendance: boolean): string | null {
     const parts: string[] = [];
 
@@ -56,30 +59,129 @@ function yourLine(jam: JamSummary, withAttendance: boolean): string | null {
     return parts.length > 0 ? parts.join(' · ') : null;
 }
 
+function ordinal(place: number): string {
+    const tens = place % 100;
+    const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][place % 10] ?? 'th');
+
+    return `${place}${suffix}`;
+}
+
+/** Who runs the set and where it sits: "Jo Bloggs’s set · 1st up", "your set". */
+function setDetail(set: JamSummary['your_sets'][number]): string {
+    const whose = set.run_by === null ? 'your set' : `${set.run_by}’s set`;
+
+    return set.place === null ? whose : `${whose} · ${ordinal(set.place)} up`;
+}
+
 /**
- * A jam coming up or on now, the same on Home and Jams (agreed 2026-12-23, mock-up
- * https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY): where it stands, its name, then when, where and
- * its sets, each with its icon. Home puts its question (going, I'm here) in `children`, between the
- * facts and your row. Your row is the one blue thing and opens the sheet on your songs.
+ * "You’re on 3 songs ⌄": unfolds in place to your songs, a group per set in running order with
+ * your parts in blue, then "Show on jam page ›" (agreed 2026-12-24). A quick look: nothing in it
+ * changes anything.
+ */
+function YourSongs({ jam, from, isOpen, onToggle }: { jam: JamSummary; from: Place; isOpen: boolean; onToggle: () => void }) {
+    return (
+        <div className="border-t border-rule">
+            <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={onToggle}
+                className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-body font-semibold text-you-ink focus-visible:outline-2 focus-visible:outline-ink"
+            >
+                You’re on {songs(jam.your_song_count)}
+                <ChevronDownIcon
+                    className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
+                    aria-hidden="true"
+                />
+            </button>
+            {isOpen ? (
+                <div className="line-open">
+                    <ul aria-label={`Your songs at ${jam.name}`} className="flex flex-col">
+                        {jam.your_sets.map((set) => (
+                            <li key={set.id} className="border-t border-rule py-2 first:border-t-0 first:pt-0">
+                                <p className="text-body">
+                                    <b className="font-bold">{set.name}</b>
+                                    <span className="text-detail text-muted">{` · ${setDetail(set)}`}</span>
+                                </p>
+                                <ul aria-label={set.name} className="mt-1 ml-0.5 border-l-2 border-you-soft pl-2.5">
+                                    {set.songs.map((song) => (
+                                        <li key={song.id} className="flex min-h-8 items-center justify-between gap-2 text-body font-semibold">
+                                            {song.title}
+                                            <span className="flex flex-wrap justify-end gap-1">
+                                                {song.parts.map((part) => (
+                                                    <span key={part} className="rounded-[3px] bg-you-soft px-1.5 text-tag font-semibold text-you-ink">
+                                                        {part}
+                                                    </span>
+                                                ))}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </li>
+                        ))}
+                    </ul>
+                    <Link
+                        to="/jams/$jamId"
+                        params={{ jamId: jam.id }}
+                        state={cameFrom(from)}
+                        search={{ show: 'yours' }}
+                        className="flex min-h-11 items-center justify-between gap-2 border-t border-rule text-body font-semibold text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                    >
+                        Show on jam page
+                        <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
+                    </Link>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+/** Are you going? on the card, the same line as at the top of the jam (agreed 2026-12-24). */
+function CardGoingLine({ jam }: { jam: JamSummary }) {
+    const { tell } = useUndo();
+    const setAttendance = useSetAttendance(jam.id, tell);
+
+    if (jam.going === null) {
+        return null;
+    }
+
+    return (
+        <div className="pb-1">
+            <GoingLine answer={jam.your_attendance} going={jam.going} isFinished={false} canAnswer={true} onChange={(status) => setAttendance.mutate(status)} />
+        </div>
+    );
+}
+
+/**
+ * A jam, the same card on Home and Jams (agreed 2026-12-24, mock-up
+ * https://claude.ai/artifact/JWv47dve8rUuyWF28mYwFs): the jam ›, with where it stands, its name, when,
+ * where and its sets; then Are you going?; then "You’re on 3 songs ⌄". Home puts I'm here in
+ * `children` on the night, in place of going. A finished jam keeps one row, "You’re on 4 songs ›".
  */
 export function JamCard({
     jam,
     from,
     isUnderMonth = false,
+    isSongsOpen,
+    onSongsToggle,
     children,
 }: {
     jam: JamSummary;
     from: Place;
     /** Under a month heading, which says the year, so the date never does. */
     isUnderMonth?: boolean;
+    /** A list keeps one card's songs open at a time; on its own the card keeps track itself. */
+    isSongsOpen?: boolean;
+    onSongsToggle?: () => void;
     children?: ReactNode;
 }) {
+    const [isOpenHere, setIsOpenHere] = useState(false);
     const status = jamStatus(jam);
     const isLive = jam.status === 'in_session';
+    const isFinished = jam.status === 'finished';
     const away = isLive ? null : daysAway(jam.starts_on);
     const time = jam.start_time ? startTime(jam.start_time) : null;
-    const yours = yourLine(jam, from === 'Jams');
-    const yoursHasSongs = jam.your_song_count > 0;
+    const yours = isFinished ? yourLine(jam, from === 'Jams') : null;
+    const hasSongs = !isFinished && jam.your_sets.length > 0;
 
     return (
         <article aria-label={jam.name} className="paper rounded-[4px] px-4 pt-3">
@@ -107,13 +209,16 @@ export function JamCard({
                 </span>
                 <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
             </Link>
-            {children}
+            {children ?? (isFinished ? null : <CardGoingLine jam={jam} />)}
+            {hasSongs ? (
+                <YourSongs jam={jam} from={from} isOpen={isSongsOpen ?? isOpenHere} onToggle={onSongsToggle ?? (() => setIsOpenHere(!isOpenHere))} />
+            ) : null}
             {yours ? (
                 <Link
                     to="/jams/$jamId"
                     params={{ jamId: jam.id }}
                     state={cameFrom(from)}
-                    search={yoursHasSongs ? { show: 'yours' } : {}}
+                    search={jam.your_song_count > 0 ? { show: 'yours' } : {}}
                     className="flex min-h-11 items-center justify-between gap-2 border-t border-rule text-body font-semibold text-you-ink focus-visible:outline-2 focus-visible:outline-ink"
                 >
                     {yours}

@@ -8147,31 +8147,9 @@
                             }
                         ]
                     },
-                    "next_jam_going": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
-                        "description": "Who else is going, for the same going line as the jam's sheet (agreed 2026-12-23).",
-                        "properties": {
-                            "count": {
-                                "type": "integer",
-                                "minimum": 0
-                            },
-                            "faces": {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/PersonResource"
-                                }
-                            }
-                        },
-                        "required": [
-                            "count",
-                            "faces"
-                        ]
-                    },
                     "your_parts": {
                         "type": "array",
+                        "description": "Who else is going, for the same going line as the jam's sheet (agreed 2026-12-23).",
                         "items": {
                             "$ref": "#/components/schemas/YourPartResource"
                         }
@@ -8212,7 +8190,6 @@
                 "required": [
                     "needs_you",
                     "next_jam",
-                    "next_jam_going",
                     "your_parts",
                     "gaps",
                     "since"
@@ -8320,6 +8297,86 @@
                     },
                     "can_check_in": {
                         "type": "boolean"
+                    },
+                    "going": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "From JamCards: who's going and your songs by set, for jams not yet finished.",
+                        "properties": {
+                            "count": {
+                                "type": "integer"
+                            },
+                            "faces": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "count",
+                            "faces"
+                        ]
+                    },
+                    "your_sets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "run_by": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "place": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "songs": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer"
+                                            },
+                                            "title": {
+                                                "type": "string"
+                                            },
+                                            "parts": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "title",
+                                            "parts"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "run_by",
+                                "place",
+                                "songs"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -8338,7 +8395,9 @@
                     "your_played_song_count",
                     "your_attendance",
                     "is_here",
-                    "can_check_in"
+                    "can_check_in",
+                    "going",
+                    "your_sets"
                 ],
                 "title": "JamResource"
             },

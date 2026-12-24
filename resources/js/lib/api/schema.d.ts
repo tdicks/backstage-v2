@@ -1669,10 +1669,6 @@ export interface components {
             needs_you: components["schemas"]["NeedsYouResource"][];
             next_jam: components["schemas"]["JamResource"] | null;
             /** @description Who else is going, for the same going line as the jam's sheet (agreed 2026-12-23). */
-            next_jam_going: {
-                count: number;
-                faces: components["schemas"]["PersonResource"][];
-            } | null;
             your_parts: components["schemas"]["YourPartResource"][];
             gaps: {
                 total: number;
@@ -1711,6 +1707,22 @@ export interface components {
             your_attendance: "coming" | "maybe" | "not_coming" | null;
             is_here: boolean;
             can_check_in: boolean;
+            /** @description From JamCards: who's going and your songs by set, for jams not yet finished. */
+            going: {
+                count: number;
+                faces: components["schemas"]["PersonResource"][];
+            } | null;
+            your_sets: {
+                id: number;
+                name: string;
+                run_by: string | null;
+                place: number | null;
+                songs: {
+                    id: number;
+                    title: string;
+                    parts: string[];
+                }[];
+            }[];
         };
         /** JamSheetResource */
         JamSheetResource: {
