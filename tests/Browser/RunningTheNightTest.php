@@ -72,23 +72,35 @@ it('shows the strip beside the sheet on a wide screen', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps Next on the Live pill once the strip has scrolled away on a phone', function (): void {
+it('keeps the Live circle in the top corner once the strip has scrolled away, moving on only in the running order', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->assertSee('Now · Heavy hour')
-        ->assertNotPresent('section[aria-label="Now bar"]');
+        ->assertSee('Now · Heavy hour');
 
     $page->script('window.scrollTo(0, document.body.scrollHeight)');
 
-    $page->assertVisible('.stays-put-live button:text-is("Next →")')
-        ->screenshot(filename: 'live-pill-next')
-        ->click('.stays-put-live button:text-is("Next →")')
+    $page->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman"]')
+        ->assertNotPresent('.stays-put-live button:text-is("Next →")')
+        ->screenshot(filename: 'live-circle-scrolled')
+        ->click('.stays-put-live button[aria-label^="Live:"]')
+        ->click('[role="dialog"] button:text-is("Next song →")')
         ->assertSee('Enter Sandman played · Paranoid is on')
-        ->assertSee('Live · Paranoid · Heavy hour')
         ->assertNoJavaScriptErrors();
+});
+
+it('puts the Live circle at the top right of every place, beside a + where there is one', function (): void {
+    liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    foreach (['/' => 'home', '/jams' => 'jams', '/sets' => 'sets', '/songbook' => 'songbook', '/you' => 'you'] as $path => $name) {
+        visit($path)->on()->mobile()
+            ->assertVisible('.stays-put-live button[aria-label^="Live:"]')
+            ->screenshot(filename: "live-circle-{$name}")
+            ->assertNoJavaScriptErrors();
+    }
 });
 
 it('jumps to a set from the full-screen running order, closing it, with the set clear of the pinned bar', function (): void {
@@ -122,7 +134,7 @@ it('shows the Live pill on every page while a jam is on, opening the running ord
 
     visit('/songbook')
         ->on()->mobile()
-        ->assertSee('Live · Enter Sandman · Heavy hour')
+        ->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman · Heavy hour"]')
         ->screenshot(filename: 'live-pill')
         ->click('.stays-put-live button[aria-label^="Live:"]')
         ->assertVisible('[role="dialog"][aria-label="Running order"]')

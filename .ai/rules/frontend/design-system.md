@@ -256,19 +256,18 @@ length and readiness and a mint "Start Heavy hour →" (Undo clears the stage ag
 sees "Sam · about 20:15", and the blue box counts the set's first song as next.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
-https://claude.ai/artifact/7wEkUnNFy3b23t3DErJVwT and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
-while a jam is on, a green pill sits just above the bottom nav on a phone (pages and toasts leave
-room for it, `--live-room`) and on the right of the top bar on wider screens: "● Live · Black Dog ·
-Opener ›", a hollow dot and "Nothing on yet · Helloween up first" when nothing's on. It opens the
-running order full screen, the one allowed full-screen view: the `live` search parameter, so ✕,
-Escape and the back gesture all close it and you land where you were. Inside, the Now strip
-(moving on, Start) and the running order; nothing pops up inside it, and Undo toasts show above
-it. The Now strip's "Running order ›" opens the same view. Two jams on at once: "Live · 2 jams on"
-goes to the Jams list. Whoever can move the jam on gets Next → (Start → when nothing's on) on
-the pill itself, with Undo; everyone else sees when they're up ("You: next"). Each set card wears its place ("On now", "2nd up", "Skipped
-tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
-(none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
-jam again" in the same place (back in session, with Undo).
+https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
+while a jam is on, phones get a round dark green button pinned to the top right, in line with the
+page's top row: at the far right, or just left of a + (NewSetPlus makes room with
+`useRoomForLiveCircle`), so the bottom of the screen stays free for Undo. A slowly pulsing dot while
+something's on (still for reduced motion), a hollow ring when nothing is, and a small blue tag when
+you're up ("next", "2", "now"). Wider screens get a pill on the right of the top bar instead: "●
+Live · Black Dog · Opener ›", with "You: next" in place of the ›. Neither moves the jam on: Next song
+and Start live only in the Now strip and the running order, so they're pressed on purpose. Both
+open the running order full screen, the one allowed full-screen view: the `live` search parameter,
+so ✕, Escape and the back gesture all close it and you land where you were. Inside, the Now strip
+and the running order; nothing pops up inside it, and Undo toasts show above it. The Now strip's
+"Running order ›" opens the same view. Two jams on at once: the button goes to the Jams list.
 
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
