@@ -46,6 +46,7 @@ function standInSheet(set: SheetSet): JamSheet {
         name: '',
         starts_on: '',
         start_time: null,
+        end_time: null,
         venue: null,
         description: null,
         status: 'upcoming',

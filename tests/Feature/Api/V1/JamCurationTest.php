@@ -30,6 +30,7 @@ describe('adding a jam', function (): void {
         $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.jams.store'), [
             'starts_on' => '2027-01-15',
             'start_time' => '19:30',
+            'end_time' => '23:30',
             'name' => 'New year jam',
             'venue_id' => $venue->id,
             'description' => 'Bring a stand.',
@@ -37,6 +38,7 @@ describe('adding a jam', function (): void {
             ->assertCreated()
             ->assertJsonPath('data.name', 'New year jam')
             ->assertJsonPath('data.start_time', '19:30')
+            ->assertJsonPath('data.end_time', '23:30')
             ->assertJsonPath('data.venue', [
                 'id' => $venue->id,
                 'name' => 'The Crown',
@@ -55,9 +57,9 @@ describe('adding a jam', function (): void {
     });
 
     it('needs a date', function (): void {
-        $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.jams.store'), ['start_time' => '8pm'])
+        $this->actingAs(User::factory()->admin()->create())->postJson(route('api.v1.jams.store'), ['start_time' => '8pm', 'end_time' => 'midnight'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['starts_on', 'start_time']);
+            ->assertJsonValidationErrors(['starts_on', 'start_time', 'end_time']);
     });
 
     it('tells the jams list who may add a jam', function (bool $isAdmin): void {
@@ -83,11 +85,13 @@ describe('changing a jam', function (): void {
         $venue = Venue::factory()->create();
 
         $this->actingAs(User::factory()->admin()->create())
-            ->patchJson(route('api.v1.jams.update', $jam), ['version' => 1, 'venue_id' => $venue->id, 'start_time' => '20:30'])
+            ->patchJson(route('api.v1.jams.update', $jam), ['version' => 1, 'venue_id' => $venue->id, 'start_time' => '20:30', 'end_time' => '00:00'])
             ->assertOk()
             ->assertJsonPath('data.version', 2)
             ->assertJsonPath('data.name', 'Friday jam')
             ->assertJsonPath('data.start_time', '20:30')
+            // Agreed 2026-12-24: a jam has an end time; earlier than the start is the next morning.
+            ->assertJsonPath('data.end_time', '00:00')
             ->assertJsonPath('data.venue.id', $venue->id);
     });
 

@@ -27,6 +27,16 @@ it('gives a jam as a calendar file with its time, venue and a link back', functi
         ->toContain("UID:jam-{$jam->id}@backstage.test\r\n");
 });
 
+it('ends the calendar entry at the jam\'s end time, the next morning when that\'s after midnight', function (): void {
+    config(['app.jam_timezone' => 'Europe/London']);
+    $late = Jam::factory()->create(['starts_on' => '2027-01-08', 'start_time' => '20:00', 'end_time' => '00:30']);
+    $early = Jam::factory()->create(['starts_on' => '2027-01-08', 'start_time' => '19:00', 'end_time' => '22:00']);
+    $ics = fn (Jam $jam): string => $this->actingAs(User::factory()->create())->get(route('api.v1.jams.calendar', $jam))->getContent();
+
+    expect($ics($late))->toContain("DTEND:20270109T003000Z\r\n")
+        ->and($ics($early))->toContain("DTEND:20270108T220000Z\r\n");
+});
+
 it('makes a jam with no start time an all-day entry', function (): void {
     $jam = Jam::factory()->create(['starts_on' => '2027-01-08', 'start_time' => null]);
 

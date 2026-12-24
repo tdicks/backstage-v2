@@ -22,6 +22,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-15',
         start_time: '20:00',
+        end_time: null,
         venue: crown,
         description: null,
         status: 'upcoming',
@@ -163,6 +164,27 @@ describe('JamHeader', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         expect(writes()[0]?.body).toEqual({ start_time: '18:00', version: 4 });
+    });
+
+    it('sets when the jam ends from the When row', async () => {
+        const jam = sheet({ abilities: admin, start_time: '20:00', end_time: null });
+        const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object), version: 5 } }));
+
+        await openOptions();
+        await userEvent.click(screen.getByRole('button', { name: /^When/ }));
+        fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '00:00' } });
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        // Agreed 2026-12-24: a jam has an end time.
+        expect(writes()[0]?.body).toEqual({ end_time: '00:00', version: 4 });
+    });
+
+    it('shows when the jam runs, start to end', async () => {
+        const jam = sheet({ abilities: admin, start_time: '20:00', end_time: '00:00' });
+        await renderHeader(jam, () => json(200, { data: jam }));
+
+        await openOptions();
+        expect(screen.getByRole('button', { name: /^When/ })).toHaveTextContent('8pm–midnight');
     });
 
     it('picks another saved venue with one tap, from the Venue row', async () => {

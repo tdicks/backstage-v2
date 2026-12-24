@@ -18,7 +18,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /** One night at a venue. A jam has one sheet: its sets, their songs and slots. */
-#[Fillable(['name', 'starts_on', 'start_time', 'description', 'status', 'is_taking_names'])]
+#[Fillable(['name', 'starts_on', 'start_time', 'end_time', 'description', 'status', 'is_taking_names'])]
 class Jam extends Model
 {
     /** @use HasFactory<JamFactory> */
@@ -52,6 +52,12 @@ class Jam extends Model
     public function startTimeForPeople(): ?string
     {
         return $this->start_time === null ? null : substr((string) $this->start_time, 0, 5);
+    }
+
+    /** The end time as people write it, e.g. "00:00". Earlier than the start means the next morning. Null when not set. */
+    public function endTimeForPeople(): ?string
+    {
+        return $this->end_time === null ? null : substr((string) $this->end_time, 0, 5);
     }
 
     /** @return HasManyThrough<SetSong, Set, $this> */

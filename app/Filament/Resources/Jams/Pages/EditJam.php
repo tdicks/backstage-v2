@@ -29,7 +29,7 @@ class EditJam extends EditRecord
         /** @var Jam $jam */
         $jam = $this->getRecord();
 
-        return [...$data, 'start_time' => $jam->startTimeForPeople()];
+        return [...$data, 'start_time' => $jam->startTimeForPeople(), 'end_time' => $jam->endTimeForPeople()];
     }
 
     /**
@@ -42,12 +42,14 @@ class EditJam extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         $time = $data['start_time'] ?? null;
+        $endTime = $data['end_time'] ?? null;
 
         try {
             return app(UpdateJam::class)->handle(auth()->user(), $record, (int) ($data['version'] ?? $record->version), [
                 'name' => trim((string) $data['name']),
                 'starts_on' => (string) $data['starts_on'],
                 'start_time' => $time === null || $time === '' ? null : substr((string) $time, 0, 5),
+                'end_time' => $endTime === null || $endTime === '' ? null : substr((string) $endTime, 0, 5),
                 'venue_id' => $data['venue_id'] ?? null,
                 'host_person_id' => $data['host_person_id'] ?? null,
                 'description' => $data['description'] ?? null,

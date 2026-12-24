@@ -9,12 +9,19 @@ import { dateTimeClass } from '@/components/OptionRows';
 import { usualStartTime } from './JamOptions';
 import { filledButton, plainButton } from '@/components/buttons';
 
-export type JamField = 'name' | 'starts_on' | 'start_time' | 'venue' | 'description';
+export type JamField = 'name' | 'starts_on' | 'start_time' | 'end_time' | 'venue' | 'description';
 
-type Draft = { name: string; start_time: string; venue_id: number | null; description: string };
+type Draft = { name: string; start_time: string; end_time: string; venue_id: number | null; description: string };
 
 // A new jam starts at 6pm unless changed (agreed 2026-12-24).
-const emptyDraft: Draft = { name: '', start_time: usualStartTime, venue_id: null, description: '' };
+/** Four hours after a start time, "20:00" → "00:00": a new jam's end until someone changes it (agreed 2026-12-24). */
+function fourHoursAfter(time: string): string {
+    const [hours = 0, minutes = 0] = time.split(':').map(Number);
+
+    return `${String((hours + 4) % 24).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+const emptyDraft: Draft = { name: '', start_time: usualStartTime, end_time: fourHoursAfter(usualStartTime), venue_id: null, description: '' };
 
 function Line({ label, htmlFor, id, children }: { label: string; htmlFor?: string; id?: string; children: ReactNode }) {
     return (
@@ -88,7 +95,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
     const [draft, setDraft] = useState<Draft>(emptyDraft);
     const [draftDate, setDraftDate] = useState('');
     const [problem, setProblem] = useState<string | null>(null);
-    const ids = { name: useId(), date: useId(), time: useId(), venue: useId(), about: useId() };
+    const ids = { name: useId(), date: useId(), time: useId(), end: useId(), venue: useId(), about: useId() };
     const venueRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -103,6 +110,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
               name: sheet.name,
               starts_on: sheet.starts_on,
               start_time: sheet.start_time ?? '',
+              end_time: sheet.end_time ?? '',
               venue_id: sheet.venue?.id ?? null,
               description: sheet.description ?? '',
           }
@@ -115,6 +123,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
                 starts_on: startsOn,
                 name: draft.name || null,
                 start_time: draft.start_time || null,
+                end_time: draft.end_time || null,
                 venue_id: draft.venue_id,
                 description: draft.description || null,
             },
@@ -136,6 +145,13 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
             setDraft((current) => ({
                 name: changes.name ?? current.name,
                 start_time: changes.start_time === undefined ? current.start_time : (changes.start_time ?? ''),
+                // An end nobody has touched follows the start, four hours on.
+                end_time:
+                    changes.end_time !== undefined
+                        ? (changes.end_time ?? '')
+                        : changes.start_time && current.end_time === fourHoursAfter(current.start_time)
+                          ? fourHoursAfter(changes.start_time)
+                          : current.end_time,
                 venue_id: changes.venue_id === undefined ? current.venue_id : changes.venue_id,
                 description: changes.description === undefined ? current.description : (changes.description ?? ''),
             }));
@@ -165,7 +181,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
                     }}
                 />
             </Line>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
                 <Line label="Date" htmlFor={ids.date}>
                     <input
                         id={ids.date}
@@ -195,6 +211,16 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
                         value={values.start_time}
                         autoFocus={focus === 'start_time'}
                         onChange={(event) => change({ start_time: event.target.value === '' ? null : event.target.value })}
+                        className={cn(lineInput, dateTimeClass)}
+                    />
+                </Line>
+                <Line label="Ends" htmlFor={ids.end}>
+                    <input
+                        id={ids.end}
+                        type="time"
+                        value={values.end_time}
+                        autoFocus={focus === 'end_time'}
+                        onChange={(event) => change({ end_time: event.target.value === '' ? null : event.target.value })}
                         className={cn(lineInput, dateTimeClass)}
                     />
                 </Line>

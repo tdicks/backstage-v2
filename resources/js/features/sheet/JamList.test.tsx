@@ -23,6 +23,7 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         name: 'Friday jam',
         starts_on: '2027-01-09',
         start_time: null,
+        end_time: null,
         venue_name: null,
         status: 'upcoming',
         is_taking_names: true,
@@ -157,6 +158,7 @@ describe('JamList for admins', () => {
         name: 'Friday jam',
         starts_on: '2027-01-15',
         start_time: '20:00',
+        end_time: null,
         venue: null,
         description: null,
         status: 'upcoming',
@@ -204,14 +206,14 @@ describe('JamList for admins', () => {
             {
                 url: expect.stringContaining('/api/v1/jams'),
                 method: 'POST',
-                body: { starts_on: '2027-01-15', name: null, start_time: '20:00', venue_id: null, description: null },
+                body: { starts_on: '2027-01-15', name: null, start_time: '20:00', end_time: '00:00', venue_id: null, description: null },
             },
         ]);
         expect(within(card).getByLabelText('Name')).toHaveAttribute('placeholder', 'Friday jam');
     });
 
     it('shows the start time and venue on a jam card', async () => {
-        await renderWithProviders(<JamList jams={[jam({ start_time: '19:30', venue_name: 'The Crown', sets_count: 2 })]} />);
+        await renderWithProviders(<JamList jams={[jam({ start_time: '19:30', end_time: null, venue_name: 'The Crown', sets_count: 2 })]} />);
 
         const card = screen.getByRole('article', { name: 'Friday jam' });
         expect(within(card).getByText(/· 7:30pm$/)).toBeInTheDocument();

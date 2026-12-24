@@ -7872,6 +7872,12 @@
                             "null"
                         ]
                     },
+                    "end_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "name": {
                         "type": [
                             "string",
@@ -8242,6 +8248,12 @@
                             "null"
                         ]
                     },
+                    "end_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "venue_name": {
                         "type": [
                             "string",
@@ -8384,6 +8396,7 @@
                     "name",
                     "starts_on",
                     "start_time",
+                    "end_time",
                     "venue_name",
                     "status",
                     "is_taking_names",
@@ -8417,6 +8430,12 @@
                         "type": "string"
                     },
                     "start_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "end_time": {
                         "type": [
                             "string",
                             "null"
@@ -8661,6 +8680,7 @@
                     "name",
                     "starts_on",
                     "start_time",
+                    "end_time",
                     "venue",
                     "description",
                     "status",
@@ -10465,6 +10485,12 @@
                         "format": "date"
                     },
                     "start_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "end_time": {
                         "type": [
                             "string",
                             "null"

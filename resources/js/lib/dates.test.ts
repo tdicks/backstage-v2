@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byMonth, clockTime, jamDate, monthHeading, startTime, weekday } from './dates';
+import { byMonth, clockTime, jamDate, monthHeading, startTime, timeSpan, weekday } from './dates';
 
 describe('jamDate', () => {
     const today = new Date(2027, 0, 5);
@@ -10,6 +10,14 @@ describe('jamDate', () => {
 
     it('adds the year only when it is not this year', () => {
         expect(jamDate('2026-12-12', today)).toBe('Sat 12 Dec 2026');
+    });
+});
+
+describe('timeSpan', () => {
+    it('joins the start and end, saying midnight for 00:00, or gives just the start', () => {
+        expect(timeSpan('20:00', '00:00')).toBe('8pm–midnight');
+        expect(timeSpan('19:30', '23:30')).toBe('7:30pm–11:30pm');
+        expect(timeSpan('20:00', null)).toBe('8pm');
     });
 });
 

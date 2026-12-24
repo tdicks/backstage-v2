@@ -3,7 +3,7 @@ import { rowList } from '@/components/Row';
 import { dateTimeClass, fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import { jamDate, startTime } from '@/lib/dates';
+import { jamDate, timeSpan } from '@/lib/dates';
 import { useUpdateJam, type JamChanges, type JamSheet } from './queries';
 import { VenuePicker } from './VenuePicker';
 
@@ -67,7 +67,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
             </OptionRow>
             <OptionRow
                 label="When"
-                detail={`${jamDate(sheet.starts_on)} · ${sheet.start_time ? startTime(sheet.start_time) : 'no start time'}`}
+                detail={`${jamDate(sheet.starts_on)} · ${sheet.start_time ? timeSpan(sheet.start_time, sheet.end_time) : 'no start time'}`}
                 isOpen={openRow === 'when'}
                 onClick={() => toggleRow('when')}
             >
@@ -154,10 +154,13 @@ function TextForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (chang
 function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (changes: JamChanges) => void; onCancel: () => void }) {
     const savedTime = sheet.start_time?.slice(0, 5) ?? null;
     const [date, setDate] = useState(sheet.starts_on);
+    const savedEnd = sheet.end_time?.slice(0, 5) ?? null;
     const [time, setTime] = useState(savedTime ?? usualStartTime);
+    const [end, setEnd] = useState(savedEnd ?? '');
     const changes: JamChanges = {
         ...(date !== '' && date !== sheet.starts_on ? { starts_on: date } : {}),
         ...(time !== (savedTime ?? '') ? { start_time: time === '' ? null : time } : {}),
+        ...(end !== (savedEnd ?? '') ? { end_time: end === '' ? null : end } : {}),
     };
 
     return (
@@ -167,7 +170,7 @@ function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (chang
                 onSave(changes);
             }}
         >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
                 <label className="block min-w-0">
                     <span className={labelClass}>Date</span>
                     <input
@@ -185,6 +188,16 @@ function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (chang
                         name="start_time"
                         value={time}
                         onChange={(event) => setTime(event.target.value)}
+                        className={cn(fieldClass, dateTimeClass, 'min-h-11')}
+                    />
+                </label>
+                <label className="block min-w-0">
+                    <span className={labelClass}>Ends</span>
+                    <input
+                        type="time"
+                        name="end_time"
+                        value={end}
+                        onChange={(event) => setEnd(event.target.value)}
                         className={cn(fieldClass, dateTimeClass, 'min-h-11')}
                     />
                 </label>

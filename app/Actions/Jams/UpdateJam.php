@@ -20,7 +20,7 @@ class UpdateJam
     public function __construct(private Notices $notices) {}
 
     /**
-     * @param  array{name?: string, starts_on?: string, start_time?: string|null, venue_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool}  $changes
+     * @param  array{name?: string, starts_on?: string, start_time?: string|null, end_time?: string|null, venue_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool}  $changes
      */
     public function handle(User $user, Jam $jam, int $version, array $changes): Jam
     {

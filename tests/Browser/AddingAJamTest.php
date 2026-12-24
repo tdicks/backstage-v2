@@ -24,7 +24,7 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
         JS))->toBeTrue();
 
     $page
-        ->type('[aria-label="New jam"] input[type="time"]', '20:00')
+        ->type('[aria-label="New jam"] input[type="time"] >> nth=0', '20:00')
         ->type('[aria-label="New jam"] input[type="date"]', '2027-01-15')
         ->click('Add jam')
         ->assertSee('Added Friday jam')
@@ -44,6 +44,8 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
 
     expect(Jam::query()->sole())
         ->name->toBe('Friday jam')
+        // An end nobody touched follows the start, four hours on.
+        ->endTimeForPeople()->toBe('00:00')
         ->starts_on->toDateString()->toBe('2027-01-15')
         ->startTimeForPeople()->toBe('20:00');
 });

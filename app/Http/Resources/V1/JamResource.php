@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class JamResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, starts_on: string, start_time: string|null, venue_name: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, free_parts_count: int, played_songs_count: int, featured_sets: list<string>, your_song_count: int, your_played_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null, is_here: bool, can_check_in: bool, going: array{count: int, faces: list<PersonResource>}|null, your_sets: list<array{id: int, name: string, run_by: string|null, place: int|null, songs: list<array{id: int, title: string, parts: list<string>}>}>}
+     * @return array{id: int, name: string, starts_on: string, start_time: string|null, end_time: string|null, venue_name: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, sets_count: int, free_parts_count: int, played_songs_count: int, featured_sets: list<string>, your_song_count: int, your_played_song_count: int, your_attendance: 'coming'|'maybe'|'not_coming'|null, is_here: bool, can_check_in: bool, going: array{count: int, faces: list<PersonResource>}|null, your_sets: list<array{id: int, name: string, run_by: string|null, place: int|null, songs: list<array{id: int, title: string, parts: list<string>}>}>}
      */
     public function toArray(Request $request): array
     {
@@ -26,6 +26,7 @@ class JamResource extends JsonResource
             'name' => $this->name,
             'starts_on' => $this->starts_on->toDateString(),
             'start_time' => $this->startTimeForPeople(),
+            'end_time' => $this->endTimeForPeople(),
             'venue_name' => $this->venue?->name,
             'status' => $this->status->value,
             'is_taking_names' => $this->is_taking_names,

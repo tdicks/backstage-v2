@@ -41,7 +41,10 @@ class JamCalendarController extends Controller
         } else {
             $start = CarbonImmutable::parse($jam->starts_on->toDateString().' '.$time, $timezone)->utc();
             $lines[] = 'DTSTART:'.$start->format('Ymd\THis\Z');
-            $lines[] = 'DTEND:'.$start->addHours(self::HOURS)->format('Ymd\THis\Z');
+            $end = $jam->endTimeForPeople();
+            $ends = $end === null ? $start->addHours(self::HOURS) : CarbonImmutable::parse($jam->starts_on->toDateString().' '.$end, $timezone)->utc();
+            // An end earlier than the start is the next morning.
+            $lines[] = 'DTEND:'.($ends->lessThanOrEqualTo($start) ? $ends->addDay() : $ends)->format('Ymd\THis\Z');
         }
 
         $lines[] = 'SUMMARY:'.$this->escape($jam->name);

@@ -57,6 +57,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-15',
         start_time: '20:00',
+        end_time: null,
         venue: null,
         description: null,
         status: 'in_session',

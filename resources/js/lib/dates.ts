@@ -58,6 +58,17 @@ export function startTime(time: string): string {
     return minutes === 0 ? `${hour}${suffix}` : `${hour}:${String(minutes).padStart(2, '0')}${suffix}`;
 }
 
+/** "8pm–midnight", or just "8pm" when no end is set (agreed 2026-12-24: a jam has an end time). */
+export function timeSpan(start: string, end: string | null): string {
+    if (end === null) {
+        return startTime(start);
+    }
+
+    const ends = end.startsWith('00:00') ? 'midnight' : startTime(end);
+
+    return `${startTime(start)}–${ends}`;
+}
+
 /** The weekday of an API date, e.g. "2027-01-15" → "Friday". */
 export function weekday(isoDate: string): string {
     const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number);

@@ -143,6 +143,7 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
         name: 'Friday jam',
         starts_on: '2027-01-08',
         start_time: '20:00',
+        end_time: null,
         venue_name: "The Fiddler's",
         status: 'upcoming',
         is_taking_names: true,

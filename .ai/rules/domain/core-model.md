@@ -8,7 +8,7 @@ built around these and must name which one it belongs to.
 | --- | --- | --- |
 | Person | Someone who plays, hosts or organises | Either an account or a **guest**. |
 | Song | An entry in the one shared songbook | Has usual parts. "Standard" is a flag, not a separate model. |
-| Jam | One night at a venue | Date, optional start time and venue (venues are a saved list with addresses). Sign-ups open or closed; in session or closed; a running order on the night (`sets.running_order`, separate from the sheet's `position`; sets with none come after, in sheet order). What's on now is never stored: it's the first song not played or skipped in the first set still to come (`App\Support\RunningOrder`). |
+| Jam | One night at a venue | Date, optional start and end times (`end_time`, agreed 2026-12-24: earlier than the start means the next morning; new jams from the app default to four hours after the start, and an end nobody has touched follows the start) and venue (venues are a saved list with addresses). Sign-ups open or closed; in session or closed; a running order on the night (`sets.running_order`, separate from the sheet's `position`; sets with none come after, in sheet order). What's on now is never stored: it's the first song not played or skipped in the first set still to come (`App\Support\RunningOrder`). |
 | Set | A group of songs run by one person | Belongs to a jam, or to no jam yet (planned in advance). Has an owner and collaborators. |
 
 ## Links

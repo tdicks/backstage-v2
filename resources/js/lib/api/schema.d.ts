@@ -1580,6 +1580,7 @@ export interface components {
             /** Format: date */
             starts_on: string;
             start_time?: string | null;
+            end_time?: string | null;
             name?: string | null;
             venue_id?: number | null;
             description?: string | null;
@@ -1693,6 +1694,7 @@ export interface components {
             name: string;
             starts_on: string;
             start_time: string | null;
+            end_time: string | null;
             venue_name: string | null;
             /** @enum {string} */
             status: "upcoming" | "in_session" | "finished";
@@ -1731,6 +1733,7 @@ export interface components {
             name: string;
             starts_on: string;
             start_time: string | null;
+            end_time: string | null;
             venue: components["schemas"]["VenueResource"] | null;
             description: string | null;
             /** @enum {string} */
@@ -2245,6 +2248,7 @@ export interface components {
             /** Format: date */
             starts_on?: string;
             start_time?: string | null;
+            end_time?: string | null;
             venue_id?: number | null;
             host_person_id?: number | null;
             description?: string | null;

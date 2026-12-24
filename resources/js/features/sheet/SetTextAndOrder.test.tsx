@@ -66,6 +66,7 @@ function sheetWith(set: SheetSet): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-09',
         start_time: null,
+        end_time: null,
         venue: null,
         description: null,
         status: 'upcoming',

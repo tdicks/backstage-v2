@@ -20,7 +20,7 @@ class AddJam
     public function __construct(private Notices $notices) {}
 
     /**
-     * @param  array{starts_on: string, start_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null}  $details
+     * @param  array{starts_on: string, start_time?: string|null, end_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null}  $details
      */
     public function handle(User $user, array $details): Jam
     {
@@ -33,6 +33,7 @@ class AddJam
             'name' => filled($details['name'] ?? null) ? $details['name'] : $startsOn->format('l').' jam',
             'starts_on' => $startsOn->toDateString(),
             'start_time' => $details['start_time'] ?? null,
+            'end_time' => $details['end_time'] ?? null,
             'venue_id' => $details['venue_id'] ?? null,
             'description' => $details['description'] ?? null,
             'host_person_id' => $user->person->id,

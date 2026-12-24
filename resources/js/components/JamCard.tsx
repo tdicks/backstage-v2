@@ -9,7 +9,7 @@ import { GoingLine } from '@/features/sheet/GoingLine';
 import { daysAway } from '@/features/sheet/JamHeader';
 import { useSetAttendance, type JamSummary } from '@/features/sheet/queries';
 import { cn } from '@/lib/cn';
-import { jamDate, startTime } from '@/lib/dates';
+import { jamDate, timeSpan } from '@/lib/dates';
 import { jamStatus, StatusDot } from '@/lib/status';
 import { listInWords } from '@/lib/words';
 
@@ -182,7 +182,7 @@ export function JamCard({
     const isLive = jam.status === 'in_session';
     const isFinished = jam.status === 'finished';
     const away = isLive ? null : daysAway(jam.starts_on);
-    const time = jam.start_time ? startTime(jam.start_time) : null;
+    const time = jam.start_time ? timeSpan(jam.start_time, jam.end_time) : null;
     const yours = isFinished ? yourLine(jam, from === 'Jams') : null;
     const hasSongs = !isFinished && jam.your_sets.length > 0;
 

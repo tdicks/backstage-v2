@@ -23,6 +23,7 @@ class AddJamRequest extends FormRequest
         return [
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i'],
             'name' => ['nullable', 'string', 'max:120'],
             'venue_id' => ['nullable', 'integer', 'exists:venues,id'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -30,11 +31,11 @@ class AddJamRequest extends FormRequest
     }
 
     /**
-     * @return array{starts_on: string, start_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null}
+     * @return array{starts_on: string, start_time?: string|null, end_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null}
      */
     public function details(): array
     {
-        /** @var array{starts_on: string, start_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null} */
+        /** @var array{starts_on: string, start_time?: string|null, end_time?: string|null, name?: string|null, venue_id?: int|null, description?: string|null} */
         return $this->validated();
     }
 }

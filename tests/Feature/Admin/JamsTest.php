@@ -88,13 +88,14 @@ it('saves details through the app’s rules', function (): void {
     $venue = Venue::factory()->create(['name' => 'The Fox']);
 
     Livewire::test(EditJam::class, ['record' => $jam->id])
-        ->fillForm(['name' => 'Christmas jam', 'start_time' => '20:30', 'venue_id' => $venue->id])
+        ->fillForm(['name' => 'Christmas jam', 'start_time' => '20:30', 'end_time' => '00:30', 'venue_id' => $venue->id])
         ->call('save')
         ->assertHasNoFormErrors();
 
     expect($jam->fresh())
         ->name->toBe('Christmas jam')
         ->startTimeForPeople()->toBe('20:30')
+        ->endTimeForPeople()->toBe('00:30')
         ->venue_id->toBe($venue->id)
         ->version->toBe($jam->version + 1);
 });
