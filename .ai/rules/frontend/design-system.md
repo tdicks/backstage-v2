@@ -271,7 +271,7 @@ Live · Black Dog · Opener ›", with "You: next" in place of the ›. Neither 
 and Start live only in the Now strip and the running order, so they're pressed on purpose. Both
 open the running order full screen, the one allowed full-screen view: the `live` search parameter,
 so ✕, Escape and the back gesture all close it and you land where you were. Inside, the Now strip
-and the running order; nothing pops up inside it, and Undo toasts show above it. The Now strip's
+and the running order; nothing pops up inside it, and Undo toasts show above it, at the bottom of the screen (it covers the nav; `data-live-view` on the page). The Now strip's
 "Running order ›" opens the same view. On the jam's own page the badge and the pill step aside
 while the Now strip is on screen (it already says what's on);
 there the top of the strip (what's on, the song, who's on it, with a ›) opens the view, while the

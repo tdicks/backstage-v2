@@ -237,10 +237,13 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
         const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const overflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+        // Undo toasts drop to the bottom of the screen while the view covers the nav (agreed 2026-12-24).
+        document.documentElement.dataset.liveView = 'open';
         closeRef.current?.focus();
 
         return () => {
             document.body.style.overflow = overflow;
+            delete document.documentElement.dataset.liveView;
             before?.focus?.();
         };
     }, []);

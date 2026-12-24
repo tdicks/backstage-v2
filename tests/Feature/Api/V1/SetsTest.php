@@ -403,7 +403,7 @@ describe('after the jam has finished', function (): void {
             ->assertJsonPath('message', 'This jam has finished.');
 
         $this->actingAs($admin)->getJson(route('api.v1.jams.show', $set->jam_id))
-            ->assertJsonPath('data.sets.0.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => false, 'hand_over' => false, 'leave' => false, 'tick_off' => true, 'ask_to_play' => false, 'reset_played' => true, 'put_on_jam' => false, 'take_off_jam' => false, 'feature' => false, 'aim' => false]);
+            ->assertJsonPath('data.sets.0.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => false, 'hand_over' => false, 'leave' => false, 'tick_off' => true, 'ask_to_play' => false, 'reset_played' => true, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false]);
         $this->actingAs($admin)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id])->assertOk();
         $this->actingAs($admin)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->fresh()->version, 'name' => 'Heavy hour'])->assertOk();
 

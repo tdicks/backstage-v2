@@ -5,6 +5,8 @@ namespace App\Actions\Sets;
 use App\Models\Jam;
 use App\Models\Set;
 use App\Models\User;
+use App\Policies\JamPolicy;
+use App\Policies\SetPolicy;
 use App\Support\Notices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -34,7 +36,7 @@ class MoveSetToJam
 
         $set->setRelation('jam', $jam);
         // An admin putting it back (Undo) takes their "unscheduled" back out of the owner's notice.
-        $this->notices->setChanged($user, $set, "scheduled this set for {$jam->name}", "unscheduled this set from {$jam->name}");
+        $this->notices->setChanged($user, $set, "scheduled this set for {$jam->name}", "unscheduled this set from {$jam->name}", $this->as($user, $set, $jam));
         $first = $set->setSongs()->with('song')->orderBy('position')->first();
 
         if ($first !== null) {
@@ -48,12 +50,23 @@ class MoveSetToJam
     {
         Gate::forUser($user)->authorize('takeOffJam', $set->loadMissing(['jam', 'collaborators']));
 
-        // Before it leaves: an admin doing it tells the owner (agreed 2026-12-24).
-        $this->notices->setChanged($user, $set, "unscheduled this set from {$set->jam->name}", "scheduled this set for {$set->jam->name}");
+        // Before it leaves: the host or an admin doing it tells the owner (agreed 2026-12-24), after
+        // the jam has finished too.
+        $this->notices->setChanged($user, $set, "unscheduled this set from {$set->jam->name}", "scheduled this set for {$set->jam->name}", $this->as($user, $set, $set->jam));
         $this->notices->setGone($set);
         $set->forceFill(['jam_id' => null, 'unscheduled_from_jam_id' => $set->jam_id, 'position' => 0, 'running_order' => null, 'version' => $set->version + 1])->save();
         $set->setRelation('jam', null);
 
         return Set::loadForSheet($set, $user->person);
+    }
+
+    /** "host" or "admin" when they move someone else's set, else null (nobody to tell). */
+    private function as(User $user, Set $set, Jam $jam): ?string
+    {
+        if (app(SetPolicy::class)->runs($user->person, $set->loadMissing('collaborators')) || ! app(JamPolicy::class)->hosts($user, $jam)) {
+            return null;
+        }
+
+        return $jam->host_person_id !== null && $jam->host_person_id === $user->person?->id ? 'host' : 'admin';
     }
 }

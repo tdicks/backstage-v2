@@ -86,6 +86,10 @@ it('keeps the Live badge at the top of the page, scrolling with it, moving on on
         ->click('[role="dialog"] button:text-is("Next song →")')
         ->assertSee('Enter Sandman played · Paranoid is on')
         ->assertNoJavaScriptErrors();
+
+    // Undo sits at the bottom of the screen while the view is open, clear of its buttons.
+    $gapBelowToast = $page->script('window.innerHeight - document.querySelector(".stays-put-toast").getBoundingClientRect().bottom');
+    expect($gapBelowToast)->toBeLessThan(48);
 });
 
 it('hides the Live badge on the jam page while the strip shows, and opens the view from the strip', function (): void {

@@ -209,13 +209,13 @@ class Notices
      * A change that reverses one still in the notice (`$reverses`, e.g. "added bass to Valerie" when
      * rubbing that part out) takes that one out instead.
      */
-    public function setChanged(User $user, Set $set, string $change, ?string $reverses = null): void
+    public function setChanged(User $user, Set $set, string $change, ?string $reverses = null, ?string $as = null): void
     {
         if ($reverses !== null && $this->setChangeUndone($user, $set, $reverses)) {
             return;
         }
 
-        $as = app(SetPolicy::class)->editsAs($user, $set->loadMissing(['jam', 'collaborators', 'owner']));
+        $as ??= app(SetPolicy::class)->editsAs($user, $set->loadMissing(['jam', 'collaborators', 'owner']));
         $owner = $set->owner;
 
         if ($as === null || ! $this->canTell($owner, $user->person)) {

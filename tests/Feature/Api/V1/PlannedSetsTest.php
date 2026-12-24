@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\JamStatus;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Person;
@@ -197,5 +198,24 @@ it('lets the jam\'s host unschedule a set on their jam, and put it back on that 
     $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])->assertOk();
 
     expect($set->fresh())->jam_id->toBe($jam->id)->unscheduled_from_jam_id->toBeNull()
+        ->and(Notice::query()->where('person_id', $owner->person->id)->count())->toBe(0);
+});
+
+it('lets the host send an unplayed set back to planned after the jam has finished, with Undo', function (): void {
+    $owner = User::factory()->create();
+    $host = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'host_person_id' => $host->person->id, 'status' => JamStatus::Finished]);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $owner->person->id]);
+    SetSong::factory()->for($set)->create();
+    $played = Set::factory()->for($jam)->create(['owner_person_id' => $owner->person->id]);
+    SetSong::factory()->for($played)->create(['played_at' => now()]);
+
+    $this->actingAs(User::factory()->create())->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertForbidden();
+    $this->actingAs($host)->deleteJson(route('api.v1.sets.jam.destroy', $played))->assertForbidden();
+    $this->actingAs($host)->deleteJson(route('api.v1.sets.jam.destroy', $set))->assertOk()->assertJsonPath('data.is_planned', true);
+    expect(Notice::query()->where('person_id', $owner->person->id)->sole()->data['changes'])->toBe(['unscheduled this set from Friday jam']);
+
+    $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])->assertOk();
+    expect($set->fresh()->jam_id)->toBe($jam->id)
         ->and(Notice::query()->where('person_id', $owner->person->id)->count())->toBe(0);
 });

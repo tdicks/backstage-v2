@@ -644,10 +644,13 @@ describe('The Live pill', () => {
 
         const view = await screen.findByRole('dialog', { name: 'Running order' });
         expect(within(view).getByText('Friday jam · on now')).toBeInTheDocument();
+        // Undo drops to the bottom of the screen while the view is open.
+        expect(document.documentElement.dataset.liveView).toBe('open');
         expect(within(view).getByRole('list', { name: 'Running order' })).toBeInTheDocument();
         expect(within(view).getByRole('button', { name: 'Close the running order' })).toHaveFocus();
         await userEvent.click(within(view).getByRole('button', { name: 'Close the running order' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(document.documentElement.dataset.liveView).toBeUndefined();
 
         await userEvent.click(screen.getByRole('button', { name: /^Live: / }));
         await screen.findByRole('dialog', { name: 'Running order' });
