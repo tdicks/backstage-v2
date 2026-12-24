@@ -98,10 +98,9 @@ function YourSongs({ jam, from, isOpen, onToggle }: { jam: JamSummary; from: Pla
                     <ul aria-label={`Your songs at ${jam.name}`} className="flex flex-col">
                         {jam.your_sets.map((set) => (
                             <li key={set.id} className="border-t border-rule py-2 first:border-t-0 first:pt-0">
-                                <p className="text-body">
-                                    <b className="font-bold">{set.name}</b>
-                                    <span className="text-detail text-muted">{` · ${setDetail(set)}`}</span>
-                                </p>
+                                {/* Who runs it and its place on their own line, so a long set name doesn't wrap into them. */}
+                                <p className="text-body font-bold">{set.name}</p>
+                                <p className="text-detail text-muted">{setDetail(set)}</p>
                                 <ul aria-label={set.name} className="mt-1 ml-0.5 border-l-2 border-you-soft pl-2.5">
                                     {set.songs.map((song) => (
                                         <li key={song.id} className="flex min-h-8 items-center justify-between gap-2 text-body font-semibold">

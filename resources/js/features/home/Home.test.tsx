@@ -129,8 +129,8 @@ describe('Requests', () => {
         const soul = screen.getByRole('list', { name: 'Soul corner' });
         expect(soul).toHaveTextContent('Respect');
         expect(soul).toHaveTextContent('Bass');
-        expect(screen.getByText('· Jo’s set · 1st up')).toBeInTheDocument();
-        expect(screen.getByText('· your set · 2nd up')).toBeInTheDocument();
+        expect(screen.getByText('Jo’s set · 1st up')).toBeInTheDocument();
+        expect(screen.getByText('your set · 2nd up')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Show on jam page' })).toHaveAttribute('href', '/jams/4?show=yours');
     });
 });
