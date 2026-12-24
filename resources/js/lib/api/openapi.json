@@ -6844,6 +6844,93 @@
                 }
             }
         },
+        "/jams/{jam}/tonight/sets/{set}/aim": {
+            "put": {
+                "operationId": "v1.tonight.aim",
+                "summary": "Aim the set at roughly a time (\"about 9:15\"), or stop aiming it. Host or admin, until the jam finishes",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AimSetRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/jams/{jam}/tonight/sets/{set}/skipped": {
             "put": {
                 "operationId": "v1.tonight.skip-set",
@@ -8000,6 +8087,22 @@
                 ],
                 "title": "AddVenueRequest"
             },
+            "AimSetRequest": {
+                "type": "object",
+                "description": "Roughly when a set should go on, or null to stop aiming it.",
+                "properties": {
+                    "aimed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "aimed_at"
+                ],
+                "title": "AimSetRequest"
+            },
             "ArtistSuggestionResource": {
                 "type": "object",
                 "properties": {
@@ -8551,6 +8654,9 @@
                             },
                             "arrange": {
                                 "type": "boolean"
+                            },
+                            "aim": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -8564,7 +8670,8 @@
                             "finish_jam",
                             "reopen_jam",
                             "move_on",
-                            "arrange"
+                            "arrange",
+                            "aim"
                         ]
                     },
                     "tonight": {
@@ -8629,6 +8736,120 @@
                         "required": [
                             "goes_live_at",
                             "now",
+                            "sets"
+                        ]
+                    },
+                    "timings": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Estimated times (agreed 2026-12-24); who's missing and when they said they'd come only for the host and admins.",
+                        "properties": {
+                            "finishes_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "spare_minutes": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "sets": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "set_id": {
+                                            "type": "integer"
+                                        },
+                                        "starts_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "minutes": {
+                                            "type": "integer"
+                                        },
+                                        "lineup_changes": {
+                                            "type": "integer"
+                                        },
+                                        "is_owner_present": {
+                                            "type": "boolean"
+                                        },
+                                        "aimed_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "minutes_off_aim": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "here": {
+                                            "type": "integer"
+                                        },
+                                        "of": {
+                                            "type": "integer"
+                                        },
+                                        "counts": {
+                                            "type": "string",
+                                            "enum": [
+                                                "here",
+                                                "going"
+                                            ]
+                                        },
+                                        "waiting": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "arriving_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "name",
+                                                    "arriving_at"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "set_id",
+                                        "starts_at",
+                                        "minutes",
+                                        "lineup_changes",
+                                        "is_owner_present",
+                                        "aimed_at",
+                                        "minutes_off_aim",
+                                        "here",
+                                        "of",
+                                        "counts",
+                                        "waiting"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "finishes_at",
+                            "spare_minutes",
                             "sets"
                         ]
                     },
@@ -8711,6 +8932,7 @@
                     "your_check_in",
                     "abilities",
                     "tonight",
+                    "timings",
                     "door",
                     "going",
                     "sets"

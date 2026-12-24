@@ -22,7 +22,7 @@ class ManageParts extends ManageRecords
                 ->label('New part')
                 ->using(function (array $data, Parts $parts): Part {
                     $part = $parts->writeIn(auth()->user()->person, $data['name']);
-                    $part->update(Arr::only($data, ['short_name', 'is_standard', 'is_default']));
+                    $part->update(Arr::only($data, ['short_name', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default']));
                     $part->setClashes(array_map('intval', $data['clashes'] ?? []));
                     $part->forceFill(['clashes_reviewed_at' => now()])->save();
 

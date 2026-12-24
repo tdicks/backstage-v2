@@ -117,6 +117,19 @@ class JamPolicy
     }
 
     /**
+     * Aiming a set at a time (agreed 2026-12-24): the host or an admin, any time before the jam
+     * finishes, so "we'll all be there by 9" can be noted when it's said.
+     */
+    public function aim(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can aim a set at a time.');
+        }
+
+        return $jam->status === JamStatus::Finished ? Response::deny('This jam has finished.') : Response::allow();
+    }
+
+    /**
      * The running order (moving sets, putting one on now, skipping one tonight, marking one as
      * played): the host or an admin, on the day.
      */

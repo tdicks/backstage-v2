@@ -82,6 +82,8 @@ the jam's host):
 - `arrange` (running order arrows, Put on now, Skip tonight, Bring back, Mark as played): host or
   admin, on the day or in session, until finished. The running order never changes the sheet's
   order, so nobody's ability to manage or add sets depends on it.
+- `aim` (aim a set at a time, `PUT jams/{jam}/tonight/sets/{set}/aim`, agreed 2026-12-24): host or
+  admin, any day until the jam finishes, so an aim can be noted when it's said.
 - `reset_played` on the set (`SetPolicy::resetPlayed`, agreed 2026-12-20): "Not played after all"
   clears played and skipped on the set and every song on it. Whoever has `arrange` until the jam
   finishes; afterwards admins only. While the jam is on, the set goes back in line right after the

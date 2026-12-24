@@ -19,7 +19,7 @@ describe('adding a jam', function (): void {
             ->assertJsonPath('data.host.kind', 'you')
             ->assertJsonPath('data.status', 'upcoming')
             ->assertJsonPath('data.is_taking_names', true)
-            ->assertJsonPath('data.abilities', ['set_attendance' => true, 'check_in' => false, 'check_in_others' => false, 'update' => true, 'delete' => true, 'start_set' => true, 'start_jam' => false, 'finish_jam' => false, 'reopen_jam' => false, 'move_on' => false, 'arrange' => false]);
+            ->assertJsonPath('data.abilities', ['set_attendance' => true, 'check_in' => false, 'check_in_others' => false, 'update' => true, 'delete' => true, 'start_set' => true, 'start_jam' => false, 'finish_jam' => false, 'reopen_jam' => false, 'move_on' => false, 'arrange' => false, 'aim' => true]);
 
         expect(Jam::query()->sole())->host_person_id->toBe($admin->person->id);
     });
@@ -136,7 +136,7 @@ describe('changing a jam', function (): void {
             ->assertJsonPath('message', 'Only admins change jams.');
 
         $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))
-            ->assertJsonPath('data.abilities', ['set_attendance' => true, 'check_in' => false, 'check_in_others' => false, 'update' => false, 'delete' => false, 'start_set' => true, 'start_jam' => false, 'finish_jam' => false, 'reopen_jam' => false, 'move_on' => false, 'arrange' => false]);
+            ->assertJsonPath('data.abilities', ['set_attendance' => true, 'check_in' => false, 'check_in_others' => false, 'update' => false, 'delete' => false, 'start_set' => true, 'start_jam' => false, 'finish_jam' => false, 'reopen_jam' => false, 'move_on' => false, 'arrange' => false, 'aim' => true]);
     });
 });
 

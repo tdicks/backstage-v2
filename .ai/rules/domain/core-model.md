@@ -9,14 +9,14 @@ built around these and must name which one it belongs to.
 | Person | Someone who plays, hosts or organises | Either an account or a **guest**. |
 | Song | An entry in the one shared songbook | Has usual parts. "Standard" is a flag, not a separate model. |
 | Jam | One night at a venue | Date, optional start and end times (`end_time`, agreed 2026-12-24: earlier than the start means the next morning; new jams from the app default to four hours after the start, and an end nobody has touched follows the start) and venue (venues are a saved list with addresses). Sign-ups open or closed; in session or closed; a running order on the night (`sets.running_order`, separate from the sheet's `position`; sets with none come after, in sheet order). What's on now is never stored: it's the first song not played or skipped in the first set still to come (`App\Support\RunningOrder`). |
-| Set | A group of songs run by one person | Belongs to a jam, or to no jam yet (planned in advance). Has an owner and collaborators. |
+| Set | A group of songs run by one person | Belongs to a jam, or to no jam yet (planned in advance). Has an owner and collaborators. The host or an admin can aim it at a time (`aimed_at`, agreed 2026-12-24): only an aim, shown against the estimate. |
 
 ## Links
 | Link | Joins | Rules that live here |
 | --- | --- | --- |
 | Set song | Set ↔ Song | Position in the set, notes, who asked for it, and when it was played (`played_at`; null until ticked off, even once its set or jam is over, because songs get skipped; `skipped_at` when skipped on the night). The songbook's play counts use this. |
 | Slot | Set song ↔ part ↔ Person | Free, taken, or sign-ups closed. A person can hold several parts on a song (sing and play guitar) but never the same part twice. Part conflict rules (e.g. can't drum and sing lead) apply. |
-| Attendance | Jam ↔ Person | Going (stored as `coming`), then checked in at the door. One record per person per jam. |
+| Attendance | Jam ↔ Person | Going (stored as `coming`), optionally arriving around a time (`arriving_at`, agreed 2026-12-24; forgotten on Not going), then checked in at the door. One record per person per jam. |
 
 ## Built around them
 Asks (`slot_asks`: a member asked to play a slot by someone running the set; several per slot,
@@ -25,6 +25,17 @@ only counts while that holder is still on it and until the set is played; droppe
 changes hands; the holder chooses between several), "I can play this" (person ↔ part ↔ song), standard suggestions, collaborators,
 attachments, activity and notifications, settings, quick sets. A new model that fits none of the
 core things or links fails the feature-fit test.
+
+## Estimated times
+`App\Support\Timings` (agreed 2026-12-24) works out the running order's times afresh on every
+sheet, from what's still to come, so nothing drifts or needs correcting. Songs take their length,
+or 4½ minutes. Between songs, each part whose person changes costs clearing off
+(`parts.clear_seconds`) plus setting up (`parts.setup_seconds`); someone moving instrument counts
+on both parts, and an open part counts as someone new. A changeover is the slowest part plus 30s
+for each other part changing, at most 5 minutes; between sets it's the same, last song to first.
+A set gets no time unless its owner is going (here, once check-in opens). Shown times and lengths
+go up to the next 5 minutes. Who's missing, and when they said they'd arrive, only goes to the host
+and admins.
 
 ## People and accounts
 - `people` holds everyone who can appear on a sheet; `users` holds login accounts only. Every

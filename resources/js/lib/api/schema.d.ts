@@ -1382,6 +1382,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams/{jam}/tonight/sets/{set}/aim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aim the set at roughly a time ("about 9:15"), or stop aiming it. Host or admin, until the jam finishes */
+        put: operations["v1.tonight.aim"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jams/{jam}/tonight/sets/{set}/skipped": {
         parameters: {
             query?: never;
@@ -1618,6 +1635,13 @@ export interface components {
             name: string;
             address?: string | null;
         };
+        /**
+         * AimSetRequest
+         * @description Roughly when a set should go on, or null to stop aiming it.
+         */
+        AimSetRequest: {
+            aimed_at: string | null;
+        };
         /** ArtistSuggestionResource */
         ArtistSuggestionResource: {
             name: string;
@@ -1757,6 +1781,7 @@ export interface components {
                 reopen_jam: boolean;
                 move_on: boolean;
                 arrange: boolean;
+                aim: boolean;
             };
             tonight: {
                 goes_live_at: string;
@@ -1769,6 +1794,28 @@ export interface components {
                     /** @enum {string} */
                     state: "on_now" | "to_come" | "played" | "skipped";
                     place: number | null;
+                }[];
+            } | null;
+            /** @description Estimated times (agreed 2026-12-24); who's missing and when they said they'd come only for the host and admins. */
+            timings: {
+                finishes_at: string | null;
+                spare_minutes: number | null;
+                sets: {
+                    set_id: number;
+                    starts_at: string | null;
+                    minutes: number;
+                    lineup_changes: number;
+                    is_owner_present: boolean;
+                    aimed_at: string | null;
+                    minutes_off_aim: number | null;
+                    here: number;
+                    of: number;
+                    /** @enum {string} */
+                    counts: "here" | "going";
+                    waiting: {
+                        name: string;
+                        arriving_at: string | null;
+                    }[] | null;
                 }[];
             } | null;
             door: {
@@ -6308,6 +6355,52 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.aim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AimSetRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

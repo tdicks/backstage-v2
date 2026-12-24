@@ -76,9 +76,10 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
             start_jam: false,
             finish_jam: false, reopen_jam: false,
             move_on: true,
-            arrange: false,
+            arrange: false, aim: false,
             ...overrides,
         },
+        timings: null,
         tonight: {
             goes_live_at: '20:00',
             now: { set_id: 1, set_song_id: 12 },
@@ -214,8 +215,8 @@ describe('The Now strip', () => {
     });
 
     it('lets the host move a set in the running order without touching the sheet', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true }) }));
-        await renderSheet(liveSheet({ arrange: true }));
+        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true , aim: false}) }));
+        await renderSheet(liveSheet({ arrange: true , aim: false}));
 
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const order = screen.getByRole('list', { name: 'Running order' });
@@ -335,7 +336,7 @@ describe('The Now strip', () => {
 
 /** Heavy hour has been played; Priya's set is on now. The host can reset Heavy hour. */
 function heavyHourPlayed(): JamSheet {
-    const sheet = liveSheet({ arrange: true });
+    const sheet = liveSheet({ arrange: true , aim: false});
     const [heavy, priyas] = sheet.sets as [SheetSet, SheetSet];
     heavy.abilities = { ...heavy.abilities, reset_played: true };
     heavy.songs = heavy.songs.map((played) => ({ ...played, played_at: '2027-01-15T21:40:00Z' }));
@@ -343,6 +344,7 @@ function heavyHourPlayed(): JamSheet {
 
     return {
         ...sheet,
+        timings: null,
         tonight: {
             goes_live_at: '20:00',
             now: { set_id: 2, set_song_id: 21 },

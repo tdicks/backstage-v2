@@ -7,7 +7,9 @@ use App\Enums\JamStatus;
 use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Set;
+use App\Policies\JamPolicy;
 use App\Support\RunningOrder;
+use App\Support\Timings;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\Gate;
 class JamSheetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, end_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_arriving_at: string|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, going: array{count: int, faces: list<PersonResource>}, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, end_time: string|null, venue: VenueResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_arriving_at: string|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool, aim: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, going: array{count: int, faces: list<PersonResource>}, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
@@ -58,8 +60,11 @@ class JamSheetResource extends JsonResource
                 'reopen_jam' => $gate->allows('reopenJam', $this->resource),
                 'move_on' => $gate->allows('moveOn', $this->resource),
                 'arrange' => $gate->allows('arrange', $this->resource),
+                'aim' => $gate->allows('aim', $this->resource),
             ],
             'tonight' => $this->tonight(),
+            // Estimated times (agreed 2026-12-24); who's missing and when they said they'd come only for the host and admins.
+            'timings' => Timings::for($this->resource, $request->user() !== null && app(JamPolicy::class)->hosts($request->user(), $this->resource)),
             'door' => $this->door($request),
             'going' => $this->going($personId),
             'sets' => SheetSetResource::collection($this->sets),

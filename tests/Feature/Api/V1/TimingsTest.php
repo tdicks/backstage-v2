@@ -1,0 +1,109 @@
+<?php
+
+use App\Enums\AttendanceStatus;
+use App\Enums\JamStatus;
+use App\Models\Attendance;
+use App\Models\Jam;
+use App\Models\Person;
+use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+/**
+ * Next week's jam, 8pm to 10pm, hosted by Hannah. Jo's set: two 4-minute songs, Jo moving from bass
+ * to lead guitar with Sam on drums throughout. Priya's: one song of unknown length, Kim on drums.
+ * Alex's: Alex isn't going.
+ *
+ * @return array{jam: Jam, host: User, jos: Set, priyas: Set, alexs: Set}
+ */
+function timedJam(): array
+{
+    $host = User::factory()->create();
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString(), 'start_time' => '20:00', 'end_time' => '22:00']);
+    $jam->forceFill(['host_person_id' => $host->person->id])->save();
+    [$jo, $sam, $priya, $kim, $alex] = collect(['Jo', 'Sam', 'Priya', 'Kim', 'Alex'])->map(fn (string $name): Person => Person::factory()->create(['name' => $name]))->all();
+    foreach ([$jo, $priya, $kim] as $person) {
+        Attendance::factory()->for($jam)->for($person)->create(['status' => AttendanceStatus::Coming]);
+    }
+
+    $jos = Set::factory()->for($jam)->create(['position' => 1, 'owner_person_id' => $jo->id]);
+    foreach (['bass', 'lead_guitar'] as $position => $part) {
+        $song = SetSong::factory()->for($jos)->create(['position' => $position + 1, 'song_id' => Song::factory()->create(['duration_seconds' => 240])->id]);
+        Slot::factory()->for($song)->forPart($part)->create(['person_id' => $jo->id]);
+        Slot::factory()->for($song)->forPart('drums')->create(['person_id' => $sam->id]);
+    }
+
+    $priyas = Set::factory()->for($jam)->create(['position' => 2, 'owner_person_id' => $priya->id, 'aimed_at' => '20:00']);
+    $song = SetSong::factory()->for($priyas)->create(['position' => 1, 'song_id' => Song::factory()->create(['duration_seconds' => null])->id]);
+    Slot::factory()->for($song)->forPart('drums')->create(['person_id' => $kim->id]);
+
+    $alexs = Set::factory()->for($jam)->create(['position' => 3, 'owner_person_id' => $alex->id]);
+    SetSong::factory()->for($alexs)->create(['position' => 1]);
+
+    return compact('jam', 'host', 'jos', 'priyas', 'alexs');
+}
+
+it('estimates each set from song lengths and lineup changes, rounded up to 5 minutes', function (): void {
+    ['jam' => $jam, 'host' => $host, 'jos' => $jos, 'priyas' => $priyas, 'alexs' => $alexs] = timedJam();
+
+    $timings = $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertOk()->json('data.timings');
+
+    // Jo: 4 min, then bass off (1 min) and guitar on (2 min) at once (2½ min), then 4 min: 10½, shown as 15.
+    expect($timings['sets'][0])->toMatchArray([
+        'set_id' => $jos->id, 'starts_at' => '20:00', 'minutes' => 15, 'lineup_changes' => 1,
+        'is_owner_present' => true, 'here' => 1, 'of' => 2, 'counts' => 'going',
+        'waiting' => [['name' => 'Sam', 'arriving_at' => null]],
+    ]);
+    // Changeover: Sam off and Kim on the drums (1 + 3 min) with Jo's guitar off: 4½ min, so 20:15, 15 late on its aim.
+    expect($timings['sets'][1])->toMatchArray([
+        'set_id' => $priyas->id, 'starts_at' => '20:15', 'minutes' => 5, 'lineup_changes' => 0,
+        'aimed_at' => '20:00', 'minutes_off_aim' => 15, 'here' => 2, 'of' => 2, 'waiting' => [],
+    ]);
+    // Alex isn't going, so the set gets no time.
+    expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => null, 'is_owner_present' => false]);
+    expect($timings)->toMatchArray(['finishes_at' => '20:20', 'spare_minutes' => 100]);
+});
+
+it('tells members the times but not who is missing', function (): void {
+    ['jam' => $jam] = timedJam();
+
+    $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $jam))
+        ->assertJsonPath('data.timings.sets.0.starts_at', '20:00')
+        ->assertJsonPath('data.timings.sets.0.waiting', null)
+        ->assertJsonPath('data.abilities.aim', false);
+});
+
+it('lets the host or an admin aim a set at a time, and stop aiming it', function (): void {
+    ['jam' => $jam, 'host' => $host, 'jos' => $jos] = timedJam();
+
+    $this->actingAs(User::factory()->create())->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => '21:00'])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Only the host or an admin can aim a set at a time.');
+    $this->actingAs($host)->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => '21:00'])
+        ->assertOk()
+        ->assertJsonPath('data.timings.sets.0.aimed_at', '21:00')
+        ->assertJsonPath('data.timings.sets.0.minutes_off_aim', -60);
+    $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => null])
+        ->assertOk()
+        ->assertJsonPath('data.timings.sets.0.aimed_at', null);
+    $this->actingAs($host)->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => '9pm'])->assertUnprocessable();
+});
+
+it('counts from now once the jam is on, and only counts people who are here', function (): void {
+    ['jam' => $jam, 'host' => $host, 'jos' => $jos, 'priyas' => $priyas, 'alexs' => $alexs] = timedJam();
+    $this->travelTo(CarbonImmutable::parse($jam->starts_on->toDateString().' 21:02', (string) config('app.jam_timezone')));
+    $jam->forceFill(['status' => JamStatus::InSession])->save();
+    $jos->setSongs()->first()->forceFill(['played_at' => now()->subMinute()])->save();
+    Attendance::query()->whereIn('person_id', [$jos->owner_person_id, $priyas->owner_person_id])->update(['checked_in_at' => now()]);
+
+    $timings = $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->json('data.timings');
+
+    // Jo's guitar song, on now, began a minute ago: 3 minutes left, then the changeover, so Priya's starts about 21:09:30.
+    expect($timings['sets'][0])->toMatchArray(['set_id' => $jos->id, 'counts' => 'here', 'here' => 1, 'of' => 2]);
+    expect($timings['sets'][1])->toMatchArray(['set_id' => $priyas->id, 'starts_at' => '21:10', 'is_owner_present' => true, 'here' => 1, 'of' => 2]);
+    // Alex isn't here: no time.
+    expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => null, 'is_owner_present' => false]);
+});

@@ -176,6 +176,15 @@ class RunTheNight
         return $jam;
     }
 
+    /** Aims a set at roughly a time, or stops aiming it (null). The running order is unchanged. */
+    public function aim(User $user, Jam $jam, Set $set, ?string $aimedAt): Jam
+    {
+        Gate::forUser($user)->authorize('aim', $jam);
+        $this->setOn($jam, $set->id)->forceFill(['aimed_at' => $aimedAt])->save();
+
+        return $jam;
+    }
+
     /**
      * Mark as played (v1's Finish), for a set that was played without anyone moving the strip:
      * its songs still to come are ticked off. Returns the ids ticked, for Undo.

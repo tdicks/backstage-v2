@@ -20,9 +20,19 @@ use Illuminate\Support\Facades\DB;
  * shared list. Some parts can't be played by one person on the same song; those pairs are the
  * conflicts. A part can have a short name ("Lead Gtr") for the sheet's notes and other tight spots.
  */
-#[Fillable(['key', 'name', 'short_name', 'position', 'is_standard', 'is_default', 'is_active'])]
+#[Fillable(['key', 'name', 'short_name', 'position', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default', 'is_active'])]
 class Part extends Model
 {
+    /**
+     * A new part's changeover times, until an admin sets them: a minute to set up, nothing to clear.
+     *
+     * @var array<string, int>
+     */
+    protected $attributes = [
+        'setup_seconds' => 60,
+        'clear_seconds' => 0,
+    ];
+
     /** @use HasFactory<PartFactory> */
     use HasFactory;
 
@@ -36,6 +46,8 @@ class Part extends Model
     {
         return [
             'position' => 'integer',
+            'setup_seconds' => 'integer',
+            'clear_seconds' => 'integer',
             'is_standard' => 'boolean',
             'is_default' => 'boolean',
             'clashes_reviewed_at' => 'datetime',

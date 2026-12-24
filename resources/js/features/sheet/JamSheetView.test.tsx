@@ -41,7 +41,8 @@ const sheet: JamSheet = {
     your_check_in: null,
     door: null,
     going: { count: 0, faces: [] },
-    abilities: { set_attendance: true, check_in: false, check_in_others: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false },
+    abilities: { set_attendance: true, check_in: false, check_in_others: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false , aim: false},
+    timings: null,
     tonight: null,
     sets: [
         {

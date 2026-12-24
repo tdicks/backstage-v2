@@ -57,6 +57,14 @@ class PartResource extends Resource
                     ->helperText('For the sheet\'s notes and other tight spots, up to '.Part::SHORT_NAME_MAX.' characters. Leave empty to use the name.')
                     ->maxLength(Part::SHORT_NAME_MAX)
                     ->rule(fn (?Part $record): Closure => self::unclaimed($record)),
+                TextInput::make('setup_seconds')
+                    ->label('Setting up (seconds)')
+                    ->helperText('Between songs, how long someone takes to get going on this part: plugging in, tuning, getting comfortable. For estimated times.')
+                    ->numeric()->minValue(0)->maxValue(600)->default(60)->required(),
+                TextInput::make('clear_seconds')
+                    ->label('Clearing off (seconds)')
+                    ->helperText('How long someone takes to come off it, before the next person can set up.')
+                    ->numeric()->minValue(0)->maxValue(600)->default(0)->required(),
                 Toggle::make('is_standard')
                     ->label('Standard')
                     ->helperText('Offered first, as a chip, in What you play and when adding parts.'),
@@ -150,9 +158,9 @@ class PartResource extends Resource
                     EditAction::make()
                         ->visible(fn (Part $record): bool => $record->is_active)
                         ->before(fn (EditAction $action, Part $record, array $data) => SavedSince::check($action, $record, $data, 'part'))
-                        ->fillForm(fn (Part $record): array => [...$record->only(['name', 'short_name', 'is_standard', 'is_default']), 'clashes' => $record->clashIds()])
+                        ->fillForm(fn (Part $record): array => [...$record->only(['name', 'short_name', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default']), 'clashes' => $record->clashIds()])
                         ->using(function (Part $record, array $data): Part {
-                            $record->update(Arr::only($data, ['name', 'short_name', 'is_standard', 'is_default']));
+                            $record->update(Arr::only($data, ['name', 'short_name', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default']));
                             $record->setClashes(array_map('intval', $data['clashes'] ?? []));
                             $record->forceFill(['clashes_reviewed_at' => now()])->save();
 

@@ -66,19 +66,21 @@ it('starts new songs with the parts marked as default', function (): void {
     expect(AddSong::defaultParts()->pluck('name')->all())->toBe(['Vocals', 'Bass', 'Drums', 'Keys']);
 });
 
-it('edits a part: name, standard, default for new songs and clashes', function (): void {
+it('edits a part: name, changeover times, standard, default for new songs and clashes', function (): void {
     $harmonica = Part::factory()->create(['name' => 'Harmonica']);
 
     Livewire::test(ManageParts::class)
         ->callAction(TestAction::make('edit')->table($harmonica), data: [
             'name' => 'Harmonica',
+            'setup_seconds' => 20,
+            'clear_seconds' => 10,
             'is_standard' => true,
             'is_default' => false,
             'clashes' => [namedPart('Vocals')->id],
         ])
         ->assertHasNoFormErrors();
 
-    expect($harmonica->fresh()->is_standard)->toBeTrue()
+    expect($harmonica->fresh())->is_standard->toBeTrue()->setup_seconds->toBe(20)->clear_seconds->toBe(10)
         ->and(namedPart('Vocals')->clashIds())->toContain($harmonica->id);
 });
 

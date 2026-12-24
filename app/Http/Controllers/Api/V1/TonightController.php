@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Jams\RunTheNight;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\AimSetRequest;
 use App\Http\Requests\Api\V1\MoveOnRequest;
 use App\Http\Requests\Api\V1\RestoreSetRequest;
 use App\Http\Requests\Api\V1\RunningOrderRequest;
@@ -82,6 +83,12 @@ class TonightController extends Controller
     public function putOnNow(Request $request, Jam $jam, Set $set): JamSheetResource
     {
         return $this->sheet($request, $this->night->putOnNow($request->user(), $jam, $set));
+    }
+
+    /** Aim the set at roughly a time ("about 9:15"), or stop aiming it. Host or admin, until the jam finishes. */
+    public function aim(AimSetRequest $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->aim($request->user(), $jam, $set, $request->aimedAt()));
     }
 
     /** Skip tonight: the set's songs stay unplayed. */

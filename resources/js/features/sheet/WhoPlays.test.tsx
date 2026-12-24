@@ -74,8 +74,9 @@ function sheetWith(sets: SheetSet[]): JamSheet {
             start_jam: false,
             finish_jam: false, reopen_jam: false,
             move_on: false,
-            arrange: false,
+            arrange: false, aim: false,
         },
+        timings: null,
         tonight: null,
         sets,
     };
