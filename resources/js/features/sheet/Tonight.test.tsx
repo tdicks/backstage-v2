@@ -601,6 +601,23 @@ describe('The Live pill', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
+    it("opens the running order from the top of the jam page's strip, leaving its buttons alone", async () => {
+        fakeApi(() => json(200, { data: liveSheet() }));
+        await renderSheet(liveSheet());
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        const opener = within(strip).getByRole('button', { name: 'Open the running order' }).parentElement!;
+        expect(within(opener).queryByRole('button', { name: 'Next song →' })).not.toBeInTheDocument();
+
+        await userEvent.click(within(strip).getByText('Paranoid', { selector: 'p' }));
+        expect(await screen.findByRole('dialog', { name: 'Running order' })).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+        await userEvent.click(within(strip).getByRole('button', { name: 'Open the running order' }));
+        expect(await screen.findByRole('dialog', { name: 'Running order' })).toBeInTheDocument();
+    });
+
     it('leaves moving the jam on to the strip and the running order, on purpose (agreed 2026-12-24)', async () => {
         fakeApi((call) =>
             call.url.endsWith('/jams')

@@ -91,6 +91,20 @@ it('keeps the Live circle in the top corner once the strip has scrolled away, mo
         ->assertNoJavaScriptErrors();
 });
 
+it('hides the Live circle on the jam page while the strip shows, and opens the view from the strip', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Now · Heavy hour')
+        ->assertMissing('.stays-put-live button[aria-label^="Live:"]');
+
+    $page->click('section[aria-label="Now"] button[aria-label="Open the running order"]')
+        ->assertVisible('[role="dialog"][aria-label="Running order"]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('puts the Live circle at the top right of every place, beside a + where there is one', function (): void {
     liveJam();
     $this->actingAs(User::factory()->admin()->create());

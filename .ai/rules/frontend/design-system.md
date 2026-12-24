@@ -267,7 +267,10 @@ and Start live only in the Now strip and the running order, so they're pressed o
 open the running order full screen, the one allowed full-screen view: the `live` search parameter,
 so ✕, Escape and the back gesture all close it and you land where you were. Inside, the Now strip
 and the running order; nothing pops up inside it, and Undo toasts show above it. The Now strip's
-"Running order ›" opens the same view. Two jams on at once: the button goes to the Jams list.
+"Running order ›" opens the same view. On the jam's own page the circle and the pill step aside
+while the Now strip is on screen (it already says what's on) and come back once it scrolls away;
+there the top of the strip (what's on, the song, who's on it, with a ›) opens the view, while the
+strip's buttons keep their own jobs (agreed 2026-12-24, mock-up https://claude.ai/artifact/Mw2pqyM8JWYkU4vVf277zF). Two jams on at once: the button goes to the Jams list.
 
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes

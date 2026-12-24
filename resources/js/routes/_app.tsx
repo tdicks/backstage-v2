@@ -7,7 +7,7 @@ import { LiveCircle, LiveLayer, LivePill, useLiveJams } from '@/features/sheet/L
 import { meQueryOptions, type Me } from '@/features/auth/queries';
 import { ApiError } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
-import { useIsBesideAPlus } from '@/lib/liveCorner';
+import { useIsBesideAPlus, useIsNowStripShowing } from '@/lib/liveCorner';
 
 /**
  * Layout for the five places. Needs a logged-in person (otherwise the login page) whose account
@@ -44,6 +44,9 @@ function AppLayout() {
     const liveJams = useLiveJams();
     const isLive = liveJams.length > 0;
     const isBesideAPlus = useIsBesideAPlus();
+    // On the jam's page the Now strip says what's on; the circle and pill come back once it scrolls away.
+    const isStripShowing = useIsNowStripShowing();
+    const stepsAside = 'transition-[opacity,visibility] duration-200 motion-reduce:transition-none';
 
     return (
         <UndoProvider>
@@ -56,7 +59,11 @@ function AppLayout() {
                         </div>
                         <NewVersionMarker />
                         <ConnectionMarker />
-                        {isLive ? <LivePill jams={liveJams} className="max-w-72 shrink-0" /> : null}
+                        {isLive ? (
+                            <div inert={isStripShowing} className={cn(stepsAside, isStripShowing && 'invisible opacity-0')}>
+                                <LivePill jams={liveJams} className="max-w-72 shrink-0" />
+                            </div>
+                        ) : null}
                     </div>
                 </header>
                 <div className="stays-put-markers pointer-events-none fixed inset-x-0 top-3 z-30 flex flex-col items-center gap-2 md:hidden">
@@ -68,7 +75,15 @@ function AppLayout() {
                 </main>
                 {isLive ? (
                     // Pinned in line with the page's top row: at the far right, or just left of a + (NewSetPlus).
-                    <div className={cn('stays-put-live fixed top-6 z-30 md:hidden', isBesideAPlus ? 'right-14' : 'right-4')}>
+                    <div
+                        inert={isStripShowing}
+                        className={cn(
+                            'stays-put-live fixed top-6 z-30 md:hidden',
+                            isBesideAPlus ? 'right-14' : 'right-4',
+                            stepsAside,
+                            isStripShowing && 'invisible opacity-0',
+                        )}
+                    >
                         <LiveCircle jams={liveJams} />
                     </div>
                 ) : null}

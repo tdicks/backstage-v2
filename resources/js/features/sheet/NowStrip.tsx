@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
@@ -25,6 +25,7 @@ import {
     yourTurnInWords,
     type SetTonight,
 } from './tonight';
+import { setStripShowing } from '@/lib/liveCorner';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
@@ -94,6 +95,25 @@ export const goToSetEvent = 'backstage:go-to-set';
  * (the slim pinned bar went 2026-12-24).
  */
 export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSheet; onGoToSet: (setId: number) => void; children: ReactNode }) {
+    const stripRef = useRef<HTMLDivElement>(null);
+    const [isOnScreen, setIsOnScreen] = useState(true);
+
+    // The Live circle steps aside while the strip is on screen, and comes back once it scrolls away.
+    useEffect(() => {
+        const strip = stripRef.current;
+
+        if (!strip || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new IntersectionObserver(([entry]) => setIsOnScreen(entry?.isIntersecting ?? true));
+        observer.observe(strip);
+
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => setStripShowing(isOnScreen), [isOnScreen]);
+
     // From the full-screen running order (LiveView): unfold the set and bring it into view.
     useEffect(() => {
         const onGo = (event: Event) => {
@@ -115,7 +135,7 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
 
     return (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-            <div className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+            <div ref={stripRef} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
                 <NowStrip sheet={sheet} />
             </div>
             {children}
@@ -152,15 +172,17 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
             {isLive ? (
                 now ? (
                     <>
-                        <p className="flex items-center gap-1.5 text-tag opacity-85">
-                            <Dot />
-                            Now · {now.set.name}
-                        </p>
-                        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
-                            {now.song.title}
-                            <span className="font-sans text-body font-normal opacity-80">{now.song.artist}</span>
-                        </p>
-                        {now.song.slots.length > 0 ? <WhosOn song={now.song} /> : null}
+                        <OpensTheView isOn={!isInView && sheet.sets.length > 0} onOpen={() => openRunningOrder(sheet.id)}>
+                            <p className="flex items-center gap-1.5 text-tag opacity-85">
+                                <Dot />
+                                Now · {now.set.name}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
+                                {now.song.title}
+                                <span className="font-sans text-body font-normal opacity-80">{now.song.artist}</span>
+                            </p>
+                            {now.song.slots.length > 0 ? <WhosOn song={now.song} /> : null}
+                        </OpensTheView>
                         <div className="mt-2.5">
                             <SongLinks song={now.song} tone="live" />
                         </div>
@@ -684,6 +706,34 @@ function EmptyStage({ sheet, set, onStart }: { sheet: JamSheet; set: SheetSet; o
                 </button>
             ) : null}
         </>
+    );
+}
+
+/**
+ * The top of the strip on the jam's page (what's on, the song, who's on it) opens the running
+ * order full screen (agreed 2026-12-24, mock-up https://claude.ai/artifact/Mw2pqyM8JWYkU4vVf277zF).
+ * Tapping the words does it; the › is the keyboard way in. The strip's own buttons sit outside it.
+ */
+function OpensTheView({ isOn, onOpen, children }: { isOn: boolean; onOpen: () => void; children: ReactNode }) {
+    if (!isOn) {
+        return <>{children}</>;
+    }
+
+    return (
+        <div className="relative cursor-pointer pr-9" onClick={onOpen}>
+            {children}
+            <button
+                type="button"
+                aria-label="Open the running order"
+                onClick={(event) => {
+                    event.stopPropagation();
+                    onOpen();
+                }}
+                className="absolute -top-1.5 -right-2 inline-grid size-10 place-items-center rounded-[3px] focus-visible:outline-2 focus-visible:outline-live-ink"
+            >
+                <ChevronRightIcon className="size-5 opacity-85" aria-hidden="true" />
+            </button>
+        </div>
     );
 }
 
