@@ -14,6 +14,7 @@ it("lets the jam's host feature a set, which shows first with a gold edge but ke
 
     visit("/sets/{$soul->id}")
         ->on()->mobile()
+        ->click('button[aria-label^="Edit "]')
         ->click('[aria-label="Set options"]')
         ->click('[role="switch"][aria-label="Featured"]')
         ->assertSee('Featured Soul corner')

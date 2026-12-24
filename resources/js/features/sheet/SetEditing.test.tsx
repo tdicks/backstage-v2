@@ -823,24 +823,28 @@ describe("The jam's host or an admin editing someone else's set", () => {
             songs: [{ ...yourSet().songs[0]!, slots: [{ ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } }, slot(2, 'Bass')] }],
         });
 
-    it('looks like anyone else’s set until they open the cog, which is the way into editing, and back out again', async () => {
+    it('looks like anyone else’s set until they tap Edit at the top, which marks the whole set, and Done ends it', async () => {
         fakeApi(() => json(200, {}));
         await renderSetPage(sheetWith([priyasSet()]));
 
-        expect(screen.queryByText('Editing as admin')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
+        expect(screen.queryByText('Editing Priya Shah’s set as admin')).not.toBeInTheDocument();
+        // No cog until editing: it's the set's settings, not the way in.
+        expect(screen.queryByRole('button', { name: 'Set options' })).not.toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Edit Priya Shah’s set as admin' }));
 
-        expect(screen.getByText('Editing as admin')).toBeInTheDocument();
+        expect(screen.getByText('Editing Priya Shah’s set as admin')).toBeInTheDocument();
+        expect(screen.getByRole('article', { name: "Priya's set" })).toHaveClass('ring-action');
         expect(screen.queryByText(/told/)).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Name and description/ }));
         expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue("Priya's set");
 
-        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Done editing' }));
 
-        expect(screen.queryByText('Editing as admin')).not.toBeInTheDocument();
+        expect(screen.queryByText('Editing Priya Shah’s set as admin')).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Set options' })).not.toBeInTheDocument();
     });
 
     it('features a set with a switch, keeping Options open, and Undo takes it back', async () => {
@@ -858,12 +862,13 @@ describe("The jam's host or an admin editing someone else's set", () => {
         });
         await renderSetPage(sheetWith([yourSet(), priyas]), 2);
 
+        await userEvent.click(screen.getByRole('button', { name: 'Edit Priya Shah’s set as admin' }));
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('switch', { name: 'Featured' }));
 
         expect(await screen.findByText("Featured Priya's set")).toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('switch', { name: 'Featured' })).toBeChecked());
-        expect(screen.getByText('Editing as admin')).toBeInTheDocument();
+        expect(screen.getByText('Editing Priya Shah’s set as admin')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
         await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as { is_featured: boolean }).is_featured)).toEqual([true, false]));

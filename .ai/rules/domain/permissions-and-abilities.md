@@ -57,8 +57,8 @@ Editing someone else's set (agreed 2026-12-21, mock-up https://claude.ai/artifac
 the jam's host and admins can do everything the owner can on a set they don't run, until the jam
 finishes (`SetPolicy::overrides`, used by `manage`, `rename`, `manageHelpers`, `askToPlay` and
 `SlotPolicy::manage`/`takeNameOff`). The set's `edit_as` (`host`, `admin` or null) tells the app;
-it hides those controls (`features/sheet/editAs.ts`) until they open the set's cog on its page, which
-shows "Editing as admin" (amber, shield icon) until they close it. The owner gets one grouped notice
+it hides those controls (`features/sheet/editAs.ts`) until they tap Edit at the top right of the set's
+page, which shows "Editing {owner}'s set as admin" (amber, shield icon) until they tap Done. The owner gets one grouped notice
 (`Notices::setChanged`). The back office still never tells anyone this way.
 
 Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set, agreed

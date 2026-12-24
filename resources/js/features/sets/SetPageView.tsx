@@ -1,7 +1,10 @@
 import { LockClosedIcon } from '@heroicons/react/20/solid';
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
-import { cameFrom } from '@/components/BackLink';
+import { BackLink, cameFrom } from '@/components/BackLink';
+import { filledButton } from '@/components/buttons';
+import { cn } from '@/lib/cn';
+import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { Fact } from '@/components/Fact';
@@ -59,12 +62,58 @@ function whoSees(set: SheetSet): string {
  * there; a planned set has its own one-set sheet.
  */
 export function SetPageView({ setId }: { setId: number }) {
-    const { data: placed, error, isPending } = useQuery(plannedSetOptions(setId));
+    const { data: placed } = useQuery(plannedSetOptions(setId));
     // Kept here, so the cog, its open row and editing stay as they are when a change moves the set.
     const showing = useState(false);
     const row = useState<OptionRowName | null>(null);
     const editing = useState(false);
-    const kept: KeptState = { options: { showing, row }, editing };
+    const editAs = placed?.sets[0]?.edit_as ?? null;
+    const owner = placed?.sets[0]?.owner.name ?? '';
+    const [isEditing, setIsEditing] = editing;
+
+    // Done closes the cog too.
+    const toggleEditing = () => {
+        setIsEditing(!isEditing);
+        showing[1](false);
+        row[1](null);
+    };
+
+    return (
+        <>
+            <div className="flex items-center">
+                <BackLink to="/sets" label="Sets" />
+                {editAs !== null ? <EditAsButton isEditing={isEditing} label={`${owner}’s set as ${editAs}`} onClick={toggleEditing} /> : null}
+            </div>
+            <SetPageBody setId={setId} kept={{ options: { showing, row }, editing }} />
+        </>
+    );
+}
+
+/**
+ * The jam's host or an admin on someone else's set: "Edit" at the top right, where the + sits on
+ * other pages (agreed 2026-12-24, mock-up https://claude.ai/artifact/A2FE4fkvgYhFzt5zhPg6k9). It
+ * unlocks the whole set, songs included, and marks both boxes; it becomes a filled "Done".
+ */
+function EditAsButton({ isEditing, label, onClick }: { isEditing: boolean; label: string; onClick: () => void }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={isEditing}
+            aria-label={isEditing ? 'Done editing' : `Edit ${label}`}
+            className={cn(
+                'ml-auto inline-flex items-center gap-1.5',
+                isEditing ? filledButton : 'min-h-11 px-1 text-body font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink',
+            )}
+        >
+            <ShieldCheckIcon className={isEditing ? 'size-4' : 'size-5'} aria-hidden="true" />
+            {isEditing ? 'Done' : 'Edit'}
+        </button>
+    );
+}
+
+function SetPageBody({ setId, kept }: { setId: number; kept: KeptState }) {
+    const { data: placed, error, isPending } = useQuery(plannedSetOptions(setId));
     const { data: me } = useQuery(meQueryOptions());
     const jamId = placed?.sets[0]?.jam_id ?? null;
 
@@ -127,7 +176,7 @@ function SetOnJam({ setId, jamId, kept }: { setId: number; jamId: number; kept: 
 function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; actual: SheetSet; kept: KeptState; scheduleChoices?: ReactNode }) {
     const [open, setOpen] = useState<OpenLine | null>(null);
     useKeepTappedInPlace(open);
-    const [isEditing, setIsEditing] = kept.editing;
+    const [isEditing] = kept.editing;
     const router = useRouter();
     const navigate = useNavigate();
     const canGoBack = useCanGoBack();
@@ -201,7 +250,6 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
                 isJamTakingNames={isPlanned ? false : sheet.is_taking_names && sheet.status !== 'finished'}
                 tonight={tonight}
                 isEditing={isEditing}
-                onEditingChange={setIsEditing}
                 status={
                     <StatusDot
                         status={setStatus(

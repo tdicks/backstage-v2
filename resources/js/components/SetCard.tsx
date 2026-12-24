@@ -103,7 +103,15 @@ export function SetCard({
     if (layout === 'page') {
         const summary = [
             songCount === 1 ? '1 song' : `${songCount} songs`,
-            isClosed ? 'closed' : showsFreeParts ? (freeParts.free === 0 ? 'full' : `${freeParts.free} free`) : null,
+            isClosed
+                ? 'closed'
+                : showsFreeParts
+                  ? freeParts.free === 0
+                      ? 'full'
+                      : freeParts.free === 1
+                        ? '1 open part'
+                        : `${freeParts.free} open parts`
+                  : null,
         ]
             .filter(Boolean)
             .join(' · ');
@@ -145,7 +153,8 @@ export function SetCard({
                     <h2 className="text-body font-bold text-desk-muted">Songs</h2>
                     <span className="text-detail text-desk-muted">{summary}</span>
                 </div>
-                <article className="paper rounded-[4px] px-4 py-1" aria-label={title}>
+                {/* Editing someone else's set marks the songs too: Edit unlocks them as well (agreed 2026-12-24). */}
+                <article className={cn('paper rounded-[4px] px-4 py-1', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>
                     <ol>{children}</ol>
                     {footer}
                 </article>

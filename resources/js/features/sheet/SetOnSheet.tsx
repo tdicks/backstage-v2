@@ -173,7 +173,6 @@ type SetOnSheetProps = {
 
     /** The jam's host or an admin has opened the cog on someone else's set. */
     isEditing?: boolean;
-    onEditingChange?: (isEditing: boolean) => void;
 
     /** Between the header and the songs, e.g. who can see a planned set. */
     note?: ReactNode;
@@ -217,7 +216,6 @@ export function SetOnSheet({
     isJamTakingNames = true,
     tonight,
     isEditing = false,
-    onEditingChange = () => {},
     note,
     layout = 'card',
     status,
@@ -272,8 +270,11 @@ export function SetOnSheet({
 
     const collaborators = set.helpers.map((helper) => ({ id: helper.id, name: helper.name, isYou: helper.kind === 'you' }));
 
+    // On someone else's set the jam's host or an admin gets the cog once they tap Edit at the top of the
+    // page (agreed 2026-12-24); it's the set's settings, not the way into editing.
     const hasOptions =
         isPage &&
+        (set.edit_as === null || isEditing) &&
         (set.edit_as !== null ||
             abilities.manage ||
             abilities.leave ||
@@ -613,11 +614,6 @@ export function SetOnSheet({
 
                             setIsShowingOptions(willShow);
                             setOpenRow(null);
-
-                            // For the jam's host or an admin, the cog is the way into editing someone else's set.
-                            if (set.edit_as !== null) {
-                                onEditingChange(willShow);
-                            }
                         }}
                     >
                         <Cog6ToothIcon className="size-[22px]" aria-hidden="true" />
@@ -630,7 +626,9 @@ export function SetOnSheet({
                 set.edit_as !== null && isEditing ? (
                     <p className="-mx-4 -mt-3 mb-3 flex items-center gap-2 rounded-t-[4px] bg-action-soft px-4 py-2 text-tag text-action-ink">
                         <ShieldIcon />
-                        <span>Editing as {set.edit_as}</span>
+                        <span>
+                            Editing {set.owner.name}’s set as {set.edit_as}
+                        </span>
                     </p>
                 ) : undefined
             }

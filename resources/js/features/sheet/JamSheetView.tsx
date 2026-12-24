@@ -651,8 +651,6 @@ export function JamSheetView({
     const { data: me } = useQuery(meQueryOptions());
     // Sets tapped open or folded, against how they start (see startsOpen).
     const [flipped, setFlipped] = useState<number[]>([]);
-    // Sets the jam's host or an admin has tapped Edit on (see editAs.ts).
-    const [editing, setEditing] = useState<number[]>([]);
     const setWrite = useSetWrite(sheet.id, tell);
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
@@ -727,7 +725,7 @@ export function JamSheetView({
         return sheet.sets.length < 3;
     };
     // Under a filter every set it keeps starts open, showing only the songs it keeps.
-    const isOpen = (set: SheetSet) => editing.includes(set.id) || (filter === 'all' && term === '' ? startsOpen(set) : true) !== flipped.includes(set.id);
+    const isOpen = (set: SheetSet) => (filter === 'all' && term === '' ? startsOpen(set) : true) !== flipped.includes(set.id);
     // From the running order, before the strip scrolls to it: open it if it's folded.
     const goToSet = (setId: number) => {
         const set = sheet.sets.find((candidate) => candidate.id === setId);
@@ -829,8 +827,8 @@ export function JamSheetView({
             ) : null}
 
             {shown.map((actual) => {
-                const isEditing = editing.includes(actual.id);
-                const set = asShown(actual, isEditing);
+                // Someone else's set is changed from its own page (Edit there), so here it's as anyone sees it.
+                const set = asShown(actual, false);
                 const keptIds = (songsShown(actual) ?? []).map((song) => song.id);
 
                 return (
@@ -844,10 +842,6 @@ export function JamSheetView({
                                 openLink={<OpenSetLink set={set} from={sheet.name} />}
                                 isOpen={isOpen(set)}
                                 onToggle={() => flip(set.id)}
-                                isEditing={isEditing}
-                                onEditingChange={(isNowEditing) =>
-                                    setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
-                                }
                             >
                                 {set.songs
                                     .filter((song) => keptIds.includes(song.id))

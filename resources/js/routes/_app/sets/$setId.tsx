@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { BackLink } from '@/components/BackLink';
 import { SetPageView } from '@/features/sets/SetPageView';
 import { plannedSetOptions } from '@/features/sets/queries';
 import { waitBriefly } from '@/lib/motion';
@@ -19,7 +18,6 @@ function SetPage() {
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
-            <BackLink to="/sets" label="Sets" />
             <SetPageView key={setId} setId={setId} />
         </div>
     );

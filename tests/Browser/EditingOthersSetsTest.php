@@ -5,7 +5,7 @@ use App\Models\Notice;
 use App\Models\Set;
 use App\Models\User;
 
-it("lets an admin open the cog on someone else's set, change it, and tells the owner", function (): void {
+it("lets an admin tap Edit on someone else's set, change it, and tells the owner", function (): void {
     $owner = User::factory()->create();
     $owner->person->update(['name' => 'Sofie Walker']);
     $admin = User::factory()->admin()->create();
@@ -20,15 +20,17 @@ it("lets an admin open the cog on someone else's set, change it, and tells the o
         ->click('[aria-label="Manage Cygnus? I Hardly Know Us"]')
         ->assertSee('Friday jam')
         ->assertMissing('[name="name"]')
+        ->assertMissing('[aria-label="Set options"]')
+        ->click('button[aria-label="Edit Sofie Walker’s set as admin"]')
+        ->assertSee('Editing Sofie Walker’s set as admin')
         ->click('[aria-label="Set options"]')
-        ->assertSee('Editing as admin')
         ->click('button:has-text("Name and description")')
         ->screenshot(filename: 'editing-others-sets')
         ->type('[name="name"]', 'Cygnus')
         ->keys('[name="name"]', 'Enter')
         ->assertSee('Saved Cygnus')
-        ->click('[aria-label="Set options"]')
-        ->assertDontSee('Editing as admin')
+        ->click('button[aria-label="Done editing"]')
+        ->assertDontSee('Editing Sofie Walker’s set as admin')
         ->assertMissing('[name="name"]')
         ->assertNoJavaScriptErrors();
 

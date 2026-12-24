@@ -532,9 +532,14 @@ in order:
 - "Delete set", a small grey word under the rows: the page goes back where it was opened from (or
   the jam, or Sets), and Undo brings the set back and opens its page again.
 
-For the jam's host or an admin on someone else's set the cog is the way into editing: opening it
-shows "Editing as host" (amber, shield icon) over the card, closing it ends editing. No Edit or Done
-button, and no "who gets told" wording. "+ Add a song" is the page's one filled button.
+For the jam's host or an admin on someone else's set (agreed 2026-12-24, mock-up
+https://claude.ai/artifact/A2FE4fkvgYhFzt5zhPg6k9) an amber "🛡 Edit" sits at the top right of the
+page, in the ‹ Sets row where the + sits on other pages. Until it's tapped the page looks as it does
+to anyone else, with no cog. Editing unlocks the whole set, songs included, so both boxes get the
+amber edge and the top one the bar "Editing Priya Shah's set as admin" (or "as host"); the button
+becomes a filled "Done", which ends editing and closes the cog. The cog then appears for the set's
+settings only, as for the people running a set; it is never the way into editing. No "who gets told"
+wording. Sets on a jam's sheet are always shown as anyone sees them.
 
 A pair of buttons (agreed 2026-12-23): a plain-word Cancel, then the filled button, both at the
 right, like a dialog box (Save, Hand over, the new set's name, the type-to-confirm box).
