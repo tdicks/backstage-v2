@@ -122,10 +122,14 @@ it('puts the Live badge at the top right of every place, with the page\'s own co
         ->screenshot(filename: 'live-badge-set');
 
     $gap = $page->script(<<<'JS'
-        (() => {
-            const badge = document.querySelector('.stays-put-live button').getBoundingClientRect();
-            const edit = document.querySelector('button[aria-label^="Edit"]').getBoundingClientRect();
-            return badge.left - edit.right;
+        (async () => {
+            const gap = () => document.querySelector('.stays-put-live button').getBoundingClientRect().left
+                - document.querySelector('button[aria-label^="Edit"]').getBoundingClientRect().right;
+            // The badge's room is measured after it renders; give it a moment to settle.
+            for (let tries = 0; tries < 40 && gap() < 0; tries++) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            return gap();
         })()
         JS);
     expect($gap)->toBeGreaterThanOrEqual(0);
