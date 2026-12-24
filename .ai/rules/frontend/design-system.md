@@ -154,7 +154,10 @@ Confirmation). The rows take the place of "Are you going?" while open. Nothing i
 the name and description are plain text, and no picker opens until its field is tapped. A start time
 not set yet is offered as 6pm, here and when adding a jam. "Are you going?" is the one bold thing
 until it's answered (Going filled, Not going plain, a few faces and "14 going"); answered, it folds
-to one line, "✓ Going · (faces) 14 going", with a small Change. On the night it becomes "Are you
+to one line, "✓ Going · (faces) 14 going", with a small Change. Saying Going then offers
+"Arriving around · optional" once, as chips: The start, then each half hour to the end (agreed
+2026-12-24, mock-up https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G); picked, the line reads "✓ Going ·
+from about 9pm", and Change shows the chips again. Not going forgets the time. On the night it becomes "Are you
 here?". Filter pills on the desk, the same `FilterPills` as Sets (agreed 2026-12-24), "All sets · You're
 on · Parts you play · Open parts" with counts (the last two only while taking names), live in the
 address as `?show=` (`yours`, `mine`, `open`). A filter opens every set it keeps and shows only the

@@ -8,10 +8,17 @@ use App\Models\Jam;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-/** Answers "Are you going?" for a jam. Checking in at the door is kept as it is. */
+/**
+ * Answers "Are you going?" for a jam, and roughly when you'll arrive (agreed 2026-12-24: optional).
+ * Not going forgets the time; leaving the time out keeps the one already given. Checking in at the
+ * door is kept as it is.
+ */
 class SetAttendance
 {
-    public function handle(User $user, Jam $jam, AttendanceStatus $status): Attendance
+    /**
+     * @param  array{arriving_at?: string|null}  $arrival
+     */
+    public function handle(User $user, Jam $jam, AttendanceStatus $status, array $arrival = []): Attendance
     {
         Gate::forUser($user)->authorize('setAttendance', $jam);
 
@@ -22,6 +29,13 @@ class SetAttendance
             ?? (new Attendance)->forceFill(['jam_id' => $jam->id, 'person_id' => $user->person->id]);
 
         $attendance->status = $status;
+
+        if ($status !== AttendanceStatus::Coming) {
+            $attendance->arriving_at = null;
+        } elseif (array_key_exists('arriving_at', $arrival)) {
+            $attendance->arriving_at = $arrival['arriving_at'];
+        }
+
         $attendance->save();
 
         return $attendance;

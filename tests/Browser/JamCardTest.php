@@ -12,7 +12,7 @@ use App\Models\User;
 it('answers going on a jam card, and folds down the songs you are on', function (): void {
     $user = User::factory()->create();
     $jo = Person::factory()->create(['name' => 'Jo Bloggs']);
-    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString(), 'start_time' => '20:00', 'end_time' => '00:00']);
     $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $jo->id]);
     foreach (['Respect', 'The Camper Velourium III: Al the Killer'] as $position => $title) {
         $song = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => $title])->id, 'position' => $position + 1]);
@@ -29,6 +29,10 @@ it('answers going on a jam card, and folds down the songs you are on', function 
         ->click('button:text-is("Going")')
         ->assertSee('✓ Going')
         ->assertSee('2 going')
+        // Then, optionally, roughly when you'll arrive (agreed 2026-12-24).
+        ->screenshot(filename: 'arriving-around')
+        ->click('[aria-label="Arriving around"] button:text-is("9pm")')
+        ->assertSee('✓ Going · from about 9pm')
         ->assertDontSee('Respect')
         ->click('button:has-text("You’re on 2 songs")')
         ->assertSee('Respect')
@@ -39,5 +43,7 @@ it('answers going on a jam card, and folds down the songs you are on', function 
         ->assertPathIs("/jams/{$jam->id}")
         ->assertNoJavaScriptErrors();
 
-    expect($user->person->attendances()->sole()->status->value)->toBe('coming');
+    expect($user->person->attendances()->sole())
+        ->status->value->toBe('coming')
+        ->arrivingAtForPeople()->toBe('21:00');
 });

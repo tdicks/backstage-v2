@@ -53,6 +53,7 @@ function standInSheet(set: SheetSet): JamSheet {
         is_taking_names: false,
         host: null,
         your_attendance: null,
+        your_arriving_at: null,
         your_check_in: null,
         abilities: {
             set_attendance: false,

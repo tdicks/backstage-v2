@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Whether a person is coming to a jam, and when they checked in at the door. One per person per jam. */
-#[Fillable(['status', 'checked_in_at'])]
+#[Fillable(['status', 'arriving_at', 'checked_in_at'])]
 class Attendance extends Model
 {
     /** @use HasFactory<AttendanceFactory> */
@@ -25,6 +25,12 @@ class Attendance extends Model
             'status' => AttendanceStatus::class,
             'checked_in_at' => 'datetime',
         ];
+    }
+
+    /** Roughly when they expect to arrive, e.g. "21:00". Null when not said. */
+    public function arrivingAtForPeople(): ?string
+    {
+        return $this->arriving_at === null ? null : substr((string) $this->arriving_at, 0, 5);
     }
 
     /** @return BelongsTo<Jam, $this> */

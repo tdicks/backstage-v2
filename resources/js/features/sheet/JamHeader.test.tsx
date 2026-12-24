@@ -29,6 +29,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         is_taking_names: true,
         host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
         your_attendance: null,
+        your_arriving_at: null,
         your_check_in: null,
         door: null,
         abilities: {

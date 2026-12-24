@@ -207,11 +207,31 @@ export function useTakeNameOff(jamId: number, onProblem: (message: string) => vo
     return useSlotWrite(jamId, 'take-name-off', onProblem);
 }
 
-/** A jam card with your new answer, its going count moved by one to match. */
-function answered<Card extends { your_attendance: string | null; going?: { count: number } | null }>(jam: Card, status: Attendance): Card {
-    const change = (status === 'coming' ? 1 : 0) - (jam.your_attendance === 'coming' ? 1 : 0);
+/** An answer to "Are you going?", with roughly when you'll arrive when it's given (agreed 2026-12-24). */
+export type AttendanceAnswer = { status: Attendance; arriving_at?: string | null };
 
-    return { ...jam, your_attendance: status, going: jam.going ? { ...jam.going, count: jam.going.count + change } : jam.going } as Card;
+/** Not going forgets the time; leaving it out keeps the one you gave. */
+function arrivalAfter(answer: AttendanceAnswer, before: string | null | undefined): string | null {
+    if (answer.status !== 'coming') {
+        return null;
+    }
+
+    return answer.arriving_at === undefined ? (before ?? null) : answer.arriving_at;
+}
+
+/** A jam card with your new answer, its going count moved by one to match. */
+function answered<Card extends { your_attendance: string | null; your_arriving_at?: string | null; going?: { count: number } | null }>(
+    jam: Card,
+    answer: AttendanceAnswer,
+): Card {
+    const change = (answer.status === 'coming' ? 1 : 0) - (jam.your_attendance === 'coming' ? 1 : 0);
+
+    return {
+        ...jam,
+        your_attendance: answer.status,
+        your_arriving_at: arrivalAfter(answer, jam.your_arriving_at),
+        going: jam.going ? { ...jam.going, count: jam.going.count + change } : jam.going,
+    } as Card;
 }
 
 /** "Are you going?" Changes at once; puts the old answer back if it doesn't save. */
@@ -220,27 +240,30 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
 
     return useMutation({
         mutationKey: ['attendance', jamId],
-        mutationFn: async (status: Attendance): Promise<void> => {
+        mutationFn: async (answer: AttendanceAnswer): Promise<void> => {
             await ensureCsrfCookie();
-            unwrap(await api.PUT('/jams/{jam}/attendance', { params: { path: { jam: jamId } }, body: { status } }));
+            unwrap(await api.PUT('/jams/{jam}/attendance', { params: { path: { jam: jamId } }, body: answer }));
         },
-        onMutate: async (status: Attendance) => {
+        onMutate: async (answer: AttendanceAnswer) => {
             await queryClient.cancelQueries({ queryKey: sheetKeys.jam(jamId) });
-            const before = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId))?.your_attendance ?? null;
-            queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => (sheet ? { ...sheet, your_attendance: status } : sheet));
+            const sheetBefore = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
+            const before = { your_attendance: sheetBefore?.your_attendance ?? null, your_arriving_at: sheetBefore?.your_arriving_at ?? null };
+            queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) =>
+                sheet ? { ...sheet, your_attendance: answer.status, your_arriving_at: arrivalAfter(answer, sheet.your_arriving_at) } : sheet,
+            );
             // Home's next jam card asks the same question (agreed 2026-12-23), so it shows the answer at once too.
             queryClient.setQueryData<HomeWithJam>(homeKey, (home) =>
-                home?.next_jam?.id === jamId ? { ...home, next_jam: answered(home.next_jam, status) } : home,
+                home?.next_jam?.id === jamId ? { ...home, next_jam: answered(home.next_jam, answer) } : home,
             );
             // And the Jams list's cards (agreed 2026-12-24).
             queryClient.setQueryData<JamsList>(sheetKeys.jams(), (list) =>
-                list ? { ...list, jams: list.jams.map((jam) => (jam.id === jamId ? answered(jam, status) : jam)) } : list,
+                list ? { ...list, jams: list.jams.map((jam) => (jam.id === jamId ? answered(jam, answer) : jam)) } : list,
             );
 
             return { before };
         },
-        onError: (error, _status, context) => {
-            queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => (sheet ? { ...sheet, your_attendance: context?.before ?? null } : sheet));
+        onError: (error, _answer, context) => {
+            queryClient.setQueryData<JamSheet>(sheetKeys.jam(jamId), (sheet) => (sheet && context ? { ...sheet, ...context.before } : sheet));
             onProblem(messageOf(error, "Couldn't save that."));
         },
         onSettled: () => {
@@ -253,7 +276,7 @@ export function useSetAttendance(jamId: number, onProblem: (message: string) => 
 /** Home's query key, written out here because Home's queries already import the sheet's. */
 const homeKey = ['home'] as const;
 
-type HomeWithJam = { next_jam: { id: number; your_attendance: Attendance | null; going?: { count: number } | null } | null };
+type HomeWithJam = { next_jam: { id: number; your_attendance: Attendance | null; your_arriving_at?: string | null; going?: { count: number } | null } | null };
 
 /** The 409 body for a jam: what happened, and the jam as it is now. */
 function isJamConflict(error: unknown): error is ApiError & { body: { message: string; data: JamSheet } } {

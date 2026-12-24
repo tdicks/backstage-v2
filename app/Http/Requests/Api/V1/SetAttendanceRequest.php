@@ -24,7 +24,18 @@ class SetAttendanceRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::enum(AttendanceStatus::class)->only([AttendanceStatus::Coming, AttendanceStatus::NotComing])],
+            'arriving_at' => ['sometimes', 'nullable', 'date_format:H:i'],
         ];
+    }
+
+    /**
+     * Roughly when they'll arrive, only when it was sent.
+     *
+     * @return array{arriving_at?: string|null}
+     */
+    public function arrival(): array
+    {
+        return $this->has('arriving_at') ? ['arriving_at' => $this->validated('arriving_at')] : [];
     }
 
     public function status(): AttendanceStatus

@@ -806,7 +806,10 @@ export function JamSheetView({
                         going={sheet.going}
                         isFinished={sheet.status === 'finished'}
                         canAnswer={sheet.abilities.set_attendance}
-                        onChange={(status) => setAttendance.mutate(status)}
+                        onChange={(answer) => setAttendance.mutate(answer)}
+                        arrivingAt={sheet.your_arriving_at}
+                        startTime={sheet.start_time}
+                        endTime={sheet.end_time}
                     />
                 )}
             </JamHeader>

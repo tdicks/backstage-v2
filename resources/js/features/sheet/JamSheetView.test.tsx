@@ -37,6 +37,7 @@ const sheet: JamSheet = {
     is_taking_names: true,
     host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
     your_attendance: null,
+    your_arriving_at: null,
     your_check_in: null,
     door: null,
     going: { count: 0, faces: [] },
@@ -304,5 +305,24 @@ describe('JamSheetView', () => {
         await userEvent.click(within(line).getByRole('button', { name: 'Change' }));
         expect(screen.getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByRole('button', { name: 'Not going' })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('offers roughly when you will arrive, once you say Going, and never needs it', async () => {
+        await renderSheet();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Going' }));
+
+        // Agreed 2026-12-24: optional, half-hours after the start (no start time here, so 7pm when it goes live).
+        const when = screen.getByRole('group', { name: 'Arriving around' });
+        expect(
+            within(when)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['The start', '7:30pm', '8pm', '8:30pm', '9pm', '9:30pm', '10pm', '10:30pm']);
+        await userEvent.click(within(when).getByRole('button', { name: '9pm' }));
+
+        expect(screen.queryByRole('group', { name: 'Arriving around' })).not.toBeInTheDocument();
+        expect(within(screen.getByRole('group', { name: 'Are you going?' })).getByText('✓ Going · from about 9pm')).toBeInTheDocument();
+        expect(writes().map((call) => call.body)).toEqual([{ status: 'coming' }, { status: 'coming', arriving_at: '21:00' }]);
     });
 });

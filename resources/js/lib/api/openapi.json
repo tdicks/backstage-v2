@@ -1370,7 +1370,7 @@
         "/jams/{jam}/attendance": {
             "put": {
                 "operationId": "v1.jams.attendance.update",
-                "summary": "Answers \"Are you going?\" for this jam",
+                "summary": "Answers \"Are you going?\" for this jam, and optionally roughly when you'll arrive",
                 "tags": [
                     "JamAttendance"
                 ],
@@ -1412,10 +1412,17 @@
                                                         "coming",
                                                         "not_coming"
                                                     ]
+                                                },
+                                                "arriving_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
-                                                "status"
+                                                "status",
+                                                "arriving_at"
                                             ]
                                         }
                                     },
@@ -8304,6 +8311,12 @@
                             null
                         ]
                     },
+                    "your_arriving_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "is_here": {
                         "type": "boolean"
                     },
@@ -8407,6 +8420,7 @@
                     "your_song_count",
                     "your_played_song_count",
                     "your_attendance",
+                    "your_arriving_at",
                     "is_here",
                     "can_check_in",
                     "going",
@@ -8488,6 +8502,12 @@
                             "maybe",
                             "not_coming",
                             null
+                        ]
+                    },
+                    "your_arriving_at": {
+                        "type": [
+                            "string",
+                            "null"
                         ]
                     },
                     "your_check_in": {
@@ -8687,6 +8707,7 @@
                     "is_taking_names",
                     "host",
                     "your_attendance",
+                    "your_arriving_at",
                     "your_check_in",
                     "abilities",
                     "tonight",
@@ -9503,6 +9524,12 @@
                         "enum": [
                             "coming",
                             "not_coming"
+                        ]
+                    },
+                    "arriving_at": {
+                        "type": [
+                            "string",
+                            "null"
                         ]
                     }
                 },

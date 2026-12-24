@@ -149,7 +149,16 @@ function CardGoingLine({ jam }: { jam: JamSummary }) {
 
     return (
         <div className="pb-1">
-            <GoingLine answer={jam.your_attendance} going={jam.going} isFinished={false} canAnswer={true} onChange={(status) => setAttendance.mutate(status)} />
+            <GoingLine
+                answer={jam.your_attendance}
+                going={jam.going}
+                isFinished={false}
+                canAnswer={true}
+                onChange={(answer) => setAttendance.mutate(answer)}
+                arrivingAt={jam.your_arriving_at}
+                startTime={jam.start_time}
+                endTime={jam.end_time}
+            />
         </div>
     );
 }

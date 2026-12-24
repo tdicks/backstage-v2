@@ -309,7 +309,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Answers "Are you going?" for this jam */
+        /** Answers "Are you going?" for this jam, and optionally roughly when you'll arrive */
         put: operations["v1.jams.attendance.update"];
         post?: never;
         delete?: never;
@@ -1707,6 +1707,7 @@ export interface components {
             your_played_song_count: number;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;
+            your_arriving_at: string | null;
             is_here: boolean;
             can_check_in: boolean;
             /** @description From JamCards: who's going and your songs by set, for jams not yet finished. */
@@ -1742,6 +1743,7 @@ export interface components {
             host: components["schemas"]["PersonResource"] | null;
             /** @enum {string|null} */
             your_attendance: "coming" | "maybe" | "not_coming" | null;
+            your_arriving_at: string | null;
             your_check_in: string | null;
             abilities: {
                 set_attendance: boolean;
@@ -2015,6 +2017,7 @@ export interface components {
              * @enum {string}
              */
             status: "coming" | "not_coming";
+            arriving_at?: string | null;
         };
         /**
          * SetNotPlayedRequest
@@ -3290,6 +3293,7 @@ export interface operations {
                         data: {
                             /** @enum {string} */
                             status: "coming" | "not_coming";
+                            arriving_at: string | null;
                         };
                     };
                 };

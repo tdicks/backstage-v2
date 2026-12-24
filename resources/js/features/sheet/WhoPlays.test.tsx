@@ -62,6 +62,7 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         is_taking_names: true,
         host: priya,
         your_attendance: null,
+        your_arriving_at: null,
         your_check_in: null,
         door: null,
         going: { count: 0, faces: [] },
