@@ -31,7 +31,7 @@ core things or links fails the feature-fit test.
 sheet, from what's still to come, so nothing drifts or needs correcting. Songs take their length,
 or 4½ minutes. Between songs, each part whose person changes costs clearing off
 (`parts.clear_seconds`) plus setting up (`parts.setup_seconds`); someone moving instrument counts
-on both parts, and an open part counts as someone new. A changeover is the slowest part plus 30s
+on both parts, and an open part costs nothing (nobody's there to change; until 2026-12-24 it wrongly counted every song as a change). A changeover is the slowest part plus 30s
 for each other part changing, at most 5 minutes; between sets it's the same, last song to first.
 A set gets no time unless its owner is going (here, once check-in opens). Shown times and lengths
 go up to the next 5 minutes. Who's missing, and when they said they'd arrive, only goes to the host

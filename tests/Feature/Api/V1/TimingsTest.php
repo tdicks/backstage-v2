@@ -70,6 +70,23 @@ it('estimates each set from song lengths and lineup changes, rounded up to 5 min
     expect($timings)->toMatchArray(['finishes_at' => '20:20', 'spare_minutes' => 100]);
 });
 
+it('counts no lineup change for one person on one part across songs, open parts or not', function (): void {
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString(), 'start_time' => '20:00']);
+    $tom = Person::factory()->create();
+    Attendance::factory()->for($jam)->for($tom)->create(['status' => AttendanceStatus::Coming]);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $tom->id]);
+    foreach (range(1, 3) as $position) {
+        $song = SetSong::factory()->for($set)->create(['position' => $position, 'song_id' => Song::factory()->create(['duration_seconds' => 240])->id]);
+        Slot::factory()->for($song)->forPart('vocals')->create(['person_id' => $tom->id]);
+        Slot::factory()->for($song)->forPart('drums')->create(['person_id' => null]);
+        Slot::factory()->for($song)->forPart('bass')->create(['person_id' => null]);
+    }
+
+    $timing = $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $jam))->json('data.timings.sets.0');
+
+    expect($timing)->lineup_changes->toBe(0)->minutes->toBe(15)->open_parts->toBe(6);
+});
+
 it('tells members the times but not who is missing', function (): void {
     ['jam' => $jam] = timedJam();
 

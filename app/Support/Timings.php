@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
  *
  * A song lasts its length, or 4½ minutes when we don't know it. Between two songs each part costs
  * the time to clear off it and to set up on it (`parts.clear_seconds`, `parts.setup_seconds`), but
- * only where the person changes; an open part counts as someone new. Changes happen at the same
+ * only where the person changes; an open part costs nothing, as nobody's there to change. Changes happen at the same
  * time, so a changeover is the slowest part plus 30 seconds for each other part that changes, at
  * most 5 minutes. Between sets it's worked out the same way, from the last song to the first.
  *
@@ -166,8 +166,8 @@ final class Timings
     }
 
     /**
-     * Who's on each part of a song: part id (and which of that part, for two vocals) to person,
-     * or an open part's own key, since someone new will step up for it.
+     * Who's on each part of a song: part id (and which of that part, for two vocals) to person.
+     * Open parts are left out: nobody's there to change over (fixed 2026-12-24).
      *
      * @return array<string, string>
      */
@@ -178,7 +178,9 @@ final class Timings
         foreach ($setSong->slots->sortBy('position')->groupBy('part_id') as $partId => $slots) {
             foreach ($slots->values() as $index => $slot) {
                 /** @var Slot $slot */
-                $lineup[$partId.'#'.$index] = $slot->person_id === null ? 'open:'.$slot->id : 'person:'.$slot->person_id;
+                if ($slot->person_id !== null) {
+                    $lineup[$partId.'#'.$index] = 'person:'.$slot->person_id;
+                }
             }
         }
 
@@ -200,7 +202,7 @@ final class Timings
             $before = $from[$key] ?? null;
             $after = $to[$key] ?? null;
 
-            if ($before === $after && ! str_starts_with((string) $after, 'open:')) {
+            if ($before === $after) {
                 continue;
             }
 
