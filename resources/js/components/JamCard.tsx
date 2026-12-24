@@ -103,9 +103,13 @@ function YourSongs({ jam, from, isOpen, onToggle }: { jam: JamSummary; from: Pla
                                 <p className="text-detail text-muted">{setDetail(set)}</p>
                                 <ul aria-label={set.name} className="mt-1 ml-0.5 border-l-2 border-you-soft pl-2.5">
                                     {set.songs.map((song) => (
-                                        <li key={song.id} className="flex min-h-8 items-center justify-between gap-2 text-body">
-                                            {song.title}
-                                            <span className="flex flex-wrap justify-end gap-1">
+                                        <li
+                                            key={song.id}
+                                            className="flex min-h-8 items-start justify-between gap-2 border-t border-rule py-1.5 text-body first:border-t-0"
+                                        >
+                                            {/* A faint rule between songs and tags at the title's top, so a wrapped title reads as one song (agreed 2026-12-24). */}
+                                            <span className="min-w-0">{song.title}</span>
+                                            <span className="flex flex-none flex-col items-end gap-1">
                                                 {song.parts.map((part) => (
                                                     <span key={part} className="rounded-[3px] bg-you-soft px-1.5 text-tag font-semibold text-you-ink">
                                                         {part}

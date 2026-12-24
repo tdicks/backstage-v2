@@ -416,7 +416,8 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
   https://claude.ai/artifact/JWv47dve8rUuyWF28mYwFs): the jam ›, then the going line (`GoingLine`:
   "Are you going?" with Going filled, or "✓ Going · faces · 4 going · Change"), then "You’re on 3
   songs ⌄". The drawer unfolds in place: a group per set in running order (the name, then "Jo’s set · 1st up" or
-  "your set" in grey on the line under it), your songs (plain, not bold) under a blue rule with your parts as blue tags, then "Show on jam
+  "your set" in grey on the line under it), your songs (plain, not bold) under a blue rule, a faint line between songs, with your parts as blue
+  tags stacked at the top right of each (mock-up https://claude.ai/artifact/NBVYsgza8gfLACki3CDkDi), then "Show on jam
   page ›" to the sheet on your songs. One card's drawer open at a time on Jams. On the night Home
   puts I'm here in `children`, in place of going. Finished jams keep one row, "You’re on 4 songs ›".
 - The server sends `going` and `your_sets` on each jam still to come (`App\Support\JamCards`).

@@ -14,10 +14,12 @@ it('answers going on a jam card, and folds down the songs you are on', function 
     $jo = Person::factory()->create(['name' => 'Jo Bloggs']);
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
     $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $jo->id]);
-    foreach (['Respect', 'Superstition'] as $position => $title) {
+    foreach (['Respect', 'The Camper Velourium III: Al the Killer'] as $position => $title) {
         $song = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => $title])->id, 'position' => $position + 1]);
-        Slot::factory()->for($song)->forPart('bass')->create(['person_id' => $user->person->id]);
+        Slot::factory()->for($song)->forPart('bass')->create(['person_id' => $user->person->id, 'position' => 1]);
     }
+    // A long title on two parts stays one song: its tags stack beside it.
+    Slot::factory()->for($song)->forPart('vocals')->create(['person_id' => $user->person->id, 'position' => 2]);
     Attendance::factory()->for($jam)->for(Person::factory()->create(['name' => 'Priya Shah']))->create();
     $this->actingAs($user);
 
@@ -31,6 +33,7 @@ it('answers going on a jam card, and folds down the songs you are on', function 
         ->click('button:has-text("You’re on 2 songs")')
         ->assertSee('Respect')
         ->assertSee('Jo Bloggs’s set · 1st up')
+        ->assertSee('The Camper Velourium III: Al the Killer')
         ->screenshot(filename: 'jam-card')
         ->click('a:has-text("Show on jam page")')
         ->assertPathIs("/jams/{$jam->id}")
