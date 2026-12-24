@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { rowList } from '@/components/Row';
-import { fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
+import { dateTimeClass, fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { jamDate, startTime } from '@/lib/dates';
@@ -168,18 +168,18 @@ function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (chang
             }}
         >
             <div className="grid grid-cols-2 gap-3">
-                <label className="block">
+                <label className="block min-w-0">
                     <span className={labelClass}>Date</span>
-                    <input type="date" name="starts_on" value={date} onChange={(event) => setDate(event.target.value)} className={cn(fieldClass, 'min-h-11')} />
+                    <input type="date" name="starts_on" value={date} onChange={(event) => setDate(event.target.value)} className={cn(fieldClass, dateTimeClass, 'min-h-11')} />
                 </label>
-                <label className="block">
+                <label className="block min-w-0">
                     <span className={labelClass}>Starts</span>
                     <input
                         type="time"
                         name="start_time"
                         value={time}
                         onChange={(event) => setTime(event.target.value)}
-                        className={cn(fieldClass, 'min-h-11')}
+                        className={cn(fieldClass, dateTimeClass, 'min-h-11')}
                     />
                 </label>
             </div>

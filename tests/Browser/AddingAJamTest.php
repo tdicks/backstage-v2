@@ -10,8 +10,20 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
     $this->actingAs($admin);
 
     $page = visit('/jams')
+        ->on()->mobile()
         ->click('internal:text="+ New jam"s')
-        ->assertSee('Members hear about this jam once added.')
+        ->assertSee('Members hear about this jam once added.');
+
+    // On a phone the date and time boxes fit inside the card, side by side (fixed 2026-12-24).
+    expect($page->script(<<<'JS'
+        (() => {
+            const card = document.querySelector('[aria-label="New jam"]').getBoundingClientRect();
+            return [...document.querySelectorAll('[aria-label="New jam"] input[type="date"], [aria-label="New jam"] input[type="time"]')]
+                .every((box) => box.getBoundingClientRect().right <= card.right);
+        })()
+        JS))->toBeTrue();
+
+    $page
         ->type('[aria-label="New jam"] input[type="time"]', '20:00')
         ->type('[aria-label="New jam"] input[type="date"]', '2027-01-15')
         ->click('Add jam')

@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { weekday } from '@/lib/dates';
 import { jamQueryOptions, messageOf, useAddJam, useDeleteJam, useUpdateJam, type JamChanges, type JamSheet } from './queries';
 import { lineInput, VenuePicker } from './VenuePicker';
+import { dateTimeClass } from '@/components/OptionRows';
 import { usualStartTime } from './JamOptions';
 import { filledButton, plainButton } from '@/components/buttons';
 
@@ -17,7 +18,7 @@ const emptyDraft: Draft = { name: '', start_time: usualStartTime, venue_id: null
 
 function Line({ label, htmlFor, id, children }: { label: string; htmlFor?: string; id?: string; children: ReactNode }) {
     return (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
             <label id={id} htmlFor={htmlFor} className="text-detail font-semibold text-muted">
                 {label}
             </label>
@@ -184,7 +185,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
                                 change({ starts_on: date });
                             }
                         }}
-                        className={lineInput}
+                        className={cn(lineInput, dateTimeClass)}
                     />
                 </Line>
                 <Line label="Starts" htmlFor={ids.time}>
@@ -194,7 +195,7 @@ export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFo
                         value={values.start_time}
                         autoFocus={focus === 'start_time'}
                         onChange={(event) => change({ start_time: event.target.value === '' ? null : event.target.value })}
-                        className={lineInput}
+                        className={cn(lineInput, dateTimeClass)}
                     />
                 </Line>
             </div>

@@ -6,6 +6,11 @@ import { Switch } from './Switch';
 /** A text box inside an open option row. */
 export const fieldClass =
     'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-input text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
+/**
+ * For a date or time box: on iPhone these keep a native look and a width of their own, so the time
+ * box ran past the card's edge. Plain, shrinkable, and left-aligned like the other fields.
+ */
+export const dateTimeClass = 'min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left';
 /** Its label, small and muted above it. */
 export const labelClass = 'mt-2 mb-1 block text-detail font-semibold text-muted';
 
