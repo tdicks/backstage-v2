@@ -103,7 +103,7 @@ function YourSongs({ jam, from, isOpen, onToggle }: { jam: JamSummary; from: Pla
                                 <p className="text-detail text-muted">{setDetail(set)}</p>
                                 <ul aria-label={set.name} className="mt-1 ml-0.5 border-l-2 border-you-soft pl-2.5">
                                     {set.songs.map((song) => (
-                                        <li key={song.id} className="flex min-h-8 items-center justify-between gap-2 text-body font-semibold">
+                                        <li key={song.id} className="flex min-h-8 items-center justify-between gap-2 text-body">
                                             {song.title}
                                             <span className="flex flex-wrap justify-end gap-1">
                                                 {song.parts.map((part) => (
