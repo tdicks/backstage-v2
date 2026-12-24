@@ -332,7 +332,7 @@ function NextForYou({ jamId }: { jamId: number }) {
 }
 
 /**
- * Your next jam: the jam card, as on Jams (agreed 2026-12-23, mock-up
+ * Next jam (whether or not you're going, agreed 2026-12-24): the jam card, as on Jams (agreed 2026-12-23, mock-up
  * https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY), with the going line under its facts. On the
  * night: "I’m here", then "Next for you".
  */
@@ -343,7 +343,7 @@ function NextJamCard({ jam, going }: { jam: NonNullable<Home['next_jam']>; going
     return (
         <section aria-labelledby="next-jam">
             <DeskHeading>
-                <span id="next-jam">{jam.status === 'in_session' ? 'Tonight' : 'Your next jam'}</span>
+                <span id="next-jam">{jam.status === 'in_session' ? 'Tonight' : 'Next jam'}</span>
             </DeskHeading>
             <JamCard jam={jam} from="Home">
                 {jam.can_check_in && !jam.is_here ? (

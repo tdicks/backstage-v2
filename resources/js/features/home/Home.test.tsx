@@ -142,11 +142,12 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
     };
 }
 
-describe('Your next jam', () => {
+describe('Next jam', () => {
     it('asks "Are you going?" like the sheet does, and folds once answered', async () => {
         const calls = fakeApi(() => new Response(null, { status: 204 }));
         await renderHome(home({ next_jam: friday({ your_attendance: null, your_song_count: 0 }), next_jam_going: { count: 3, faces: [priya] } }));
 
+        expect(screen.getByRole('heading', { name: 'Next jam' })).toBeInTheDocument();
         expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Going' }));
 

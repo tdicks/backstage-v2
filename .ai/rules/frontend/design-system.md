@@ -453,7 +453,7 @@ and its row of set links, with a gold edge (`ring-feature` and a 5px `bg-feature
 and "★ Featured" above its name; the running order, and so "3rd up", stays as it is, because
 featured sets are usually played mid-evening when most people are there. The same edge and label on
 the Sets page; "4 sets, featuring Soul corner and Big band night" on the sets line of the jam card
-(`JamCard`), on Jams and in Home's "Your next jam". Planned sets can't be featured. The owner gets the usual
+(`JamCard`), on Jams and in Home's "Next jam". Planned sets can't be featured. The owner gets the usual
 "(host) changed" notice. In the back office it's the "Featured" toggle on a set.
 
 

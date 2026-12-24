@@ -5,7 +5,7 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
 
 ## How it works now (built)
 - **Home is the inbox** (user decision: what someone needs to know first, then what might
-  interest them). Order: Requests (`needs_you` in the API), Notifications, Your next jam, Parts you could play.
+  interest them). Order: Requests (`needs_you` in the API), Notifications, Next jam, Parts you could play.
 - **Requests** (`needs_you`) are worked out live from the sheet (`App\Support\Home::needsYou`): swap asks for
   your part and asks to play, on sets not yet played. Nothing is stored for it, so an answered or
   withdrawn ask simply isn't there. The Home tab shows the count. Answered on Home with the
