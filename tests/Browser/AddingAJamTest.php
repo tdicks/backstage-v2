@@ -24,7 +24,7 @@ it('lets an admin add a jam in place, pick a venue and open it in maps from the 
         ->assertSeeIn('article[aria-label="Friday jam"]', 'The Crown')
         ->click('Friday jam')
         // The address and Maps are in the jam's details, behind its when-and-where row.
-        ->click('header button[aria-expanded="false"]')
+        ->click('header button[aria-expanded="false"]:not([aria-label="Jam options"])')
         ->assertSee('12 High St, Kingston')
         ->assertAttributeContains('a[href*="google.com/maps"]', 'href', 'query=The%20Crown')
         ->screenshot(filename: 'jam-venue')
@@ -46,7 +46,24 @@ it("doesn't offer members a way to add or change jams", function (): void {
         ->click('Friday jam')
         ->click('header button[aria-expanded="false"]')
         ->assertSee('Share')
-        ->assertDontSee('Close sign-ups')
+        ->assertMissing('[aria-label="Jam options"]')
         ->assertDontSee('Delete jam')
         ->assertNoJavaScriptErrors();
+});
+
+it("changes a jam's start time from its cog, offered 6pm, without opening the date picker", function (): void {
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek(), 'start_time' => null]);
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('[aria-label="Jam options"]')
+        ->click('button:has-text("When")')
+        ->assertValue('input[name="start_time"]', '18:00')
+        ->click('button[type="submit"]:has-text("Save")')
+        ->assertSee('Changed when it is')
+        ->assertSee('6pm')
+        ->assertNoJavaScriptErrors();
+
+    expect($jam->fresh()->startTimeForPeople())->toBe('18:00');
 });

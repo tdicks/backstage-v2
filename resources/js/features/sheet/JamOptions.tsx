@@ -1,0 +1,189 @@
+import { useId, useState } from 'react';
+import { rowList } from '@/components/Row';
+import { fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
+import { useUndo } from '@/components/UndoToast';
+import { cn } from '@/lib/cn';
+import { jamDate, startTime } from '@/lib/dates';
+import { useUpdateJam, type JamChanges, type JamSheet } from './queries';
+import { VenuePicker } from './VenuePicker';
+
+type JamRow = 'text' | 'when' | 'venue';
+
+/** A start time not set yet is offered as 6pm (agreed 2026-12-24). */
+export const usualStartTime = '18:00';
+
+/**
+ * A jam's details under the cog in its box, changed like a set's (agreed 2026-12-24, mock-up
+ * https://claude.ai/artifact/UKBeCgWyQpRNEkRPwLrbUk): Name and description, When, Venue, each a row
+ * that opens one at a time and saves with its own Save; Sign-ups as a switch; Delete jam at the foot.
+ * Nothing opens a picker until it's tapped. Every change has Undo.
+ */
+export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: () => void }) {
+    const { offerUndo, tell } = useUndo();
+    const updateJam = useUpdateJam(sheet.id, tell);
+    const [openRow, setOpenRow] = useState<JamRow | null>(null);
+    const toggleRow = (row: JamRow) => setOpenRow(openRow === row ? null : row);
+    const isFinished = sheet.status === 'finished';
+    const venueLabelId = useId();
+
+    // Saves the change and offers Undo, which puts back what those fields were.
+    const save = (changes: JamChanges, message: string) => {
+        const before = Object.fromEntries(
+            Object.keys(changes).map((key) => {
+                const field = key as keyof JamChanges;
+                const was: Record<string, unknown> = {
+                    name: sheet.name,
+                    description: sheet.description,
+                    starts_on: sheet.starts_on,
+                    start_time: sheet.start_time,
+                    venue_id: sheet.venue?.id ?? null,
+                    is_taking_names: sheet.is_taking_names,
+                };
+
+                return [field, was[field]];
+            }),
+        ) as JamChanges;
+
+        updateJam.mutate(changes);
+        offerUndo({ message, onUndo: () => updateJam.mutate(before) });
+    };
+
+    return (
+        <div role="group" aria-label={`${sheet.name} options`} className={cn('line-open mt-1 border-t border-dashed border-rule', rowList)}>
+            <OptionRow
+                label="Name and description"
+                detail={[sheet.name, sheet.description ?? 'No description yet'].join(' · ')}
+                isOpen={openRow === 'text'}
+                onClick={() => toggleRow('text')}
+            >
+                <TextForm
+                    sheet={sheet}
+                    onCancel={() => setOpenRow(null)}
+                    onSave={(changes) => {
+                        setOpenRow(null);
+                        save(changes, changes.name ? `Renamed it ${changes.name}` : 'Saved the description');
+                    }}
+                />
+            </OptionRow>
+            <OptionRow
+                label="When"
+                detail={`${jamDate(sheet.starts_on)} · ${sheet.start_time ? startTime(sheet.start_time) : 'no start time'}`}
+                isOpen={openRow === 'when'}
+                onClick={() => toggleRow('when')}
+            >
+                <WhenForm
+                    sheet={sheet}
+                    onCancel={() => setOpenRow(null)}
+                    onSave={(changes) => {
+                        setOpenRow(null);
+                        save(changes, 'Changed when it is');
+                    }}
+                />
+            </OptionRow>
+            <OptionRow label="Venue" detail={sheet.venue?.name ?? 'Not set yet'} isOpen={openRow === 'venue'} onClick={() => toggleRow('venue')}>
+                <span id={venueLabelId} className="sr-only">
+                    Venue
+                </span>
+                <VenuePicker
+                    labelId={venueLabelId}
+                    venueId={sheet.venue?.id ?? null}
+                    onChange={(venueId) => {
+                        setOpenRow(null);
+                        save({ venue_id: venueId }, venueId === null ? 'Took the venue off' : 'Changed the venue');
+                    }}
+                />
+            </OptionRow>
+            {isFinished ? null : (
+                <SwitchRow
+                    label="Sign-ups"
+                    detail={sheet.is_taking_names ? 'Anyone can put their name down' : 'Closed: nobody can put their name down'}
+                    isOn={sheet.is_taking_names}
+                    onToggle={() => save({ is_taking_names: !sheet.is_taking_names }, sheet.is_taking_names ? 'Closed sign-ups' : 'Sign-ups open again')}
+                />
+            )}
+            {onDelete ? (
+                <div className="flex justify-end pt-1">
+                    <button
+                        type="button"
+                        onClick={onDelete}
+                        className="min-h-11 text-detail text-muted underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"
+                    >
+                        Delete jam
+                    </button>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+function TextForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (changes: JamChanges) => void; onCancel: () => void }) {
+    const [name, setName] = useState(sheet.name);
+    const [description, setDescription] = useState(sheet.description ?? '');
+    const changes: JamChanges = {
+        ...(name.trim() !== '' && name.trim() !== sheet.name ? { name: name.trim() } : {}),
+        ...(description.trim() !== (sheet.description ?? '') ? { description: description.trim() === '' ? null : description.trim() } : {}),
+    };
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                onSave(changes);
+            }}
+        >
+            <label className="block">
+                <span className={labelClass}>Name</span>
+                <input name="name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} className={cn(fieldClass, 'min-h-11')} />
+            </label>
+            <label className="block">
+                <span className={labelClass}>Description</span>
+                <textarea
+                    name="description"
+                    value={description}
+                    rows={3}
+                    placeholder="Anything people should know"
+                    onChange={(event) => setDescription(event.target.value)}
+                    className={cn(fieldClass, 'min-h-20 resize-y placeholder:text-muted/70')}
+                />
+            </label>
+            <SavePair canSave={Object.keys(changes).length > 0} onCancel={onCancel} />
+        </form>
+    );
+}
+
+function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (changes: JamChanges) => void; onCancel: () => void }) {
+    const savedTime = sheet.start_time?.slice(0, 5) ?? null;
+    const [date, setDate] = useState(sheet.starts_on);
+    const [time, setTime] = useState(savedTime ?? usualStartTime);
+    const changes: JamChanges = {
+        ...(date !== '' && date !== sheet.starts_on ? { starts_on: date } : {}),
+        ...(time !== (savedTime ?? '') ? { start_time: time === '' ? null : time } : {}),
+    };
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                onSave(changes);
+            }}
+        >
+            <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                    <span className={labelClass}>Date</span>
+                    <input type="date" name="starts_on" value={date} onChange={(event) => setDate(event.target.value)} className={cn(fieldClass, 'min-h-11')} />
+                </label>
+                <label className="block">
+                    <span className={labelClass}>Starts</span>
+                    <input
+                        type="time"
+                        name="start_time"
+                        value={time}
+                        onChange={(event) => setTime(event.target.value)}
+                        className={cn(fieldClass, 'min-h-11')}
+                    />
+                </label>
+            </div>
+            <SavePair canSave={Object.keys(changes).length > 0} onCancel={onCancel} />
+        </form>
+    );
+}

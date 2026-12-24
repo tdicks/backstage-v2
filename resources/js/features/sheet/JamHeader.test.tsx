@@ -131,38 +131,57 @@ describe('JamHeader', () => {
         expect(screen.queryByRole('button', { name: 'Delete jam' })).not.toBeInTheDocument();
     });
 
-    it('lets an admin change the name in place, sending the version they saw', async () => {
+    const openOptions = () => userEvent.click(screen.getByRole('button', { name: 'Jam options' }));
+
+    it('has no in-place editing: the name and description change under the cog, with Save and Undo', async () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object), version: 5 } }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Change the name, Friday jam' }));
+        expect(screen.queryByRole('button', { name: /Change the name/ })).not.toBeInTheDocument();
+        await openOptions();
+        // The cog takes the place of Are you going? while open.
+        expect(screen.getByRole('group', { name: 'Friday jam options' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /^Name and description/ }));
         const name = screen.getByLabelText('Name');
-        expect(name).toHaveFocus();
+        expect(name).not.toHaveFocus();
         await userEvent.clear(name);
         await userEvent.type(name, 'New year jam');
-        await userEvent.tab();
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3'), method: 'PATCH', body: { name: 'New year jam', version: 4 } }]);
-        expect(await screen.findByText('Saved')).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
     });
 
-    it('picks another saved venue with one tap, from Change details', async () => {
+    it('changes when it is from the When row, offering 6pm when there is no start time, and opens no picker by itself', async () => {
+        const jam = sheet({ abilities: admin, start_time: null });
+        const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object), version: 5 } }));
+
+        await openOptions();
+        await userEvent.click(screen.getByRole('button', { name: /^When/ }));
+        expect(screen.getByLabelText('Date')).not.toHaveFocus();
+        expect(screen.getByLabelText('Starts')).toHaveValue('18:00');
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        expect(writes()[0]?.body).toEqual({ start_time: '18:00', version: 4 });
+    });
+
+    it('picks another saved venue with one tap, from the Venue row', async () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, () => json(200, { data: { ...jam, venue: hopPole, version: 5 } }));
 
-        await openDetails();
-        await userEvent.click(screen.getByRole('button', { name: 'Change details' }));
+        await openOptions();
+        await userEvent.click(screen.getByRole('button', { name: /^Venue/ }));
         await userEvent.click(await screen.findByRole('button', { name: 'The Hop Pole' }));
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3'), method: 'PATCH', body: { venue_id: 6, version: 4 } }]);
     });
 
-    it('closes sign-ups with Undo', async () => {
+    it('closes sign-ups with a switch, with Undo', async () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object) } }));
 
-        await openDetails();
-        await userEvent.click(screen.getByRole('button', { name: 'Close sign-ups' }));
+        await openOptions();
+        await userEvent.click(screen.getByRole('switch', { name: 'Sign-ups' }));
 
         expect(writes()[0]?.body).toEqual({ is_taking_names: false, version: 4 });
         expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
@@ -172,7 +191,7 @@ describe('JamHeader', () => {
         const jam = sheet({ abilities: admin });
         const { writes } = await renderHeader(jam, () => new Response(null, { status: 204 }));
 
-        await openDetails();
+        await openOptions();
         await userEvent.click(screen.getByRole('button', { name: 'Delete jam' }));
         const dialog = screen.getByRole('dialog', { name: 'Delete Friday jam?' });
         const confirm = within(dialog).getByRole('button', { name: 'Delete jam' });

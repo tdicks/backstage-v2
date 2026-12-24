@@ -144,8 +144,13 @@ https://claude.ai/artifact/MePkVYTZ7VFDrR3sVBGJN2): calendar "**Fri 15 Jan** · 
 night a clock, "**Tonight** · started 8pm"), pin "The Crown", person "Hosted by **Sam**", with the ⌄
 at the right. Tapping them opens the details, always starting closed; the pin line gains the address.
 Then the description, then "Are you going?". The details hold Maps · Calendar (an .ics from `/api/v1/jams/{id}/calendar`) · Share (the phone's share
-sheet, else "Link copied"), and for hosts small underlined words: Change details, Close/Open
-sign-ups (Undo), Delete jam (type-the-name Confirmation). "Are you going?" is the one bold thing
+sheet, else "Link copied"). The host and admins change a jam like a set (agreed 2026-12-24, mock-up
+https://claude.ai/artifact/UKBeCgWyQpRNEkRPwLrbUk): a cog beside the ⌄ (`JamOptions`) opens rows one
+at a time, Name and description · When · Venue (each with Cancel/Save, or one tap for a venue, all
+with Undo) · Sign-ups (a switch, Undo) · Delete jam (small word at the foot, type-the-name
+Confirmation). The rows take the place of "Are you going?" while open. Nothing is changed in place:
+the name and description are plain text, and no picker opens until its field is tapped. A start time
+not set yet is offered as 6pm, here and when adding a jam. "Are you going?" is the one bold thing
 until it's answered (Going filled, Not going plain, a few faces and "14 going"); answered, it folds
 to one line, "✓ Going · (faces) 14 going", with a small Change. On the night it becomes "Are you
 here?". Filter pills on the desk, the same `FilterPills` as Sets (agreed 2026-12-24), "All sets · You're
@@ -165,11 +170,10 @@ Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens
 (name, date, starts, venue, about). Nothing is saved, and nobody hears, until "Add jam" (faded until
 there's a date; "Members hear about it once it's added."), then "Added Friday jam" with Undo; Cancel
 drops it (agreed 2026-12-21, mock-up https://claude.ai/artifact/VHtGR2o3RzzvK8jkZZtspm). The name
-defaults to the weekday ("Friday jam") and the admin hosts. Once added, every line saves as you leave it. Venues are a
+defaults to the weekday ("Friday jam") and the admin hosts. No field takes the focus by itself. Venues are a
 saved list (name and address) picked as one-tap chips; "+ New venue" asks for "Address, for the map".
 The details show the venue with Maps, a plain Google Maps search link (no key, nothing loaded
-until tapped). Admins tap the faintly underlined name or description to change it in place, or
-Change details for the rest.
+until tapped). After that it's changed under the jam's cog.
 
 Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end of the sheet puts a
 blank set there (`NewSetCard`), the name line ready to type with "{Name}'s set" suggested and "Only you

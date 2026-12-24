@@ -5,13 +5,15 @@ import { cn } from '@/lib/cn';
 import { weekday } from '@/lib/dates';
 import { jamQueryOptions, messageOf, useAddJam, useDeleteJam, useUpdateJam, type JamChanges, type JamSheet } from './queries';
 import { lineInput, VenuePicker } from './VenuePicker';
+import { usualStartTime } from './JamOptions';
 import { filledButton, plainButton } from '@/components/buttons';
 
 export type JamField = 'name' | 'starts_on' | 'start_time' | 'venue' | 'description';
 
 type Draft = { name: string; start_time: string; venue_id: number | null; description: string };
 
-const emptyDraft: Draft = { name: '', start_time: '', venue_id: null, description: '' };
+// A new jam starts at 6pm unless changed (agreed 2026-12-24).
+const emptyDraft: Draft = { name: '', start_time: usualStartTime, venue_id: null, description: '' };
 
 function Line({ label, htmlFor, id, children }: { label: string; htmlFor?: string; id?: string; children: ReactNode }) {
     return (
@@ -66,7 +68,7 @@ function TextLine({
 type JamDetailsFormProps = {
     /** The jam being written on, or null for a new one that isn't saved yet. */
     jamId: number | null;
-    /** The line to start on. */
+    /** The line to start on. None by default, so no picker opens by itself (agreed 2026-12-24). */
     focus?: JamField;
     onCreated?: (sheet: JamSheet) => void;
     onDone: () => void;
@@ -76,7 +78,7 @@ type JamDetailsFormProps = {
  * Writing a jam's details in place (admins): name, date, start time, venue and what it's about.
  * A new jam is saved once it has a date, with Undo; after that every line saves as you leave it.
  */
-export function JamDetailsForm({ jamId, focus = 'starts_on', onCreated, onDone }: JamDetailsFormProps) {
+export function JamDetailsForm({ jamId, focus, onCreated, onDone }: JamDetailsFormProps) {
     const { offerUndo, tell } = useUndo();
     const { data: sheet } = useQuery({ ...jamQueryOptions(jamId ?? 0), enabled: jamId !== null });
     const addJam = useAddJam();

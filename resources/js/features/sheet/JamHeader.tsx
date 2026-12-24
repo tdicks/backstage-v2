@@ -1,5 +1,5 @@
 import { ArrowUpOnSquareIcon, CalendarIcon, ChevronDownIcon, MapPinIcon } from '@heroicons/react/20/solid';
-import { CalendarIcon as CalendarFactIcon, ClockIcon, MapPinIcon as MapPinFactIcon, UserIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon as CalendarFactIcon, Cog6ToothIcon, ClockIcon, MapPinIcon as MapPinFactIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Fact } from '@/components/Fact';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -8,8 +8,8 @@ import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { jamDate, startTime } from '@/lib/dates';
 import { jamStatus } from '@/lib/status';
-import { JamDetailsForm, type JamField } from './JamDetailsForm';
-import { messageOf, useDeleteJam, useUpdateJam, type JamSheet } from './queries';
+import { JamOptions } from './JamOptions';
+import { messageOf, useDeleteJam, type JamSheet } from './queries';
 
 /** "today", "tomorrow" or "in 4 days" for a jam in the next fortnight; nothing otherwise. */
 export function daysAway(isoDate: string, today: Date = new Date()): string | null {
@@ -26,39 +26,6 @@ export function daysAway(isoDate: string, today: Date = new Date()): string | nu
 }
 
 /** The jam's name, faintly underlined for people who can change it, like a line to write on. */
-function Changeable({ canChange, label, onChange, children }: { canChange: boolean; label: string; onChange: () => void; children: ReactNode }) {
-    if (!canChange) {
-        return <span>{children}</span>;
-    }
-
-    return (
-        <button
-            type="button"
-            aria-label={label}
-            onClick={onChange}
-            className="border-b-[1.5px] border-dashed border-current/45 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
-        >
-            {children}
-        </button>
-    );
-}
-
-/** The rarer tools in a jam's details: small underlined words, like a song's tools. */
-export function ToolWord({ children, onClick, tone }: { children: ReactNode; onClick: () => void; tone?: 'problem' }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-                'inline-flex min-h-11 items-center text-detail font-medium underline decoration-muted/40 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-ink',
-                tone === 'problem' ? 'text-problem' : 'text-muted',
-            )}
-        >
-            {children}
-        </button>
-    );
-}
-
 const detailLink =
     'inline-flex min-h-11 items-center gap-2 text-body font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
@@ -70,36 +37,17 @@ function setsInWords(count: number): string {
  * The top of a jam's sheet (agreed 2026-12-22, mock-up https://claude.ai/artifact/1Qs8VMduVWB3BLf6fEeNTe):
  * the name on the desk as the page's title with a dot for where it stands, then a slim box with when
  * and where, what it's about, and `children` (Are you going?). The when-and-where row opens the
- * details: the address, Maps · Calendar · Share, and the host's tools as small words. Starts closed.
+ * details: the address, Maps · Calendar · Share. Starts closed. Its host and admins change it under
+ * the cog (`JamOptions`), which takes the place of Are you going? while open.
  */
 export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: ReactNode }) {
-    const { offerUndo, tell } = useUndo();
-    const [editing, setEditing] = useState<JamField | null>(null);
+    const { tell } = useUndo();
     const [isOpen, setIsOpen] = useState(false);
+    // The jam's details are changed under the cog, like a set's (agreed 2026-12-24).
+    const [isShowingOptions, setIsShowingOptions] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
-    const updateJam = useUpdateJam(sheet.id, tell);
     const canChange = sheet.abilities.update;
-    // A finished jam is a record: what's written can still be put right, but no blank prompts (agreed 2026-12-20).
-    const canAdd = canChange && sheet.status !== 'finished';
     const status = jamStatus(sheet);
-
-    if (editing) {
-        return (
-            <div className="paper rounded-[4px] px-4 py-4 outline-2 outline-offset-4 outline-you-ink" role="group" aria-label="Changing this jam">
-                <JamDetailsForm jamId={sheet.id} focus={editing} onDone={() => setEditing(null)} />
-            </div>
-        );
-    }
-
-    const toggleTakingNames = () => {
-        const wasTaking = sheet.is_taking_names;
-
-        updateJam.mutate({ is_taking_names: !wasTaking });
-        offerUndo({
-            message: wasTaking ? 'Closed sign-ups' : 'Sign-ups open again',
-            onUndo: () => updateJam.mutate({ is_taking_names: wasTaking }),
-        });
-    };
 
     const share = () => {
         const url = `${window.location.origin}/jams/${sheet.id}`;
@@ -118,28 +66,41 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
     const isLive = sheet.status === 'in_session';
     const away = sheet.status === 'upcoming' ? daysAway(sheet.starts_on) : null;
     const host = sheet.host ? (sheet.host.kind === 'you' ? 'you' : sheet.host.name) : null;
-    const tools = canChange || sheet.abilities.delete;
+    const hasOptions = canChange || sheet.abilities.delete;
 
     return (
         <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-desk-ink">
-                <h1 className="text-title">
-                    <Changeable canChange={canChange} label={`Change the name, ${sheet.name}`} onChange={() => setEditing('name')}>
-                        {sheet.name}
-                    </Changeable>
-                </h1>
+                <h1 className="text-title">{sheet.name}</h1>
                 <span className="inline-flex items-center gap-2 text-detail font-semibold">
                     <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-emerald-400/25')} aria-hidden="true" />
                     {status.label}
                 </span>
             </div>
-            <header className="paper flex flex-col rounded-[4px] px-4 pt-1 pb-3">
+            <header className="paper relative flex flex-col rounded-[4px] px-4 pt-1 pb-3">
+                {hasOptions ? (
+                    <button
+                        type="button"
+                        aria-label="Jam options"
+                        aria-expanded={isShowingOptions}
+                        onClick={() => setIsShowingOptions(!isShowingOptions)}
+                        className={cn(
+                            'absolute top-1 right-10 inline-flex size-11 items-center justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink',
+                            isShowingOptions ? 'bg-ink/8 text-ink' : 'text-muted',
+                        )}
+                    >
+                        <Cog6ToothIcon className="size-[22px]" aria-hidden="true" />
+                    </button>
+                ) : null}
                 {/* One fact a line, with its icon, as on the jam and set cards (agreed 2026-12-23, mock-up https://claude.ai/artifact/MePkVYTZ7VFDrR3sVBGJN2). Tapping them opens the details. */}
                 <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setIsOpen(!isOpen)}
-                    className="-mx-1 flex min-h-11 items-start gap-2 rounded-[2px] px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
+                    className={cn(
+                        '-mx-1 flex min-h-11 items-start gap-2 rounded-[2px] px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-ink',
+                        hasOptions && '[&>span:first-child]:pr-11',
+                    )}
                 >
                     <span className="flex min-w-0 flex-1 flex-col">
                         <Fact Icon={isLive ? ClockIcon : CalendarFactIcon}>
@@ -165,13 +126,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                         aria-hidden="true"
                     />
                 </button>
-                {sheet.description ? (
-                    <p className="mb-2 max-w-prose text-body whitespace-pre-line">
-                        <Changeable canChange={canChange} label="Change what this jam is about" onChange={() => setEditing('description')}>
-                            {sheet.description}
-                        </Changeable>
-                    </p>
-                ) : null}
+                {sheet.description ? <p className="mb-2 max-w-prose text-body whitespace-pre-line">{sheet.description}</p> : null}
                 {isOpen ? (
                     <div className="line-open mb-2 flex flex-col border-t border-rule pt-1" role="group" aria-label={`${sheet.name}: details`}>
                         <div className="flex flex-wrap gap-x-4">
@@ -192,21 +147,9 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                                 Share
                             </button>
                         </div>
-                        {tools ? (
-                            <div className="flex flex-wrap gap-x-4">
-                                {canChange ? <ToolWord onClick={() => setEditing(sheet.venue ? 'starts_on' : 'venue')}>Change details</ToolWord> : null}
-                                {canAdd && !sheet.description ? <ToolWord onClick={() => setEditing('description')}>+ Say what it’s about</ToolWord> : null}
-                                {canAdd ? <ToolWord onClick={toggleTakingNames}>{sheet.is_taking_names ? 'Close sign-ups' : 'Open sign-ups'}</ToolWord> : null}
-                                {sheet.abilities.delete ? (
-                                    <ToolWord tone="problem" onClick={() => setIsDeleting(true)}>
-                                        Delete jam
-                                    </ToolWord>
-                                ) : null}
-                            </div>
-                        ) : null}
                     </div>
                 ) : null}
-                {children}
+                {isShowingOptions ? <JamOptions sheet={sheet} onDelete={sheet.abilities.delete ? () => setIsDeleting(true) : undefined} /> : children}
             </header>
             {sheet.abilities.delete ? <DeleteJam sheet={sheet} isConfirming={isDeleting} onKeep={() => setIsDeleting(false)} /> : null}
         </>

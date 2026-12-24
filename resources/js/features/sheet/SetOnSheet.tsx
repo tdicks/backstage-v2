@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { dots, StatusDot, type Status } from '@/lib/status';
-import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
-import { Switch } from '@/components/Switch';
+import { rowList } from '@/components/Row';
+import { fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
 import { cn } from '@/lib/cn';
@@ -24,10 +24,6 @@ import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll } from './tonightQueries';
 
 const textButton = 'min-h-11 text-body font-semibold underline decoration-muted/45 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink';
-
-const fieldClass =
-    'block w-full rounded-[3px] border border-line bg-white/70 px-3 py-2 text-input text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-you-ink';
-const labelClass = 'mt-2 mb-1 block text-detail font-semibold text-muted';
 
 /** What's typed in "Name and description" and not saved yet; kept while the row or the cog is closed. */
 export type TextDraft = { name: string; description: string };
@@ -137,29 +133,8 @@ function TextForm({
                     </div>
                 </div>
             ) : null}
-            <div className="mt-3 flex items-center justify-end gap-4">
-                <button type="button" onClick={onCancel} className={cn(textButton, 'px-1 no-underline')}>
-                    Cancel
-                </button>
-                <button
-                    type="submit"
-                    disabled={!hasChanges}
-                    className="inline-flex min-h-11 items-center rounded-[4px] bg-action px-4 text-body font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-muted/30 disabled:text-ink/45"
-                >
-                    Save
-                </button>
-            </div>
+            <SavePair canSave={hasChanges} onCancel={onCancel} />
         </form>
-    );
-}
-
-/** On or off in one tap: a sliding switch, green when on, with no word on it so it can't pass for Save (agreed 2026-12-23). */
-function SwitchRow({ label, detail, isOn, onToggle }: { label: string; detail: string; isOn: boolean; onToggle: () => void }) {
-    return (
-        <div className="flex min-h-12 items-center gap-3 py-2.5">
-            <RowWords title={label} detail={detail} />
-            <Switch isOn={isOn} label={label} onToggle={onToggle} className="-my-2" />
-        </div>
     );
 }
 
@@ -661,34 +636,6 @@ export type SetOptionsState = {
     showing: [boolean, (isShowing: boolean) => void];
     row: [OptionRowName | null, (row: OptionRowName | null) => void];
 };
-
-/**
- * A row in a set's Options (calmer style, agreed 2026-12-23): how things are now in a word or two,
- * a quiet detail under it, and ⌄ to unfold what changes it.
- */
-function OptionRow({
-    label,
-    detail,
-    isOpen,
-    onClick,
-    children,
-}: {
-    label: string;
-    detail?: string;
-    isOpen?: boolean;
-    onClick: () => void;
-    children?: ReactNode;
-}) {
-    return (
-        <div>
-            <button type="button" aria-expanded={children === undefined ? undefined : isOpen} onClick={onClick} className={rowTap}>
-                <RowWords title={label} detail={detail} isCut />
-                <RowSign kind="open" isOpen={isOpen} />
-            </button>
-            {isOpen && children ? <div className="pb-2">{children}</div> : null}
-        </div>
-    );
-}
 
 /** One action inside an open option row (agreed 2026-12-23): what it does, then a bold word at the right. It acts at once, with Undo. */
 function RowAction({ words, children, onClick }: { words: string; children: ReactNode; onClick: () => void }) {
