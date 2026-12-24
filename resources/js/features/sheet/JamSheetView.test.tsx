@@ -180,6 +180,37 @@ describe('JamSheetView', () => {
         expect(screen.queryByRole('article', { name: 'Second set' })).not.toBeInTheDocument();
     });
 
+    it('finds a set or a song from three sets up, opening the sets that match with only the songs that do', async () => {
+        const [early] = sheet.sets;
+        const rehab = { ...early!.songs[0]!, id: 12, title: 'Rehab', slots: [slot(21, 'Drums')] };
+        const sets = [{ ...early!, songs: [...early!.songs, rehab] }, { ...early!, id: 2, name: 'Soul corner', songs: [{ ...rehab, id: 22 }] }, { ...early!, id: 3, name: 'Funk hour', songs: [] }];
+        await renderSheet({ ...sheet, sets });
+
+        const box = screen.getByRole('textbox', { name: 'Find a set or a song' });
+        await userEvent.type(box, 'valer');
+        const set = screen.getByRole('article', { name: 'Early doors' });
+        expect(within(set).getByRole('button', { name: 'Early doors' })).toHaveAttribute('aria-expanded', 'true');
+        expect(within(set).getByText('Valerie')).toBeInTheDocument();
+        expect(within(set).queryByText('Rehab')).not.toBeInTheDocument();
+        expect(screen.queryByRole('article', { name: 'Soul corner' })).not.toBeInTheDocument();
+
+        // A set's name finds the whole set.
+        await userEvent.clear(box);
+        await userEvent.type(box, 'soul');
+        expect(within(screen.getByRole('article', { name: 'Soul corner' })).getByText('Rehab')).toBeInTheDocument();
+        expect(screen.queryByRole('article', { name: 'Early doors' })).not.toBeInTheDocument();
+
+        await userEvent.clear(box);
+        await userEvent.type(box, 'zzz');
+        expect(screen.getByText('Nothing on this jam matches “zzz”.')).toBeInTheDocument();
+    });
+
+    it('has no search with fewer than three sets', async () => {
+        await renderSheet();
+
+        expect(screen.queryByRole('textbox', { name: 'Find a set or a song' })).not.toBeInTheDocument();
+    });
+
     it('asks what you play under Parts you play when you have not said', async () => {
         const [early] = sheet.sets;
         await renderSheet({ ...sheet, sets: [early!, { ...early!, id: 2, name: 'Second set' }] }, []);

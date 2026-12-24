@@ -155,7 +155,10 @@ songs it keeps: You're on your songs (all of them on a set you run with none of 
 play songs with an open part you play (from You › What you play, with "Showing drums and keys, the
 parts you play. Change" under the pills, or a "What do you play?" box with Choose your parts if you
 haven't said), Open parts songs with any open part. The facts line still counts all the set's songs.
-Pill rows are `relative` so the screen-reader text in their counts can't widen a phone's page. Jams imported from v1 have no venue
+Pill rows are `relative` so the screen-reader text in their counts can't widen a phone's page.
+From three sets up a "Find a set or a song" box (`SearchBox`, the same as Sets) sits above the
+pills: a set's name or who runs it finds the whole set; a song's title or artist opens its set with
+only the matching songs. It works within the chosen filter and isn't kept in the address. Jams imported from v1 have no venue
 or start time and show the date only until an admin adds them.
 
 Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens a card in place

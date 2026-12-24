@@ -25,6 +25,7 @@ import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPl
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip } from './NowStrip';
 import { FilterPills, type FilterPill } from '@/components/FilterPills';
+import { SearchBox } from '@/components/SearchBox';
 import { filledButton } from '@/components/buttons';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
@@ -726,7 +727,7 @@ export function JamSheetView({
         return sheet.sets.length < 3;
     };
     // Under a filter every set it keeps starts open, showing only the songs it keeps.
-    const isOpen = (set: SheetSet) => editing.includes(set.id) || (filter === 'all' ? startsOpen(set) : true) !== flipped.includes(set.id);
+    const isOpen = (set: SheetSet) => editing.includes(set.id) || (filter === 'all' && term === '' ? startsOpen(set) : true) !== flipped.includes(set.id);
     // From the running order, before the strip scrolls to it: open it if it's folded.
     const goToSet = (setId: number) => {
         const set = sheet.sets.find((candidate) => candidate.id === setId);
@@ -752,9 +753,34 @@ export function JamSheetView({
             setLocalFilter(next);
         }
     };
+    // Find a set or a song, from three sets up: set names, who runs them, song titles and artists.
+    const [search, setSearch] = useState('');
+    const term = search.trim().toLowerCase();
+    const changeSearch = (next: string) => {
+        setFlipped([]);
+        setSearch(next);
+    };
     const yourParts = me?.parts ?? [];
     const yourPartIds = yourParts.map((part) => part.id);
-    const songsShown = (set: SheetSet) => (set.id === newSetId ? set.songs : songsFor(set, filter, yourPartIds));
+    const songsShown = (set: SheetSet) => {
+        if (set.id === newSetId) {
+            return set.songs;
+        }
+
+        const kept = songsFor(set, filter, yourPartIds);
+
+        if (
+            kept === null ||
+            term === '' ||
+            [set.name, set.owner.name, ...set.helpers.map((helper) => helper.name)].some((words) => words.toLowerCase().includes(term))
+        ) {
+            return kept;
+        }
+
+        const found = kept.filter((song) => `${song.title} ${song.artist ?? ''}`.toLowerCase().includes(term));
+
+        return found.length > 0 ? found : null;
+    };
     const shown = listed.filter((set) => songsShown(set) !== null);
 
     const sheetColumn = (
@@ -778,6 +804,9 @@ export function JamSheetView({
                 )}
             </JamHeader>
 
+            {sheet.sets.length >= 3 ? (
+                <SearchBox label="Find a set or a song" value={search} onChange={changeSearch} placeholder="Find a set or a song" />
+            ) : null}
             {sheet.sets.length > 1 ? (
                 <SetFilterPills sets={sheet.sets} filter={filter} onChange={changeFilter} canSignUp={canSignUp} yourPartIds={yourPartIds} />
             ) : null}
@@ -787,7 +816,9 @@ export function JamSheetView({
                 <p className="text-body text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
             ) : null}
 
-            {filter !== 'all' && shown.length === 0 && !(filter === 'mine' && yourParts.length === 0) ? (
+            {term !== '' && shown.length === 0 ? <p className="text-body text-desk-muted">Nothing on this jam matches “{search.trim()}”.</p> : null}
+
+            {term === '' && filter !== 'all' && shown.length === 0 && !(filter === 'mine' && yourParts.length === 0) ? (
                 <p className="text-body text-desk-muted">
                     {filter === 'yours'
                         ? 'You’re not on any sets yet.'

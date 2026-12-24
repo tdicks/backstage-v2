@@ -1,4 +1,4 @@
-import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
@@ -23,6 +23,7 @@ import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
 import { FilterPills } from '@/components/FilterPills';
+import { SearchBox } from '@/components/SearchBox';
 
 const chip = 'rounded-full px-2 py-px text-tag whitespace-nowrap';
 
@@ -243,16 +244,7 @@ export function SetsView({
                     }}
                 />
             </div>
-            <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
-                <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
-                <span className="sr-only">Find a set</span>
-                <input
-                    value={typed}
-                    onChange={(event) => type(event.target.value)}
-                    placeholder="Find a set or a song"
-                    className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
-                />
-            </label>
+            <SearchBox label="Find a set" value={typed} onChange={type} placeholder="Find a set or a song" />
             <FilterPills
                 label="Sets"
                 pills={filters.map((each) => ({
