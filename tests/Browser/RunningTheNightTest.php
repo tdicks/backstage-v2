@@ -145,7 +145,10 @@ it('jumps to a set from the full-screen running order, closing it, with the set 
         ->on()->mobile()
         ->click('button[aria-label="Running order"]')
         ->assertVisible('[role="dialog"][aria-label="Running order"]')
-        ->click('button[aria-label="Go to Priya\'s set"]')
+        ->click('button[aria-label="Priya\'s set: who\'s on"]')
+        ->assertSee('Valerie')
+        ->screenshot(filename: 'who-is-on')
+        ->click('button:text-is("Go to Priya\'s set")')
         ->assertNotPresent('[role="dialog"]')
         ->wait(0.5);
 

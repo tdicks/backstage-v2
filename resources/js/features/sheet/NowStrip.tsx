@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
@@ -353,7 +353,7 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
 }
 
 /**
- * The running order, for everyone to see. Tapping a set takes you to it on the sheet. The host
+ * The running order, for everyone to see. Tapping a set unfolds who's on its songs, with "Go to" to see it on the sheet. The host
  * and admins move sets with the arrows, and ⋯ gives Aim at, Put on now, Skip tonight and Mark as
  * played (Not played after all on a played set), each with Undo. Nothing here moves sets on the sheet.
  *
@@ -367,6 +367,8 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     const [openSetId, setOpenSetId] = useState<number | null>(null);
+    // One set unfolded at a time, showing who's on its songs (agreed 2026-12-24).
+    const [unfoldedSetId, setUnfoldedSetId] = useState<number | null>(null);
     const [isReordering, setIsReordering] = useState(false);
     const canArrange = sheet.abilities.arrange;
     const canAim = sheet.abilities.aim;
@@ -475,6 +477,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
         const index = active.findIndex((candidate) => candidate.set.id === set.id);
         const isOpen = openSetId === set.id && !reordering;
+        const isUnfolded = unfoldedSetId === set.id && !reordering;
         const hasOptions = (isActive && (canArrange || canAim)) || (canArrange && tonight.state === 'played' && set.abilities.reset_played);
         const timing = isActive ? timings.get(set.id) : undefined;
         // Members only hear when a set won't be played, which explains its "–".
@@ -508,11 +511,22 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                     <TimeCell timing={timing} state={tonight.state} place={tonight.place} />
                     <button
                         type="button"
-                        aria-label={`Go to ${set.name}`}
-                        onClick={() => onGoToSet?.(set.id)}
+                        aria-label={`${set.name}: who's on`}
+                        aria-expanded={isUnfolded}
+                        aria-controls={`who-on-${set.id}`}
+                        disabled={reordering}
+                        onClick={() => setUnfoldedSetId(isUnfolded ? null : set.id)}
                         className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-live-ink"
                     >
-                        <b className="font-semibold">{set.name}</b>
+                        <b className="flex items-center gap-1 font-semibold">
+                            {set.name}
+                            {reordering ? null : (
+                                <ChevronDownIcon
+                                    className={cn('size-4 flex-none opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
+                                    aria-hidden="true"
+                                />
+                            )}
+                        </b>
                         <span className="text-detail opacity-75">{isActive ? set.owner.name : rowNote(set, tonight)}</span>
                         {detail && !reordering ? <span className="text-detail opacity-85">{detail}</span> : null}
                         {status ? (
@@ -578,6 +592,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         </button>
                     ) : null}
                 </div>
+                {isUnfolded ? <WhoIsOn id={`who-on-${set.id}`} set={set} isActive={isActive} onGoToSet={onGoToSet} /> : null}
                 {isOpen ? (
                     <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
                         {canAim && isActive ? <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} /> : null}
@@ -913,6 +928,66 @@ function OpensTheView({ isOn, onOpen, children }: { isOn: boolean; onOpen: () =>
                 <ChevronRightIcon className="size-5 opacity-85" aria-hidden="true" />
             </button>
         </div>
+    );
+}
+
+/**
+ * A set unfolded in the running order (agreed 2026-12-24, mock-up https://claude.ai/artifact/MrN57gMD5HuyZb2pyUq3Ac,
+ * option A): its songs still to come (all of them once it's played or skipped), each with its parts
+ * as small tags in the sheet's colours, and "Go to Priya's set ›", which closes the view and shows
+ * the set on the sheet. Read-only: signing up happens on the sheet.
+ */
+function WhoIsOn({ id, set, isActive, onGoToSet }: { id: string; set: SheetSet; isActive: boolean; onGoToSet?: (setId: number) => void }) {
+    const songs = isActive ? set.songs.filter(isStillToCome) : set.songs;
+
+    return (
+        <div id={id} className="-mt-0.5 rounded-b-[3px] bg-live-ink/8 pr-2.5 pb-2.5 pl-[4.25rem]">
+            {songs.length === 0 ? <p className="py-2 text-detail opacity-75">No songs left</p> : null}
+            <ul aria-label={`Who's on ${set.name}`}>
+                {songs.map((song) => (
+                    <li key={song.id} className="border-t border-live-ink/15 py-2 first:border-t-0">
+                        <p className="text-body">
+                            <b className="font-semibold">{song.title}</b> <span className="opacity-75">{song.artist}</span>
+                        </p>
+                        {song.slots.length > 0 ? (
+                            <ul aria-label={`Parts on ${song.title}`} className="mt-1.5 flex flex-wrap gap-1">
+                                {song.slots.map((slot) => (
+                                    <PartTag key={slot.id} slot={slot} />
+                                ))}
+                            </ul>
+                        ) : null}
+                    </li>
+                ))}
+            </ul>
+            {onGoToSet ? (
+                <button type="button" className={cn(small, 'mt-1 gap-1')} onClick={() => onGoToSet(set.id)}>
+                    Go to {set.name}
+                    <ChevronRightIcon className="size-4" aria-hidden="true" />
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
+/** "DRUMS / Jo": a part in the running order, in the sheet's colours (others green, open amber, you blue). */
+function PartTag({ slot }: { slot: SheetSong['slots'][number] }) {
+    const isYou = slot.person?.kind === 'you';
+    const who = slot.person === null ? 'Open' : isYou ? 'You' : slot.person.name;
+
+    return (
+        <li
+            className={cn(
+                'rounded-[3px] px-1.5 py-0.5 leading-tight',
+                slot.person === null
+                    ? 'border-[1.5px] border-dashed border-desk-action text-desk-action'
+                    : isYou
+                      ? 'bg-you-soft text-you-ink'
+                      : 'bg-others-soft text-others-ink',
+            )}
+        >
+            <span className="block text-tag tracking-wide uppercase opacity-80">{slot.part.name}</span>
+            <span className="block text-detail font-semibold">{who}</span>
+        </li>
     );
 }
 

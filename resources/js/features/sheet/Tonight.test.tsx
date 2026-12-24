@@ -259,6 +259,7 @@ describe('The Now strip', () => {
 
         expect(screen.getByRole('button', { name: 'Heavy hour' })).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: "Heavy hour: who's on" }));
         await userEvent.click(screen.getByRole('button', { name: 'Go to Heavy hour' }));
 
         await waitFor(() => expect((scrolled.mock.contexts.at(-1) as HTMLElement | undefined)?.id).toBe('set-1'));
@@ -731,6 +732,27 @@ describe('The Live pill', () => {
 });
 
 describe('The calmer running order (agreed 2026-12-24)', () => {
+    it("unfolds a set to show who's on each part of its songs still to come, one set at a time", async () => {
+        fakeApi(() => json(200, { data: liveSheet() }));
+        await renderSheet(liveSheet());
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        const view = await screen.findByRole('dialog', { name: 'Running order' });
+
+        const heavy = within(view).getByRole('button', { name: "Heavy hour: who's on" });
+        expect(heavy).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(heavy);
+        expect(heavy).toHaveAttribute('aria-expanded', 'true');
+
+        const parts = within(view).getAllByRole('list', { name: /^Parts on / });
+        expect(parts.map((list) => list.getAttribute('aria-label'))).not.toContain('Parts on Enter Sandman');
+        expect(within(view).getByRole('list', { name: 'Parts on Paranoid' })).toHaveTextContent('DrumsJo');
+        expect(within(view).getByRole('button', { name: 'Go to Heavy hour' })).toBeInTheDocument();
+
+        await userEvent.click(within(view).getByRole('button', { name: "Priya's set: who's on" }));
+        expect(heavy).toHaveAttribute('aria-expanded', 'false');
+        expect(within(view).getByRole('list', { name: "Who's on Priya's set" })).toHaveTextContent('Valerie');
+    });
+
     it('keeps the arrows in Reorder mode, so each row has just its ⋯', async () => {
         const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true }) }));
         await renderSheet(emptyStage({ arrange: true }));

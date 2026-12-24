@@ -258,6 +258,11 @@ A free jam (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQ
 "Free jam" sits beside Start when nothing's on. While it's on, the strip shows its name ("Free jam"
 unless renamed) and "since 21:40", nothing more; the host gets Start the next set →, Rename and End
 free jam, each with Undo. It shows above the running order as Now, and the Live words use its name.
+Tapping a set in the running order unfolds it in place (⌄, one at a time; agreed 2026-12-24, mock-up
+https://claude.ai/artifact/MrN57gMD5HuyZb2pyUq3Ac, option A): its songs still to come (all of them
+once played or skipped), each with its parts as small read-only tags in the sheet's colours (others
+green, open amber dashed, you blue), then "Go to Priya's set ›", which closes the view and shows the
+set on the sheet. Reorder hides the ⌄.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
