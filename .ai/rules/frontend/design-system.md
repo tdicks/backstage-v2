@@ -126,8 +126,12 @@ rest in place and stays open via `?finished=all`). Each finished row stacks the 
 "Mon 21 Dec · 11 songs · you played 9", with only your figure in sky; "you were on 13" where
 nothing was marked played; earlier years get a small heading and their own card, and their dates
 drop the year. Each coming card says what's in it for you in sky
-("You're on 4 songs · Going"). A jam's sheet opens with its header (below), filter tabs and a
-row of set names to jump to when there's more than one set, then the sets in running order.
+("You're on 4 songs · Going"). A jam's sheet opens with its header (below), filter tabs when there's more than one set, then the
+sets in running order. No row of set names (dropped 2026-12-24): with three or more sets every set
+starts folded to its card, so the cards are the list; with one or two they start open. Tapping a
+set's name (or, folded, anywhere on its card) opens or folds it, with a ⌄ beside the name. On the
+day the set on now starts open and played or skipped ones start folded. Mock-up
+https://claude.ai/artifact/RFv6Luvqtpj9WWy8VUNAAj.
 
 Jam header (agreed 2026-12-22, mock-up https://claude.ai/artifact/1Qs8VMduVWB3BLf6fEeNTe, "not an
 ePOS handheld"): the jam's name is the page's h1 on the desk, with a small dot and words for where
@@ -206,8 +210,7 @@ the screen) and the set lands just below it, so you can jump again. The host and
 a ⋯ button per set: Put on now, Skip tonight (Bring back), Mark as played, or on a played set Not
 played after all. Once a jam has finished, admins find Not played after all at the foot of a
 played set's card instead. Each set card wears its place ("On now", "2nd up", "Skipped
-tonight"); the song on now has a NOW tag and a green edge; played and skipped sets fold to one line
-with Show. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
+tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
 jam again" in the same place (back in session, with Undo).
 
@@ -263,14 +266,16 @@ without going further than that (no handwriting, no torn edges).
   cards, the finished jams list, the login form. `paper` sets ink as the text
   colour, so paper inside the desk needs nothing else.
 - Set cards use the `paper` utility: warm stock, fine grain, faint mottling, a lift off the desk.
-- Set header (agreed 2026-12-20, mock-up https://claude.ai/artifact/R5qUJfwaXWcrhVYGPgzroE; two
-  lines since 2026-12-21, https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM, so long names fit): the
-  name on its own line (it wraps), how many parts are free ("5 free", `FreeParts`) on the right, then
-  "Manage set ›"; who runs the set goes on the second line, as a sentence. Free means nobody's on it and nobody's asked. The count is an amber tag at any
+- Set header (agreed 2026-12-24, mock-up https://claude.ai/artifact/RFv6Luvqtpj9WWy8VUNAAj): the
+  name gets the whole width with only the ⌄ beside it; who runs the set under it, as a sentence;
+  the description (two lines at most while folded); then the facts with the list icon, "14 songs ·
+  47 open parts" (`FreeParts`), and "✓ You're on 2 songs" in blue on a line of its own. "Manage set ›"
+  or "View set ›" sits at the right above the songs once the set is open, never on the name's line.
+  "Open parts" is the same words as the filter. Open means nobody's on it and nobody's asked. The count is an amber tag at any
   count (red only means a problem, agreed 2026-12-23); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
   finished one. A closed set shows the status "Sign-ups closed" in that place, but only when that differs from the jam
   (the jam header carries the jam's own state). On the day its place tonight ("On now", "2nd up",
-  "Played", "Skipped") takes the place instead, as a status. The row of set names repeats it small underneath ("4 free", "closed").
+  "Played", "Skipped") takes the place instead, as a status.
 - On phones a song's slots sit three to a row (a grid); wider screens wrap them at a minimum width.
   Long part names wrap. A gap in a closed set is a plain dash (its header already says closed).
 - Finished jams show no blank prompts ("+ Add a venue", "+ Start a new set"); an empty one reads
@@ -448,8 +453,8 @@ carries meaning has an accessible label.
 ## Sets
 **Feature sets** (agreed 2026-12-21, mock-up https://claude.ai/artifact/5wLTnMYK5sduCoFtFSm1US): the
 jam's host or an admin features a set from its Options ("★ Feature this set" / "Stop featuring",
-with Undo; the Featured switch in Options, see below). A featured set shows first in the jam's list of sets
-and its row of set links, with a gold edge (`ring-feature` and a 5px `bg-feature` band on the left)
+with Undo; the Featured switch in Options, see below). A featured set shows first in the jam's list of sets,
+with a gold edge (`ring-feature` and a 5px `bg-feature` band on the left)
 and "★ Featured" above its name; the running order, and so "3rd up", stays as it is, because
 featured sets are usually played mid-evening when most people are there. The same edge and label on
 the Sets page; "4 sets, featuring Soul corner and Big band night" on the sets line of the jam card

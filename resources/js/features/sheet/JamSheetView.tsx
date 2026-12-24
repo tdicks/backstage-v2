@@ -522,30 +522,10 @@ export function SongOnSheet({
     );
 }
 
-/** A set the night has moved past, folded to one line while the jam is on. Tap to open it. */
-function FoldedSet({ set, onOpen }: { set: SheetSet; onOpen: () => void }) {
-    const played = set.songs.filter((song) => song.played_at !== null).length;
-
-    return (
-        <button
-            type="button"
-            onClick={onOpen}
-            aria-label={`Show ${set.name}`}
-            className="paper flex min-h-12 w-full items-center gap-2 rounded-[4px] px-4 text-left opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-        >
-            <b className="text-heading">{set.name}</b>
-            <span className="text-detail text-muted">
-                {set.owner.kind === 'you' ? 'You' : set.owner.name} · {played > 0 ? `${played} played` : 'skipped tonight'}
-            </span>
-            <span className="ml-auto text-detail font-semibold text-muted">Show</span>
-        </button>
-    );
-}
-
 /**
  * One jam's sheet: when and who's hosting, "Are you going?", and its sets. On the jam's day the Now
  * strip sits on top (a column beside the sheet on a wide screen), each set says where it is in the
- * running order, and while the jam is on, sets it has moved past fold down to a line.
+ * running order. Sets fold to their cards (see startsOpen).
  */
 export type SetFilter = 'all' | 'yours' | 'open';
 
@@ -623,7 +603,8 @@ export function JamSheetView({
         }
     }, [startSetRequest]);
     const { data: me } = useQuery(meQueryOptions());
-    const [unfolded, setUnfolded] = useState<number[]>([]);
+    // Sets tapped open or folded, against how they start (see startsOpen).
+    const [flipped, setFlipped] = useState<number[]>([]);
     // Sets the jam's host or an admin has tapped Edit on (see editAs.ts).
     const [editing, setEditing] = useState<number[]>([]);
     const setWrite = useSetWrite(sheet.id, tell);
@@ -637,7 +618,7 @@ export function JamSheetView({
     const hasScrolled = useRef(false);
 
     // An old link to one set on the jam (`#set-{id}`, from before every set had a page) opens that set's
-    // page instead. Links in the row of sets only scroll, so only the address the page opened with counts.
+    // page instead. Only the address the page opened with counts.
     const arrivedAt = useRef(window.location.hash);
 
     useEffect(() => {
@@ -668,8 +649,7 @@ export function JamSheetView({
         });
     };
 
-    // From the running order, before the strip scrolls to it: unfold it if the night has moved past it.
-    const goToSet = (setId: number) => setUnfolded((sets) => (sets.includes(setId) ? sets : [...sets, setId]));
+    const flip = (setId: number) => setFlipped((sets) => (sets.includes(setId) ? sets.filter((id) => id !== setId) : [...sets, setId]));
 
     // Both copies of a song that's on twice say so, until one comes off; a finished jam is history.
     const alsoOnFor = (set: SheetSet, song: SheetSong) => {
@@ -678,10 +658,36 @@ export function JamSheetView({
         return others.length > 0 ? `Also on ${listInWords(others.map((other) => other.set.name))}` : null;
     };
 
-    const isFolded = (set: SheetSet) => {
+    /**
+     * With three or more sets every set starts folded to its card, so the list is the way in; with one
+     * or two they start open (agreed 2026-12-24). While the jam is on, the set on now starts open and
+     * the ones it has moved past start folded. A set just started stays open.
+     */
+    const startsOpen = (set: SheetSet) => {
         const state = tonight.get(set.id)?.state;
 
-        return isLive && (state === 'played' || state === 'skipped') && !unfolded.includes(set.id) && set.id !== newSetId;
+        if (set.id === newSetId) {
+            return true;
+        }
+
+        if (isLive && (state === 'played' || state === 'skipped')) {
+            return false;
+        }
+
+        if (isLive && state === 'on_now') {
+            return true;
+        }
+
+        return sheet.sets.length < 3;
+    };
+    const isOpen = (set: SheetSet) => editing.includes(set.id) || startsOpen(set) !== flipped.includes(set.id);
+    // From the running order, before the strip scrolls to it: open it if it's folded.
+    const goToSet = (setId: number) => {
+        const set = sheet.sets.find((candidate) => candidate.id === setId);
+
+        if (set && !isOpen(set)) {
+            flip(setId);
+        }
     };
 
     // Featured sets show first in the list; the running order (and "3rd up") stays as it is (agreed 2026-12-21).
@@ -714,26 +720,6 @@ export function JamSheetView({
 
             {sheet.sets.length > 1 ? <SetFilterTabs sets={sheet.sets} filter={filter} onChange={changeFilter} canSignUp={canSignUp} /> : null}
 
-            {shown.length > 1 ? (
-                <nav aria-label="Sets" className="-mx-1 flex gap-2 overflow-x-auto px-1 text-body font-semibold">
-                    {shown.map((set) => {
-                        const count = setCountText(set, sheet.is_taking_names && sheet.status !== 'finished');
-
-                        return (
-                            <a
-                                key={set.id}
-                                href={`#set-${set.id}`}
-                                aria-label={count ? `${set.name}, ${count}` : undefined}
-                                className="flex min-h-11 shrink-0 flex-col justify-center border-b-[1.5px] border-desk-action/70 px-1 focus-visible:outline-2 focus-visible:outline-desk-ink"
-                            >
-                                {set.name}
-                                {count ? <span className="text-detail font-normal text-desk-muted">{count}</span> : null}
-                            </a>
-                        );
-                    })}
-                </nav>
-            ) : null}
-
             {sheet.sets.length === 0 ? (
                 <p className="text-body text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
             ) : null}
@@ -750,41 +736,37 @@ export function JamSheetView({
 
                 return (
                     <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
-                        {isFolded(set) ? (
-                            <Arrives key="folded">
-                                <FoldedSet set={set} onOpen={() => setUnfolded([...unfolded, set.id])} />
-                            </Arrives>
-                        ) : (
-                            <Arrives key="open">
-                                <SetOnSheet
-                                    jamId={sheet.id}
-                                    set={set}
-                                    isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
-                                    tonight={tonight.get(set.id)}
-                                    openLink={<OpenSetLink set={set} from={sheet.name} />}
-                                    isEditing={isEditing}
-                                    onEditingChange={(isNowEditing) =>
-                                        setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
-                                    }
-                                >
-                                    {set.songs.map((song) => (
-                                        <SongOnSheet
-                                            key={song.id}
-                                            jamId={sheet.id}
-                                            set={set}
-                                            song={song}
-                                            open={open?.songId === song.id ? open : null}
-                                            onOpen={setOpen}
-                                            onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                                            onTakeOff={(slot) => takeOff(song, slot)}
-                                            isNow={now?.set_song_id === song.id}
-                                            isLive={isLive}
-                                            alsoOn={alsoOnFor(set, song)}
-                                        />
-                                    ))}
-                                </SetOnSheet>
-                            </Arrives>
-                        )}
+                        <Arrives>
+                            <SetOnSheet
+                                jamId={sheet.id}
+                                set={set}
+                                isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
+                                tonight={tonight.get(set.id)}
+                                openLink={<OpenSetLink set={set} from={sheet.name} />}
+                                isOpen={isOpen(set)}
+                                onToggle={() => flip(set.id)}
+                                isEditing={isEditing}
+                                onEditingChange={(isNowEditing) =>
+                                    setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
+                                }
+                            >
+                                {set.songs.map((song) => (
+                                    <SongOnSheet
+                                        key={song.id}
+                                        jamId={sheet.id}
+                                        set={set}
+                                        song={song}
+                                        open={open?.songId === song.id ? open : null}
+                                        onOpen={setOpen}
+                                        onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                                        onTakeOff={(slot) => takeOff(song, slot)}
+                                        isNow={now?.set_song_id === song.id}
+                                        isLive={isLive}
+                                        alsoOn={alsoOnFor(set, song)}
+                                    />
+                                ))}
+                            </SetOnSheet>
+                        </Arrives>
                     </div>
                 );
             })}
@@ -858,19 +840,4 @@ function OpenSetLink({ set, from }: { set: SheetSet; from: string }) {
             {canManage ? 'Manage' : 'View'} set&nbsp;›
         </Link>
     );
-}
-
-/** Under a set's name in the row of sets: how many parts are free, or that it's closed. */
-function setCountText(set: SheetSet, isJamTakingNames: boolean): string | null {
-    if (!isJamTakingNames) {
-        return null;
-    }
-
-    if (!set.is_taking_names) {
-        return 'closed';
-    }
-
-    const { free, total } = freePartsOf(set);
-
-    return total === 0 ? null : free === 0 ? 'full' : `${free} free`;
 }

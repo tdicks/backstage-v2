@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SetCard } from './SetCard';
 import { SetSongRow } from './SetSongRow';
 import { Slot } from './Slot';
@@ -61,14 +61,62 @@ describe('SetCard', () => {
         expect(who).toHaveTextContent('Priya’s set, with you, Jo, Sam, Alex, Kerry and Dee');
     });
 
-    it('shows how many parts are free beside the name, amber however many, green once full', () => {
+    it('folds to its name, who runs it and the facts, and the name opens it', async () => {
+        const toggle = vi.fn();
+        const { rerender } = render(
+            <SetCard
+                title="Heavy hour"
+                organiser="Priya"
+                isTakingNames
+                freeParts={{ free: 2, total: 8 }}
+                isOpen={false}
+                onToggle={toggle}
+                yourSongCount={1}
+                openLink={<a href="/sets/1">View set ›</a>}
+            >
+                <li>Basket Case</li>
+                <li>Holiday</li>
+            </SetCard>,
+        );
+
+        const name = screen.getByRole('button', { name: 'Heavy hour' });
+        expect(name).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByText('2 songs')).toBeInTheDocument();
+        expect(screen.getByText('You’re on 1 song')).toBeInTheDocument();
+        expect(screen.queryByText('Basket Case')).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'View set ›' })).not.toBeInTheDocument();
+        await userEvent.click(name);
+        expect(toggle).toHaveBeenCalledOnce();
+
+        rerender(
+            <SetCard
+                title="Heavy hour"
+                organiser="Priya"
+                isTakingNames
+                freeParts={{ free: 2, total: 8 }}
+                isOpen
+                onToggle={toggle}
+                yourSongCount={2}
+                openLink={<a href="/sets/1">View set ›</a>}
+            >
+                <li>Basket Case</li>
+                <li>Holiday</li>
+            </SetCard>,
+        );
+        expect(screen.getByRole('button', { name: 'Heavy hour' })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('Basket Case')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'View set ›' })).toBeInTheDocument();
+        expect(screen.getByText('You’re on all 2')).toBeInTheDocument();
+    });
+
+    it('says how many parts are open, amber however many, green once full', () => {
         const { rerender } = render(
             <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 5, total: 8 }}>
                 {null}
             </SetCard>,
         );
 
-        expect(screen.getByText('5 free').parentElement).toHaveClass('text-action-ink');
+        expect(screen.getByText('5 open parts').parentElement).toHaveClass('text-action-ink');
         expect(screen.getByText('5 of 8 parts free')).toBeInTheDocument();
 
         rerender(
@@ -76,7 +124,7 @@ describe('SetCard', () => {
                 {null}
             </SetCard>,
         );
-        expect(screen.getByText('1 free').parentElement).toHaveClass('text-action-ink');
+        expect(screen.getByText('1 open part').parentElement).toHaveClass('text-action-ink');
 
         rerender(
             <SetCard title="Heavy hour" organiser="Priya" isTakingNames freeParts={{ free: 0, total: 8 }}>

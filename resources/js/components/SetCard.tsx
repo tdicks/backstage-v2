@@ -1,5 +1,8 @@
-import { Children, type ReactNode } from 'react';
+import { ChevronDownIcon } from '@heroicons/react/20/solid';
+import { CheckIcon, QueueListIcon } from '@heroicons/react/24/outline';
+import { Children, useId, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Fact } from './Fact';
 import { FreeParts } from './FreeParts';
 import { signUpsClosed, StatusDot } from '@/lib/status';
 import { WhoRuns, type Runner } from './WhoRuns';
@@ -25,7 +28,7 @@ export type SetCardProps = {
     footer?: ReactNode;
     /** Where the set stands tonight ("On now", "2nd up"), in place of the free count or "Closed". */
     badge?: ReactNode;
-    /** Its free parts out of all of them, shown as "5 free" while it's taking names. */
+    /** Its free parts out of all of them, shown as "5 open parts" while it's taking names. */
     freeParts?: { free: number; total: number };
     /** At the end of the name's line, e.g. the Edit button for the jam's host and admins. */
     action?: ReactNode;
@@ -49,11 +52,17 @@ export type SetCardProps = {
     status?: ReactNode;
     /** Page: the box's first lines, which jam and when (`Fact`s). */
     where?: ReactNode;
-    /** Card: at the end of the name's line, e.g. "Open set ›". */
+    /** Card: at the right above the songs once it's open, e.g. "Manage set ›". */
     openLink?: ReactNode;
+    /** Card: whether its songs show. Folded, it's the name, who runs it, the description and the facts. */
+    isOpen?: boolean;
+    /** Card: makes the name (and, folded, the whole card) open and fold it, with a ⌄ beside the name. */
+    onToggle?: () => void;
+    /** Card: how many of its songs you're on, as "✓ You're on 2 songs" under the facts. */
+    yourSongCount?: number;
 };
 
-/** A set on the sheet: its name with how many parts are free (or "Closed"), who runs the set under that, and its songs. */
+/** A set on the sheet: its name, who runs it, what it's about, its facts (songs, open parts, you), and its songs. */
 export function SetCard({
     title,
     heading,
@@ -77,14 +86,18 @@ export function SetCard({
     status,
     where,
     openLink,
+    isOpen = true,
+    onToggle,
+    yourSongCount = 0,
 }: SetCardProps) {
+    const songsId = useId();
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
 
     const runBy = isYours || organiser;
+    const songCount = Children.count(children);
 
     if (layout === 'page') {
-        const songCount = Children.count(children);
         const summary = [
             songCount === 1 ? '1 song' : `${songCount} songs`,
             isClosed ? 'closed' : showsFreeParts ? (freeParts.free === 0 ? 'full' : `${freeParts.free} free`) : null,
@@ -147,8 +160,8 @@ export function SetCard({
             aria-label={title}
         >
             {editingBar}
-            {/* The name gets its own line with how the set is doing on the right; who runs it goes under it, so long names fit (agreed 2026-12-21). */}
-            <header className="border-b-[1.5px] border-ink pb-2">
+            {/* The name gets the whole width, with only the ⌄ beside it; the facts go under the description (agreed 2026-12-24). */}
+            <header className={cn('pb-2', isOpen && 'border-b-[1.5px] border-ink')}>
                 {isFeatured ? (
                     <p className="text-tag font-bold tracking-[0.05em] text-action-ink uppercase">
                         <span aria-hidden="true" className="text-feature">
@@ -158,19 +171,36 @@ export function SetCard({
                     </p>
                 ) : null}
                 <div className="flex items-start gap-3">
-                    <div className="min-w-0 flex-1">{heading ?? <h2 className="text-heading">{title}</h2>}</div>
-                    {badge ??
-                        (isClosed ? (
-                            <span className="shrink-0">
-                                <StatusDot status={signUpsClosed} className="mt-1 text-muted" />
-                            </span>
-                        ) : showsFreeParts ? (
-                            <span className="shrink-0">
-                                <FreeParts free={freeParts.free} total={freeParts.total} />
-                            </span>
-                        ) : null)}
+                    <div className="min-w-0 flex-1">
+                        {heading ??
+                            (onToggle ? (
+                                <h2 className="text-heading">
+                                    <button
+                                        type="button"
+                                        onClick={onToggle}
+                                        aria-expanded={isOpen}
+                                        aria-controls={songsId}
+                                        className={cn(
+                                            'flex w-full items-start gap-3 text-left focus-visible:outline-2 focus-visible:outline-ink',
+                                            // Folded, the whole card opens it.
+                                            !isOpen && 'after:absolute after:inset-0',
+                                        )}
+                                    >
+                                        <span className="min-w-0 flex-1">{title}</span>
+                                        <ChevronDownIcon
+                                            className={cn(
+                                                'mt-1 size-5 flex-none text-muted transition-transform motion-reduce:transition-none',
+                                                isOpen && 'rotate-180',
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </h2>
+                            ) : (
+                                <h2 className="text-heading">{title}</h2>
+                            ))}
+                    </div>
                     {action}
-                    {openLink}
                 </div>
                 {runBy || runByAction ? (
                     <div className="mt-1 flex items-start gap-3">
@@ -180,12 +210,42 @@ export function SetCard({
                         {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                     </div>
                 ) : null}
-                {description}
+                {description ? <div className={cn(!isOpen && 'line-clamp-2')}>{description}</div> : null}
+                <Fact Icon={QueueListIcon} className="mt-2">
+                    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                        {songCount === 1 ? '1 song' : `${songCount} songs`}
+                        {badge ? (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                {badge}
+                            </>
+                        ) : isClosed ? (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                <StatusDot status={signUpsClosed} className="text-muted" />
+                            </>
+                        ) : showsFreeParts ? (
+                            <>
+                                <span aria-hidden="true">·</span>
+                                <FreeParts free={freeParts.free} total={freeParts.total} />
+                            </>
+                        ) : null}
+                    </span>
+                </Fact>
+                {yourSongCount > 0 ? (
+                    <Fact Icon={CheckIcon} className="mt-1 font-semibold text-you-ink [&_svg]:text-you-ink">
+                        You’re on{' '}
+                        {yourSongCount === songCount && songCount > 1 ? `all ${songCount}` : yourSongCount === 1 ? '1 song' : `${yourSongCount} songs`}
+                    </Fact>
+                ) : null}
             </header>
-            {options}
-            {note}
-            <ol>{children}</ol>
-            {footer}
+            <div id={songsId} hidden={!isOpen}>
+                {isOpen && openLink ? <div className="flex justify-end border-b border-rule py-1">{openLink}</div> : null}
+                {options}
+                {note}
+                {isOpen ? <ol>{children}</ol> : null}
+                {isOpen ? footer : null}
+            </div>
         </article>
     );
 }

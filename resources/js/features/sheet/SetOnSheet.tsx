@@ -184,8 +184,11 @@ type SetOnSheetProps = {
     status?: ReactNode;
     /** Page: where the set sits, first in its box. */
     where?: ReactNode;
-    /** Card: "Open set ›" at the end of the name's line. */
+    /** Card: "Manage set ›" or "View set ›", above the songs once it's open. */
     openLink?: ReactNode;
+    /** Card: whether its songs show, and what tapping its name does (see SetCard). */
+    isOpen?: boolean;
+    onToggle?: () => void;
     /** Page, planned set: what "Not on a jam yet ⌄" opens, i.e. the jams to schedule it on. */
     scheduleChoices?: ReactNode;
     /**
@@ -220,6 +223,8 @@ export function SetOnSheet({
     status,
     where,
     openLink,
+    isOpen,
+    onToggle,
     scheduleChoices,
     optionsState,
     onDeleted,
@@ -566,6 +571,9 @@ export function SetOnSheet({
             status={status}
             where={where}
             openLink={openLink}
+            isOpen={isOpen}
+            onToggle={onToggle}
+            yourSongCount={set.songs.filter((song) => song.slots.some((slot) => slot.person?.kind === 'you')).length}
             title={set.name}
             organiser={set.owner.name}
             isYours={set.owner.kind === 'you'}

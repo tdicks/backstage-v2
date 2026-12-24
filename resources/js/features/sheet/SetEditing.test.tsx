@@ -338,15 +338,27 @@ describe('Starting and running a set', () => {
         expect(screen.queryByRole('group', { name: 'Add a part to Valerie' })).not.toBeInTheDocument();
     });
 
-    it('counts free parts beside each set, in the header and the row of sets', async () => {
+    it('counts open parts on each set, with no row of set names above them', async () => {
         fakeApi(() => json(200, { data: sheetWith([yourSet(), yourSet({ id: 2, name: 'Closing set', is_taking_names: false })]) }));
         await renderSheet(sheetWith([yourSet(), yourSet({ id: 2, name: 'Closing set', is_taking_names: false })]));
 
-        const row = screen.getByRole('navigation', { name: 'Sets' });
-        expect(within(row).getByRole('link', { name: "Sam's set, 1 free" })).toBeInTheDocument();
-        expect(within(row).getByRole('link', { name: 'Closing set, closed' })).toBeInTheDocument();
+        expect(screen.queryByRole('navigation', { name: 'Sets' })).not.toBeInTheDocument();
         expect(within(screen.getByRole('article', { name: "Sam's set" })).getByText('1 of 2 parts free')).toBeInTheDocument();
         expect(within(screen.getByRole('article', { name: 'Closing set' })).getByText('Sign-ups closed')).toBeInTheDocument();
+    });
+
+    it('folds every set to its card once there are three, and the name opens one', async () => {
+        const three = sheetWith([yourSet(), yourSet({ id: 2, name: 'Second set' }), yourSet({ id: 3, name: 'Third set' })]);
+        fakeApi(() => json(200, { data: three }));
+        await renderSheet(three);
+
+        const name = screen.getByRole('button', { name: "Sam's set" });
+        expect(name).toHaveAttribute('aria-expanded', 'false');
+        expect(within(screen.getByRole('article', { name: "Sam's set" })).queryByRole('list')).not.toBeInTheDocument();
+        await userEvent.click(name);
+        expect(name).toHaveAttribute('aria-expanded', 'true');
+        expect(within(screen.getByRole('article', { name: "Sam's set" })).getByRole('link', { name: /Manage Sam's set/ })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Second set' })).toHaveAttribute('aria-expanded', 'false');
     });
 
     it("says nothing was written on a finished jam's empty sheet, with no prompt to start a set", async () => {
@@ -871,8 +883,6 @@ describe("The jam's host or an admin editing someone else's set", () => {
 
         expect(screen.getAllByRole('article').map((article) => article.getAttribute('aria-label'))).toEqual(["Priya's set", "Sam's set"]);
         expect(within(screen.getByRole('article', { name: "Priya's set" })).getByText('Featured')).toBeInTheDocument();
-        const nav = screen.getByRole('navigation', { name: 'Sets' });
-        expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#set-2', '#set-1']);
     });
 
     it('keeps Feature out of Options for the people running the set', async () => {

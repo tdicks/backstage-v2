@@ -240,18 +240,18 @@ describe('The Now strip', () => {
         expect(within(bar).queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
     });
 
-    it('jumps to a set on the sheet from the running order, unfolding it if the night has moved past it', async () => {
+    it('jumps to a set on the sheet from the running order, opening it if the night has moved past it', async () => {
         const scrolled = vi.fn();
         Element.prototype.scrollIntoView = scrolled;
         fakeApi(() => json(200, { data: heavyHourPlayed() }));
         await renderSheet(heavyHourPlayed());
 
-        expect(screen.getByRole('button', { name: 'Show Heavy hour' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Heavy hour' })).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         await userEvent.click(screen.getByRole('button', { name: 'Go to Heavy hour' }));
 
         await waitFor(() => expect((scrolled.mock.contexts.at(-1) as HTMLElement | undefined)?.id).toBe('set-1'));
-        expect(screen.getByRole('article', { name: 'Heavy hour' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Heavy hour' })).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('lets the host say a played set was not played after all, and Undo puts it back as it was', async () => {
