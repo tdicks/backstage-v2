@@ -5,6 +5,7 @@ import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSlot } from './queries';
+import { authKeys } from '@/features/auth/queries';
 
 const you = { id: 7, name: 'You', kind: 'you', attendance: null, is_here: false } as const;
 
@@ -120,9 +121,13 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-async function renderSheet(shown: JamSheet = sheet) {
+async function renderSheet(shown: JamSheet = sheet, yourParts?: { id: number; name: string }[]) {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(sheetKeys.jam(shown.id), shown);
+
+    if (yourParts) {
+        queryClient.setQueryData(authKeys.me(), { id: 7, name: 'You', email: 'you@example.com', is_admin: false, is_guest: false, parts: yourParts });
+    }
 
     await renderWithProviders(
         <UndoProvider>
@@ -137,24 +142,51 @@ async function renderSheet(shown: JamSheet = sheet) {
 const writes = () => calls.filter((call) => call.method !== 'GET');
 
 describe('JamSheetView', () => {
-    it("filters the sets: all, the ones you're on, and ones with open parts", async () => {
+    it("filters the sets with pills: all, the ones you're on, and ones with open parts", async () => {
         const [early] = sheet.sets;
         const full = { ...early!, id: 2, name: 'Full house', songs: early!.songs.map((song) => ({ ...song, id: 200 + song.id, slots: song.slots.map((one) => ({ ...one, id: 500 + one.id, person: { id: 9, name: 'Lee', kind: 'someone' as const, attendance: null, is_here: false } })) })) };
         await renderSheet({ ...sheet, sets: [early!, full] });
 
-        const tabs = screen.getByRole('group', { name: 'Show' });
-        expect(within(tabs).getByRole('button', { name: 'All sets 2' })).toHaveAttribute('aria-pressed', 'true');
+        const pills = screen.getByRole('tablist', { name: 'Show' });
+        expect(within(pills).getByRole('tab', { name: /^All sets, ?2$/ })).toHaveAttribute('aria-selected', 'true');
 
-        await userEvent.click(within(tabs).getByRole('button', { name: /^Open parts/ }));
+        await userEvent.click(within(pills).getByRole('tab', { name: /^Open parts/ }));
         expect(screen.getByRole('article', { name: 'Early doors' })).toBeInTheDocument();
         expect(screen.queryByRole('article', { name: 'Full house' })).not.toBeInTheDocument();
 
-        await userEvent.click(within(tabs).getByRole('button', { name: /^You’re on/ }));
+        await userEvent.click(within(pills).getByRole('tab', { name: /^You’re on/ }));
         expect(screen.getByRole('article', { name: 'Early doors' })).toBeInTheDocument();
         expect(screen.queryByRole('article', { name: 'Full house' })).not.toBeInTheDocument();
 
-        await userEvent.click(within(tabs).getByRole('button', { name: /^All sets/ }));
+        await userEvent.click(within(pills).getByRole('tab', { name: /^All sets/ }));
         expect(screen.getByRole('article', { name: 'Full house' })).toBeInTheDocument();
+    });
+
+    it('shows only the songs with an open part you play under Parts you play, every such set open', async () => {
+        const [early] = sheet.sets;
+        const noKeys = { ...early!.songs[0]!, id: 12, title: 'Rehab', slots: [slot(21, 'Drums')] };
+        const third = { ...early!, id: 3, name: 'Third set', songs: [{ ...noKeys, id: 31, slots: [slot(31, 'Drums')] }] };
+        const second = { ...early!, id: 2, name: 'Second set', songs: [{ ...noKeys, id: 22 }] };
+        await renderSheet({ ...sheet, sets: [{ ...early!, songs: [...early!.songs, noKeys] }, second, third] }, [{ id: 4, name: 'Keys' }]);
+
+        // Three sets start folded; the filter opens the ones it keeps.
+        await userEvent.click(within(screen.getByRole('tablist', { name: 'Show' })).getByRole('tab', { name: /^Parts you play, ?1$/ }));
+        expect(screen.getByText(/Showing keys, the parts you play/)).toBeInTheDocument();
+        const set = screen.getByRole('article', { name: 'Early doors' });
+        expect(within(set).getByRole('button', { name: 'Early doors' })).toHaveAttribute('aria-expanded', 'true');
+        expect(within(set).getByText('Valerie')).toBeInTheDocument();
+        expect(within(set).queryByText('Rehab')).not.toBeInTheDocument();
+        expect(within(set).getByText('2 songs')).toBeInTheDocument();
+        expect(screen.queryByRole('article', { name: 'Second set' })).not.toBeInTheDocument();
+    });
+
+    it('asks what you play under Parts you play when you have not said', async () => {
+        const [early] = sheet.sets;
+        await renderSheet({ ...sheet, sets: [early!, { ...early!, id: 2, name: 'Second set' }] }, []);
+
+        await userEvent.click(within(screen.getByRole('tablist', { name: 'Show' })).getByRole('tab', { name: /^Parts you play/ }));
+        expect(screen.getByRole('heading', { name: 'What do you play?' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Choose your parts' })).toHaveAttribute('href', '/you/plays');
     });
 
     it('shows the jam, its sets and who is down, with problems in words', async () => {

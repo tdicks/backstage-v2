@@ -58,6 +58,8 @@ export type SetCardProps = {
     isOpen?: boolean;
     /** Card: makes the name (and, folded, the whole card) open and fold it, with a ⌄ beside the name. */
     onToggle?: () => void;
+    /** Card: how many songs it has, when only some of them are shown (under a filter). */
+    songCount?: number;
     /** Card: how many of its songs you're on, as "✓ You're on 2 songs" under the facts. */
     yourSongCount?: number;
 };
@@ -89,13 +91,14 @@ export function SetCard({
     isOpen = true,
     onToggle,
     yourSongCount = 0,
+    songCount: allSongCount,
 }: SetCardProps) {
     const songsId = useId();
     const isClosed = !isTakingNames && isJamTakingNames;
     const showsFreeParts = freeParts !== undefined && freeParts.total > 0 && isTakingNames && isJamTakingNames;
 
     const runBy = isYours || organiser;
-    const songCount = Children.count(children);
+    const songCount = allSongCount ?? Children.count(children);
 
     if (layout === 'page') {
         const summary = [

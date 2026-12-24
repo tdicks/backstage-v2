@@ -9,7 +9,6 @@ import { SongLinks } from '@/components/SongLinks';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
 import { meQueryOptions } from '@/features/auth/queries';
-import { cn } from '@/lib/cn';
 import { Arrives, SettledAfterFirstShow } from '@/lib/motion';
 import { listInWords } from '@/lib/words';
 import { GoingLine } from './GoingLine';
@@ -25,7 +24,8 @@ import { Tray, TrayRow, TrayRows } from './Tray';
 import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip } from './NowStrip';
-import { freePartsOf } from './freeParts';
+import { FilterPills, type FilterPill } from '@/components/FilterPills';
+import { filledButton } from '@/components/buttons';
 import { otherSetsWith } from './sameSong';
 import { tonightBySet } from './tonight';
 import { asShown } from './editAs';
@@ -527,52 +527,97 @@ export function SongOnSheet({
  * strip sits on top (a column beside the sheet on a wide screen), each set says where it is in the
  * running order. Sets fold to their cards (see startsOpen).
  */
-export type SetFilter = 'all' | 'yours' | 'open';
+export type SetFilter = 'all' | 'yours' | 'mine' | 'open';
 
 const isYours = (set: SheetSet) =>
     set.owner.kind === 'you' ||
     set.helpers.some((helper) => helper.kind === 'you') ||
     set.songs.some((song) => song.slots.some((slot) => slot.person?.kind === 'you'));
-const hasOpenParts = (set: SheetSet) => set.is_taking_names && freePartsOf(set).free > 0;
+const isOpenSlot = (slot: SheetSlot) => slot.person === null && slot.asks.length === 0;
 
 /**
- * All sets · You're on · Open parts, as plain tabs on the desk (agreed 2026-12-22). Shown once there's
- * more than one set; Open parts only while the jam takes names.
+ * The songs a filter keeps on a set (agreed 2026-12-24): You're on keeps your songs (all of them on a
+ * set you run with none of your own), Parts you play keeps songs with an open part you play, Open
+ * parts songs with any open part. Null: the set isn't shown at all.
  */
-function SetFilterTabs({
+function songsFor(set: SheetSet, filter: SetFilter, yourPartIds: number[]): SheetSong[] | null {
+    if (filter === 'all') {
+        return set.songs;
+    }
+
+    if (filter === 'yours') {
+        const yours = set.songs.filter((song) => song.slots.some((slot) => slot.person?.kind === 'you'));
+
+        return yours.length > 0 ? yours : isYours(set) ? set.songs : null;
+    }
+
+    if (!set.is_taking_names) {
+        return null;
+    }
+
+    const kept = set.songs.filter((song) => song.slots.some((slot) => isOpenSlot(slot) && (filter === 'open' || yourPartIds.includes(slot.part.id))));
+
+    return kept.length > 0 ? kept : null;
+}
+
+/**
+ * All sets · You're on · Parts you play · Open parts, as pills like the ones on Sets (agreed
+ * 2026-12-24). Shown once there's more than one set; the last two only while the jam takes names.
+ */
+function SetFilterPills({
     sets,
     filter,
     onChange,
     canSignUp,
+    yourPartIds,
 }: {
     sets: SheetSet[];
     filter: SetFilter;
     onChange: (filter: SetFilter) => void;
     canSignUp: boolean;
+    yourPartIds: number[];
 }) {
-    const tabs: { value: SetFilter; label: string; count: number }[] = [
+    const count = (each: SetFilter) => sets.filter((set) => songsFor(set, each, yourPartIds) !== null).length;
+    const pills: FilterPill<SetFilter>[] = [
         { value: 'all', label: 'All sets', count: sets.length },
-        { value: 'yours', label: 'You’re on', count: sets.filter(isYours).length },
-        ...(canSignUp ? [{ value: 'open' as const, label: 'Open parts', count: sets.filter(hasOpenParts).length }] : []),
+        { value: 'yours', label: 'You’re on', count: count('yours') },
+        ...(canSignUp
+            ? [
+                  { value: 'mine' as const, label: 'Parts you play', count: yourPartIds.length > 0 ? count('mine') : undefined },
+                  { value: 'open' as const, label: 'Open parts', count: count('open') },
+              ]
+            : []),
     ];
 
+    return <FilterPills label="Show" pills={pills} value={filter} onChange={onChange} />;
+}
+
+/** Under the pills with Parts you play: which parts it's looking for, or how to say what you play. */
+function YourPartsNote({ parts }: { parts: { id: number; name: string }[] }) {
+    if (parts.length === 0) {
+        return (
+            <div className="paper rounded-[4px] px-4 py-3">
+                <h2 className="text-body font-bold">What do you play?</h2>
+                <p className="text-detail text-muted">Pick your parts and this shows the open ones on every set.</p>
+                <div className="mt-3 flex justify-end">
+                    <Link to="/you/plays" className={filledButton}>
+                        Choose your parts
+                    </Link>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div role="group" aria-label="Show" className="-mb-1 flex gap-5">
-            {tabs.map((tab) => (
-                <button
-                    key={tab.value}
-                    type="button"
-                    aria-pressed={filter === tab.value}
-                    onClick={() => onChange(tab.value)}
-                    className={cn(
-                        'min-h-11 border-b-2 text-body font-semibold text-desk-ink focus-visible:outline-2 focus-visible:outline-desk-ink',
-                        filter === tab.value ? 'border-desk-ink' : 'border-transparent opacity-70',
-                    )}
-                >
-                    {tab.label} <span className="font-normal opacity-75">{tab.count}</span>
-                </button>
-            ))}
-        </div>
+        <p className="-mt-2 text-detail text-desk-muted">
+            Showing {listInWords(parts.map((part) => part.name.toLowerCase()))}, the parts you play.{' '}
+            <Link
+                to="/you/plays"
+                className="font-semibold text-desk-ink underline underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-desk-ink"
+            >
+                Change
+            </Link>
+        </p>
     );
 }
 
@@ -680,7 +725,8 @@ export function JamSheetView({
 
         return sheet.sets.length < 3;
     };
-    const isOpen = (set: SheetSet) => editing.includes(set.id) || startsOpen(set) !== flipped.includes(set.id);
+    // Under a filter every set it keeps starts open, showing only the songs it keeps.
+    const isOpen = (set: SheetSet) => editing.includes(set.id) || (filter === 'all' ? startsOpen(set) : true) !== flipped.includes(set.id);
     // From the running order, before the strip scrolls to it: open it if it's folded.
     const goToSet = (setId: number) => {
         const set = sheet.sets.find((candidate) => candidate.id === setId);
@@ -693,9 +739,23 @@ export function JamSheetView({
     // Featured sets show first in the list; the running order (and "3rd up") stays as it is (agreed 2026-12-21).
     const listed = [...sheet.sets.filter((set) => set.is_featured), ...sheet.sets.filter((set) => !set.is_featured)];
     const canSignUp = sheet.is_taking_names && sheet.status !== 'finished';
-    const filter: SetFilter = sheet.sets.length > 1 ? (filterInAddress ?? localFilter) : 'all';
-    const changeFilter = (next: SetFilter) => (onFilterChange ? onFilterChange(next) : setLocalFilter(next));
-    const shown = listed.filter((set) => filter === 'all' || (filter === 'yours' ? isYours(set) : canSignUp && hasOpenParts(set)) || set.id === newSetId);
+    const asked: SetFilter = sheet.sets.length > 1 ? (filterInAddress ?? localFilter) : 'all';
+    // Parts you play and Open parts only while the jam takes names.
+    const filter: SetFilter = !canSignUp && (asked === 'mine' || asked === 'open') ? 'all' : asked;
+    const changeFilter = (next: SetFilter) => {
+        // Each filter opens the sets it keeps, so taps from before start again.
+        setFlipped([]);
+
+        if (onFilterChange) {
+            onFilterChange(next);
+        } else {
+            setLocalFilter(next);
+        }
+    };
+    const yourParts = me?.parts ?? [];
+    const yourPartIds = yourParts.map((part) => part.id);
+    const songsShown = (set: SheetSet) => (set.id === newSetId ? set.songs : songsFor(set, filter, yourPartIds));
+    const shown = listed.filter((set) => songsShown(set) !== null);
 
     const sheetColumn = (
         <div className="flex flex-col gap-4">
@@ -718,21 +778,29 @@ export function JamSheetView({
                 )}
             </JamHeader>
 
-            {sheet.sets.length > 1 ? <SetFilterTabs sets={sheet.sets} filter={filter} onChange={changeFilter} canSignUp={canSignUp} /> : null}
+            {sheet.sets.length > 1 ? (
+                <SetFilterPills sets={sheet.sets} filter={filter} onChange={changeFilter} canSignUp={canSignUp} yourPartIds={yourPartIds} />
+            ) : null}
+            {filter === 'mine' ? <YourPartsNote parts={yourParts} /> : null}
 
             {sheet.sets.length === 0 ? (
                 <p className="text-body text-desk-muted">{sheet.status === 'finished' ? 'Nothing was written on this sheet.' : 'No sets on this sheet yet.'}</p>
             ) : null}
 
-            {filter !== 'all' && shown.length === 0 ? (
+            {filter !== 'all' && shown.length === 0 && !(filter === 'mine' && yourParts.length === 0) ? (
                 <p className="text-body text-desk-muted">
-                    {filter === 'yours' ? 'You’re not on any sets yet.' : 'No open parts. Every part has someone on it.'}
+                    {filter === 'yours'
+                        ? 'You’re not on any sets yet.'
+                        : filter === 'mine'
+                          ? 'No open parts you play right now.'
+                          : 'No open parts. Every part has someone on it.'}
                 </p>
             ) : null}
 
             {shown.map((actual) => {
                 const isEditing = editing.includes(actual.id);
                 const set = asShown(actual, isEditing);
+                const keptIds = (songsShown(actual) ?? []).map((song) => song.id);
 
                 return (
                     <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
@@ -750,21 +818,23 @@ export function JamSheetView({
                                     setEditing(isNowEditing ? [...editing, set.id] : editing.filter((setId) => setId !== set.id))
                                 }
                             >
-                                {set.songs.map((song) => (
-                                    <SongOnSheet
-                                        key={song.id}
-                                        jamId={sheet.id}
-                                        set={set}
-                                        song={song}
-                                        open={open?.songId === song.id ? open : null}
-                                        onOpen={setOpen}
-                                        onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                                        onTakeOff={(slot) => takeOff(song, slot)}
-                                        isNow={now?.set_song_id === song.id}
-                                        isLive={isLive}
-                                        alsoOn={alsoOnFor(set, song)}
-                                    />
-                                ))}
+                                {set.songs
+                                    .filter((song) => keptIds.includes(song.id))
+                                    .map((song) => (
+                                        <SongOnSheet
+                                            key={song.id}
+                                            jamId={sheet.id}
+                                            set={set}
+                                            song={song}
+                                            open={open?.songId === song.id ? open : null}
+                                            onOpen={setOpen}
+                                            onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
+                                            onTakeOff={(slot) => takeOff(song, slot)}
+                                            isNow={now?.set_song_id === song.id}
+                                            isLive={isLive}
+                                            alsoOn={alsoOnFor(set, song)}
+                                        />
+                                    ))}
                             </SetOnSheet>
                         </Arrives>
                     </div>

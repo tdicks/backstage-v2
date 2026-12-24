@@ -126,7 +126,7 @@ rest in place and stays open via `?finished=all`). Each finished row stacks the 
 "Mon 21 Dec · 11 songs · you played 9", with only your figure in sky; "you were on 13" where
 nothing was marked played; earlier years get a small heading and their own card, and their dates
 drop the year. Each coming card says what's in it for you in sky
-("You're on 4 songs · Going"). A jam's sheet opens with its header (below), filter tabs when there's more than one set, then the
+("You're on 4 songs · Going"). A jam's sheet opens with its header (below), filter pills when there's more than one set, then the
 sets in running order. No row of set names (dropped 2026-12-24): with three or more sets every set
 starts folded to its card, so the cards are the list; with one or two they start open. Tapping a
 set's name (or, folded, anywhere on its card) opens or folds it, with a ⌄ beside the name. On the
@@ -148,8 +148,14 @@ sheet, else "Link copied"), and for hosts small underlined words: Change details
 sign-ups (Undo), Delete jam (type-the-name Confirmation). "Are you going?" is the one bold thing
 until it's answered (Going filled, Not going plain, a few faces and "14 going"); answered, it folds
 to one line, "✓ Going · (faces) 14 going", with a small Change. On the night it becomes "Are you
-here?". Filter tabs on the desk, "All sets · You're on · Open parts" with counts (Open parts only
-while taking names), live in the address as `?show=`. Jams imported from v1 have no venue
+here?". Filter pills on the desk, the same `FilterPills` as Sets (agreed 2026-12-24), "All sets · You're
+on · Parts you play · Open parts" with counts (the last two only while taking names), live in the
+address as `?show=` (`yours`, `mine`, `open`). A filter opens every set it keeps and shows only the
+songs it keeps: You're on your songs (all of them on a set you run with none of yours), Parts you
+play songs with an open part you play (from You › What you play, with "Showing drums and keys, the
+parts you play. Change" under the pills, or a "What do you play?" box with Choose your parts if you
+haven't said), Open parts songs with any open part. The facts line still counts all the set's songs.
+Pill rows are `relative` so the screen-reader text in their counts can't widen a phone's page. Jams imported from v1 have no venue
 or start time and show the date only until an admin adds them.
 
 Adding a jam (admins only, agreed 2026-12-18): "+ New jam" under Coming up opens a card in place

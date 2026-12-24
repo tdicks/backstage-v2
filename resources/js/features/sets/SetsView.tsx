@@ -22,6 +22,7 @@ import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type Listed
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
+import { FilterPills } from '@/components/FilterPills';
 
 const chip = 'rounded-full px-2 py-px text-tag whitespace-nowrap';
 
@@ -252,29 +253,16 @@ export function SetsView({
                     className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
                 />
             </label>
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Sets">
-                {filters.map((each) => (
-                    <button
-                        key={each.filter}
-                        type="button"
-                        role="tab"
-                        aria-selected={filter === each.filter}
-                        onClick={() => onFilterChange(each.filter)}
-                        className={cn(
-                            'inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
-                            filter === each.filter ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
-                        )}
-                    >
-                        {each.label}
-                        {each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? (
-                            <span className="rounded-full bg-desk-action/25 px-2 text-tag">
-                                <span className="sr-only">, </span>
-                                {data?.plannedCount}
-                            </span>
-                        ) : null}
-                    </button>
-                ))}
-            </div>
+            <FilterPills
+                label="Sets"
+                pills={filters.map((each) => ({
+                    value: each.filter,
+                    label: each.label,
+                    count: each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? data?.plannedCount : undefined,
+                }))}
+                value={filter}
+                onChange={onFilterChange}
+            />
             {body}
         </section>
     );

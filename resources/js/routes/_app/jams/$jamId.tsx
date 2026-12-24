@@ -13,8 +13,8 @@ export const Route = createFileRoute('/_app/jams/$jamId')({
         stringify: ({ jamId }) => ({ jamId: String(jamId) }),
     },
     // The set filter lives in the address, so coming back keeps it (agreed 2026-12-22).
-    validateSearch: (search: Record<string, unknown>): { show?: 'yours' | 'open' } =>
-        search.show === 'yours' || search.show === 'open' ? { show: search.show } : {},
+    validateSearch: (search: Record<string, unknown>): { show?: 'yours' | 'mine' | 'open' } =>
+        search.show === 'yours' || search.show === 'mine' || search.show === 'open' ? { show: search.show } : {},
     loader: ({ context, params }) => context.queryClient.ensureQueryData(jamQueryOptions(params.jamId)),
     component: JamPage,
 });

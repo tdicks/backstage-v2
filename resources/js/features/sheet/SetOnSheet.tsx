@@ -573,6 +573,7 @@ export function SetOnSheet({
             openLink={openLink}
             isOpen={isOpen}
             onToggle={onToggle}
+            songCount={set.songs.length}
             yourSongCount={set.songs.filter((song) => song.slots.some((slot) => slot.person?.kind === 'you')).length}
             title={set.name}
             organiser={set.owner.name}
