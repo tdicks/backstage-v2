@@ -499,8 +499,11 @@ A set's card on Sets is the jam page's folded card (`components/SetCard`, agreed
 mock-up https://claude.ai/artifact/M2UvNXQNBspxXMBLbvefUr): the name with › (the whole card opens
 the set's page), who runs it, the description (two lines), "Not on a jam yet" for a planned set,
 "2 songs · 1 open part" (or "2nd up" / "On now" tonight, or "Sign-ups closed"), then "✓ You're on 1
-song". No song rows: the set's page has them, one tap away. While searching the cards fold to one line each ("Funk hour ·
-Valerie"), with matching past sets under "Past · n". Every set opens its own page,
+song". No song rows: the set's page has them, one tap away. Searching (agreed 2026-12-24, mock-up https://claude.ai/artifact/6xwCC4Ztpf29AAZaV2yPkG) shows
+"Sets", found by name or who runs them ("Jo’s set · Fri 8 Jan · Friday jam"), then "Songs", a row per
+song on a set ("Soul Man · Sam & Dave", "On Funk hour · Friday jam, Fri 8 Jan · ✓ You: bass" or "1 open
+part"), the match tinted amber, past matches last and faded. Empty sections are left out; "“soul”
+in the Songbook ›" is always last (`features/sets/SearchResults`). Every set opens its own page,
 scheduled or planned (agreed 2026-12-23); the jam's name there goes to the jam.
 
 Every set has its own page, `/sets/{id}`, planned or on a jam (Sets at the centre, agreed

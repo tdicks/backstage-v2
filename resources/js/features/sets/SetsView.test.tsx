@@ -27,8 +27,8 @@ function mySet(overrides: Partial<ListedSet> = {}): ListedSet {
         song_count: 2,
         played_count: 0,
         songs: [
-            { id: 11, title: 'Superstition', part_count: 3, free_parts: ['Drums'], your_parts: ['Keys'] },
-            { id: 12, title: 'Valerie', part_count: 3, free_parts: [], your_parts: [] },
+            { id: 11, title: 'Superstition', artist: 'The Band', part_count: 3, free_parts: ['Drums'], your_parts: ['Keys'] },
+            { id: 12, title: 'Valerie', artist: 'The Band', part_count: 3, free_parts: [], your_parts: [] },
         ],
         ...overrides,
     };
@@ -72,8 +72,8 @@ describe('Sets', () => {
                 run_by: 'Priya',
                 place: { state: 'on_now', place: 1 },
                 songs: [
-                    { id: 21, title: 'Rehab', part_count: 4, free_parts: ['Drums'], your_parts: ['Bass', 'Backing vocals'] },
-                    { id: 22, title: 'Back to Black', part_count: 4, free_parts: [], your_parts: [] },
+                    { id: 21, title: 'Rehab', artist: 'The Band', part_count: 4, free_parts: ['Drums'], your_parts: ['Bass', 'Backing vocals'] },
+                    { id: 22, title: 'Back to Black', artist: 'The Band', part_count: 4, free_parts: [], your_parts: [] },
                 ],
             }),
         ]);
@@ -106,7 +106,7 @@ describe('Sets', () => {
                     place: null,
                     jam: null,
                     song_count: 1,
-                    songs: [{ id: 81, title: 'Respect', part_count: 4, free_parts: ['Vocals', 'Keys', 'Bass', 'Drums'], your_parts: [] }],
+                    songs: [{ id: 81, title: 'Respect', artist: 'The Band', part_count: 4, free_parts: ['Vocals', 'Keys', 'Bass', 'Drums'], your_parts: [] }],
                 }),
             ],
             { plannedCount: 1 },
@@ -148,7 +148,7 @@ describe('Sets', () => {
         expect(calls[0]?.url).toContain('filter=past');
     });
 
-    it('searches as you type, with past sets that match underneath', async () => {
+    it('searches as you type: sets by name, then songs with their set and jam, past ones last', async () => {
         const calls = fakeApi((call) =>
             json(200, {
                 data: call.url.includes('filter=past')
@@ -161,9 +161,18 @@ describe('Sets', () => {
                               run_by: 'Priya',
                               place: null,
                               jam: { id: 9, name: 'Old jam', starts_on: '2026-11-14' },
+                              songs: [{ id: 30, title: 'Valerie', artist: 'Amy Winehouse', part_count: 3, free_parts: [], your_parts: [] }],
                           }),
                       ]
-                    : [mySet({ songs: [{ id: 12, title: 'Valerie', part_count: 3, free_parts: [], your_parts: [] }] })],
+                    : [
+                          mySet({
+                              songs: [
+                                  { id: 12, title: 'Valerie', artist: 'The Zutons', part_count: 3, free_parts: ['Drums'], your_parts: [] },
+                                  { id: 13, title: 'Respect', artist: 'Aretha Franklin', part_count: 3, free_parts: [], your_parts: [] },
+                              ],
+                          }),
+                          mySet({ id: 4, name: 'Valerie’s set', role: 'none', run_by: 'Jo', songs: [] }),
+                      ],
                 meta: { past_count: 0, planned_count: 0 },
             }),
         );
@@ -171,11 +180,33 @@ describe('Sets', () => {
 
         await userEvent.type(screen.getByRole('textbox', { name: 'Find a set' }), 'valerie');
 
-        const found = await screen.findByRole('list', { name: 'Sets found' });
-        expect(screen.getByText('1 set with “valerie”')).toBeInTheDocument();
-        expect(within(found).getByRole('link')).toHaveTextContent('Funk hour · Valerie');
-        expect(within(await screen.findByRole('list', { name: 'Past sets found' })).getByRole('link')).toHaveTextContent('Amy night · Priya');
+        // Agreed 2026-12-24: a section for sets, then one for songs.
+        const sets = await screen.findByRole('list', { name: 'Sets found' });
+        expect(within(sets).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['Valerie’s set']);
+        expect(within(sets).getByRole('link')).toHaveTextContent('Jo’s set');
+
+        const songs = await screen.findByRole('list', { name: 'Songs found' });
+        const [funk, amy] = within(songs).getAllByRole('link');
+        expect(funk).toHaveAccessibleName('Valerie on Funk hour');
+        expect(funk).toHaveTextContent('Valerie · The Zutons');
+        expect(funk).toHaveTextContent('On Funk hour');
+        expect(funk).toHaveTextContent('1 open part');
+        expect(amy).toHaveAccessibleName('Valerie on Amy night');
+        expect(amy).toHaveTextContent('On Amy night · Old jam');
+        expect(within(songs).queryByText(/Respect/)).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '“valerie” in the Songbook' })).toHaveAttribute('href', '/songbook?q=valerie');
         expect(calls.some((call) => call.url.includes('filter=everyone') && call.url.includes('search=valerie'))).toBe(true);
+    });
+
+    it('says when nothing matches, and offers the Songbook', async () => {
+        fakeApi(() => json(200, { data: [], meta: { past_count: 0, planned_count: 0 } }));
+        await renderSetsView('everyone');
+
+        await userEvent.type(screen.getByRole('textbox', { name: 'Find a set' }), 'zappa');
+
+        expect(await screen.findByText('No sets or songs with “zappa”.')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Sets found' })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '“zappa” in the Songbook' })).toBeInTheDocument();
     });
 
     it('says how to get going when you have no sets', async () => {

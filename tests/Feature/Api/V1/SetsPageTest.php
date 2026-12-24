@@ -128,7 +128,13 @@ it('finds sets by name, song or who runs them', function (): void {
     expect($names('FUNK'))->toBe(['Funk hour'])
         ->and($names('superst'))->toBe(['Covers'])
         ->and($names('priya'))->toBe(['Late one'])
-        ->and($names('nothing like it'))->toBe([]);
+        ->and($names('nothing like it'))->toBe([])
+        ->and($names('wonder'))->toBe(['Covers']);
+
+    // Each song says its artist, so a song found by its artist shows why (agreed 2026-12-24).
+    $this->actingAs($user)->getJson(route('api.v1.sets.index', ['filter' => 'everyone', 'search' => 'wonder']))
+        ->assertJsonPath('data.0.songs.0.title', 'Superstition')
+        ->assertJsonPath('data.0.songs.0.artist', 'Stevie Wonder');
 });
 
 it('needs you to be signed in', function (): void {

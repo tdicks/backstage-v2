@@ -1849,6 +1849,8 @@ export interface components {
             songs: {
                 id: number;
                 title: string;
+                /** @description Search shows matching songs with their artist (agreed 2026-12-24). */
+                artist: string;
                 part_count: number;
                 free_parts: string[];
                 your_parts: string[];

@@ -8927,6 +8927,10 @@
                                 "title": {
                                     "type": "string"
                                 },
+                                "artist": {
+                                    "type": "string",
+                                    "description": "Search shows matching songs with their artist (agreed 2026-12-24)."
+                                },
                                 "part_count": {
                                     "type": "integer",
                                     "minimum": 0
@@ -8947,6 +8951,7 @@
                             "required": [
                                 "id",
                                 "title",
+                                "artist",
                                 "part_count",
                                 "free_parts",
                                 "your_parts"

@@ -23,6 +23,7 @@ import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
 import { FilterPills } from '@/components/FilterPills';
 import { SearchBox } from '@/components/SearchBox';
+import { SearchResults } from './SearchResults';
 
 const filters: { filter: SetsFilter; label: string }[] = [
     { filter: 'yours', label: 'Yours' },
@@ -125,22 +126,7 @@ export function SetsView({
     } else if (data === undefined) {
         body = <p className="text-body text-desk-muted">{messageOf(error, "Couldn't open sets.")}</p>;
     } else if (isSearching) {
-        const past = filter === 'past' ? [] : (pastFound?.sets ?? []);
-
-        body = (
-            <>
-                <h2 className="mt-1 text-body font-bold text-desk-muted">
-                    {data.sets.length === 0 ? `No sets with “${search}”` : `${data.sets.length} ${data.sets.length === 1 ? 'set' : 'sets'} with “${search}”`}
-                </h2>
-                {data.sets.length > 0 ? <FoundList sets={data.sets} search={search} label="Sets found" /> : null}
-                {past.length > 0 ? (
-                    <>
-                        <h2 className="mt-3 text-body font-bold text-desk-muted">Past · {past.length}</h2>
-                        <FoundList sets={past} search={search} label="Past sets found" />
-                    </>
-                ) : null}
-            </>
-        );
+        body = <SearchResults current={data.sets} past={filter === 'past' ? [] : (pastFound?.sets ?? [])} search={search} />;
     } else if (filter === 'past') {
         body =
             data.sets.length === 0 ? (
@@ -292,7 +278,7 @@ function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     );
 }
 
-/** One line per set: for search results and past sets. */
+/** One line per set, for the Past list. */
 function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string; label: string }) {
     const lower = search.toLowerCase();
 

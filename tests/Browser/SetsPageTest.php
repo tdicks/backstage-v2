@@ -116,3 +116,26 @@ it("keeps a set's songs on its page: tapping anywhere on the Sets card opens it"
         ->assertSee('Respect')
         ->assertNoJavaScriptErrors();
 });
+
+it('finds sets by name and songs by title, each opening its set', function (): void {
+    $user = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addWeek()->toDateString()]);
+    $soul = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => Person::factory()->create(['name' => 'Jo'])->id]);
+    $funk = Set::factory()->for($jam)->create(['name' => 'Funk hour', 'owner_person_id' => $user->person->id]);
+    $soulMan = SetSong::factory()->for($funk)->create(['song_id' => Song::factory()->create(['title' => 'Soul Man', 'artist' => 'Sam & Dave'])->id]);
+    Slot::factory()->for($soulMan)->forPart('bass')->create(['person_id' => $user->person->id]);
+    $this->actingAs($user);
+
+    visit('/sets?filter=everyone')
+        ->on()->mobile()
+        ->type('input[placeholder="Find a set or a song"]', 'soul')
+        ->assertPresent('ul[aria-label="Sets found"] a[aria-label="Soul corner"]')
+        ->assertPresent('ul[aria-label="Songs found"] a[aria-label="Soul Man on Funk hour"]')
+        ->assertSee('✓ You: bass')
+        ->screenshot(filename: 'sets-search')
+        ->click('a[aria-label="Soul Man on Funk hour"]')
+        ->assertPathIs("/sets/{$funk->id}")
+        ->assertNoJavaScriptErrors();
+
+    expect($soul->exists)->toBeTrue();
+});
