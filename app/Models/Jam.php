@@ -34,6 +34,7 @@ class Jam extends Model
             'status' => JamStatus::class,
             'is_taking_names' => 'boolean',
             'on_stage_set_id' => 'integer',
+            'free_jam_started_at' => 'datetime',
         ];
     }
 

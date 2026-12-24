@@ -6,9 +6,11 @@ use App\Actions\Jams\RunTheNight;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\AimSetRequest;
 use App\Http\Requests\Api\V1\MoveOnRequest;
+use App\Http\Requests\Api\V1\NameFreeJamRequest;
 use App\Http\Requests\Api\V1\RestoreSetRequest;
 use App\Http\Requests\Api\V1\RunningOrderRequest;
 use App\Http\Requests\Api\V1\SetNotPlayedRequest;
+use App\Http\Requests\Api\V1\StartFreeJamRequest;
 use App\Http\Resources\V1\JamSheetResource;
 use App\Models\Jam;
 use App\Models\Set;
@@ -101,6 +103,18 @@ class TonightController extends Controller
     public function clearStage(Request $request, Jam $jam): JamSheetResource
     {
         return $this->sheet($request, $this->night->clearStage($request->user(), $jam));
+    }
+
+    /** A free jam: something on stage that isn't a set. */
+    public function startFreeJam(StartFreeJamRequest $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->startFreeJam($request->user(), $jam, $request->freeJamName(), $request->since()));
+    }
+
+    /** Names the free jam on stage, or clears its name. */
+    public function nameFreeJam(NameFreeJamRequest $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->nameFreeJam($request->user(), $jam, $request->freeJamName()));
     }
 
     /** Skip tonight: the set's songs stay unplayed. */

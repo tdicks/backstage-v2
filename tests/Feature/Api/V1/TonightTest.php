@@ -132,6 +132,46 @@ describe('moving the jam on', function (): void {
             ->assertJsonPath('data.tonight.sets.*.set_id', [$heavy->id, $early->id]);
     });
 
+    it('puts on a free jam when nothing is on: the host or an admin, named or not, and a set going on ends it', function (): void {
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo, 'heavy' => $heavy] = tonightJam();
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jam', $jam))
+            ->assertConflict()
+            ->assertJsonPath('message', 'Something is already on.');
+        $jam->forceFill(['on_stage_set_id' => null])->save();
+        $this->actingAs($jo)->postJson(route('api.v1.tonight.free-jam', $jam))->assertForbidden();
+
+        $this->travelTo(now()->setTime(21, 40));
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jam', $jam))
+            ->assertOk()
+            ->assertJsonPath('data.tonight.now', null)
+            ->assertJsonPath('data.tonight.free_jam.name', null)
+            ->assertJsonPath('data.tonight.free_jam.since', now()->toIso8601String());
+        $this->actingAs($host)->putJson(route('api.v1.tonight.free-jam.name', $jam), ['name' => '  Birthday song for Jo '])
+            ->assertJsonPath('data.tonight.free_jam.name', 'Birthday song for Jo');
+        $this->actingAs($jo)->putJson(route('api.v1.tonight.free-jam.name', $jam), ['name' => 'Mine'])->assertForbidden();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jam', $jam))->assertConflict();
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $heavy]))
+            ->assertJsonPath('data.tonight.free_jam', null);
+        expect($jam->fresh()->free_jam_name)->toBeNull()
+            ->and(Notice::query()->count())->toBe(0);
+    });
+
+    it('ends a free jam by clearing the stage, and Undo puts it back with its start time and name', function (): void {
+        ['jam' => $jam, 'host' => $host] = tonightJam();
+        $jam->forceFill(['on_stage_set_id' => null, 'free_jam_started_at' => now()->subMinutes(20), 'free_jam_name' => 'Surprise guest'])->save();
+        $since = $jam->free_jam_started_at->toIso8601String();
+
+        $this->actingAs($host)->deleteJson(route('api.v1.tonight.clear-stage', $jam))->assertJsonPath('data.tonight.free_jam', null);
+        $this->actingAs($host)->putJson(route('api.v1.tonight.free-jam.name', $jam), ['name' => 'Too late'])->assertUnprocessable();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jam', $jam), ['name' => 'Surprise guest', 'since' => $since])
+            ->assertJsonPath('data.tonight.free_jam', ['name' => 'Surprise guest', 'since' => $since]);
+        $this->actingAs($host)->deleteJson(route('api.v1.tonight.clear-stage', $jam));
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jam', $jam), ['since' => now()->addHour()->toIso8601String()])
+            ->assertUnprocessable();
+    });
+
     it('says when someone else already moved it on', function (): void {
         ['jam' => $jam, 'host' => $host, 'first' => $first, 'second' => $second] = tonightJam();
 

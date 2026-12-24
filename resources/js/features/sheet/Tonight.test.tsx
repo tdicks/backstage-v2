@@ -86,6 +86,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         tonight: {
             goes_live_at: '20:00',
             now: { set_id: 1, set_song_id: 12 },
+            free_jam: null,
             sets: [
                 { set_id: 1, state: 'on_now', place: 1 },
                 { set_id: 2, state: 'to_come', place: 2 },
@@ -325,6 +326,7 @@ function heavyHourPlayed(): JamSheet {
         tonight: {
             goes_live_at: '20:00',
             now: { set_id: 2, set_song_id: 21 },
+            free_jam: null,
             sets: [
                 { set_id: 2, state: 'on_now', place: 1 },
                 { set_id: 1, state: 'played', place: null },
@@ -488,6 +490,7 @@ function emptyStage(abilities: Partial<JamSheet['abilities']>): JamSheet {
         tonight: {
             goes_live_at: '20:00',
             now: null,
+            free_jam: null,
             sets: [
                 { set_id: 1, state: 'to_come', place: 1 },
                 { set_id: 2, state: 'to_come', place: 2 },
@@ -522,6 +525,57 @@ describe('Nothing on stage', () => {
         expect(within(strip).queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument();
         // Nothing's on, so Valerie is three songs away, not two.
         expect(within(strip).getByText(/You're on keys/)).toHaveTextContent("You're on keys in 3 songs: Valerie, in Priya's set");
+    });
+});
+
+/** A free jam on stage since 21:40, named or not (agreed 2026-12-24). */
+function freeJamOn(abilities: Partial<JamSheet['abilities']>, name: string | null = null): JamSheet {
+    const sheet = emptyStage(abilities);
+
+    return { ...sheet, tonight: { ...sheet.tonight!, free_jam: { name, since: new Date(2026, 11, 24, 21, 40).toISOString() } } };
+}
+
+describe('A free jam', () => {
+    it('lets the host put one on when nothing is, with Undo', async () => {
+        const calls = fakeApi((call) => json(200, { data: call.method === 'POST' ? freeJamOn({ move_on: true }) : emptyStage({ move_on: true }) }));
+        await renderSheet(emptyStage({ move_on: true }));
+
+        await userEvent.click(within(screen.getByRole('region', { name: 'Now' })).getByRole('button', { name: 'Free jam' }));
+
+        await screen.findByText('Free jam is on');
+        expect(writes(calls)).toContain('POST /api/v1/jams/3/tonight/free-jam');
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/stage'));
+    });
+
+    it('shows its name and start time, and the host can start the next set, rename it or end it', async () => {
+        const calls = fakeApi((call) => json(200, { data: call.url.endsWith('/name') ? freeJamOn({ move_on: true }, 'Birthday song for Jo') : freeJamOn({ move_on: true }) }));
+        await renderSheet(freeJamOn({ move_on: true }));
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).getByText('since 21:40').parentElement).toHaveTextContent('Free jamsince 21:40');
+        expect(within(strip).getByRole('button', { name: 'Start Heavy hour →' })).toBeInTheDocument();
+
+        await userEvent.click(within(strip).getByRole('button', { name: 'Rename' }));
+        await userEvent.type(within(strip).getByRole('textbox', { name: 'Name' }), 'Birthday song for Jo');
+        await userEvent.click(within(strip).getByRole('button', { name: 'Save' }));
+        await screen.findByText('Named it Birthday song for Jo');
+        expect(calls.find((call) => call.url.endsWith('/free-jam/name'))?.body).toEqual({ name: 'Birthday song for Jo' });
+        expect(within(strip).getByText('Birthday song for Jo')).toBeInTheDocument();
+
+        await userEvent.click(within(strip).getByRole('button', { name: 'End free jam' }));
+        await waitFor(() => expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/stage'));
+    });
+
+    it('shows everyone else the same, without the buttons, and the Live words say so', async () => {
+        fakeApi(() => json(200, { data: freeJamOn({ move_on: false }, 'Surprise guest') }));
+        await renderSheet(freeJamOn({ move_on: false }, 'Surprise guest'));
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).getByText('Surprise guest')).toBeInTheDocument();
+        expect(within(strip).queryByRole('button', { name: /^Start|Rename|End free jam/ })).not.toBeInTheDocument();
+        expect(liveInWords(freeJamOn({}, 'Surprise guest'))).toEqual({ words: 'Surprise guest', isOn: true });
+        expect(liveInWords(freeJamOn({}))).toEqual({ words: 'Free jam', isOn: true });
     });
 });
 

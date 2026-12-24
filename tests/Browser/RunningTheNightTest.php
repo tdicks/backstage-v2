@@ -224,6 +224,32 @@ it('starts the night with nothing on, until the host starts the first set', func
     expect($jam->fresh()->on_stage_set_id)->not->toBeNull();
 });
 
+it('puts on a free jam, names it, and starts the next set from it', function (): void {
+    ['jam' => $jam] = liveJam();
+    $jam->forceFill(['on_stage_set_id' => null])->save();
+    $this->actingAs(User::factory()->admin()->create());
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Nothing on yet')
+        ->click('section[aria-label="Now"] button:text-is("Free jam")')
+        ->assertSee('Free jam is on')
+        ->assertSee('since')
+        ->click('button:text-is("Rename")')
+        ->type('input[aria-label="Name"]', 'Birthday song for Jo')
+        ->click('button:text-is("Save")')
+        ->assertSee('Named it Birthday song for Jo')
+        ->screenshot(filename: 'free-jam');
+
+    expect($jam->fresh()->free_jam_name)->toBe('Birthday song for Jo');
+
+    $page->click('button:text-is("Start Heavy hour →")')
+        ->assertSee('Now · Heavy hour')
+        ->assertNoJavaScriptErrors();
+
+    expect($jam->fresh()->free_jam_started_at)->toBeNull();
+});
+
 it('shows the full-screen running order in two columns on a wide screen', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());

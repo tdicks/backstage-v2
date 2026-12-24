@@ -1433,6 +1433,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams/{jam}/tonight/free-jam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A free jam: something on stage that isn't a set */
+        post: operations["v1.tonight.free-jam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/free-jam/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Names the free jam on stage, or clears its name */
+        put: operations["v1.tonight.free-jam.name"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jams/{jam}/tonight/sets/{set}/skipped": {
         parameters: {
             query?: never;
@@ -1823,6 +1857,10 @@ export interface components {
                     set_id: number;
                     set_song_id: number;
                 } | null;
+                free_jam: {
+                    name: string | null;
+                    since: string;
+                } | null;
                 sets: {
                     set_id: number;
                     /** @enum {string} */
@@ -1946,6 +1984,13 @@ export interface components {
                 free_parts: string[];
                 your_parts: string[];
             }[];
+        };
+        /**
+         * NameFreeJamRequest
+         * @description A name for the free jam on stage ("Birthday song for Jo"), or null for just "Free jam".
+         */
+        NameFreeJamRequest: {
+            name: string | null;
         };
         /** NeedsYouResource */
         NeedsYouResource: {
@@ -2308,6 +2353,15 @@ export interface components {
                 by_backstage: boolean;
                 reason: string | null;
             } | null;
+        };
+        /**
+         * StartFreeJamRequest
+         * @description A free jam going on, optionally named; `since` is only for Undo of ending one.
+         */
+        StartFreeJamRequest: {
+            name?: string | null;
+            /** Format: date-time */
+            since?: string | null;
         };
         /**
          * StartSetRequest
@@ -6522,6 +6576,94 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.free-jam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartFreeJamRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.free-jam.name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameFreeJamRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

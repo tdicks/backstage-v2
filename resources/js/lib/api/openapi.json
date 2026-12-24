@@ -7070,6 +7070,161 @@
                 }
             }
         },
+        "/jams/{jam}/tonight/free-jam": {
+            "post": {
+                "operationId": "v1.tonight.free-jam",
+                "summary": "A free jam: something on stage that isn't a set",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartFreeJamRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}/tonight/free-jam/name": {
+            "put": {
+                "operationId": "v1.tonight.free-jam.name",
+                "summary": "Names the free jam on stage, or clears its name",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NameFreeJamRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/jams/{jam}/tonight/sets/{set}/skipped": {
             "put": {
                 "operationId": "v1.tonight.skip-set",
@@ -8840,6 +8995,27 @@
                                     "set_song_id"
                                 ]
                             },
+                            "free_jam": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "since": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "since"
+                                ]
+                            },
                             "sets": {
                                 "type": "array",
                                 "items": {
@@ -8875,6 +9051,7 @@
                         "required": [
                             "goes_live_at",
                             "now",
+                            "free_jam",
                             "sets"
                         ]
                     },
@@ -9401,6 +9578,23 @@
                     "songs"
                 ],
                 "title": "MySetResource"
+            },
+            "NameFreeJamRequest": {
+                "type": "object",
+                "description": "A name for the free jam on stage (\"Birthday song for Jo\"), or null for just \"Free jam\".",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 60
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "NameFreeJamRequest"
             },
             "NeedsYouResource": {
                 "type": "object",
@@ -10839,6 +11033,27 @@
                     "suggestion"
                 ],
                 "title": "SongbookSongResource"
+            },
+            "StartFreeJamRequest": {
+                "type": "object",
+                "description": "A free jam going on, optionally named; `since` is only for Undo of ending one.",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 60
+                    },
+                    "since": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "title": "StartFreeJamRequest"
             },
             "StartSetRequest": {
                 "type": "object",

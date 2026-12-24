@@ -254,6 +254,10 @@ or Next song on its last song) clears the stage. The strip says "Nothing on yet"
 Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam on sees its songs,
 length and readiness and a mint "Start Heavy hour →" (Undo clears the stage again); everyone else
 sees "Sam · about 20:15", and the blue box counts the set's first song as next.
+A free jam (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQBZ3gMk9s): the host's
+"Free jam" sits beside Start when nothing's on. While it's on, the strip shows its name ("Free jam"
+unless renamed) and "since 21:40", nothing more; the host gets Start the next set →, Rename and End
+free jam, each with Undo. It shows above the running order as Now, and the Live words use its name.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):

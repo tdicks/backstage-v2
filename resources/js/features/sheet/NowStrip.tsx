@@ -5,6 +5,8 @@ import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSong } from './queries';
 import {
+    freeJamName,
+    freeJamSince,
     finishInWords,
     minutesInWords,
     readiness,
@@ -78,12 +80,49 @@ export function useNight(sheet: JamSheet) {
         });
     };
 
-    const startSet = (set: SheetSet) =>
+    const freeJam = isLive && !now ? (sheet.tonight?.free_jam ?? null) : null;
+    // Undo puts a free jam back as it was: same name, same start time.
+    const putBack = (was: NonNullable<typeof freeJam>) => write({ kind: 'free-jam', name: was.name, since: was.since });
+
+    const startSet = (set: SheetSet) => {
+        const was = freeJam;
+
         void write({ kind: 'start-set', setId: set.id }).then(
-            (answer) => answer && offerUndo({ message: `${set.name} is on`, onUndo: () => void write({ kind: 'clear-stage' }) }),
+            (answer) =>
+                answer &&
+                offerUndo({
+                    message: `${set.name} is on`,
+                    onUndo: () => void write({ kind: 'clear-stage' }).then((cleared) => (cleared && was ? putBack(was) : null)),
+                }),
+        );
+    };
+
+    const startFreeJam = () =>
+        void write({ kind: 'free-jam' }).then(
+            (answer) => answer && offerUndo({ message: 'Free jam is on', onUndo: () => void write({ kind: 'clear-stage' }) }),
         );
 
-    return { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet };
+    const endFreeJam = () => {
+        const was = freeJam;
+
+        if (!was) {
+            return;
+        }
+
+        void write({ kind: 'clear-stage' }).then((answer) => answer && offerUndo({ message: `Ended ${freeJamName(was)}`, onUndo: () => void putBack(was) }));
+    };
+
+    const nameFreeJam = (name: string | null) => {
+        const was = freeJam?.name ?? null;
+
+        void write({ kind: 'name-free-jam', name }).then(
+            (answer) =>
+                answer &&
+                offerUndo({ message: name ? `Named it ${name}` : 'Back to Free jam', onUndo: () => void write({ kind: 'name-free-jam', name: was }) }),
+        );
+    };
+
+    return { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam };
 }
 
 /** Asks the jam's sheet to show a set; cancelled (handled) by the sheet that has it. */
@@ -156,7 +195,8 @@ export function yourTurnShort(songsAway: number): string {
  * (`isInView`) it has the running order under it instead, and no Hide.
  */
 export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInView?: boolean }) {
-    const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet } = useNight(sheet);
+    const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam } =
+        useNight(sheet);
     const tonight = sheet.tonight;
     const openRunningOrder = useOpenRunningOrder();
 
@@ -187,13 +227,31 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
                             <SongLinks song={now.song} tone="live" />
                         </div>
                     </>
+                ) : freeJam ? (
+                    <FreeJam
+                        freeJam={freeJam}
+                        upFirst={sheet.abilities.move_on ? upFirst : null}
+                        canRun={sheet.abilities.move_on}
+                        opensTheView={!isInView && sheet.sets.length > 0}
+                        onOpen={() => openRunningOrder(sheet.id)}
+                        onStart={startSet}
+                        onName={nameFreeJam}
+                        onEnd={endFreeJam}
+                    />
                 ) : upFirst ? (
-                    <EmptyStage sheet={sheet} set={upFirst} onStart={() => startSet(upFirst)} />
+                    <EmptyStage sheet={sheet} set={upFirst} onStart={() => startSet(upFirst)} onFreeJam={startFreeJam} />
                 ) : (
-                    <p className="flex items-center gap-1.5 py-1 text-body font-semibold">
-                        <Dot />
-                        That's everything on the sheet.
-                    </p>
+                    <>
+                        <p className="flex items-center gap-1.5 py-1 text-body font-semibold">
+                            <Dot />
+                            That's everything on the sheet.
+                        </p>
+                        {sheet.abilities.move_on ? (
+                            <button type="button" className={cn(ghost, 'mt-1.5')} onClick={startFreeJam}>
+                                Free jam
+                            </button>
+                        ) : null}
+                    </>
                 )
             ) : (
                 <div className="flex flex-col gap-2 py-1">
@@ -405,6 +463,8 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         { label: 'Skipped tonight', rows: skipped },
     ];
 
+    // A free jam is on the stage, not in the running order: it shows above it (agreed 2026-12-24).
+    const freeJamOn = sheet.status === 'in_session' && !sheet.tonight?.now ? (sheet.tonight?.free_jam ?? null) : null;
     const row = ({ set, tonight }: (typeof shown)[number]) => {
         const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
         const index = active.findIndex((candidate) => candidate.set.id === set.id);
@@ -568,6 +628,20 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
             </div>
             {/* One list, in running order; the section names are for the eye only. */}
             <ol aria-label="Running order" className="flex flex-col gap-1.5">
+                {freeJamOn ? (
+                    <>
+                        <li role="presentation" aria-hidden="true" className="text-tag tracking-wide uppercase opacity-70">
+                            Now
+                        </li>
+                        <li className="flex min-h-15 items-center gap-2.5 rounded-[3px] bg-live-ink/18 py-2 pr-1.5 pl-2.5 text-body">
+                            <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
+                                <b className="block font-semibold">Now</b>
+                                <span className="block text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>
+                            </span>
+                            <b className="font-semibold">{freeJamName(freeJamOn)}</b>
+                        </li>
+                    </>
+                ) : null}
                 {sections.flatMap(({ label, rows }) =>
                     rows.length === 0
                         ? []
@@ -671,7 +745,7 @@ function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | n
  * night starts empty and each set ending clears the stage. It says what's up next; the host and
  * admins see how long it is and whether its people are here, and start it.
  */
-function EmptyStage({ sheet, set, onStart }: { sheet: JamSheet; set: SheetSet; onStart: () => void }) {
+function EmptyStage({ sheet, set, onStart, onFreeJam }: { sheet: JamSheet; set: SheetSet; onStart: () => void; onFreeJam: () => void }) {
     const timing = timingsBySet(sheet).get(set.id);
     const lastPlayed = setsInRunningOrder(sheet)
         .filter(({ tonight }) => tonight.state === 'played')
@@ -701,9 +775,108 @@ function EmptyStage({ sheet, set, onStart }: { sheet: JamSheet; set: SheetSet; o
                 ) : null}
             </p>
             {canStart ? (
-                <button type="button" className={cn(primary, 'mt-2.5')} onClick={onStart}>
-                    Start {set.name} →
-                </button>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <button type="button" className={primary} onClick={onStart}>
+                        Start {set.name} →
+                    </button>
+                    {/* Something unplanned on stage that isn't a set (agreed 2026-12-24). */}
+                    <button type="button" className={ghost} onClick={onFreeJam}>
+                        Free jam
+                    </button>
+                </div>
+            ) : null}
+        </>
+    );
+}
+
+/**
+ * A free jam on stage (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQBZ3gMk9s):
+ * its name and when it started. The host and admins can start the next set (which ends it), name
+ * it, or end it; everyone else just sees it.
+ */
+function FreeJam({
+    freeJam,
+    upFirst,
+    canRun,
+    opensTheView,
+    onOpen,
+    onStart,
+    onName,
+    onEnd,
+}: {
+    freeJam: { name: string | null; since: string };
+    upFirst: SheetSet | null;
+    canRun: boolean;
+    opensTheView: boolean;
+    onOpen: () => void;
+    onStart: (set: SheetSet) => void;
+    onName: (name: string | null) => void;
+    onEnd: () => void;
+}) {
+    const [isNaming, setIsNaming] = useState(false);
+    const [typed, setTyped] = useState(freeJam.name ?? '');
+
+    return (
+        <>
+            <OpensTheView isOn={opensTheView} onOpen={onOpen}>
+                <p className="flex items-center gap-1.5 text-tag opacity-85">
+                    <Dot />
+                    Now
+                </p>
+                <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
+                    {freeJamName(freeJam)}
+                    <span className="font-sans text-body font-normal opacity-80">since {freeJamSince(freeJam)}</span>
+                </p>
+            </OpensTheView>
+            {canRun && isNaming ? (
+                <form
+                    className="mt-2.5 flex flex-wrap items-center gap-2"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        const name = typed.trim() === '' ? null : typed.trim();
+                        setIsNaming(false);
+
+                        if (name !== freeJam.name) {
+                            onName(name);
+                        }
+                    }}
+                >
+                    <input
+                        aria-label="Name"
+                        value={typed}
+                        maxLength={60}
+                        placeholder="Free jam"
+                        onChange={(event) => setTyped(event.target.value)}
+                        className="min-h-10 min-w-0 flex-1 rounded-[3px] border border-live-ink/45 bg-transparent px-2 text-body text-live-ink placeholder:text-live-ink/50 focus-visible:outline-2 focus-visible:outline-live-ink"
+                    />
+                    <button type="submit" className={small}>
+                        Save
+                    </button>
+                    <button type="button" className={small} onClick={() => setIsNaming(false)}>
+                        Cancel
+                    </button>
+                </form>
+            ) : canRun ? (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    {upFirst ? (
+                        <button type="button" className={primary} onClick={() => onStart(upFirst)}>
+                            Start {upFirst.name} →
+                        </button>
+                    ) : null}
+                    <button
+                        type="button"
+                        className={ghost}
+                        onClick={() => {
+                            setTyped(freeJam.name ?? '');
+                            setIsNaming(true);
+                        }}
+                    >
+                        Rename
+                    </button>
+                    <button type="button" className={ghost} onClick={onEnd}>
+                        End free jam
+                    </button>
+                </div>
             ) : null}
         </>
     );

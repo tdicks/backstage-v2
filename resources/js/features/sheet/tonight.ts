@@ -218,12 +218,26 @@ export function placeInWords(place: number, timing: SetTiming | undefined, isSta
  * "Black Dog · Opener", "Nothing on yet · Helloween up first", "Nothing on · Helloween played", or
  * "That's everything on the sheet". Whether something is on decides the dot.
  */
+/** A free jam's name on stage: its own, or just "Free jam" (agreed 2026-12-24). */
+export function freeJamName(freeJam: { name: string | null }): string {
+    return freeJam.name ?? 'Free jam';
+}
+
+/** "21:40": when the free jam started, in the jam's own clock. */
+export function freeJamSince(freeJam: { since: string }): string {
+    return new Date(freeJam.since).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
 export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
     const list = upcoming(sheet);
     const now = sheet.tonight?.now ? list[0] : undefined;
 
     if (now) {
         return { words: `${now.song.title} · ${now.set.name}`, isOn: true };
+    }
+
+    if (sheet.tonight?.free_jam) {
+        return { words: freeJamName(sheet.tonight.free_jam), isOn: true };
     }
 
     const upFirst = list[0]?.set;
