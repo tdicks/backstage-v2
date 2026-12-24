@@ -221,12 +221,21 @@ export function songStartsAt(sheet: JamSheet, setSongId: number): string | null 
 }
 
 /**
- * A set card's place tonight, with its estimated time (agreed 2026-12-24): "2nd up · about 21:15",
- * and before the jam has started "2nd up · about 20:30 if we start on time". Always "about".
+ * Estimated times are for the host and admins, to work out lengths (agreed 2026-12-24): sets move
+ * around too much for anyone else to go by them. Everyone still sees a set's aimed time.
  */
-export function placeInWords(place: number, timing: SetTiming | undefined, isStarted: boolean): string {
+export function seesEstimates(sheet: JamSheet): boolean {
+    return sheet.abilities.arrange || sheet.abilities.aim;
+}
+
+/**
+ * A set card's place tonight, with its estimated time (agreed 2026-12-24): "2nd up · about 21:15",
+ * and before the jam has started "2nd up · about 20:30 if we start on time". Always "about". Without
+ * estimates (members): "2nd up", or "2nd up · aim 21:00".
+ */
+export function placeInWords(place: number, timing: SetTiming | undefined, isStarted: boolean, aimedAt: string | null = null): string {
     if (!timing?.starts_at) {
-        return `${ordinal(place)} up`;
+        return `${ordinal(place)} up${aimedAt ? ` · aim ${aimedAt.slice(0, 5)}` : ''}`;
     }
 
     return `${ordinal(place)} up · about ${timing.starts_at}${isStarted ? '' : ' if we start on time'}`;

@@ -13,6 +13,7 @@ import {
     timingsBySet,
     setDetail,
     setStatus,
+    seesEstimates,
     songStartsAt,
     type SetTiming,
     firstFree,
@@ -277,7 +278,7 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
             {turn && !isYoursNext ? (
                 <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">
                     {yourTurnInWords(turn, now?.set.id)}
-                    {turn.songsAway > 0 && songStartsAt(sheet, turn.song.id) ? (
+                    {turn.songsAway > 0 && seesEstimates(sheet) && songStartsAt(sheet, turn.song.id) ? (
                         <span className="font-normal"> · about {songStartsAt(sheet, turn.song.id)}</span>
                     ) : null}
                 </p>
@@ -375,7 +376,9 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     const canArrange = sheet.abilities.arrange;
     const canAim = sheet.abilities.aim;
     const timings = timingsBySet(sheet);
-    const finish = sheet.timings ? finishInWords(sheet.timings) : null;
+    // Estimated times are for the host and admins; members see places and aimed times.
+    const showsTimes = seesEstimates(sheet);
+    const finish = sheet.timings && showsTimes ? finishInWords(sheet.timings) : null;
     const all = setsInRunningOrder(sheet);
     const active = all.filter(({ tonight }) => tonight.state === 'on_now' || tonight.state === 'to_come');
     const played = all.filter(({ tonight }) => tonight.state === 'played');
@@ -516,7 +519,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         isUnfolded && 'outline-[1.5px] outline-live-ink/60',
                     )}
                 >
-                    <TimeCell timing={timing} state={tonight.state} place={tonight.place} />
+                    <TimeCell timing={timing} showsTimes={showsTimes} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} />
                     <button
                         type="button"
                         aria-label={`${set.name}: who's on`}
@@ -631,7 +634,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     return (
         <>
             <div className="flex min-h-11 items-center justify-between gap-3">
-                <p className="text-detail opacity-75">{sheet.timings && sheet.timings.sets.length > 0 ? 'Times are estimates' : null}</p>
+                <p className="text-detail opacity-75">{showsTimes && sheet.timings && sheet.timings.sets.length > 0 ? 'Times are estimates' : null}</p>
                 {canReorder ? (
                     <button
                         type="button"
@@ -689,14 +692,33 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
 
 /**
  * A set's time column: "21:15" over "25 min", with "aim 21:00" under it (amber when 10 min or more
- * off); "Now" over what's left on the set on now; its place when there are no times; "–" when it
+ * off); "Now" over what's left on the set on now; its place, with any aim, for members and when there are no times; "–" when it
  * won't be played.
  */
-function TimeCell({ timing, state, place }: { timing: SetTiming | undefined; state: SetTonight['state']; place: number | null }) {
-    if (!timing) {
+function TimeCell({
+    timing,
+    showsTimes,
+    state,
+    place,
+    aimedAt,
+}: {
+    timing: SetTiming | undefined;
+    showsTimes: boolean;
+    state: SetTonight['state'];
+    place: number | null;
+    aimedAt: string | null;
+}) {
+    if (!timing || !showsTimes) {
+        const wontBePlayed = state === 'to_come' && timing !== undefined && timing.starts_at === null;
+
         return (
-            <span className="w-12 shrink-0 font-display text-detail font-bold opacity-70" aria-hidden="true">
-                {state === 'on_now' ? 'Now' : state === 'played' ? '✓' : state === 'skipped' ? '–' : place}
+            <span className="w-12 shrink-0 self-start pt-0.5 leading-tight">
+                <span className="block font-display text-detail font-bold opacity-70" aria-hidden="true">
+                    {state === 'on_now' ? 'Now' : state === 'played' ? '✓' : state === 'skipped' || wontBePlayed ? '–' : place}
+                </span>
+                {aimedAt !== null && state === 'to_come' ? (
+                    <span className="mt-0.5 block text-tag tabular-nums opacity-75">aim {aimedAt.slice(0, 5)}</span>
+                ) : null}
             </span>
         );
     }
@@ -772,7 +794,7 @@ function EmptyStage({ sheet, set, onStart, onFreeJam }: { sheet: JamSheet; set: 
     const songs = set.songs.filter(isStillToCome).length;
     const details = canStart
         ? [set.owner.name, `${songs} ${songs === 1 ? 'song' : 'songs'}`, timing && timing.minutes > 0 ? `about ${minutesInWords(timing.minutes)}` : null]
-        : [set.owner.name, timing?.starts_at ? `about ${timing.starts_at}` : null];
+        : [set.owner.name, set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null];
 
     return (
         <>

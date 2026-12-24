@@ -451,15 +451,24 @@ describe('Estimated times in the running order', () => {
         ]);
     });
 
-    it('tells members roughly when their set and their song are on, always as "about"', async () => {
+    it("doesn't show members estimated times, only places and aimed times (agreed 2026-12-24)", async () => {
         const sheet = timedSheet({}, { songs: [{ set_song_id: 22, starts_at: '21:15' }, { set_song_id: 21, starts_at: '21:20' }] });
         const priyas = sheet.sets[1]!;
         priyas.songs = [song(22, 'Respect', [slot(5, 'Vocals', jo)]), ...priyas.songs];
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
-        expect(screen.getByText(/You're on keys in 2 songs/)).toHaveTextContent("You're on keys in 2 songs: Valerie, in Priya's set · about 21:20");
-        expect(screen.getAllByText('2nd up · about 21:15').length).toBeGreaterThan(0);
+        expect(screen.getByText(/You're on keys in 2 songs/)).toHaveTextContent("You're on keys in 2 songs: Valerie, in Priya's set");
+        expect(screen.getByText(/You're on keys in 2 songs/)).not.toHaveTextContent('about');
+        expect(screen.getAllByText('2nd up · aim 21:00').length).toBeGreaterThan(0);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        const priyasRow = within(within(view).getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[1];
+        expect(priyasRow).toHaveTextContent('2aim 21:00');
+        expect(priyasRow).not.toHaveTextContent('21:15');
+        expect(within(view).queryByText('Times are estimates')).not.toBeInTheDocument();
+        expect(within(view).queryByText(/Finishes about/)).not.toBeInTheDocument();
     });
 
     it('words the estimates', () => {
@@ -468,6 +477,7 @@ describe('Estimated times in the running order', () => {
         expect(minutesInWords(25)).toBe('25 min');
         expect(placeInWords(2, timing, false)).toBe('2nd up · about 21:15 if we start on time');
         expect(placeInWords(2, { ...timing, starts_at: null }, true)).toBe('2nd up');
+        expect(placeInWords(2, undefined, true, '21:00:00')).toBe('2nd up · aim 21:00');
         expect(readiness(set(2, "Priya's set", []), { ...timing, here: 1, of: 1 })).toEqual({ words: 'All here', isReady: true });
         expect(minutesInWords(60)).toBe('1 hr');
         expect(minutesInWords(100)).toBe('1 hr 40 min');
@@ -522,7 +532,7 @@ describe('Nothing on stage', () => {
         await renderSheet(emptyStage({ move_on: false }));
 
         const strip = screen.getByRole('region', { name: 'Now' });
-        expect(within(strip).getByText('Jo · about 21:00').previousElementSibling).toHaveTextContent('Heavy hour');
+        expect(within(strip).getByText('Jo').previousElementSibling).toHaveTextContent('Heavy hour');
         expect(within(strip).queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument();
         // Nothing's on, so Valerie is three songs away, not two.
         expect(within(strip).getByText(/You're on keys/)).toHaveTextContent("You're on keys in 3 songs: Valerie, in Priya's set");

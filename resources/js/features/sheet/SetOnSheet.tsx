@@ -19,7 +19,7 @@ import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, HandOverLine } from './SetLines';
 import { ToolWord } from '@/components/ToolWord';
 import { plainButton } from '@/components/buttons';
-import { ordinal, placeInWords, timingsBySet, type SetTiming, type SetTonight } from './tonight';
+import { ordinal, placeInWords, seesEstimates, timingsBySet, type SetTiming, type SetTonight } from './tonight';
 import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll, useTonight } from './tonightQueries';
 
@@ -612,7 +612,12 @@ export function SetOnSheet({
             footer={footer}
             badge={
                 tonight ? (
-                    <TonightBadge tonight={tonight} timing={timingsBySet(sheet ?? ({} as JamSheet)).get(set.id)} isStarted={sheet?.status === 'in_session'} />
+                    <TonightBadge
+                        tonight={tonight}
+                        timing={sheet && seesEstimates(sheet) ? timingsBySet(sheet).get(set.id) : undefined}
+                        isStarted={sheet?.status === 'in_session'}
+                        aimedAt={set.aimed_at}
+                    />
                 ) : undefined
             }
             freeParts={freePartsOf(set)}
@@ -683,7 +688,17 @@ export function SetOnSheet({
 }
 
 /** "On now", "2nd up", "Played" or "Skipped" in a set's header, as a status (a dot and words). */
-function TonightBadge({ tonight, timing, isStarted }: { tonight: SetTonight; timing: SetTiming | undefined; isStarted: boolean }) {
+function TonightBadge({
+    tonight,
+    timing,
+    isStarted,
+    aimedAt,
+}: {
+    tonight: SetTonight;
+    timing: SetTiming | undefined;
+    isStarted: boolean;
+    aimedAt: string | null;
+}) {
     const status: Status | null =
         tonight.state === 'on_now'
             ? { label: 'On now', dot: dots.live, isLive: true }
@@ -693,7 +708,7 @@ function TonightBadge({ tonight, timing, isStarted }: { tonight: SetTonight; tim
                 ? { label: 'Skipped', dot: dots.quiet }
                 : tonight.place === null
                   ? null
-                  : { label: placeInWords(tonight.place, timing, isStarted), dot: dots.open };
+                  : { label: placeInWords(tonight.place, timing, isStarted, aimedAt), dot: dots.open };
 
     return status ? <StatusDot status={status} className="mt-1 text-muted" /> : null;
 }
