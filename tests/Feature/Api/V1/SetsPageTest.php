@@ -134,3 +134,20 @@ it('finds sets by name, song or who runs them', function (): void {
 it('needs you to be signed in', function (): void {
     $this->getJson(route('api.v1.sets.index'))->assertUnauthorized();
 });
+
+it('says what a set is about and whether it takes names, for its card', function (): void {
+    $user = User::factory()->create();
+    $open = Jam::factory()->create(['starts_on' => today()->addWeek()]);
+    $closed = Jam::factory()->create(['starts_on' => today()->addWeeks(2), 'is_taking_names' => false]);
+    Set::factory()->for($open)->create(['owner_person_id' => $user->person->id, 'name' => 'Open', 'description' => 'Loud riffs.']);
+    Set::factory()->for($closed)->create(['owner_person_id' => $user->person->id, 'name' => 'Closed']);
+
+    $this->actingAs($user)->getJson(route('api.v1.sets.index'))
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Open')
+        ->assertJsonPath('data.0.description', 'Loud riffs.')
+        ->assertJsonPath('data.0.is_taking_names', true)
+        ->assertJsonPath('data.1.name', 'Closed')
+        ->assertJsonPath('data.1.description', null)
+        ->assertJsonPath('data.1.is_taking_names', false);
+});

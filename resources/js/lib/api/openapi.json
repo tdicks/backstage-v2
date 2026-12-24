@@ -8757,8 +8757,18 @@
                     "name": {
                         "type": "string"
                     },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "is_featured": {
                         "type": "boolean"
+                    },
+                    "is_taking_names": {
+                        "type": "boolean",
+                        "description": "Names go down only while both the set and its jam take them; a planned set has no jam yet."
                     },
                     "when": {
                         "type": "string",
@@ -8888,7 +8898,9 @@
                 "required": [
                     "id",
                     "name",
+                    "description",
                     "is_featured",
+                    "is_taking_names",
                     "when",
                     "role",
                     "jam",

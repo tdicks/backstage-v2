@@ -1,32 +1,28 @@
-import { ChevronDownIcon } from '@heroicons/react/20/solid';
-import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
+import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { SetCard as SharedSetCard } from '@/components/SetCard';
+import { dots, StatusDot, type Status } from '@/lib/status';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
-import { WhoRuns } from '@/components/WhoRuns';
 import { meQueryOptions } from '@/features/auth/queries';
 import { NewSetPlus } from '@/components/NewSetPlus';
 import { NewSetCard } from '@/features/sheet/NewSetCard';
-import { SongOnSheet, type OpenLine } from '@/features/sheet/JamSheetView';
-import { jamQueryOptions, messageOf, useSignUp, useTakeNameOff, useUndoUnlessChanged } from '@/features/sheet/queries';
+import { messageOf } from '@/features/sheet/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
 import { byMonth, jamDate } from '@/lib/dates';
 import { DeskHeading } from '@/components/DeskHeading';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
-import { listInWords } from '@/lib/words';
-import { plannedSetOptions, plannedSheetId, setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
+import { setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
 import { FilterPills } from '@/components/FilterPills';
 import { SearchBox } from '@/components/SearchBox';
-
-const chip = 'rounded-full px-2 py-px text-tag whitespace-nowrap';
 
 const filters: { filter: SetsFilter; label: string }[] = [
     { filter: 'yours', label: 'Yours' },
@@ -55,37 +51,6 @@ function whenSay(set: ListedSet): string {
         default:
             return set.place?.place ? `tonight · ${ordinal(set.place.place)} up` : 'tonight';
     }
-}
-
-/** The calendar line on a scheduled set: "Tonight · 3rd up", "On now" in green, "Tonight · played", or the jam's date. */
-function WhenLine({ set, jam }: { set: ListedSet; jam: NonNullable<ListedSet['jam']> }) {
-    if (set.when !== 'tonight') {
-        return <>{jamDate(jam.starts_on)}</>;
-    }
-
-    switch (set.place?.state) {
-        case 'on_now':
-            return <span className="font-semibold text-emerald-700">On now</span>;
-        case 'played':
-            return <>Tonight · played</>;
-        case 'skipped':
-            return <>Skipped tonight</>;
-        default:
-            return <>{set.place?.place ? `Tonight · ${ordinal(set.place.place)} up` : 'Tonight'}</>;
-    }
-}
-
-/** What a set still needs on a song: "drums free", "3 parts free" or "full". */
-function freeSay(parts: string[], hasParts: boolean): string {
-    if (!hasParts) {
-        return 'no parts yet';
-    }
-
-    if (parts.length === 0) {
-        return 'full';
-    }
-
-    return parts.length <= 2 ? `${listInWords(parts.map((part) => part.toLowerCase()))} free` : `${parts.length} parts free`;
 }
 
 /** Every set opens its own page, scheduled or planned (agreed 2026-12-23); its jam's name there goes to the jam. */
@@ -363,174 +328,77 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
  * Tapping a song opens its notes underneath, doing what they do on the sheet; tapping anywhere
  * else opens the set: its own page while planned, or its jam's sheet.
  */
+/**
+ * A set on Sets: the jam page's folded card, with › because the whole card opens the set's page
+ * (agreed 2026-12-24, mock-up https://claude.ai/artifact/M2UvNXQNBspxXMBLbvefUr). Its songs are on
+ * that page, one tap away; this is for finding the set.
+ */
 function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its jam's heading, which says the jam and the date. */ isUnderJam?: boolean }) {
-    const yourSongs = set.songs.filter((song) => song.your_parts.length > 0);
-    const songs = set.role === 'plays' ? yourSongs : set.songs;
-    const isPlanned = set.jam === null;
-    const navigate = useNavigate();
-    const [openSongs, setOpenSongs] = useState<number[]>([]);
-
-    const openSet = () => void navigate({ to: '/sets/$setId', params: { setId: set.id }, state: cameFrom('Sets') });
+    const yourSongCount = set.songs.filter((song) => song.your_parts.length > 0).length;
+    const freeParts = {
+        free: set.songs.reduce((count, song) => count + song.free_parts.length, 0),
+        total: set.songs.reduce((count, song) => count + song.part_count, 0),
+    };
 
     return (
-        // The set's name is the link for keyboards and screen readers; the rest of the card is a bigger tap target.
-        <div
-            onClick={(event) => {
-                if (!(event.target as HTMLElement).closest('a, button, input')) {
-                    openSet();
-                }
-            }}
-            className={cn(
-                'paper relative block cursor-pointer rounded-[4px] px-4 py-3 text-ink shadow-(--note-shadow)',
-                set.is_featured && 'ring-2 ring-feature before:absolute before:inset-y-0 before:left-0 before:w-[5px] before:rounded-l-[4px] before:bg-feature',
-            )}
-        >
-            {set.is_featured ? (
-                <span className="block text-tag font-bold tracking-[0.05em] text-action-ink uppercase">
-                    <span aria-hidden="true" className="text-feature">
-                        ★
-                    </span>{' '}
-                    Featured
-                </span>
-            ) : null}
-            <span className="flex items-start justify-between gap-2">
-                <span className="min-w-0">
+        <SharedSetCard
+            title={set.name}
+            heading={
+                <h2 className="text-heading">
                     <SetLink
                         set={set}
-                        label={isPlanned ? `${set.name}, planned` : `${set.name}, ${set.jam?.name ?? ''}`}
-                        className="block text-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        label={set.jam === null ? `${set.name}, planned` : `${set.name}, ${set.jam.name}`}
+                        className="flex w-full items-start gap-3 text-left after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
-                        {set.name}
+                        <span className="min-w-0 flex-1">{set.name}</span>
+                        <ChevronRightIcon className="mt-1 size-5 flex-none text-muted" aria-hidden="true" />
                     </SetLink>
-                </span>
-                {set.role === 'plays' ? (
-                    <span className={cn(chip, 'flex-none bg-you-soft text-you-ink')}>
-                        You're on {yourSongs.length} {yourSongs.length === 1 ? 'song' : 'songs'}
-                    </span>
-                ) : null}
-            </span>
-            <span className="mt-2 block">
-                {set.jam === null ? (
+                </h2>
+            }
+            organiser={set.run_by ?? undefined}
+            isYours={set.role === 'runs'}
+            collaborators={[
+                ...(set.role === 'helps' ? [{ id: 'you', name: 'you', isYou: true }] : []),
+                ...set.helpers.map((helper) => ({ id: helper, name: helper })),
+            ]}
+            isFeatured={set.is_featured}
+            isTakingNames={set.jam === null || set.is_taking_names}
+            freeParts={set.jam === null ? undefined : freeParts}
+            badge={set.when === 'tonight' ? <TonightBadge set={set} /> : undefined}
+            description={set.description ? <p className="mt-2 text-body whitespace-pre-line">{set.description}</p> : undefined}
+            where={
+                set.jam === null ? (
                     <Fact Icon={TicketIcon} className="text-muted">
-                        Not on a jam yet · {set.song_count} {set.song_count === 1 ? 'song' : 'songs'}
+                        Not on a jam yet
                     </Fact>
-                ) : isUnderJam ? null : (
+                ) : isUnderJam || set.when === 'tonight' ? undefined : (
                     <>
                         <Fact Icon={TicketIcon}>{set.jam.name}</Fact>
-                        <Fact Icon={CalendarIcon}>
-                            <WhenLine set={set} jam={set.jam} />
-                        </Fact>
+                        <Fact Icon={CalendarIcon}>{jamDate(set.jam.starts_on)}</Fact>
                     </>
-                )}
-                <WhoRuns
-                    owner={{ id: 'owner', name: set.run_by ?? '', isYou: set.role === 'runs' }}
-                    collaborators={[
-                        ...(set.role === 'helps' ? [{ id: 'you', name: 'you', isYou: true }] : []),
-                        ...set.helpers.map((helper) => ({ id: helper, name: helper })),
-                    ]}
-                    canExpand={false}
-                />
-            </span>
-            {songs.length > 0 ? (
-                <ul aria-label={`${set.name} songs`} className="mt-2 border-t border-rule">
-                    {songs.map((song) => {
-                        const isOpen = openSongs.includes(song.id);
-
-                        return (
-                            <li key={song.id} className="border-b border-rule last:border-b-0">
-                                <button
-                                    type="button"
-                                    aria-expanded={isOpen}
-                                    onClick={() => setOpenSongs(isOpen ? openSongs.filter((id) => id !== song.id) : [...openSongs, song.id])}
-                                    className="flex min-h-11 w-full items-center gap-3 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
-                                >
-                                    <span className="min-w-0 flex-1 font-semibold">{song.title}</span>
-                                    {set.role === 'plays' ? (
-                                        <span className="max-w-[55%] flex-none text-right text-detail font-semibold text-you-ink">
-                                            {listInWords(song.your_parts.map((part) => part.toLowerCase()))}
-                                        </span>
-                                    ) : isPlanned ? (
-                                        <span className="max-w-[55%] flex-none text-right text-detail text-muted">
-                                            {song.part_count === 0 ? 'no parts yet' : `${song.part_count} ${song.part_count === 1 ? 'part' : 'parts'}`}
-                                        </span>
-                                    ) : (
-                                        <span
-                                            className={cn(
-                                                'max-w-[55%] flex-none text-right text-detail',
-                                                song.free_parts.length > 0 ? 'font-semibold text-action-ink' : 'text-muted',
-                                            )}
-                                        >
-                                            {freeSay(song.free_parts, song.part_count > 0)}
-                                        </span>
-                                    )}
-                                    <ChevronDownIcon
-                                        className={cn('size-4 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                                {isOpen ? <SongParts set={set} setSongId={song.id} /> : null}
-                            </li>
-                        );
-                    })}
-                </ul>
-            ) : (
-                <span className="mt-2 block text-body text-muted">No songs yet</span>
-            )}
-        </div>
+                )
+            }
+            isOpen={false}
+            songCount={set.song_count}
+            yourSongCount={yourSongCount}
+        >
+            {null}
+        </SharedSetCard>
     );
 }
 
-/** An opened song's notes, from its jam's sheet (or the planned set's page), working as they do there. */
-function SongParts({ set, setSongId }: { set: ListedSet; setSongId: number }) {
-    const sheetId = set.jam === null ? plannedSheetId(set.id) : set.jam.id;
-    const planned = useQuery({ ...plannedSetOptions(set.id), enabled: set.jam === null });
-    const scheduled = useQuery({ ...jamQueryOptions(set.jam?.id ?? 0), enabled: set.jam !== null });
-    const { data: sheet, error } = set.jam === null ? planned : scheduled;
-    const [open, setOpen] = useState<OpenLine | null>(null);
-    useKeepTappedInPlace(open);
-    const { offerUndo, tell } = useUndo();
-    const signUp = useSignUp(sheetId, tell);
-    const takeNameOff = useTakeNameOff(sheetId, tell);
-    const unlessChanged = useUndoUnlessChanged(sheetId, tell);
-    const shown = sheet?.sets.find((candidate) => candidate.id === set.id);
-    const song = shown?.songs.find((candidate) => candidate.id === setSongId);
+/** Where a set stands tonight, in its songs line: "On now", "2nd up", "Played" or "Skipped", as on the jam. */
+function TonightBadge({ set }: { set: ListedSet }) {
+    const status: Status | null =
+        set.place?.state === 'on_now'
+            ? { label: 'On now', dot: dots.live, isLive: true }
+            : set.place?.state === 'played'
+              ? { label: 'Played', dot: dots.quiet }
+              : set.place?.state === 'skipped'
+                ? { label: 'Skipped', dot: dots.quiet }
+                : set.place?.place
+                  ? { label: `${ordinal(set.place.place)} up`, dot: dots.open }
+                  : null;
 
-    let body: ReactNode;
-
-    if (sheet === undefined) {
-        body = error ? (
-            <p className="pb-3 text-body text-muted">{messageOf(error, "Couldn't open the parts.")}</p>
-        ) : (
-            <Placeholder label={`Opening the parts`} rows={1} shape="person" className="pb-3" />
-        );
-    } else if (shown === undefined || song === undefined) {
-        body = <p className="pb-3 text-body text-muted">Not on this set any more.</p>;
-    } else if (song.slots.length === 0) {
-        body = <p className="pb-3 text-body text-muted">No parts yet. Open the set to add some.</p>;
-    } else {
-        body = (
-            <ul aria-label={`${song.title} parts`} className="arrive -mt-1">
-                <SongOnSheet
-                    jamId={sheetId}
-                    set={shown}
-                    song={song}
-                    open={open}
-                    onOpen={setOpen}
-                    onSignUp={(slot) => signUp.mutate({ slotId: slot.id })}
-                    onTakeOff={(slot) => {
-                        takeNameOff.mutate({ slotId: slot.id });
-                        setOpen(null);
-                        offerUndo({
-                            message: `Removed you from ${slot.part.name.toLowerCase()} on ${song.title}`,
-                            onUndo: unlessChanged(slot.id, null, () => signUp.mutate({ slotId: slot.id })),
-                        });
-                    }}
-                    isTitleHidden
-                />
-            </ul>
-        );
-    }
-
-    // Taps between the notes stay here rather than opening the set.
-    return <div onClick={(event) => event.stopPropagation()}>{body}</div>;
+    return status ? <StatusDot status={status} className="text-muted" /> : null;
 }

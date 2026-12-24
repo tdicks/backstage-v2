@@ -24,8 +24,8 @@ it("lists your sets and opens one on the jam's sheet", function (): void {
         ->on()->mobile()
         ->assertPathIs('/sets')
         ->assertSee('Tonight · Friday jam')
-        ->assertSee('drums free')
-        ->assertSee("You're on 1 song")
+        ->assertSee('Your set')
+        ->assertSee('You’re on 1 song')
         ->screenshot(filename: 'sets')
         ->click('a[aria-label="Funk hour, Friday jam"]')
         ->assertPathIs("/sets/{$funk->id}")
@@ -95,29 +95,24 @@ it('opens a set on a jam on its own page, and goes back to the jam', function ()
         ->assertNoJavaScriptErrors();
 });
 
-it("opens a song's notes on the Sets page, and the rest of the card opens the set", function (): void {
+it("keeps a set's songs on its page: tapping anywhere on the Sets card opens it", function (): void {
     $user = User::factory()->create();
     $priya = Person::factory()->create(['name' => 'Priya']);
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addWeek()->toDateString()]);
     $priyas = Set::factory()->for($jam)->create(['name' => "Priya's set", 'owner_person_id' => $priya->id]);
     $valerie = SetSong::factory()->for($priyas)->create(['song_id' => Song::factory()->create(['title' => 'Valerie'])->id]);
-    $bass = Slot::factory()->for($valerie)->forPart('bass')->create(['person_id' => $user->person->id]);
+    Slot::factory()->for($valerie)->forPart('bass')->create(['person_id' => $user->person->id]);
     Slot::factory()->for($valerie)->forPart('drums')->create();
     $planned = Set::factory()->planned()->create(['name' => 'Soul corner', 'owner_person_id' => $user->person->id]);
     SetSong::factory()->for($planned)->create(['song_id' => Song::factory()->create(['title' => 'Respect'])->id]);
     $this->actingAs($user);
 
-    $page = visit('/sets')
+    visit('/sets')
         ->on()->mobile()
-        ->assertSee('Valerie')
-        ->click('Valerie')
-        ->click('button[aria-label="Take your name off bass on Valerie"]')
-        ->assertSee('Removed you from bass on Valerie')
-        ->assertPathIs('/sets');
-
-    expect($bass->fresh()->person_id)->toBeNull();
-
-    $page->click('text=Not on a jam yet · 1 song')
+        ->assertSee('You’re on 1 song')
+        ->assertDontSee('Valerie')
+        ->click('article[aria-label="Soul corner"]')
         ->assertPathIs("/sets/{$planned->id}")
+        ->assertSee('Respect')
         ->assertNoJavaScriptErrors();
 });

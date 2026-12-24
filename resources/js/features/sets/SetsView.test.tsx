@@ -15,7 +15,9 @@ function mySet(overrides: Partial<ListedSet> = {}): ListedSet {
     return {
         id: 1,
         name: 'Funk hour',
+        description: null,
         is_featured: false,
+        is_taking_names: true,
         when: 'tonight',
         role: 'runs',
         jam: { id: 4, name: 'Friday jam', starts_on: '2026-12-20' },
@@ -79,19 +81,18 @@ describe('Sets', () => {
         const tonight = await screen.findByRole('list', { name: 'Tonight · Friday jam' });
         const funk = within(tonight).getByRole('link', { name: 'Funk hour, Friday jam' });
         expect(funk).toHaveAttribute('href', '/sets/1');
+        // The jam's folded card, with › to open the set's page (agreed 2026-12-24).
         const funkCard = cardOf(funk);
-        expect(funkCard).toHaveTextContent('Friday jam');
-        expect(funkCard).toHaveTextContent('Tonight · 3rd up');
+        expect(funkCard).toHaveTextContent('3rd up');
         expect(funkCard).toHaveTextContent('Your set, with Sam');
-        expect(within(funkCard).getByText('drums free')).toBeInTheDocument();
-        expect(within(funkCard).getByText('full')).toBeInTheDocument();
+        expect(funkCard).toHaveTextContent('2 songs');
+        expect(funkCard).not.toHaveTextContent('Superstition');
 
         const priyas = cardOf(within(tonight).getByRole('link', { name: "Priya's set, Friday jam" }));
         expect(priyas).toHaveTextContent('On now');
         expect(priyas).toHaveTextContent('Priya’s set');
-        expect(within(priyas).getByText("You're on 1 song")).toBeInTheDocument();
-        expect(within(priyas).getByText('bass and backing vocals')).toBeInTheDocument();
-        expect(within(priyas).queryByText('Back to Black')).not.toBeInTheDocument();
+        expect(priyas).toHaveTextContent('You’re on 1 song');
+        expect(priyas).not.toHaveTextContent('Rehab');
     });
 
     it('lists coming up sets by date, then your planned sets, which open on their own page', async () => {
@@ -120,8 +121,8 @@ describe('Sets', () => {
 
         const planned = within(screen.getByRole('list', { name: 'Planned · not on a jam yet' })).getByRole('link', { name: 'Funk ideas, planned' });
         expect(planned).toHaveAttribute('href', '/sets/8');
-        expect(cardOf(planned)).toHaveTextContent('Not on a jam yet · 1 song');
-        expect(within(cardOf(planned)).getByText('4 parts')).toBeInTheDocument();
+        expect(cardOf(planned)).toHaveTextContent('Not on a jam yet');
+        expect(cardOf(planned)).toHaveTextContent('1 song');
         expect(screen.getByRole('tab', { name: /^Planned, ?1$/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Plan a set' })).toBeInTheDocument();
     });

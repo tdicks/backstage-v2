@@ -1812,7 +1812,10 @@ export interface components {
         MySetResource: {
             id: number;
             name: string;
+            description: string | null;
             is_featured: boolean;
+            /** @description Names go down only while both the set and its jam take them; a planned set has no jam yet. */
+            is_taking_names: boolean;
             /** @enum {string} */
             when: "tonight" | "coming_up" | "planned" | "past";
             /** @enum {string} */

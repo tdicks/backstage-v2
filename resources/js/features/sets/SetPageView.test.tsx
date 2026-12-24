@@ -383,25 +383,13 @@ describe('Taking a set off its jam', () => {
         expect(await screen.findByRole('link', { name: 'Friday jam' })).toBeInTheDocument();
     });
 
-    it("opens a song's notes on the Sets page card and signs you up there", async () => {
-        const bass = {
-            id: 21,
-            version: 1,
-            part: { id: 3, name: 'Bass', short_name: null },
-            person: null,
-            asks: [],
-            swap_asks: [],
-            abilities: { sign_up: true, swap_to: false, take_name_off: false, ask_to_swap: false },
-            ask_to_swap_refusal: null,
-            would_free: [],
-        };
-        let slotNow: typeof bass | (Omit<typeof bass, 'person'> & { person: typeof you }) = bass;
-        const set = () =>
-            plannedSet({ owner: jo, abilities: { ...plannedSet().abilities, manage: false }, songs: [{ ...plannedSet().songs[0]!, slots: [slotNow] }] });
+    it("keeps a planned set's songs on its page: the Sets card is a summary that opens it", async () => {
         const listed = {
             id: 5,
             name: 'Soul corner',
+            description: 'Classic soul.',
             is_featured: false,
+            is_taking_names: false,
             when: 'planned',
             role: 'plays',
             jam: null,
@@ -410,21 +398,9 @@ describe('Taking a set off its jam', () => {
             helpers: [],
             song_count: 1,
             played_count: 0,
-            songs: [{ id: 11, title: 'Respect', part_count: 1, free_parts: ['Bass'], your_parts: ['Drums'] }],
+            songs: [{ id: 11, title: 'Respect', part_count: 2, free_parts: ['Bass'], your_parts: ['Drums'] }],
         };
-        const calls = fakeApi((call) => {
-            if (call.url.endsWith('/sets/5')) {
-                return json(200, { data: set() });
-            }
-
-            if (call.url.includes('/slots/21/sign-up')) {
-                slotNow = { ...bass, version: 2, person: you, abilities: { ...bass.abilities, sign_up: false, take_name_off: true } };
-
-                return json(200, { data: slotNow });
-            }
-
-            return json(200, { data: [listed], meta: { past_count: 0, planned_count: 1 } });
-        });
+        fakeApi(() => json(200, { data: [listed], meta: { past_count: 0, planned_count: 1 } }));
         await renderWithProviders(
             <UndoProvider>
                 <SetsView filter="yours" onFilterChange={() => {}} />
@@ -432,14 +408,15 @@ describe('Taking a set off its jam', () => {
             { path: '/sets' },
         );
 
-        const respect = await screen.findByRole('button', { name: /Respect/ });
-        expect(respect).toHaveAttribute('aria-expanded', 'false');
-        await userEvent.click(respect);
-
-        expect(respect).toHaveAttribute('aria-expanded', 'true');
-        await userEvent.click(await screen.findByRole('button', { name: 'Sign up for bass on Respect' }));
-
-        await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/slots/21/sign-up']));
-        expect(await screen.findByRole('button', { name: 'Take your name off bass on Respect' })).toBeInTheDocument();
+        const link = await screen.findByRole('link', { name: 'Soul corner, planned' });
+        expect(link).toHaveAttribute('href', '/sets/5');
+        const card = screen.getByRole('article', { name: 'Soul corner' });
+        expect(card).toHaveTextContent('Classic soul.');
+        expect(card).toHaveTextContent('Not on a jam yet');
+        expect(card).toHaveTextContent('1 song');
+        expect(card).toHaveTextContent('You’re on 1 song');
+        expect(within(card).queryByText('Respect')).not.toBeInTheDocument();
+        // Not taking names yet: no jam, so no "open parts" and no "Sign-ups closed" either.
+        expect(card).not.toHaveTextContent(/open part|closed/i);
     });
 });

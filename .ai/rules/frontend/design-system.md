@@ -488,9 +488,11 @@ set or a song": set names, songs, who runs it) and filter chips, kept in `?filte
 - **Everyone's**: every set tonight and coming up, then your planned ones; nobody else's planned sets.
 - **Past**: every set at an earlier jam, one to a line ("Fri 14 Nov · 4 of 6 played"), latest 50.
 
-Cards for sets you run or help with list each song's free parts ("drums free", "3 parts free",
-"full"); a planned set lists its part counts ("4 parts"); sets you only play in list just the songs
-you're on, with your parts in blue. While searching the cards fold to one line each ("Funk hour ·
+A set's card on Sets is the jam page's folded card (`components/SetCard`, agreed 2026-12-24,
+mock-up https://claude.ai/artifact/M2UvNXQNBspxXMBLbvefUr): the name with › (the whole card opens
+the set's page), who runs it, the description (two lines), "Not on a jam yet" for a planned set,
+"2 songs · 1 open part" (or "2nd up" / "On now" tonight, or "Sign-ups closed"), then "✓ You're on 1
+song". No song rows: the set's page has them, one tap away. While searching the cards fold to one line each ("Funk hour ·
 Valerie"), with matching past sets under "Past · n". Every set opens its own page,
 scheduled or planned (agreed 2026-12-23); the jam's name there goes to the jam.
 

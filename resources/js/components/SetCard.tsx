@@ -50,7 +50,7 @@ export type SetCardProps = {
     layout?: 'card' | 'page';
     /** Page: beside the name, e.g. "● Sign-ups open". */
     status?: ReactNode;
-    /** Page: the box's first lines, which jam and when (`Fact`s). */
+    /** Page: the box's first lines, which jam and when (`Fact`s). Card: under the description, e.g. on Sets. */
     where?: ReactNode;
     /** Card: at the right above the songs once it's open, e.g. "Manage set ›". */
     openLink?: ReactNode;
@@ -224,7 +224,8 @@ export function SetCard({
                     </div>
                 ) : null}
                 {description ? <div className={cn(!isOpen && 'line-clamp-2')}>{description}</div> : null}
-                <Fact Icon={QueueListIcon} className="mt-2">
+                {where ? <div className="mt-2">{where}</div> : null}
+                <Fact Icon={QueueListIcon} className={where ? 'mt-1' : 'mt-2'}>
                     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
                         {songCount === 1 ? '1 song' : `${songCount} songs`}
                         {badge ? (
