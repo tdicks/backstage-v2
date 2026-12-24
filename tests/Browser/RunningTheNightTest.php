@@ -151,13 +151,13 @@ it('shows estimated times, who is here and an aimed time in the running order', 
         ->click('button[aria-label="Running order"]')
         // Heavy hour is on; Priya has checked in for hers.
         ->assertSee('left')
-        ->assertSee('Priya · All here')
+        ->assertSee('Ready')
         ->assertSee('Finishes about')
         ->click('button[aria-label="Priya\'s set options"]')
         ->fill('[role="group"][aria-label="Priya\'s set"] input[type="time"]', '22:30')
         ->click('[role="group"][aria-label="Priya\'s set"] button:text-is("Save")')
         ->assertSee("Aimed Priya's set at 22:30")
-        ->assertSee('Aimed at 22:30')
+        ->assertSee('aim 22:30')
         ->screenshot(filename: 'running-order-times')
         ->assertNoJavaScriptErrors();
 
@@ -181,4 +181,15 @@ it('starts the night with nothing on, until the host starts the first set', func
         ->assertNoJavaScriptErrors();
 
     expect($jam->fresh()->on_stage_set_id)->not->toBeNull();
+});
+
+it('shows the full-screen running order in two columns on a wide screen', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}?live={$jam->id}")
+        ->assertVisible('[role="dialog"][aria-label="Running order"]')
+        ->assertSee('Still to come')
+        ->screenshot(filename: 'running-order-wide')
+        ->assertNoJavaScriptErrors();
 });

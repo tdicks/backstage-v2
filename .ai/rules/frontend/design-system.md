@@ -227,20 +227,22 @@ keys in 2 songs", Next song → (ticks it off), Skip (doesn't), End set (a butto
 When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
 lead vocals" in blue; further off, the box stays. The Then line (and Coming up) names your part on
 that song whenever you're on it, even while you're on the song on now. The mint Next song stays: amber looks out of place
-on the dark green. Every move has Undo. "Running order" (a row with ⌄, like other drawers)
-unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if
-it's folded). The running order stays open: on a phone the strip stays pinned open (at most 60% of
-the screen) and the set lands just below it, so you can jump again. The host and admins also get ↑↓ and
-a ⋯ button per set: Put on now, Skip tonight (Bring back), Mark as played, or on a played set Not
-played after all. Once a jam has finished, admins find Not played after all at the foot of a
-played set's card instead. Estimated times (agreed 2026-12-24, mock-up
-https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G): the drawer's row says "Running order · times are
-estimates"; each set still to come shows its start over its length ("21:15 / 25 min", 24-hour, rounded up
-to 5 minutes), then "Jo · All 5 here" in green, only when everyone's here and no part is open (agreed
-2026-12-24), otherwise amber: "All 3 here · 2 open parts", "3 of 4 here · Kim arrives around 10pm"
-(arrivals for the host and admins only), "· Aimed at 21:00 · 15 min late" in amber, and for the host and
-admins "· 2 lineup changes". The set on now says "Now", with "· 15 min left" on its line. A set whose
-owner isn't there shows "–" and "Sam isn't here · won't be played". The foot says "Finishes about
+on the dark green. Every move has Undo. "Running order ›" opens the running order full screen for everyone (see the
+Live pill below), and tapping a set there closes it and jumps to the set on the sheet (unfolding it
+if it's folded). The calmer rows (agreed 2026-12-24, mock-up
+https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): sections Now, Still to come, Played and Skipped
+tonight; each row has its time column ("21:15" over "25 min", 24-hour, rounded up to 5 minutes, with
+"aim 21:00" under it, amber when 10 min or more off; "Now" over "10 min left" on the set on now), the
+set, its owner, one line of detail and one status. Detail for the host and admins: who's arriving or
+how many songs, "15 min late for its aim", "2 lineup changes" ("Song 2 of 3 · Black Dog" on the set on
+now); everyone else sees how many songs. Status, the most pressing first, for the host and admins:
+"Sam isn't here · won't be played" (with "–" for its time; members see this one too), "2 of 3 here",
+"12 open parts", otherwise "Ready" in green. Each row has just ⋯ (Aim at, Put on now, Skip tonight,
+Mark as played, or Not played after all on a played set; skipped sets keep Bring back). Reorder at the
+top swaps every ⋯ for ↑↓ and drops the statuses; Done goes back. On wide screens the view is two
+columns: the Now strip beside the running order. Once a jam has finished, admins find Not played
+after all at the foot of a played set's card instead. Estimated times come from the mock-up
+https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G. The foot says "Finishes about
 23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Skip a set or a few
 songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its ⋯ in
 the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed

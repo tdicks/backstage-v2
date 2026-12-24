@@ -7,7 +7,7 @@ import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
 import { LiveLayer, LivePill, useLiveJams } from './LiveView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
-import { aimInWords, finishInWords, liveInWords, minutesInWords, placeInWords, readiness, type SetTiming } from './tonight';
+import { aimInWords, finishInWords, liveInWords, minutesInWords, placeInWords, readiness, setStatus, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
@@ -387,9 +387,10 @@ describe('Estimated times in the running order', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const [onNow, priyas] = within(screen.getByRole('list', { name: 'Running order' })).getAllByRole('listitem');
 
-        expect(onNow).toHaveTextContent('NowHeavy hourJo · on now · 1 of 2 played · 10 min left');
-        expect(priyas).toHaveTextContent('21:1525 min');
-        expect(priyas).toHaveTextContent("Priya's setJo · 2 of 3 here · Kim arrives around 10pm · Aimed at 21:00 · 15 min late · 2 lineup changes");
+        // Agreed 2026-12-24 (mock-up https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): time, length and aim on the left,
+        // then the set, its owner, one line of detail and one status.
+        expect(onNow).toHaveTextContent('Now10 min leftHeavy hourJoSong 2 of 2 · Paranoid');
+        expect(priyas).toHaveTextContent("21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changes2 of 3 here");
         expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent('Finishes about 00:2020 min overSkip a set or a few songs to finish by midnight.');
     });
 
@@ -425,7 +426,8 @@ describe('Estimated times in the running order', () => {
         expect(calls.filter((call) => call.method === 'PUT').map((call) => [new URL(call.url).pathname, call.body])).toEqual([
             ['/api/v1/jams/3/tonight/sets/2/aim', { aimed_at: '21:30' }],
         ]);
-        expect(screen.getByText(/Aimed at 21:30/)).toHaveTextContent('Aimed at 21:30 · 15 min early');
+        expect(screen.getByText('aim 21:30')).toBeInTheDocument();
+        expect(screen.getByText(/15 min early for its aim/)).toBeInTheDocument();
     });
 
     it('lets the host aim a set at a time from its Options, before the night too', async () => {
@@ -612,5 +614,36 @@ describe('The Live pill', () => {
     it('says when nothing is on, and what is up first or last played', () => {
         expect(liveInWords(liveSheet())).toEqual({ words: 'Paranoid · Heavy hour', isOn: true });
         expect(liveInWords(emptyStage({}))).toEqual({ words: 'Nothing on yet · Heavy hour up first', isOn: false });
+    });
+});
+
+describe('The calmer running order (agreed 2026-12-24)', () => {
+    it('keeps the arrows in Reorder mode, so each row has just its ⋯', async () => {
+        const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true }) }));
+        await renderSheet(emptyStage({ arrange: true }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        expect(within(view).queryByRole('button', { name: "Move Priya's set up" })).not.toBeInTheDocument();
+        expect(within(view).getByRole('button', { name: "Priya's set options" })).toBeInTheDocument();
+
+        await userEvent.click(within(view).getByRole('button', { name: 'Reorder' }));
+        expect(within(view).queryByRole('button', { name: "Priya's set options" })).not.toBeInTheDocument();
+        expect(within(view).getByRole('button', { name: 'Move Heavy hour up' })).toBeDisabled();
+        await userEvent.click(within(view).getByRole('button', { name: "Move Priya's set up" }));
+        await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/running-order']));
+
+        await userEvent.click(within(view).getByRole('button', { name: 'Done' }));
+        expect(within(view).queryByRole('button', { name: "Move Priya's set up" })).not.toBeInTheDocument();
+    });
+
+    it('shows one status per set, the most pressing first', () => {
+        const priyas = timedSheet({}).sets[1]!;
+        const timing = timedSheet({}).timings!.sets[1]!;
+
+        expect(setStatus(priyas, { ...timing, is_owner_present: false })?.words).toBe('Jo isn’t here · won’t be played');
+        expect(setStatus(priyas, { ...timing, open_parts: 3 })).toEqual({ words: '2 of 3 here', isReady: false });
+        expect(setStatus(priyas, { ...timing, here: 3, open_parts: 3 })).toEqual({ words: '3 open parts', isReady: false });
+        expect(setStatus(priyas, { ...timing, here: 3 })).toEqual({ words: 'Ready', isReady: true });
     });
 });

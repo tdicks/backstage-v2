@@ -237,3 +237,56 @@ export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
 
     return { words: lastPlayed ? `Nothing on · ${lastPlayed.name} played` : `Nothing on yet · ${upFirst.name} up first`, isOn: false };
 }
+
+/**
+ * The one status a set still to come shows in the running order (agreed 2026-12-24, mock-up
+ * https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m), the most pressing first: its owner isn't
+ * there, people missing, open parts, otherwise "Ready" in green. Null when nothing's known.
+ */
+export function setStatus(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean } | null {
+    if (!timing.is_owner_present) {
+        return readiness(set, timing);
+    }
+
+    if (timing.of > 0 && timing.here < timing.of) {
+        return { words: `${timing.here} of ${timing.of} ${timing.counts}`, isReady: false };
+    }
+
+    if (timing.open_parts > 0) {
+        return { words: `${timing.open_parts} open ${timing.open_parts === 1 ? 'part' : 'parts'}`, isReady: false };
+    }
+
+    return timing.of > 0 ? { words: 'Ready', isReady: true } : null;
+}
+
+/** "20 min late for its aim", "10 min early for its aim", "on time for its aim"; null without an aim. */
+export function aimOffWords(timing: SetTiming): string | null {
+    const off = timing.minutes_off_aim;
+
+    if (timing.aimed_at === null || off === null) {
+        return null;
+    }
+
+    return Math.abs(off) < 5 ? 'on time for its aim' : `${minutesInWords(Math.abs(off))} ${off > 0 ? 'late' : 'early'} for its aim`;
+}
+
+/**
+ * A set's second line in the running order: who's arriving (or how many songs), how far off its
+ * aim, and its lineup changes, e.g. "Kim arrives around 10pm · 2 lineup changes". The host and
+ * admins see all of it; everyone else sees only how many songs.
+ */
+export function setDetail(set: SheetSet, timing: SetTiming, showsWho: boolean): string {
+    const songs = set.songs.filter(isStillToCome).length;
+    const count = `${songs} ${songs === 1 ? 'song' : 'songs'}`;
+
+    if (!showsWho) {
+        return count;
+    }
+
+    const arriving = timing.waiting?.find((person) => person.arriving_at !== null);
+    const changes = timing.lineup_changes > 0 ? `${timing.lineup_changes} lineup ${timing.lineup_changes === 1 ? 'change' : 'changes'}` : null;
+
+    return [arriving?.arriving_at ? `${arriving.name.split(' ')[0]} arrives around ${startTime(arriving.arriving_at)}` : count, aimOffWords(timing), changes]
+        .filter(Boolean)
+        .join(' · ');
+}

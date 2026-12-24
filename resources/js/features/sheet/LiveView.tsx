@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
 import { LiveSheetProvider } from './liveSheet';
-import { goToSetEvent, NowStrip, primary, useNight, yourTurnShort } from './NowStrip';
+import { goToSetEvent, NowStrip, primary, RunningOrderList, useNight, yourTurnShort } from './NowStrip';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
 import { liveInWords } from './tonight';
 
@@ -220,7 +220,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
             aria-label="Running order"
             className="fixed inset-0 z-40 flex flex-col bg-live text-live-ink motion-safe:animate-[view-up_180ms_ease-out]"
         >
-            <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+            <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 lg:max-w-5xl pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
                 <div className="min-w-0 flex-1 leading-tight">
                     <h2 className="text-heading">Running order</h2>
                     <p className="truncate text-detail opacity-80">
@@ -239,9 +239,19 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
             </div>
             <Scroller>
                 {sheet.tonight === null ? (
-                    <p className="py-4 text-body">{sheet.name} isn’t on tonight.</p>
+                    <p className="px-3 py-4 text-body">{sheet.name} isn’t on tonight.</p>
                 ) : (
-                    <NowStrip sheet={sheet} isInView onGoToSet={onGoToSet} />
+                    // Two columns on wide screens: what's on beside the running order, so the list rarely scrolls.
+                    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+                        <div className="lg:sticky lg:top-0">
+                            <NowStrip sheet={sheet} isInView />
+                        </div>
+                        {sheet.sets.length > 0 ? (
+                            <div className="px-3 lg:px-0">
+                                <RunningOrderList sheet={sheet} onGoToSet={onGoToSet} />
+                            </div>
+                        ) : null}
+                    </div>
                 )}
             </Scroller>
         </div>
@@ -251,7 +261,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
 function Scroller({ children }: { children: ReactNode }) {
     return (
         <div className="flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto w-full max-w-2xl px-1 pb-[calc(6rem+env(safe-area-inset-bottom))]">{children}</div>
+            <div className="mx-auto w-full max-w-2xl px-1 lg:max-w-5xl lg:px-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">{children}</div>
         </div>
     );
 }

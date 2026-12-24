@@ -5,11 +5,12 @@ import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSong } from './queries';
 import {
-    aimInWords,
     finishInWords,
     minutesInWords,
     readiness,
     timingsBySet,
+    setDetail,
+    setStatus,
     songStartsAt,
     type SetTiming,
     firstFree,
@@ -134,7 +135,7 @@ export function yourTurnShort(songsAway: number): string {
  * wide screen it's a column beside the sheet, with the next few songs. Inside the full-screen view
  * (`isInView`) it has the running order under it instead, and no Hide.
  */
-export function NowStrip({ sheet, isInView = false, onGoToSet }: { sheet: JamSheet; isInView?: boolean; onGoToSet?: (setId: number) => void }) {
+export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInView?: boolean }) {
     const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet } = useNight(sheet);
     const tonight = sheet.tonight;
     const openRunningOrder = useOpenRunningOrder();
@@ -250,14 +251,6 @@ export function NowStrip({ sheet, isInView = false, onGoToSet }: { sheet: JamShe
                     <ChevronRightIcon className="size-5 flex-none opacity-85" aria-hidden="true" />
                 </button>
             ) : null}
-            {isInView && sheet.sets.length > 0 ? (
-                <>
-                    {sheet.timings && sheet.timings.sets.length > 0 ? (
-                        <p className="mt-3 border-t border-live-ink/25 pt-2 text-detail opacity-75">Times are estimates</p>
-                    ) : null}
-                    <RunningOrderList sheet={sheet} write={write} onGoToSet={onGoToSet} />
-                </>
-            ) : null}
         </section>
     );
 }
@@ -278,8 +271,6 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
     }
 }
 
-type Write = (change: TonightWrite) => Promise<{ sheet: JamSheet; ticked: number[] } | null>;
-
 /**
  * The running order, for everyone to see. Tapping a set takes you to it on the sheet. The host
  * and admins move sets with the arrows, and ⋯ gives Aim at, Put on now, Skip tonight and Mark as
@@ -290,10 +281,12 @@ type Write = (change: TonightWrite) => Promise<{ sheet: JamSheet; ticked: number
  * 2026-12-24, mock-up https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G). Never promised: they move as
  * the night does.
  */
-function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write: Write; onGoToSet?: (setId: number) => void }) {
+export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
+    const { write } = useNight(sheet);
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     const [openSetId, setOpenSetId] = useState<number | null>(null);
+    const [isReordering, setIsReordering] = useState(false);
     const canArrange = sheet.abilities.arrange;
     const canAim = sheet.abilities.aim;
     const timings = timingsBySet(sheet);
@@ -380,147 +373,192 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
         );
     };
 
-    return (
-        <>
-            <ol aria-label="Running order" className="mt-1.5 flex flex-col gap-1.5">
-                {shown.map(({ set, tonight }) => {
-                    const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
-                    const index = active.findIndex((row) => row.set.id === set.id);
-                    const isOpen = openSetId === set.id;
-                    const hasOptions = (isActive && (canArrange || canAim)) || (canArrange && tonight.state === 'played' && set.abilities.reset_played);
-                    const timing = isActive ? timings.get(set.id) : undefined;
-                    const label = (
-                        <span className="flex min-w-0 flex-col leading-tight">
-                            <b className="font-semibold">{set.name}</b>
-                            {timing && tonight.state === 'to_come' ? (
-                                <TimingNote set={set} timing={timing} showsChanges={canArrange || canAim} />
-                            ) : (
-                                <span className="text-detail opacity-75">
-                                    {rowNote(set, tonight)}
-                                    {timing && tonight.state === 'on_now' ? ` · ${minutesInWords(timing.minutes)} left` : null}
-                                </span>
-                            )}
-                        </span>
-                    );
+    const showsWho = canArrange || canAim;
+    const canReorder = canArrange && active.filter(({ tonight }) => tonight.state === 'to_come').length > 1;
+    const reordering = isReordering && canReorder;
+    const sections: { label: string; rows: typeof shown }[] = [
+        { label: 'Now', rows: active.filter(({ tonight }) => tonight.state === 'on_now') },
+        { label: 'Still to come', rows: active.filter(({ tonight }) => tonight.state === 'to_come') },
+        { label: 'Played', rows: played },
+        { label: 'Skipped tonight', rows: skipped },
+    ];
 
-                    return (
-                        <li key={set.id} className="flex flex-col">
-                            <div
+    const row = ({ set, tonight }: (typeof shown)[number]) => {
+        const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
+        const index = active.findIndex((candidate) => candidate.set.id === set.id);
+        const isOpen = openSetId === set.id && !reordering;
+        const hasOptions = (isActive && (canArrange || canAim)) || (canArrange && tonight.state === 'played' && set.abilities.reset_played);
+        const timing = isActive ? timings.get(set.id) : undefined;
+        // Members only hear when a set won't be played, which explains its "–".
+        const status =
+            timing && tonight.state === 'to_come' && !reordering
+                ? showsWho
+                    ? setStatus(set, timing)
+                    : timing.is_owner_present
+                      ? null
+                      : setStatus(set, timing)
+                : null;
+        const playedSongs = set.songs.filter((song) => song.played_at !== null).length;
+        const detail =
+            tonight.state === 'on_now'
+                ? `Song ${Math.min(playedSongs + 1, set.songs.length)} of ${set.songs.length}${now && now.set.id === set.id ? ` · ${now.song.title}` : ''}`
+                : tonight.state === 'to_come'
+                  ? timing
+                      ? setDetail(set, timing, showsWho)
+                      : `${set.songs.length} ${set.songs.length === 1 ? 'song' : 'songs'}`
+                  : null;
+
+        return (
+            <li key={set.id} className="flex flex-col">
+                <div
+                    className={cn(
+                        'flex items-center gap-2.5 rounded-[3px] pr-1.5 pl-2.5 text-body',
+                        tonight.state === 'on_now' ? 'bg-live-ink/18 py-2' : isActive ? 'bg-live-ink/8 py-2' : 'py-1 opacity-60',
+                        isOpen && 'outline-[1.5px] outline-live-ink/60',
+                    )}
+                >
+                    <TimeCell timing={timing} state={tonight.state} place={tonight.place} />
+                    <button
+                        type="button"
+                        aria-label={`Go to ${set.name}`}
+                        onClick={() => onGoToSet?.(set.id)}
+                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-live-ink"
+                    >
+                        <b className="font-semibold">{set.name}</b>
+                        <span className="text-detail opacity-75">{isActive ? set.owner.name : rowNote(set, tonight)}</span>
+                        {detail && !reordering ? <span className="text-detail opacity-85">{detail}</span> : null}
+                        {status ? (
+                            <span
                                 className={cn(
-                                    'flex min-h-12 items-center gap-2 rounded-[3px] py-1 pr-1.5 pl-2.5 text-body',
-                                    tonight.state === 'on_now' ? 'bg-live-ink/18' : 'bg-live-ink/8',
-                                    !isActive && 'opacity-60',
-                                    isOpen && 'outline-[1.5px] outline-live-ink/60',
+                                    'mt-1 self-start rounded-[3px] px-1.5 text-tag font-bold',
+                                    status.isReady ? 'bg-emerald-300/15 text-emerald-300' : 'bg-desk-action/15 text-desk-action',
                                 )}
                             >
-                                {timing ? (
-                                    <TimeCell timing={timing} isOnNow={tonight.state === 'on_now'} />
-                                ) : (
-                                    <span className="w-5 shrink-0 font-display text-detail font-bold opacity-70" aria-hidden="true">
-                                        {tonight.state === 'on_now'
-                                            ? '▶'
-                                            : tonight.state === 'played'
-                                              ? '✓'
-                                              : tonight.state === 'skipped'
-                                                ? '–'
-                                                : tonight.place}
-                                    </span>
-                                )}
-                                <button
-                                    type="button"
-                                    aria-label={`Go to ${set.name}`}
-                                    onClick={() => onGoToSet?.(set.id)}
-                                    className="flex min-h-11 min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-live-ink"
-                                >
-                                    {label}
-                                </button>
-                                {hasOptions ? (
-                                    <button
-                                        type="button"
-                                        aria-expanded={isOpen}
-                                        aria-label={`${set.name} options`}
-                                        onClick={() => setOpenSetId(isOpen ? null : set.id)}
-                                        className={arrow}
-                                    >
-                                        <EllipsisHorizontalIcon className="size-4" aria-hidden="true" />
-                                    </button>
-                                ) : null}
-                                {canArrange && tonight.state === 'to_come' ? (
-                                    <span className="ml-auto flex shrink-0 gap-1">
-                                        {index > 0 && active[index - 1]?.tonight.state === 'to_come' ? (
-                                            <button type="button" aria-label={`Move ${set.name} up`} className={arrow} onClick={() => move(index, -1)}>
-                                                <ArrowUpIcon className="size-4" aria-hidden="true" />
-                                            </button>
-                                        ) : null}
-                                        {index < active.length - 1 ? (
-                                            <button type="button" aria-label={`Move ${set.name} down`} className={arrow} onClick={() => move(index, 1)}>
-                                                <ArrowDownIcon className="size-4" aria-hidden="true" />
-                                            </button>
-                                        ) : null}
-                                    </span>
-                                ) : null}
-                                {canArrange && tonight.state === 'skipped' ? (
-                                    <button
-                                        type="button"
-                                        className={cn(small, 'ml-auto')}
-                                        onClick={() =>
-                                            void write({ kind: 'bring-back', setId: set.id }).then(
-                                                (answer) =>
-                                                    answer &&
-                                                    offerUndo({
-                                                        message: `Brought back ${set.name}`,
-                                                        onUndo: () => void write({ kind: 'skip-set', setId: set.id }),
-                                                    }),
-                                            )
-                                        }
-                                    >
-                                        Bring back
-                                    </button>
-                                ) : null}
-                            </div>
-                            {isOpen ? (
-                                <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
-                                    {canAim && isActive ? (
-                                        <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} />
-                                    ) : null}
-                                    {tonight.state === 'played' ? (
-                                        <button
-                                            type="button"
-                                            className={small}
-                                            onClick={() => {
-                                                setOpenSetId(null);
-                                                notPlayedAfterAll(set);
-                                            }}
-                                        >
-                                            Not played after all
-                                        </button>
-                                    ) : null}
-                                    {canArrange && tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
-                                        <button type="button" className={small} onClick={() => putOnNow(set)}>
-                                            Put on now
-                                        </button>
-                                    ) : null}
-                                    {canArrange && isActive ? (
-                                        <button type="button" className={small} onClick={() => skipTonight(set)}>
-                                            Skip tonight
-                                        </button>
-                                    ) : null}
-                                    {canArrange && isActive && sheet.status === 'in_session' ? (
-                                        <button type="button" className={small} onClick={() => markPlayed(set)}>
-                                            Mark as played
-                                        </button>
-                                    ) : null}
-                                    <button type="button" className={small} onClick={() => setOpenSetId(null)}>
-                                        Close
-                                    </button>
-                                </div>
-                            ) : null}
-                        </li>
-                    );
-                })}
+                                {status.words}
+                            </span>
+                        ) : null}
+                    </button>
+                    {reordering && tonight.state === 'to_come' ? (
+                        <span className="flex shrink-0 gap-1">
+                            <button
+                                type="button"
+                                aria-label={`Move ${set.name} up`}
+                                className={cn(arrow, 'disabled:opacity-30')}
+                                disabled={!(index > 0 && active[index - 1]?.tonight.state === 'to_come')}
+                                onClick={() => move(index, -1)}
+                            >
+                                <ArrowUpIcon className="size-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={`Move ${set.name} down`}
+                                className={cn(arrow, 'disabled:opacity-30')}
+                                disabled={index >= active.length - 1}
+                                onClick={() => move(index, 1)}
+                            >
+                                <ArrowDownIcon className="size-4" aria-hidden="true" />
+                            </button>
+                        </span>
+                    ) : null}
+                    {hasOptions && !reordering ? (
+                        <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-label={`${set.name} options`}
+                            onClick={() => setOpenSetId(isOpen ? null : set.id)}
+                            className={cn(arrow, 'shrink-0')}
+                        >
+                            <EllipsisHorizontalIcon className="size-4" aria-hidden="true" />
+                        </button>
+                    ) : null}
+                    {canArrange && tonight.state === 'skipped' && !reordering ? (
+                        <button
+                            type="button"
+                            className={cn(small, 'shrink-0')}
+                            onClick={() =>
+                                void write({ kind: 'bring-back', setId: set.id }).then(
+                                    (answer) =>
+                                        answer &&
+                                        offerUndo({
+                                            message: `Brought back ${set.name}`,
+                                            onUndo: () => void write({ kind: 'skip-set', setId: set.id }),
+                                        }),
+                                )
+                            }
+                        >
+                            Bring back
+                        </button>
+                    ) : null}
+                </div>
+                {isOpen ? (
+                    <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
+                        {canAim && isActive ? <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} /> : null}
+                        {tonight.state === 'played' ? (
+                            <button
+                                type="button"
+                                className={small}
+                                onClick={() => {
+                                    setOpenSetId(null);
+                                    notPlayedAfterAll(set);
+                                }}
+                            >
+                                Not played after all
+                            </button>
+                        ) : null}
+                        {canArrange && tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
+                            <button type="button" className={small} onClick={() => putOnNow(set)}>
+                                Put on now
+                            </button>
+                        ) : null}
+                        {canArrange && isActive ? (
+                            <button type="button" className={small} onClick={() => skipTonight(set)}>
+                                Skip tonight
+                            </button>
+                        ) : null}
+                        {canArrange && isActive && sheet.status === 'in_session' ? (
+                            <button type="button" className={small} onClick={() => markPlayed(set)}>
+                                Mark as played
+                            </button>
+                        ) : null}
+                        <button type="button" className={small} onClick={() => setOpenSetId(null)}>
+                            Close
+                        </button>
+                    </div>
+                ) : null}
+            </li>
+        );
+    };
+
+    return (
+        <>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+                <p className="text-detail opacity-75">{sheet.timings && sheet.timings.sets.length > 0 ? 'Times are estimates' : null}</p>
+                {canReorder ? (
+                    <button
+                        type="button"
+                        aria-pressed={reordering}
+                        className={cn(small, reordering && 'bg-live-ink text-live')}
+                        onClick={() => setIsReordering(!reordering)}
+                    >
+                        {reordering ? 'Done' : 'Reorder'}
+                    </button>
+                ) : null}
+            </div>
+            {/* One list, in running order; the section names are for the eye only. */}
+            <ol aria-label="Running order" className="flex flex-col gap-1.5">
+                {sections.flatMap(({ label, rows }) =>
+                    rows.length === 0
+                        ? []
+                        : [
+                              <li key={label} role="presentation" aria-hidden="true" className="mt-2 text-tag tracking-wide uppercase opacity-70 first:mt-0">
+                                  {label}
+                              </li>,
+                              ...rows.map(row),
+                          ],
+                )}
             </ol>
             {finish ? (
-                <div className="mt-2 border-t border-live-ink/25 pt-2 text-detail">
+                <div className="mt-3 border-t border-live-ink/25 pt-2 text-detail">
                     <p className="flex justify-between gap-3 font-semibold">
                         <span>{finish.finishes}</span>
                         {finish.spare ? <span className={finish.isOver ? 'text-desk-action' : 'opacity-85'}>{finish.spare}</span> : null}
@@ -536,36 +574,37 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
     );
 }
 
-/** A set's estimated start ("21:15") over its length ("25 min"); "Now" on the set on now; "–" when it won't be played. */
-function TimeCell({ timing, isOnNow }: { timing: SetTiming; isOnNow: boolean }) {
-    return (
-        <span className="w-12 shrink-0 leading-tight tabular-nums">
-            <b className="block font-semibold">{isOnNow ? 'Now' : (timing.starts_at ?? '–')}</b>
-            {!isOnNow && timing.starts_at !== null ? <span className="block text-detail opacity-75">{minutesInWords(timing.minutes)}</span> : null}
-        </span>
-    );
-}
-
 /**
- * Under a set still to come: who runs it, whether its people are here (green when they all are,
- * amber when not), how far it is off its aim, and for the host and admins its lineup changes.
+ * A set's time column: "21:15" over "25 min", with "aim 21:00" under it (amber when 10 min or more
+ * off); "Now" over what's left on the set on now; its place when there are no times; "–" when it
+ * won't be played.
  */
-function TimingNote({ set, timing, showsChanges }: { set: SheetSet; timing: SetTiming; showsChanges: boolean }) {
-    const ready = readiness(set, timing);
-    const aimed = aimInWords(timing);
-    const changes = showsChanges && timing.lineup_changes > 0 ? `${timing.lineup_changes} lineup ${timing.lineup_changes === 1 ? 'change' : 'changes'}` : null;
+function TimeCell({ timing, state, place }: { timing: SetTiming | undefined; state: SetTonight['state']; place: number | null }) {
+    if (!timing) {
+        return (
+            <span className="w-12 shrink-0 font-display text-detail font-bold opacity-70" aria-hidden="true">
+                {state === 'on_now' ? 'Now' : state === 'played' ? '✓' : state === 'skipped' ? '–' : place}
+            </span>
+        );
+    }
+
+    const isOnNow = state === 'on_now';
+    const isFarOff = timing.minutes_off_aim !== null && Math.abs(timing.minutes_off_aim) >= 10;
 
     return (
-        <span className="text-detail">
-            {timing.is_owner_present ? <span className="opacity-75">{set.owner.name}</span> : null}
-            {ready ? (
-                <>
-                    {timing.is_owner_present ? <span className="opacity-75"> · </span> : null}
-                    <span className={cn('font-semibold', ready.isReady ? 'text-emerald-300' : 'text-desk-action')}>{ready.words}</span>
-                </>
+        <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
+            <b className="block font-semibold">{isOnNow ? 'Now' : (timing.starts_at ?? '–')}</b>
+            {isOnNow ? (
+                // Running over: say nothing rather than "0 min left".
+                timing.minutes > 0 ? (
+                    <span className="block text-detail opacity-75">{minutesInWords(timing.minutes)} left</span>
+                ) : null
+            ) : timing.starts_at !== null ? (
+                <span className="block text-detail opacity-75">{minutesInWords(timing.minutes)}</span>
             ) : null}
-            {aimed ? <span className="text-desk-action"> · {aimed}</span> : null}
-            {changes ? <span className="opacity-75"> · {changes}</span> : null}
+            {timing.aimed_at !== null && !isOnNow ? (
+                <span className={cn('mt-0.5 block text-tag', isFarOff ? 'text-desk-action' : 'opacity-75')}>aim {timing.aimed_at}</span>
+            ) : null}
         </span>
     );
 }
