@@ -72,7 +72,7 @@ it('shows the strip beside the sheet on a wide screen', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the Live circle in the top corner once the strip has scrolled away, moving on only in the running order', function (): void {
+it('keeps the Live badge in the top corner once the strip has scrolled away, moving on only in the running order', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
@@ -91,7 +91,7 @@ it('keeps the Live circle in the top corner once the strip has scrolled away, mo
         ->assertNoJavaScriptErrors();
 });
 
-it('hides the Live circle on the jam page while the strip shows, and opens the view from the strip', function (): void {
+it('hides the Live badge on the jam page while the strip shows, and opens the view from the strip', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
@@ -105,16 +105,30 @@ it('hides the Live circle on the jam page while the strip shows, and opens the v
         ->assertNoJavaScriptErrors();
 });
 
-it('puts the Live circle at the top right of every place, beside a + where there is one', function (): void {
-    liveJam();
+it('puts the Live badge at the top right of every place, with the page\'s own corner controls moved left of it', function (): void {
+    ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
+    $priyas = $jam->sets()->where('name', "Priya's set")->firstOrFail();
 
     foreach (['/' => 'home', '/jams' => 'jams', '/sets' => 'sets', '/songbook' => 'songbook', '/you' => 'you'] as $path => $name) {
         visit($path)->on()->mobile()
             ->assertVisible('.stays-put-live button[aria-label^="Live:"]')
-            ->screenshot(filename: "live-circle-{$name}")
+            ->screenshot(filename: "live-badge-{$name}")
             ->assertNoJavaScriptErrors();
     }
+
+    $page = visit("/sets/{$priyas->id}")->on()->mobile()
+        ->assertVisible('button[aria-label^="Edit"]')
+        ->screenshot(filename: 'live-badge-set');
+
+    $gap = $page->script(<<<'JS'
+        (() => {
+            const badge = document.querySelector('.stays-put-live button').getBoundingClientRect();
+            const edit = document.querySelector('button[aria-label^="Edit"]').getBoundingClientRect();
+            return badge.left - edit.right;
+        })()
+        JS);
+    expect($gap)->toBeGreaterThanOrEqual(0);
 });
 
 it('jumps to a set from the full-screen running order, closing it, with the set clear of the pinned bar', function (): void {

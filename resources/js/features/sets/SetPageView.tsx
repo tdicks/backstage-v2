@@ -4,6 +4,7 @@ import { Placeholder } from '@/components/Placeholder';
 import { BackLink, cameFrom } from '@/components/BackLink';
 import { filledButton } from '@/components/buttons';
 import { cn } from '@/lib/cn';
+import { roomForLiveBadge } from '@/lib/liveCorner';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
@@ -103,6 +104,8 @@ function EditAsButton({ isEditing, label, onClick }: { isEditing: boolean; label
             aria-label={isEditing ? 'Done editing' : `Edit ${label}`}
             className={cn(
                 'ml-auto inline-flex items-center gap-1.5',
+                // On phones Edit moves left of the Live badge, so the badge never covers it.
+                roomForLiveBadge,
                 isEditing ? filledButton : 'min-h-11 px-1 text-body font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink',
             )}
         >

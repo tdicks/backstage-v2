@@ -257,9 +257,10 @@ sees "Sam · about 20:15", and the blue box counts the set's first song as next.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
-while a jam is on, phones get a round dark green button pinned to the top right, in line with the
-page's top row: at the far right, or just left of a + (NewSetPlus makes room with
-`useRoomForLiveCircle`), so the bottom of the screen stays free for Undo. A slowly pulsing dot while
+while a jam is on, phones get a dark green "● LIVE" badge pinned to the top right (option B of
+https://claude.ai/artifact/VG3YgRo1LxGTiYQUtQVkhT), in line with the page's top row, so the bottom of
+the screen stays free for Undo. A page's own corner controls (the +, Edit on a set) move left of it:
+add `roomForLiveBadge` (or use --live-badge-room) to any new one. A slowly pulsing dot while
 something's on (still for reduced motion), a hollow ring when nothing is, and a small blue tag when
 you're up ("next", "2", "now"). Wider screens get a pill on the right of the top bar instead: "●
 Live · Black Dog · Opener ›", with "You: next" in place of the ›. Neither moves the jam on: Next song

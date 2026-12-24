@@ -5,7 +5,7 @@ import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
-import { LiveCircle, LiveLayer, LivePill, useLiveJams } from './LiveView';
+import { LiveBadge, LiveLayer, LivePill, useLiveJams } from './LiveView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
 import { aimInWords, finishInWords, liveInWords, minutesInWords, placeInWords, readiness, setStatus, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
@@ -538,25 +538,25 @@ function Layout() {
     );
 }
 
-function CircleLayout() {
+function BadgeLayout() {
     const jams = useLiveJams();
 
     return (
         <>
-            {jams.length > 0 ? <LiveCircle jams={jams} /> : null}
+            {jams.length > 0 ? <LiveBadge jams={jams} /> : null}
             <LiveLayer />
         </>
     );
 }
 
-async function renderCircle(sheet: JamSheet) {
+async function renderBadge(sheet: JamSheet) {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(sheetKeys.jam(sheet.id), sheet);
     queryClient.setQueryData(sheetKeys.jams(), { jams: [{ id: sheet.id, name: sheet.name, status: 'in_session' }], canAddJam: false });
 
     await renderWithProviders(
         <UndoProvider>
-            <CircleLayout />
+            <BadgeLayout />
         </UndoProvider>,
         { queryClient, path: '/songbook' },
     );
@@ -632,17 +632,17 @@ describe('The Live pill', () => {
         expect(within(view).getByRole('button', { name: 'Next song →' })).toBeInTheDocument();
     });
 
-    it('shows a circle on phones that says when you are up and opens the running order', async () => {
+    it('shows a LIVE badge on phones that says when you are up and opens the running order', async () => {
         fakeApi((call) =>
             call.url.endsWith('/jams')
                 ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
                 : json(200, { data: liveSheet({ move_on: false }) }),
         );
-        await renderCircle(liveSheet({ move_on: false }));
+        await renderBadge(liveSheet({ move_on: false }));
 
         const circle = screen.getByRole('button', { name: /^Live: / });
         expect(circle).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Open the running order");
-        expect(circle).toHaveTextContent('next');
+        expect(circle).toHaveTextContent('Livenext');
         await userEvent.click(circle);
         expect(await screen.findByRole('dialog', { name: 'Running order' })).toBeInTheDocument();
     });

@@ -107,23 +107,28 @@ function SheetPill({ sheet, className, chevron, onOpen }: { sheet: JamSheet; cla
     );
 }
 
-/** "next", "now", "2": the circle's tag when you're up. */
+/** "next", "now", "2": the badge's tag when you're up. */
 function turnTag(songsAway: number): string {
     return songsAway === 0 ? 'now' : songsAway === 1 ? 'next' : String(songsAway);
 }
 
+function BadgeTag({ children }: { children: ReactNode }) {
+    return <span className="-mr-1 rounded-full bg-you-soft px-2 text-tag leading-5 font-bold tracking-normal text-you-ink normal-case">{children}</span>;
+}
+
 /**
- * The Live circle on phones (agreed 2026-12-24, mock-up https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g):
- * pinned to the top right, just left of a page's + when it has one, so the bottom of the screen stays
- * free for Undo. A pulsing dot while something's on (still for reduced motion), a hollow ring when
- * nothing is, and a small blue tag when you're up. It opens the running order full screen.
+ * The Live badge on phones (agreed 2026-12-24, mock-up https://claude.ai/artifact/VG3YgRo1LxGTiYQUtQVkhT,
+ * option B): "● LIVE", pinned to the top right so the bottom of the screen stays free for Undo; a
+ * page's own corner controls move left of it (roomForLiveBadge). The dot pulses while something's on
+ * (still for reduced motion) and is a hollow ring when nothing is; "next", "2" or "now" joins it when
+ * you're up. It opens the running order full screen, which says what's playing.
  */
-export function LiveCircle({ jams, className }: { jams: JamSummary[]; className?: string }) {
+export function LiveBadge({ jams, className }: { jams: JamSummary[]; className?: string }) {
     const only = jams.length === 1 ? jams[0] : undefined;
     const { data: sheet } = useQuery({ ...jamQueryOptions(only?.id ?? 0), enabled: only !== undefined });
     const open = useOpenRunningOrder();
     const style = cn(
-        'relative grid size-11 place-items-center rounded-full bg-live text-live-ink shadow-[0_4px_14px_rgba(0,0,0,0.35)] ring-2 ring-emerald-300/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
+        'flex h-9 items-center gap-1.5 rounded-full bg-live px-3 text-tag font-extrabold tracking-[0.08em] text-live-ink uppercase shadow-[0_4px_14px_rgba(0,0,0,0.3)] ring-2 ring-emerald-300/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
         className,
     );
 
@@ -131,9 +136,8 @@ export function LiveCircle({ jams, className }: { jams: JamSummary[]; className?
         return (
             <Link to="/jams" aria-label={`Live: ${jams.length} jams on`} className={style}>
                 <Dot isOn />
-                <span className="absolute -top-1 -right-1.5 rounded-full border-2 border-desk bg-you-soft px-1.5 text-tag leading-4 font-extrabold text-you-ink">
-                    {jams.length}
-                </span>
+                Live
+                <BadgeTag>{jams.length}</BadgeTag>
             </Link>
         );
     }
@@ -143,15 +147,16 @@ export function LiveCircle({ jams, className }: { jams: JamSummary[]; className?
     }
 
     return sheet ? (
-        <SheetCircle sheet={sheet} className={style} onOpen={() => open(only.id)} />
+        <SheetBadge sheet={sheet} className={style} onOpen={() => open(only.id)} />
     ) : (
         <button type="button" aria-label={`Live: ${only.name}. Open the running order`} onClick={() => open(only.id)} className={style}>
             <Dot isOn />
+            Live
         </button>
     );
 }
 
-function SheetCircle({ sheet, className, onOpen }: { sheet: JamSheet; className: string; onOpen: () => void }) {
+function SheetBadge({ sheet, className, onOpen }: { sheet: JamSheet; className: string; onOpen: () => void }) {
     const { turn } = useNight(sheet);
     const live = liveInWords(sheet);
     const yours = turn ? `, you're on ${turn.songsAway === 0 ? 'now' : turn.songsAway === 1 ? 'next' : `in ${turn.songsAway} songs`}` : '';
@@ -159,14 +164,8 @@ function SheetCircle({ sheet, className, onOpen }: { sheet: JamSheet; className:
     return (
         <button type="button" aria-label={`Live: ${live.words}${yours}. Open the running order`} onClick={onOpen} className={className}>
             <Dot isOn={live.isOn} />
-            {turn ? (
-                <span
-                    aria-hidden="true"
-                    className="absolute -top-1 -right-1.5 rounded-full border-2 border-desk bg-you-soft px-1.5 text-tag leading-4 font-extrabold text-you-ink"
-                >
-                    {turnTag(turn.songsAway)}
-                </span>
-            ) : null}
+            Live
+            {turn ? <BadgeTag>{turnTag(turn.songsAway)}</BadgeTag> : null}
         </button>
     );
 }
