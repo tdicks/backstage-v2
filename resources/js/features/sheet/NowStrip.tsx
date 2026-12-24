@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
@@ -24,6 +24,7 @@ import {
     yourTurnInWords,
     type SetTonight,
 } from './tonight';
+import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
 const primary =
@@ -85,8 +86,8 @@ function useNight(sheet: JamSheet) {
 
 const hiddenKey = 'backstage:now-strip-hidden';
 
-/** How much of a phone's screen the pinned-open strip may take. */
-const pinnedShare = 0.6;
+/** Asks the jam's sheet to show a set; cancelled (handled) by the sheet that has it. */
+export const goToSetEvent = 'backstage:go-to-set';
 
 function readHidden(): boolean {
     try {
@@ -118,7 +119,6 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
     const [isHidden, setIsHidden] = useState(readHidden);
     const [isPast, setIsPast] = useState(false);
     const [isOpened, setIsOpened] = useState(false);
-    const [isShowingOrder, setIsShowingOrder] = useState(false);
     const fullRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -144,7 +144,7 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
     }, [isHidden]);
 
     useEffect(() => {
-        if (!isOpened || isShowingOrder) {
+        if (!isOpened) {
             return;
         }
 
@@ -153,7 +153,7 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
         window.addEventListener('scroll', shrink, { passive: true });
 
         return () => window.removeEventListener('scroll', shrink);
-    }, [isOpened, isShowingOrder]);
+    }, [isOpened]);
 
     const hide = (hidden: boolean) => {
         saveHidden(hidden);
@@ -165,33 +165,24 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
         setIsOpened(true);
     };
 
-    // From the running order. On a phone the strip stays pinned open with the order showing, so you
-    // can jump again, and the set lands just below it; on a wide screen the strip is beside the sheet.
-    const goToSet = (setId: number) => {
-        onGoToSet(setId);
-        const isPhone = typeof window.matchMedia === 'function' && !window.matchMedia('(min-width: 64rem)').matches;
+    // From the full-screen running order (LiveView): unfold the set and bring it into view.
+    useEffect(() => {
+        const onGo = (event: Event) => {
+            const { jamId, setId } = (event as CustomEvent<{ jamId: number; setId: number }>).detail;
 
-        if (isPhone) {
-            setIsOpened(true);
-        }
-
-        requestAnimationFrame(() => {
-            const target = document.getElementById(`set-${setId}`);
-
-            if (!target) {
+            if (jamId !== sheet.id) {
                 return;
             }
 
-            if (!isPhone) {
-                target.scrollIntoView?.({ block: 'start' });
+            event.preventDefault();
+            onGoToSet(setId);
+            // Sets keep room above them for the pinned bar (scroll-mt).
+            requestAnimationFrame(() => document.getElementById(`set-${setId}`)?.scrollIntoView?.({ block: 'start' }));
+        };
+        window.addEventListener(goToSetEvent, onGo);
 
-                return;
-            }
-
-            const stripHeight = Math.min(fullRef.current?.offsetHeight ?? 0, window.innerHeight * pinnedShare);
-            window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - stripHeight - 24 });
-        });
-    };
+        return () => window.removeEventListener(goToSetEvent, onGo);
+    }, [sheet.id, onGoToSet]);
 
     if (isHidden) {
         return (
@@ -207,13 +198,7 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
     return (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
             <div ref={fullRef} inert={isPast && isOpened} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-                <NowStrip
-                    sheet={sheet}
-                    onHide={() => hide(true)}
-                    isShowingOrder={isShowingOrder}
-                    onShowingOrderChange={setIsShowingOrder}
-                    onGoToSet={goToSet}
-                />
+                <NowStrip sheet={sheet} onHide={() => hide(true)} />
             </div>
             {isPast ? (
                 // Takes no room on the page, so the sheet doesn't jump when it appears.
@@ -221,13 +206,7 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
                     {isOpened ? (
                         // At most 60% of the screen, so a set you jump to shows below it.
                         <div className="max-h-[60dvh] overflow-y-auto rounded-[4px]">
-                            <NowStrip
-                                sheet={sheet}
-                                onHide={() => setIsOpened(false)}
-                                isShowingOrder={isShowingOrder}
-                                onShowingOrderChange={setIsShowingOrder}
-                                onGoToSet={goToSet}
-                            />
+                            <NowStrip sheet={sheet} onHide={() => setIsOpened(false)} />
                         </div>
                     ) : (
                         <SlimNowBar sheet={sheet} onOpen={() => setIsOpened(true)} />
@@ -296,30 +275,28 @@ function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) 
 /**
  * The Now strip on the jam's day. Before it goes live: when it will, and Start now for the host.
  * While it's on: the song on now and who's on it, when you're up, Next song, Skip and ending the
- * set for whoever's on stage, and the running order for everyone. On a wide screen it's a column
- * beside the sheet, with the next few songs.
+ * set for whoever's on stage, and the way into the full-screen running order for everyone. On a
+ * wide screen it's a column beside the sheet, with the next few songs. Inside the full-screen view
+ * (`isInView`) it has the running order under it instead, and no Hide.
  */
 export function NowStrip({
     sheet,
     onHide,
-    isShowingOrder,
-    onShowingOrderChange,
+    isInView = false,
     onGoToSet,
 }: {
     sheet: JamSheet;
     onHide?: () => void;
-    isShowingOrder: boolean;
-    onShowingOrderChange: (isShowing: boolean) => void;
+    isInView?: boolean;
     onGoToSet?: (setId: number) => void;
 }) {
     const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet } = useNight(sheet);
     const tonight = sheet.tonight;
+    const openRunningOrder = useOpenRunningOrder();
 
     if (tonight === null) {
         return null;
     }
-
-    const showOrder = onShowingOrderChange;
 
     const hideButton = onHide ? (
         <button
@@ -335,7 +312,7 @@ export function NowStrip({
     return (
         <section
             aria-label={isLive ? 'Now' : 'Tonight'}
-            className="rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]"
+            className={cn('rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink', !isInView && 'shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]')}
         >
             {isLive ? (
                 now ? (
@@ -430,25 +407,28 @@ export function NowStrip({
                 </ol>
             ) : null}
 
-            {sheet.sets.length > 0 ? (
+            {sheet.sets.length > 0 && !isInView ? (
                 <button
                     type="button"
-                    aria-expanded={isShowingOrder}
                     aria-label="Running order"
-                    onClick={() => showOrder(!isShowingOrder)}
+                    onClick={() => openRunningOrder(sheet.id)}
                     className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-detail font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
                 >
                     <span>
                         Running order
                         {sheet.timings && sheet.timings.sets.length > 0 ? <span className="font-normal opacity-75"> · times are estimates</span> : null}
                     </span>
-                    <ChevronDownIcon
-                        className={cn('size-5 flex-none opacity-85 transition-transform motion-reduce:transition-none', isShowingOrder && 'rotate-180')}
-                        aria-hidden="true"
-                    />
+                    <ChevronRightIcon className="size-5 flex-none opacity-85" aria-hidden="true" />
                 </button>
             ) : null}
-            {isShowingOrder ? <RunningOrderList sheet={sheet} write={write} onGoToSet={onGoToSet} /> : null}
+            {isInView && sheet.sets.length > 0 ? (
+                <>
+                    {sheet.timings && sheet.timings.sets.length > 0 ? (
+                        <p className="mt-3 border-t border-live-ink/25 pt-2 text-detail opacity-75">Times are estimates</p>
+                    ) : null}
+                    <RunningOrderList sheet={sheet} write={write} onGoToSet={onGoToSet} />
+                </>
+            ) : null}
         </section>
     );
 }

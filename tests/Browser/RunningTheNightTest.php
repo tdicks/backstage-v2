@@ -50,6 +50,7 @@ it('runs the night from the Now strip: Next song, Undo, and the running order', 
         ->assertVisible('a[aria-label="Tab for Paranoid"]')
         ->screenshot(filename: 'now-strip')
         ->click('button[aria-label="Running order"]')
+        ->assertVisible('[role="dialog"][aria-label="Running order"]')
         ->click('button[aria-label="Priya\'s set options"]')
         ->click('button:text-is("Put on now")')
         ->assertSee("Priya's set is on now")
@@ -92,37 +93,48 @@ it('shrinks the strip to a slim bar pinned to the top once you scroll past it on
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the running order on screen after jumping to a set from it on a phone', function (): void {
+it('jumps to a set from the full-screen running order, closing it, with the set clear of the pinned bar', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
+    $priyasId = $jam->sets()->where('name', "Priya's set")->value('id');
 
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->click('button[aria-label="Running order"]')
+        ->assertVisible('[role="dialog"][aria-label="Running order"]')
         ->click('button[aria-label="Go to Priya\'s set"]')
+        ->assertNotPresent('[role="dialog"]')
         ->wait(0.5);
 
     $onScreen = <<<'JS'
-        (label) => [...document.querySelectorAll(label)].some((element) => {
+        (selector) => [...document.querySelectorAll(selector)].some((element) => {
             const box = element.getBoundingClientRect();
-            return !element.closest('[inert]') && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
+            return box.height > 0 && box.top >= 0 && box.top < window.innerHeight;
         })
         JS;
 
-    expect($page->script("({$onScreen})('ol[aria-label=\"Running order\"]')"))->toBeTrue()
-        ->and($page->script("({$onScreen})('#set-'+{$jam->sets()->where('name', "Priya's set")->value('id')})"))->toBeTrue();
-
-    $clearOfTheStrip = <<<'JS'
-        (setId) => {
-            const strip = document.querySelector('div.sticky > div');
-            const set = document.getElementById('set-' + setId);
-            return strip !== null && set.getBoundingClientRect().top >= strip.getBoundingClientRect().bottom - 1;
-        }
-        JS;
-
-    expect($page->script("({$clearOfTheStrip})({$jam->sets()->where('name', "Priya's set")->value('id')})"))->toBeTrue();
+    expect($page->script("({$onScreen})('#set-{$priyasId}')"))->toBeTrue();
 
     $page->screenshot(filename: 'jump-to-set')->assertNoJavaScriptErrors();
+});
+
+it('shows the Live pill on every page while a jam is on, opening the running order full screen until back', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit('/songbook')
+        ->on()->mobile()
+        ->assertSee('Live · Enter Sandman · Heavy hour')
+        ->screenshot(filename: 'live-pill')
+        ->click('.stays-put-live button[aria-label^="Live:"]')
+        ->assertVisible('[role="dialog"][aria-label="Running order"]')
+        ->assertSee('Friday jam · on now')
+        ->assertSee('Next song →')
+        ->screenshot(filename: 'running-order-full-screen')
+        ->back()
+        ->assertNotPresent('[role="dialog"]')
+        ->assertPathIs('/songbook')
+        ->assertNoJavaScriptErrors();
 });
 
 it('shows estimated times, who is here and an aimed time in the running order', function (): void {

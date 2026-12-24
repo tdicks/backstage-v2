@@ -50,7 +50,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
             <div
                 role="status"
                 aria-live="polite"
-                className="stays-put-toast pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--home-bar-room))] z-20 flex justify-center px-4 md:bottom-6"
+                className="stays-put-toast pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--home-bar-room)+var(--live-room,0px))] z-50 flex justify-center px-4 md:bottom-6"
             >
                 {offer ? (
                     <div

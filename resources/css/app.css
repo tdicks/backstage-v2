@@ -294,6 +294,10 @@ body {
     view-transition-name: toast;
 }
 
+.stays-put-live {
+    view-transition-name: live-pill;
+}
+
 @media (width < 48rem) {
     .stays-put-tabs {
         view-transition-name: tab-bar;
@@ -304,6 +308,8 @@ body {
 ::view-transition-group(tab-bar),
 ::view-transition-group(markers),
 ::view-transition-group(toast),
+::view-transition-group(live-pill),
+::view-transition-new(live-pill),
 ::view-transition-new(top-bar),
 ::view-transition-new(tab-bar),
 ::view-transition-new(markers),
@@ -480,5 +486,13 @@ html:active-view-transition-type(across)::view-transition-old(root) {
         to {
             opacity: 0;
         }
+    }
+}
+
+/* The full-screen running order slides up over the page (agreed 2026-12-24). */
+@keyframes view-up {
+    from {
+        transform: translateY(24px);
+        opacity: 0;
     }
 }

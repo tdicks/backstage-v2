@@ -5,8 +5,9 @@ import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
+import { LiveLayer, LivePill, useLiveJams } from './LiveView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
-import { aimInWords, finishInWords, minutesInWords, placeInWords, readiness, type SetTiming } from './tonight';
+import { aimInWords, finishInWords, liveInWords, minutesInWords, placeInWords, readiness, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
@@ -109,9 +110,11 @@ async function renderSheet(sheet: JamSheet) {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(sheetKeys.jam(sheet.id), sheet);
 
+    // The full-screen running order sits outside the page, as in the app layout.
     await renderWithProviders(
         <UndoProvider>
             <JamSheetView jamId={sheet.id} />
+            <LiveLayer />
         </UndoProvider>,
         { queryClient },
     );
@@ -144,8 +147,8 @@ describe('The Now strip', () => {
         const strip = screen.getByRole('region', { name: 'Now' });
         expect(within(strip).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
         expect(within(strip).getAllByText('rhythm guitar open')[0]?.closest('p')).toHaveTextContent("Then Respect · Priya's set · rhythm guitar open");
-        // The running order unfolds with a chevron, like every other drawer.
-        expect(within(strip).getByRole('button', { name: 'Running order' })).toHaveAttribute('aria-expanded', 'false');
+        // The running order opens full screen (agreed 2026-12-24), so it's a button, not a drawer.
+        expect(within(strip).getByRole('button', { name: 'Running order' })).not.toHaveAttribute('aria-expanded');
         // Wide screens list what's coming up with the same words.
         expect(within(within(strip).getByRole('list', { name: 'Coming up' })).getByText('rhythm guitar open')).toBeInTheDocument();
         expect(within(strip).queryByText('Show ▾')).not.toBeInTheDocument();
@@ -545,5 +548,71 @@ describe('Nothing on stage', () => {
         expect(within(strip).queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument();
         // Nothing's on, so Valerie is three songs away, not two.
         expect(within(strip).getByText(/You're on keys/)).toHaveTextContent("You're on keys in 3 songs: Valerie, in Priya's set");
+    });
+});
+
+/** The app layout's Live pill and the full-screen layer, on another page (agreed 2026-12-24). */
+function Layout() {
+    const jams = useLiveJams();
+
+    return (
+        <>
+            <p>Songbook</p>
+            {jams.length > 0 ? <LivePill jams={jams} /> : null}
+            <LiveLayer />
+        </>
+    );
+}
+
+async function renderLayout(sheet: JamSheet, status: 'in_session' | 'upcoming' = 'in_session') {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(sheetKeys.jam(sheet.id), sheet);
+    queryClient.setQueryData(sheetKeys.jams(), { jams: [{ id: sheet.id, name: sheet.name, status }], canAddJam: false });
+
+    await renderWithProviders(
+        <UndoProvider>
+            <Layout />
+        </UndoProvider>,
+        { queryClient, path: '/songbook' },
+    );
+}
+
+describe('The Live pill', () => {
+    it('says what is on from any page and opens the running order full screen, which ✕ and Escape close', async () => {
+        fakeApi((call) =>
+            call.url.endsWith('/jams')
+                ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
+                : json(200, { data: liveSheet() }),
+        );
+        await renderLayout(liveSheet());
+
+        const pill = screen.getByRole('button', { name: /^Live: / });
+        expect(pill).toHaveTextContent('Live · Paranoid · Heavy hour');
+        await userEvent.click(pill);
+
+        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        expect(within(view).getByText('Friday jam · on now')).toBeInTheDocument();
+        expect(within(view).getByRole('list', { name: 'Running order' })).toBeInTheDocument();
+        expect(within(view).getByRole('button', { name: 'Close the running order' })).toHaveFocus();
+        await userEvent.click(within(view).getByRole('button', { name: 'Close the running order' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+        await userEvent.click(screen.getByRole('button', { name: /^Live: / }));
+        await screen.findByRole('dialog', { name: 'Running order' });
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('is not there unless a jam is on', async () => {
+        fakeApi(() => json(200, { data: [], abilities: { add_jam: false } }));
+        await renderLayout(liveSheet(), 'upcoming');
+
+        expect(screen.getByText('Songbook')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Live: / })).not.toBeInTheDocument();
+    });
+
+    it('says when nothing is on, and what is up first or last played', () => {
+        expect(liveInWords(liveSheet())).toEqual({ words: 'Paranoid · Heavy hour', isOn: true });
+        expect(liveInWords(emptyStage({}))).toEqual({ words: 'Nothing on yet · Heavy hour up first', isOn: false });
     });
 });

@@ -252,7 +252,18 @@ or Next song on its last song) clears the stage. The strip says "Nothing on yet"
 Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam on sees its songs,
 length and readiness and a mint "Start Heavy hour →" (Undo clears the stage again); everyone else
 sees "Sam · about 20:15", and the blue box counts the set's first song as next. The slim bar says
-"Nothing on · Up next · Heavy hour" with Start →. Each set card wears its place ("On now", "2nd up", "Skipped
+"Nothing on · Up next · Heavy hour" with Start →.
+
+One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
+https://claude.ai/artifact/7wEkUnNFy3b23t3DErJVwT and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
+while a jam is on, a green pill sits just above the bottom nav on a phone (pages and toasts leave
+room for it, `--live-room`) and on the right of the top bar on wider screens: "● Live · Black Dog ·
+Opener ›", a hollow dot and "Nothing on yet · Helloween up first" when nothing's on. It opens the
+running order full screen, the one allowed full-screen view: the `live` search parameter, so ✕,
+Escape and the back gesture all close it and you land where you were. Inside, the Now strip
+(moving on, Start) and the running order; nothing pops up inside it, and Undo toasts show above
+it. The Now strip's "Running order ›" opens the same view. Two jams on at once: "Live · 2 jams on"
+goes to the Jams list. Each set card wears its place ("On now", "2nd up", "Skipped
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
 jam again" in the same place (back in session, with Undo).

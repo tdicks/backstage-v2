@@ -212,3 +212,28 @@ export function placeInWords(place: number, timing: SetTiming | undefined, isSta
 
     return `${ordinal(place)} up · about ${timing.starts_at}${isStarted ? '' : ' if we start on time'}`;
 }
+
+/**
+ * The Live pill's words (agreed 2026-12-24, mock-up https://claude.ai/artifact/7wEkUnNFy3b23t3DErJVwT):
+ * "Black Dog · Opener", "Nothing on yet · Helloween up first", "Nothing on · Helloween played", or
+ * "That's everything on the sheet". Whether something is on decides the dot.
+ */
+export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
+    const list = upcoming(sheet);
+    const now = sheet.tonight?.now ? list[0] : undefined;
+
+    if (now) {
+        return { words: `${now.song.title} · ${now.set.name}`, isOn: true };
+    }
+
+    const upFirst = list[0]?.set;
+    const lastPlayed = setsInRunningOrder(sheet)
+        .filter(({ tonight }) => tonight.state === 'played')
+        .at(-1)?.set;
+
+    if (!upFirst) {
+        return { words: 'That’s everything on the sheet', isOn: false };
+    }
+
+    return { words: lastPlayed ? `Nothing on · ${lastPlayed.name} played` : `Nothing on yet · ${upFirst.name} up first`, isOn: false };
+}
