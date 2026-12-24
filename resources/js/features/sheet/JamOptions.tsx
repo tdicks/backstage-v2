@@ -170,7 +170,13 @@ function WhenForm({ sheet, onSave, onCancel }: { sheet: JamSheet; onSave: (chang
             <div className="grid grid-cols-2 gap-3">
                 <label className="block min-w-0">
                     <span className={labelClass}>Date</span>
-                    <input type="date" name="starts_on" value={date} onChange={(event) => setDate(event.target.value)} className={cn(fieldClass, dateTimeClass, 'min-h-11')} />
+                    <input
+                        type="date"
+                        name="starts_on"
+                        value={date}
+                        onChange={(event) => setDate(event.target.value)}
+                        className={cn(fieldClass, dateTimeClass, 'min-h-11')}
+                    />
                 </label>
                 <label className="block min-w-0">
                     <span className={labelClass}>Starts</span>
