@@ -91,6 +91,18 @@ class TonightController extends Controller
         return $this->sheet($request, $this->night->aim($request->user(), $jam, $set, $request->aimedAt()));
     }
 
+    /** Start this set when nothing's on (the night starts empty, and each set ending clears the stage). */
+    public function startSet(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->startSet($request->user(), $jam, $set));
+    }
+
+    /** Clear the stage: nothing's on. Undo for starting a set. */
+    public function clearStage(Request $request, Jam $jam): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->clearStage($request->user(), $jam));
+    }
+
     /** Skip tonight: the set's songs stay unplayed. */
     public function skipSet(Request $request, Jam $jam, Set $set): JamSheetResource
     {

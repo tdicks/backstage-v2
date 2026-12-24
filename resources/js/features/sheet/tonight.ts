@@ -123,9 +123,10 @@ export function minutesInWords(minutes: number): string {
 }
 
 /**
- * Whether a set's people are here (going, before check-in opens): "All 5 here" in green, or
- * "3 of 4 here · Jo arrives around 10pm" in amber, the arrival only for the host and admins. A set
- * whose owner isn't there won't be played (agreed 2026-12-24): "Sam isn't going · won't be played".
+ * Whether a set is ready: "All 5 here" in green only when everyone on it is here (going, before
+ * check-in opens) and no part is open; otherwise amber, e.g. "All 3 here · 2 open parts" or "3 of 4
+ * here · Kim arrives around 10pm" (arrivals for the host and admins only). A set whose owner isn't
+ * there won't be played (agreed 2026-12-24): "Sam isn't going · won't be played".
  */
 export function readiness(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean } | null {
     if (!timing.is_owner_present) {
@@ -134,18 +135,22 @@ export function readiness(set: SheetSet, timing: SetTiming): { words: string; is
         return { words: `${who} ${timing.counts} · won’t be played`, isReady: false };
     }
 
+    const open = timing.open_parts > 0 ? `${timing.open_parts} open ${timing.open_parts === 1 ? 'part' : 'parts'}` : null;
+
     if (timing.of === 0) {
-        return null;
+        return open ? { words: open, isReady: false } : null;
     }
 
     if (timing.here === timing.of) {
-        return { words: timing.of === 1 ? `All ${timing.counts}` : `All ${timing.of} ${timing.counts}`, isReady: true };
+        const all = timing.of === 1 ? `All ${timing.counts}` : `All ${timing.of} ${timing.counts}`;
+
+        return { words: open ? `${all} · ${open}` : all, isReady: open === null };
     }
 
     const arriving = timing.waiting?.find((person) => person.arriving_at !== null);
     const hint = arriving?.arriving_at ? ` · ${arriving.name.split(' ')[0]} arrives around ${startTime(arriving.arriving_at)}` : '';
 
-    return { words: `${timing.here} of ${timing.of} ${timing.counts}${hint}`, isReady: false };
+    return { words: `${timing.here} of ${timing.of} ${timing.counts}${open ? ` · ${open}` : ''}${hint}`, isReady: false };
 }
 
 /** "Aimed at 21:15 · 10 min late", "· 10 min early" or "· on time"; null when it isn't aimed. */

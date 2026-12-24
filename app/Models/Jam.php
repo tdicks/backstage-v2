@@ -33,6 +33,7 @@ class Jam extends Model
             'starts_on' => 'date',
             'status' => JamStatus::class,
             'is_taking_names' => 'boolean',
+            'on_stage_set_id' => 'integer',
         ];
     }
 

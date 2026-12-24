@@ -18,8 +18,9 @@ use InvalidArgumentException;
 
 /**
  * Running the night from the sheet: starting and finishing the jam, Next song, Skip and ending a
- * set early, and the running order. The song on now is never stored (see RunningOrder), so every
- * Undo is just the opposite change. Nothing here sends a notice.
+ * set early, starting a set when nothing's on, and the running order. Only the set on stage is
+ * stored, never the song (see RunningOrder), so every Undo is just the opposite change. Nothing here
+ * sends a notice.
  */
 class RunTheNight
 {
@@ -35,7 +36,8 @@ class RunTheNight
     /** The jam goes live: by itself at its start time, or when the host starts it. */
     public function goLive(Jam $jam): Jam
     {
-        $jam->forceFill(['status' => JamStatus::InSession])->save();
+        // Nothing's on until the host starts the first set (agreed 2026-12-24).
+        $jam->forceFill(['status' => JamStatus::InSession, 'on_stage_set_id' => null])->save();
 
         return $jam;
     }
@@ -43,7 +45,7 @@ class RunTheNight
     public function unstart(User $user, Jam $jam): Jam
     {
         Gate::forUser($user)->authorize('unstartJam', $jam);
-        $jam->forceFill(['status' => JamStatus::Upcoming])->save();
+        $jam->forceFill(['status' => JamStatus::Upcoming, 'on_stage_set_id' => null])->save();
 
         return $jam;
     }
@@ -94,6 +96,41 @@ class RunTheNight
         return $jam;
     }
 
+    /**
+     * Starts a set when nothing's on (agreed 2026-12-24): it goes on stage, ahead of the others
+     * still to come. Undo is clearing the stage (and the running order as it was).
+     */
+    public function startSet(User $user, Jam $jam, Set $set): Jam
+    {
+        Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
+
+        if (RunningOrder::now($jam) !== null) {
+            throw new StaleVersion(new JamSheetResource(Jam::loadForSheet($jam->unsetRelation('sets'), $user->person)), 'Something is already on.');
+        }
+
+        $set = $this->setOn($jam, $set->id);
+
+        if (! RunningOrder::isStillToCome($set)) {
+            throw ValidationException::withMessages(['set' => "Everything in {$set->name} has been played or skipped."]);
+        }
+
+        DB::transaction(function () use ($jam, $set): void {
+            $this->putFirst($jam, $set);
+            $jam->forceFill(['on_stage_set_id' => $set->id])->save();
+        });
+
+        return $jam->unsetRelation('sets');
+    }
+
+    /** Clears the stage: nothing's on (Undo for starting a set). */
+    public function clearStage(User $user, Jam $jam): Jam
+    {
+        Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
+        $jam->forceFill(['on_stage_set_id' => null])->save();
+
+        return $jam;
+    }
+
     /** Ends the set that's on here: it counts as played, and the songs left stay unplayed. */
     public function endSet(User $user, Jam $jam, int $from): Jam
     {
@@ -112,9 +149,10 @@ class RunTheNight
         Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
         $set = $this->setOn($jam, $setSong->set_id);
 
-        DB::transaction(function () use ($setSong, $set): void {
+        DB::transaction(function () use ($jam, $setSong, $set): void {
             $setSong->forceFill(['played_at' => null, 'skipped_at' => null])->save();
             $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id])->save();
         });
 
         return $jam;
@@ -150,8 +188,15 @@ class RunTheNight
 
         DB::transaction(function () use ($jam, $set, $now): void {
             $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id])->save();
 
-            if ($now === null || $now->set_id === $set->id) {
+            if ($now === null) {
+                $this->putFirst($jam, $set);
+
+                return;
+            }
+
+            if ($now->set_id === $set->id) {
                 return;
             }
 
@@ -243,6 +288,11 @@ class RunTheNight
             $set->setSongs()->update(['played_at' => null, 'skipped_at' => null]);
             $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
 
+            // It comes back in line, not back on stage.
+            if ($jam->on_stage_set_id === $set->id) {
+                $jam->forceFill(['on_stage_set_id' => null])->save();
+            }
+
             if ($now !== null && $now->set_id !== $set->id) {
                 $order = RunningOrder::sets($jam)->pluck('id')->reject(fn (int $id): bool => $id === $set->id)->values();
                 $order->splice((int) $order->search($now->set_id) + 1, 0, [$set->id]);
@@ -321,6 +371,16 @@ class RunTheNight
     {
         return RunningOrder::load($jam)->sets->firstWhere('id', $setId)
             ?? throw ValidationException::withMessages(['set' => "That set isn't on this jam."]);
+    }
+
+    /** Moves a set ahead of the others still to come; played and skipped sets keep their places. */
+    private function putFirst(Jam $jam, Set $set): void
+    {
+        $sets = RunningOrder::sets($jam)->reject(fn (Set $candidate): bool => $candidate->id === $set->id)->values();
+        $order = $sets->pluck('id')->map(fn ($id): int => (int) $id)->values();
+        $toCome = $sets->search(fn (Set $candidate): bool => RunningOrder::isStillToCome($candidate));
+        $order->splice($toCome === false ? $order->count() : $toCome, 0, [$set->id]);
+        $this->saveOrder($jam, $order->all());
     }
 
     /** @param  list<int>  $setIds */

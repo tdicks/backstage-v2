@@ -64,6 +64,7 @@ it('estimates each set from song lengths and lineup changes, rounded up to 5 min
     ]);
     // Each song's own start too, for "you're on bass · about 20:10".
     expect(collect($timings['sets'][0]['songs'])->pluck('starts_at')->all())->toBe(['20:00', '20:10']);
+    expect($timings['sets'][0]['open_parts'])->toBe(0);
     // Alex isn't going, so the set gets no time.
     expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => null, 'is_owner_present' => false]);
     expect($timings)->toMatchArray(['finishes_at' => '20:20', 'spare_minutes' => 100]);
@@ -97,7 +98,7 @@ it('lets the host or an admin aim a set at a time, and stop aiming it', function
 it('counts from now once the jam is on, and only counts people who are here', function (): void {
     ['jam' => $jam, 'host' => $host, 'jos' => $jos, 'priyas' => $priyas, 'alexs' => $alexs] = timedJam();
     $this->travelTo(CarbonImmutable::parse($jam->starts_on->toDateString().' 21:02', (string) config('app.jam_timezone')));
-    $jam->forceFill(['status' => JamStatus::InSession])->save();
+    $jam->forceFill(['status' => JamStatus::InSession, 'on_stage_set_id' => $jos->id])->save();
     $jos->setSongs()->first()->forceFill(['played_at' => now()->subMinute()])->save();
     Attendance::query()->whereIn('person_id', [$jos->owner_person_id, $priyas->owner_person_id])->update(['checked_in_at' => now()]);
 

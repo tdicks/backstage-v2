@@ -46,9 +46,12 @@ function useNight(sheet: JamSheet) {
     const write = (change: TonightWrite) => night.mutateAsync(change).catch(() => null);
     const isLive = sheet.status === 'in_session';
     const list = upcoming(sheet);
-    const now = isLive ? (list[0] ?? null) : null;
+    // Nothing's on until a set is started (agreed 2026-12-24): then the first song in the list is still to come.
+    const now = isLive && sheet.tonight?.now ? (list[0] ?? null) : null;
+    const upFirst = isLive && !now ? (list[0]?.set ?? null) : null;
     const after = now ? list[1] : undefined;
-    const turn = isLive ? yourNextTurn(list) : null;
+    const nextTurn = isLive ? yourNextTurn(list) : null;
+    const turn = nextTurn && !now ? { ...nextTurn, songsAway: nextTurn.songsAway + 1 } : nextTurn;
     // Agreed 2026-12-24: when your song is the next one, the Then line says so and the blue box goes.
     const isYoursNext = turn !== null && turn.songsAway === 1 && after !== undefined;
 
@@ -72,7 +75,12 @@ function useNight(sheet: JamSheet) {
         });
     };
 
-    return { write, offerUndo, isLive, list, now, after, turn, isYoursNext, moveOn };
+    const startSet = (set: SheetSet) =>
+        void write({ kind: 'start-set', setId: set.id }).then(
+            (answer) => answer && offerUndo({ message: `${set.name} is on`, onUndo: () => void write({ kind: 'clear-stage' }) }),
+        );
+
+    return { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet };
 }
 
 const hiddenKey = 'backstage:now-strip-hidden';
@@ -240,10 +248,16 @@ function yourTurnShort(songsAway: number): string {
 
 /** The Now strip shrunk to one line: what's on, Next → for whoever can move it on, and ▾ to open it. */
 function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) {
-    const { isLive, now, turn, moveOn } = useNight(sheet);
+    const { isLive, now, upFirst, turn, moveOn, startSet } = useNight(sheet);
     const canMoveOn = now !== null && sheet.abilities.move_on;
-    const title = now ? now.song.title : isLive ? "That's everything on the sheet" : `Goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
-    const note = now ? `Now · ${now.set.name}` : isLive ? 'Now' : 'Tonight';
+    const title = now
+        ? now.song.title
+        : upFirst
+          ? 'Nothing on'
+          : isLive
+            ? "That's everything on the sheet"
+            : `Goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
+    const note = now ? `Now · ${now.set.name}` : upFirst ? `Up next · ${upFirst.name}` : isLive ? 'Now' : 'Tonight';
 
     return (
         <section
@@ -259,6 +273,10 @@ function SlimNowBar({ sheet, onOpen }: { sheet: JamSheet; onOpen: () => void }) 
             {canMoveOn ? (
                 <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-body')} onClick={() => moveOn('next')}>
                     Next →
+                </button>
+            ) : upFirst && sheet.abilities.move_on ? (
+                <button type="button" className={cn(primary, 'min-h-10 shrink-0 px-3 text-body')} onClick={() => startSet(upFirst)}>
+                    Start →
                 </button>
             ) : turn ? (
                 <span className="shrink-0 rounded-[3px] bg-you-soft px-1.5 py-0.5 text-tag text-you-ink">{yourTurnShort(turn.songsAway)}</span>
@@ -294,7 +312,7 @@ export function NowStrip({
     onShowingOrderChange: (isShowing: boolean) => void;
     onGoToSet?: (setId: number) => void;
 }) {
-    const { write, offerUndo, isLive, list, now, after, turn, isYoursNext, moveOn } = useNight(sheet);
+    const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet } = useNight(sheet);
     const tonight = sheet.tonight;
 
     if (tonight === null) {
@@ -336,6 +354,8 @@ export function NowStrip({
                             <SongLinks song={now.song} tone="live" />
                         </div>
                     </>
+                ) : upFirst ? (
+                    <EmptyStage sheet={sheet} set={upFirst} hideButton={hideButton} onStart={() => startSet(upFirst)} />
                 ) : (
                     <p className="flex items-center gap-1.5 py-1 text-body font-semibold">
                         <Dot />
@@ -773,6 +793,50 @@ function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | n
                 </button>
             ) : null}
         </form>
+    );
+}
+
+/**
+ * Nothing on stage (agreed 2026-12-24, mock-up https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the
+ * night starts empty and each set ending clears the stage. It says what's up next; the host and
+ * admins see how long it is and whether its people are here, and start it.
+ */
+function EmptyStage({ sheet, set, hideButton, onStart }: { sheet: JamSheet; set: SheetSet; hideButton: ReactNode; onStart: () => void }) {
+    const timing = timingsBySet(sheet).get(set.id);
+    const lastPlayed = setsInRunningOrder(sheet)
+        .filter(({ tonight }) => tonight.state === 'played')
+        .at(-1)?.set;
+    const canStart = sheet.abilities.move_on;
+    const ready = canStart && timing ? readiness(set, timing) : null;
+    const songs = set.songs.filter(isStillToCome).length;
+    const details = canStart
+        ? [set.owner.name, `${songs} ${songs === 1 ? 'song' : 'songs'}`, timing && timing.minutes > 0 ? `about ${minutesInWords(timing.minutes)}` : null]
+        : [set.owner.name, timing?.starts_at ? `about ${timing.starts_at}` : null];
+
+    return (
+        <>
+            <p className="flex items-center gap-1.5 text-tag opacity-85">
+                <span className="size-2 rounded-full border-2 border-live-ink/60" aria-hidden="true" />
+                {lastPlayed ? `Nothing on · ${lastPlayed.name} played` : 'Nothing on yet'}
+                {hideButton}
+            </p>
+            <p className="mt-2 text-detail opacity-75">{lastPlayed ? 'Up next' : 'Up first'}</p>
+            <p className="text-title">{set.name}</p>
+            <p className="mt-0.5 text-detail font-semibold opacity-90">
+                {details.filter(Boolean).join(' · ')}
+                {ready ? (
+                    <>
+                        {' · '}
+                        <span className={ready.isReady ? 'text-emerald-300' : 'text-desk-action'}>{ready.words}</span>
+                    </>
+                ) : null}
+            </p>
+            {canStart ? (
+                <button type="button" className={cn(primary, 'mt-2.5')} onClick={onStart}>
+                    Start {set.name} →
+                </button>
+            ) : null}
+        </>
     );
 }
 

@@ -30,6 +30,8 @@ function liveJam(): array
     Slot::factory()->for($paranoid)->forPart('drums')->create(['person_id' => $jo->person->id]);
     SetSong::factory()->for($theirs)->create(['position' => 1, 'song_id' => Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse'])->id]);
 
+    $jam->forceFill(['on_stage_set_id' => $heavy->id])->save();
+
     return ['jam' => $jam, 'heavy' => $heavy, 'paranoid' => $paranoid];
 }
 
@@ -150,4 +152,23 @@ it('shows estimated times, who is here and an aimed time in the running order', 
         ->assertNoJavaScriptErrors();
 
     expect($jam->sets()->where('name', "Priya's set")->value('aimed_at'))->toStartWith('22:30');
+});
+
+it('starts the night with nothing on, until the host starts the first set', function (): void {
+    ['jam' => $jam] = liveJam();
+    $jam->forceFill(['on_stage_set_id' => null])->save();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Nothing on yet')
+        ->assertSee('Up first')
+        ->screenshot(filename: 'nothing-on')
+        ->click('button:text-is("Start Heavy hour →")')
+        ->assertSee('Heavy hour is on')
+        ->assertSee('Now · Heavy hour')
+        ->assertSee('Enter Sandman')
+        ->assertNoJavaScriptErrors();
+
+    expect($jam->fresh()->on_stage_set_id)->not->toBeNull();
 });

@@ -236,7 +236,8 @@ played after all. Once a jam has finished, admins find Not played after all at t
 played set's card instead. Estimated times (agreed 2026-12-24, mock-up
 https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G): the drawer's row says "Running order · times are
 estimates"; each set still to come shows its start over its length ("21:15 / 25 min", 24-hour, rounded up
-to 5 minutes), then "Jo · All 5 here" in green or "3 of 4 here · Kim arrives around 10pm" in amber
+to 5 minutes), then "Jo · All 5 here" in green, only when everyone's here and no part is open (agreed
+2026-12-24), otherwise amber: "All 3 here · 2 open parts", "3 of 4 here · Kim arrives around 10pm"
 (arrivals for the host and admins only), "· Aimed at 21:00 · 15 min late" in amber, and for the host and
 admins "· 2 lineup changes". The set on now says "Now", with "· 15 min left" on its line. A set whose
 owner isn't there shows "–" and "Sam isn't here · won't be played". The foot says "Finishes about
@@ -245,7 +246,13 @@ songs to finish by midnight." Nothing moves by itself. The host and admins aim a
 the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed
 time"), both with Undo. Members see the times as estimates only, never notified when they move: a set card's
 place reads "2nd up · about 21:15" ("… if we start on time" before the jam starts), and the blue box
-adds "· about 21:20" for your song. Each set card wears its place ("On now", "2nd up", "Skipped
+adds "· about 21:20" for your song. Nothing on stage (agreed 2026-12-24, mock-up
+https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the jam goes live empty, and a set ending (End set,
+or Next song on its last song) clears the stage. The strip says "Nothing on yet" (or "Nothing on ·
+Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam on sees its songs,
+length and readiness and a mint "Start Heavy hour →" (Undo clears the stage again); everyone else
+sees "Sam · about 20:15", and the blue box counts the set's first song as next. The slim bar says
+"Nothing on · Up next · Heavy hour" with Start →. Each set card wears its place ("On now", "2nd up", "Skipped
 tonight"); the song on now has a NOW tag and a green edge; played and skipped sets start folded. "Finish the jam" sits under "+ Start a new set" and opens a line listing unticked songs
 (none pre-ticked) before finishing, with Undo. On a finished jam the host and admins get "Open the
 jam again" in the same place (back in session, with Undo).

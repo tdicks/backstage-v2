@@ -55,7 +55,8 @@ final class Timings
      *         of: int,
      *         counts: 'here'|'going',
      *         waiting: list<array{name: string, arriving_at: string|null}>|null,
-     *         songs: list<array{set_song_id: int, starts_at: string}>
+     *         songs: list<array{set_song_id: int, starts_at: string}>,
+     *         open_parts: int
      *     }>
      * }|null
      */
@@ -149,6 +150,8 @@ final class Timings
                 'counts' => $countsHere ? 'here' : 'going',
                 'waiting' => $waiting,
                 'songs' => $songStarts,
+                // An open part means it isn't ready, however many are here (agreed 2026-12-24).
+                'open_parts' => $songs->sum(fn (SetSong $setSong): int => $setSong->slots->whereNull('person_id')->count()),
             ];
         }
 

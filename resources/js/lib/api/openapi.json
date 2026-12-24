@@ -6931,6 +6931,145 @@
                 }
             }
         },
+        "/jams/{jam}/tonight/sets/{set}/start": {
+            "post": {
+                "operationId": "v1.tonight.start-set",
+                "summary": "Start this set when nothing's on (the night starts empty, and each set ending clears the stage)",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jams/{jam}/tonight/stage": {
+            "delete": {
+                "operationId": "v1.tonight.clear-stage",
+                "summary": "Clear the stage: nothing's on. Undo for starting a set",
+                "tags": [
+                    "Tonight"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamSheetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamSheetResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/jams/{jam}/tonight/sets/{set}/skipped": {
             "put": {
                 "operationId": "v1.tonight.skip-set",
@@ -8847,6 +8986,9 @@
                                                     "starts_at"
                                                 ]
                                             }
+                                        },
+                                        "open_parts": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
@@ -8861,7 +9003,8 @@
                                         "of",
                                         "counts",
                                         "waiting",
-                                        "songs"
+                                        "songs",
+                                        "open_parts"
                                     ]
                                 }
                             }

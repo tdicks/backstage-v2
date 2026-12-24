@@ -34,6 +34,7 @@ it('lists sets you run, help with and play in, tonight first, with what is free 
     $heavy->collaborators()->attach($me);
     setSongWith($heavy, 'Paranoid', [['drums', null]]);
     Set::factory()->for($next)->create(['name' => 'Not mine', 'owner_person_id' => $priya->id]);
+    $tonight->forceFill(['on_stage_set_id' => $priyas->id])->save();
 
     $this->actingAs($user)->getJson(route('api.v1.sets.index'))
         ->assertOk()

@@ -94,6 +94,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::put('running-order', 'arrange')->name('running-order');
             Route::post('sets/{set}/on-now', 'putOnNow')->name('on-now');
             Route::put('sets/{set}/aim', 'aim')->name('aim');
+            Route::post('sets/{set}/start', 'startSet')->name('start-set');
+            Route::delete('stage', 'clearStage')->name('clear-stage');
             Route::put('sets/{set}/skipped', 'skipSet')->name('skip-set');
             Route::delete('sets/{set}/skipped', 'bringBack')->name('bring-back');
             Route::put('sets/{set}/played', 'setPlayed')->name('set-played');

@@ -31,6 +31,11 @@ function tonightJam(JamStatus $status = JamStatus::InSession): array
     $third = SetSong::factory()->for($heavy)->create(['position' => 1]);
     Slot::factory()->for($first)->forPart('bass')->create(['person_id' => $jo->person->id]);
 
+    if ($status === JamStatus::InSession) {
+        // Early doors is on stage.
+        $jam->forceFill(['on_stage_set_id' => $early->id])->save();
+    }
+
     return compact('jam', 'host', 'jo', 'early', 'heavy', 'first', 'second', 'third');
 }
 
@@ -47,10 +52,16 @@ describe('starting and finishing', function (): void {
             ->assertJsonPath('data.tonight.now', null)
             ->assertJsonPath('data.tonight.sets.0.place', 1);
 
+        // Agreed 2026-12-24: the jam goes live with nothing on, until the host starts the first set.
         $this->actingAs($host)->postJson(route('api.v1.tonight.start', $jam))
             ->assertOk()
             ->assertJsonPath('data.status', 'in_session')
-            ->assertJsonPath('data.tonight.now.set_song_id', $jam->sets()->first()->setSongs()->first()->id);
+            ->assertJsonPath('data.tonight.now', null)
+            ->assertJsonPath('data.tonight.sets.0', ['set_id' => $jam->sets()->first()->id, 'state' => 'to_come', 'place' => 1]);
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $jam->sets()->first()]))
+            ->assertJsonPath('data.tonight.now.set_song_id', $jam->sets()->first()->setSongs()->first()->id)
+            ->assertJsonPath('data.tonight.sets.0.state', 'on_now');
+        $this->actingAs($host)->deleteJson(route('api.v1.tonight.clear-stage', $jam))->assertJsonPath('data.tonight.now', null);
         $this->actingAs($host)->deleteJson(route('api.v1.tonight.unstart', $jam))->assertJsonPath('data.status', 'upcoming');
     });
 
@@ -89,20 +100,36 @@ describe('starting and finishing', function (): void {
 });
 
 describe('moving the jam on', function (): void {
-    it('ticks off the song on now with Next song, and closes the set after its last song', function (): void {
+    it('ticks off the song on now with Next song, and clears the stage after its last song', function (): void {
         ['jam' => $jam, 'host' => $host, 'first' => $first, 'second' => $second, 'third' => $third, 'early' => $early] = tonightJam();
 
         $this->actingAs($host)->postJson(route('api.v1.tonight.next', $jam), ['from' => $first->id])
             ->assertOk()
             ->assertJsonPath('data.tonight.now.set_song_id', $second->id);
         $this->actingAs($host)->postJson(route('api.v1.tonight.next', $jam), ['from' => $second->id])
-            ->assertJsonPath('data.tonight.now', ['set_id' => $third->set_id, 'set_song_id' => $third->id])
+            ->assertJsonPath('data.tonight.now', null)
             ->assertJsonPath('data.tonight.sets.0', ['set_id' => $early->id, 'state' => 'played', 'place' => null])
-            ->assertJsonPath('data.tonight.sets.1.state', 'on_now');
+            ->assertJsonPath('data.tonight.sets.1', ['set_id' => $third->set_id, 'state' => 'to_come', 'place' => 1]);
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $third->set_id]))
+            ->assertJsonPath('data.tonight.now', ['set_id' => $third->set_id, 'set_song_id' => $third->id]);
 
         expect($first->fresh()->played_at)->not->toBeNull()
             ->and($early->fresh()->played_at)->not->toBeNull()
             ->and(Notice::query()->count())->toBe(0);
+    });
+
+    it('starts a set when nothing is on: the host or an admin, ahead of the rest, and not over one that is on', function (): void {
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo, 'early' => $early, 'heavy' => $heavy, 'third' => $third] = tonightJam();
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $heavy]))
+            ->assertConflict()
+            ->assertJsonPath('message', 'Something is already on.');
+        $jam->forceFill(['on_stage_set_id' => null])->save();
+        $this->actingAs($jo)->postJson(route('api.v1.tonight.start-set', [$jam, $heavy]))->assertForbidden();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $heavy]))
+            ->assertOk()
+            ->assertJsonPath('data.tonight.now.set_song_id', $third->id)
+            ->assertJsonPath('data.tonight.sets.*.set_id', [$heavy->id, $early->id]);
     });
 
     it('says when someone else already moved it on', function (): void {
@@ -122,7 +149,7 @@ describe('moving the jam on', function (): void {
             ->assertJsonPath('data.tonight.now.set_song_id', $second->id)
             ->assertJsonPath('data.sets.0.songs.0.is_skipped', true);
         $this->actingAs($host)->postJson(route('api.v1.tonight.end-set', $jam), ['from' => $second->id])
-            ->assertJsonPath('data.tonight.now.set_song_id', $third->id)
+            ->assertJsonPath('data.tonight.now', null)
             ->assertJsonPath('data.tonight.sets.0.state', 'played');
 
         $this->actingAs($host)->postJson(route('api.v1.tonight.back', [$jam, $second]))->assertJsonPath('data.tonight.now.set_song_id', $second->id);
@@ -151,11 +178,12 @@ describe('moving the jam on', function (): void {
 
 describe('the running order', function (): void {
     it('changes the order sets play in without moving them on the sheet', function (): void {
-        ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy, 'third' => $third] = tonightJam();
+        ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy] = tonightJam();
+        $jam->forceFill(['on_stage_set_id' => null])->save();
 
         $this->actingAs($host)->putJson(route('api.v1.tonight.running-order', $jam), ['set_ids' => [$heavy->id, $early->id]])
             ->assertOk()
-            ->assertJsonPath('data.tonight.now.set_song_id', $third->id)
+            ->assertJsonPath('data.tonight.now', null)
             ->assertJsonPath('data.tonight.sets.*.set_id', [$heavy->id, $early->id])
             ->assertJsonPath('data.tonight.sets.1.place', 2)
             ->assertJsonPath('data.sets.*.id', [$early->id, $heavy->id]);
@@ -193,8 +221,9 @@ describe('the running order', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early, 'third' => $third, 'first' => $first] = tonightJam();
 
         $this->actingAs($host)->putJson(route('api.v1.tonight.skip-set', [$jam, $early]))
-            ->assertJsonPath('data.tonight.now.set_song_id', $third->id)
-            ->assertJsonPath('data.tonight.sets.0.state', 'skipped');
+            ->assertJsonPath('data.tonight.now', null)
+            ->assertJsonPath('data.tonight.sets.0.state', 'skipped')
+            ->assertJsonPath('data.tonight.sets.1.place', 1);
         $this->actingAs($host)->deleteJson(route('api.v1.tonight.bring-back', [$jam, $early]))->assertJsonPath('data.tonight.now.set_song_id', $first->id);
     });
 
@@ -202,7 +231,7 @@ describe('the running order', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early, 'first' => $first, 'second' => $second, 'third' => $third] = tonightJam();
 
         $ticked = $this->actingAs($host)->putJson(route('api.v1.tonight.set-played', [$jam, $early]))
-            ->assertJsonPath('data.tonight.now.set_song_id', $third->id)
+            ->assertJsonPath('data.tonight.now', null)
             ->assertJsonPath('meta.ticked', [$first->id, $second->id])
             ->json('meta.ticked');
 
@@ -230,6 +259,8 @@ describe('not played after all', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy, 'first' => $first, 'second' => $second, 'third' => $third] = tonightJam();
         $this->actingAs($host)->postJson(route('api.v1.tonight.next', $jam), ['from' => $first->id])->assertOk();
         $this->actingAs($host)->postJson(route('api.v1.tonight.skip', $jam), ['from' => $second->id])
+            ->assertJsonPath('data.tonight.now', null);
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $heavy]))
             ->assertJsonPath('data.tonight.now.set_song_id', $third->id);
 
         $was = $this->actingAs($host)->postJson(route('api.v1.tonight.reset-set', [$jam, $early]))

@@ -12,9 +12,11 @@ use Illuminate\Support\Collection;
 
 /**
  * The night's running order: a jam's sets in the order they play, which is separate from where
- * they sit on the sheet, and the song on now. Nothing stores the song on now: it's the first song
- * still to come (not played, not skipped) in the first set still to come. Needs the jam's sets and
- * their set songs loaded.
+ * they sit on the sheet, and the song on now. The jam stores only which set is on stage
+ * (`on_stage_set_id`, agreed 2026-12-24); the song on now is that set's first song still to come
+ * (not played, not skipped). Nothing's on when no set is on stage, or the one on stage has nothing
+ * left: the night starts empty, and a set ending clears the stage until the next is started.
+ * Needs the jam's sets and their set songs loaded.
  */
 final class RunningOrder
 {
@@ -46,10 +48,19 @@ final class RunningOrder
             return null;
         }
 
-        return self::sets($jam)
-            ->first(fn (Set $set): bool => self::isStillToCome($set))
-            ?->setSongs
-            ->first(fn (SetSong $setSong): bool => $setSong->isAvailable());
+        $set = $jam->on_stage_set_id === null ? null : $jam->sets->firstWhere('id', $jam->on_stage_set_id);
+
+        if ($set === null || ! self::isStillToCome($set)) {
+            return null;
+        }
+
+        return $set->setSongs->first(fn (SetSong $setSong): bool => $setSong->isAvailable());
+    }
+
+    /** The set to start next when nothing's on: the first still to come. */
+    public static function upFirst(Jam $jam): ?Set
+    {
+        return self::sets($jam)->first(fn (Set $set): bool => self::isStillToCome($set));
     }
 
     /**

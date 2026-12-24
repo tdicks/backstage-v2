@@ -374,6 +374,7 @@ function timedSheet(abilities: Partial<JamSheet['abilities']>, priyas: Partial<S
         counts: 'here',
         waiting: [],
         songs: [],
+        open_parts: 0,
     });
 
     const aimedAt = priyas.aimed_at === undefined ? '21:00' : priyas.aimed_at;
@@ -493,6 +494,56 @@ describe('Estimated times in the running order', () => {
         expect(aimInWords({ ...timing, minutes_off_aim: 0 })).toBe('Aimed at 21:00 · on time');
         expect(aimInWords({ ...timing, starts_at: null, minutes_off_aim: null })).toBe('Aimed at 21:00');
         expect(readiness(set(2, "Priya's set", []), { ...timing, here: 3, of: 3, counts: 'going' })).toEqual({ words: 'All 3 going', isReady: true });
+        // An open part means it isn't ready, however many are here.
+        expect(readiness(set(2, "Priya's set", []), { ...timing, here: 3, of: 3, open_parts: 2 })).toEqual({ words: 'All 3 here · 2 open parts', isReady: false });
+        expect(readiness(set(2, "Priya's set", []), { ...timing, open_parts: 1 })?.words).toBe('2 of 3 here · 1 open part · Kim arrives around 10pm');
         expect(finishInWords({ finishes_at: '23:10', spare_minutes: 50, sets: [] })).toEqual({ finishes: 'Finishes about 23:10', spare: '50 min to spare', isOver: false });
+    });
+});
+
+/** The jam is on with nothing on stage: Heavy hour is up first (agreed 2026-12-24). */
+function emptyStage(abilities: Partial<JamSheet['abilities']>): JamSheet {
+    const sheet = timedSheet(abilities);
+
+    return {
+        ...sheet,
+        sets: sheet.sets.map((each) => ({ ...each, songs: each.songs.map((one) => ({ ...one, played_at: null })) })),
+        tonight: {
+            goes_live_at: '20:00',
+            now: null,
+            sets: [
+                { set_id: 1, state: 'to_come', place: 1 },
+                { set_id: 2, state: 'to_come', place: 2 },
+            ],
+        },
+    };
+}
+
+describe('Nothing on stage', () => {
+    it('lets the host start the set up first, with Undo', async () => {
+        const calls = fakeApi((call) => json(200, { data: call.method === 'POST' ? liveSheet({ move_on: true }) : emptyStage({ move_on: true }) }));
+        await renderSheet(emptyStage({ move_on: true }));
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).getByText('Nothing on yet')).toBeInTheDocument();
+        expect(within(strip).getByText('Up first')).toBeInTheDocument();
+        expect(within(strip).getByText('Jo · 2 songs · about 10 min', { exact: false })).toHaveTextContent('Jo · 2 songs · about 10 min · All here');
+        await userEvent.click(within(strip).getByRole('button', { name: 'Start Heavy hour →' }));
+
+        await screen.findByText('Heavy hour is on');
+        expect(writes(calls)).toContain('POST /api/v1/jams/3/tonight/sets/1/start');
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/stage'));
+    });
+
+    it('tells everyone else what is up first and when they are on, without a Start button', async () => {
+        fakeApi(() => json(200, { data: emptyStage({ move_on: false }) }));
+        await renderSheet(emptyStage({ move_on: false }));
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).getByText('Jo · about 21:00').previousElementSibling).toHaveTextContent('Heavy hour');
+        expect(within(strip).queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument();
+        // Nothing's on, so Valerie is three songs away, not two.
+        expect(within(strip).getByText(/You're on keys/)).toHaveTextContent("You're on keys in 3 songs: Valerie, in Priya's set");
     });
 });
