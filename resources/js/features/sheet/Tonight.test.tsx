@@ -124,7 +124,7 @@ describe('The Now strip', () => {
         // Agreed 2026-12-24: who's on, then a count of open parts.
         expect(within(strip).getByText('1 open part').closest('p')).toHaveTextContent('Jo on drums · 1 open part');
         // Your song is the next one, so the Then line says it and there's no blue box.
-        expect(within(strip).getAllByText("you're on keys")[0].closest('p')).toHaveTextContent("Then Valerie · Priya's set · you're on keys");
+        expect(within(strip).getAllByText("you're on keys")[0]?.closest('p')).toHaveTextContent("Then Valerie · Priya's set · you're on keys");
         expect(within(strip).queryByText(/You're on keys next/)).not.toBeInTheDocument();
         expect(screen.getByRole('article', { name: 'Heavy hour' })).toHaveTextContent('On now');
         expect(screen.getByRole('article', { name: "Priya's set" })).toHaveTextContent('2nd up');
@@ -138,7 +138,7 @@ describe('The Now strip', () => {
 
         const strip = screen.getByRole('region', { name: 'Now' });
         expect(within(strip).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
-        expect(within(strip).getAllByText('rhythm guitar open')[0].closest('p')).toHaveTextContent("Then Respect · Priya's set · rhythm guitar open");
+        expect(within(strip).getAllByText('rhythm guitar open')[0]?.closest('p')).toHaveTextContent("Then Respect · Priya's set · rhythm guitar open");
         // The running order unfolds with a chevron, like every other drawer.
         expect(within(strip).getByRole('button', { name: 'Running order' })).toHaveAttribute('aria-expanded', 'false');
         // Wide screens list what's coming up with the same words.
@@ -154,7 +154,7 @@ describe('The Now strip', () => {
 
         const strip = screen.getByRole('region', { name: 'Now' });
         expect(within(strip).getByText("You're on lead guitar now")).toBeInTheDocument();
-        expect(within(strip).getAllByText("you're on rhythm guitar")[0].closest('p')).toHaveTextContent("Then Attack · you're on rhythm guitar");
+        expect(within(strip).getAllByText("you're on rhythm guitar")[0]?.closest('p')).toHaveTextContent("Then Attack · you're on rhythm guitar");
     });
 
     it('moves on with Next song, and puts it back on Undo', async () => {
