@@ -43,16 +43,30 @@ function nameOn(slot: SheetSlot): string {
     return slot.person ? (slot.person.kind === 'you' ? 'You' : slot.person.name) : '';
 }
 
-/** "You on bass · Jo on drums · keys free" */
+/** Who's on: "You on bass · Jo on drums". Open parts are counted apart, by `openParts`. */
 export function whosOn(song: SheetSong): string {
-    return song.slots.map((slot) => (slot.person ? `${nameOn(slot)} on ${slot.part.name.toLowerCase()}` : `${slot.part.name.toLowerCase()} free`)).join(' · ');
+    return song.slots
+        .filter((slot) => slot.person !== null)
+        .map((slot) => `${nameOn(slot)} on ${slot.part.name.toLowerCase()}`)
+        .join(' · ');
 }
 
-/** The first free part on a song, for "Then Ace of Spades · drums free". */
+/** "4 open parts" on the song, or null when every part is taken (agreed 2026-12-24: a count, as on the Sets cards). */
+export function openParts(song: SheetSong): string | null {
+    const open = song.slots.filter((slot) => slot.person === null).length;
+
+    if (open === 0) {
+        return null;
+    }
+
+    return open === 1 ? '1 open part' : `${open} open parts`;
+}
+
+/** The first open part on a song, for "Then Ace of Spades · drums open". */
 export function firstFree(song: SheetSong): string | null {
     const free = song.slots.find((slot) => slot.person === null);
 
-    return free ? `${free.part.name.toLowerCase()} free` : null;
+    return free ? `${free.part.name.toLowerCase()} open` : null;
 }
 
 /** When you're next up: how many songs away (0 is now), which song, set and part. */

@@ -121,10 +121,27 @@ describe('The Now strip', () => {
 
         const strip = screen.getByRole('region', { name: 'Now' });
         expect(within(strip).getByText('Paranoid')).toBeInTheDocument();
-        expect(within(strip).getByText('Jo on drums · bass free')).toBeInTheDocument();
-        expect(within(strip).getByText("You're on keys next: Valerie, in Priya's set")).toBeInTheDocument();
+        // Agreed 2026-12-24: who's on, then a count of open parts.
+        expect(within(strip).getByText('1 open part').closest('p')).toHaveTextContent('Jo on drums · 1 open part');
+        // Your song is the next one, so the Then line says it and there's no blue box.
+        expect(within(strip).getByText("you're on keys").closest('p')).toHaveTextContent("Then Valerie · Priya's set · you're on keys");
+        expect(within(strip).queryByText(/You're on keys next/)).not.toBeInTheDocument();
         expect(screen.getByRole('article', { name: 'Heavy hour' })).toHaveTextContent('On now');
         expect(screen.getByRole('article', { name: "Priya's set" })).toHaveTextContent('2nd up');
+    });
+
+    it('keeps the blue box when your turn is further off, and names the next open part', async () => {
+        const sheet = liveSheet();
+        sheet.sets[1] = set(2, "Priya's set", [song(20, 'Respect', [slot(5, 'Rhythm guitar', null), slot(6, 'Vocals', null)]), song(21, 'Valerie', [slot(4, 'Keys', you)])]);
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
+        expect(within(strip).getByText('rhythm guitar open').closest('p')).toHaveTextContent("Then Respect · Priya's set · rhythm guitar open");
+        // The running order unfolds with a chevron, like every other drawer.
+        expect(within(strip).getByRole('button', { name: 'Running order' })).toHaveAttribute('aria-expanded', 'false');
+        expect(within(strip).queryByText('Show ▾')).not.toBeInTheDocument();
     });
 
     it('moves on with Next song, and puts it back on Undo', async () => {

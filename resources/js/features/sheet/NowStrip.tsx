@@ -1,10 +1,10 @@
-import { ArrowDownIcon, ArrowUpIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import type { JamSheet, SheetSet } from './queries';
-import { firstFree, isStillToCome, ordinal, setsInRunningOrder, upcoming, whosOn, yourNextTurn, yourTurnInWords, type SetTonight } from './tonight';
+import type { JamSheet, SheetSet, SheetSong } from './queries';
+import { firstFree, isStillToCome, openParts, ordinal, setsInRunningOrder, upcoming, whosOn, yourNextTurn, yourTurnInWords, type SetTonight } from './tonight';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
 const primary =
@@ -30,6 +30,8 @@ function useNight(sheet: JamSheet) {
     const now = isLive ? (list[0] ?? null) : null;
     const after = now ? list[1] : undefined;
     const turn = isLive ? yourNextTurn(list) : null;
+    // Agreed 2026-12-24: when your song is the next one, the Then line says so and the blue box goes.
+    const isYoursNext = turn !== null && turn.songsAway === 1 && after !== undefined;
 
     const moveOn = (kind: 'next' | 'skip' | 'end-set') => {
         if (!now) {
@@ -51,7 +53,7 @@ function useNight(sheet: JamSheet) {
         });
     };
 
-    return { write, offerUndo, isLive, list, now, after, turn, moveOn };
+    return { write, offerUndo, isLive, list, now, after, turn, isYoursNext, moveOn };
 }
 
 const hiddenKey = 'backstage:now-strip-hidden';
@@ -273,7 +275,7 @@ export function NowStrip({
     onShowingOrderChange: (isShowing: boolean) => void;
     onGoToSet?: (setId: number) => void;
 }) {
-    const { write, offerUndo, isLive, list, now, after, turn, moveOn } = useNight(sheet);
+    const { write, offerUndo, isLive, list, now, after, turn, isYoursNext, moveOn } = useNight(sheet);
     const tonight = sheet.tonight;
 
     if (tonight === null) {
@@ -310,7 +312,7 @@ export function NowStrip({
                             {now.song.title}
                             <span className="font-sans text-body font-normal opacity-80">{now.song.artist}</span>
                         </p>
-                        {now.song.slots.length > 0 ? <p className="mt-1 text-body opacity-90">{whosOn(now.song)}</p> : null}
+                        {now.song.slots.length > 0 ? <WhosOn song={now.song} /> : null}
                         <div className="mt-2.5">
                             <SongLinks song={now.song} tone="live" />
                         </div>
@@ -344,7 +346,7 @@ export function NowStrip({
                 </div>
             )}
 
-            {turn ? (
+            {turn && !isYoursNext ? (
                 <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">{yourTurnInWords(turn, now?.set.id)}</p>
             ) : null}
 
@@ -366,7 +368,17 @@ export function NowStrip({
                 <p className="mt-1 text-detail opacity-85 lg:hidden">
                     Then <b className="font-semibold">{after.song.title}</b>
                     {after.set.id !== now?.set.id ? ` · ${after.set.name}` : ''}
-                    {firstFree(after.song) ? ` · ${firstFree(after.song)}` : ''}
+                    {isYoursNext ? (
+                        <>
+                            {' · '}
+                            <span className="font-semibold text-sky-300">you're on {turn?.part}</span>
+                        </>
+                    ) : firstFree(after.song) ? (
+                        <>
+                            {' · '}
+                            <span className="font-semibold text-desk-action">{firstFree(after.song)}</span>
+                        </>
+                    ) : null}
                 </p>
             ) : null}
 
@@ -393,7 +405,10 @@ export function NowStrip({
                     className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-detail font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
                 >
                     <span>Running order</span>
-                    <span>{isShowingOrder ? 'Hide ▴' : 'Show ▾'}</span>
+                    <ChevronDownIcon
+                        className={cn('size-5 flex-none opacity-85 transition-transform motion-reduce:transition-none', isShowingOrder && 'rotate-180')}
+                        aria-hidden="true"
+                    />
                 </button>
             ) : null}
             {isShowingOrder ? <RunningOrderList sheet={sheet} write={write} onGoToSet={onGoToSet} /> : null}
@@ -615,5 +630,19 @@ function RunningOrderList({ sheet, write, onGoToSet }: { sheet: JamSheet; write:
                 );
             })}
         </ol>
+    );
+}
+
+/** "Jo on drums · 4 open parts": who's on the song on now, then a count of open parts in amber. */
+function WhosOn({ song }: { song: SheetSong }) {
+    const names = whosOn(song);
+    const open = openParts(song);
+
+    return (
+        <p className="mt-1 text-body opacity-90">
+            {names}
+            {names !== '' && open !== null ? ' · ' : null}
+            {open !== null ? <span className="font-semibold text-desk-action">{open}</span> : null}
+        </p>
     );
 }

@@ -214,12 +214,16 @@ slots fade a little. A round button pinned to each row was tried and dropped: it
 The live view is the sheet itself (agreed 2026-12-19, mock-up
 https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a dark green Now strip sits at the
 top of the sheet (on wide screens a sticky left column beside it): "Tonight · goes live at 19:00
-by itself" with Start now, then once live the song on now, who's on it and what's free, Lyrics and
+by itself" with Start now, then once live the song on now, who's on it and a count in amber ("Jo on
+drums · 4 open parts"; agreed 2026-12-24, mock-up https://claude.ai/artifact/NphpaFmHh6ov98GFEnW9tn), Lyrics and
 Tab links for it (outlined, open in a new tab; a microphone, and a guitar that turns into drums and
 back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
 not on the slim bar), "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
-(one "Then" line on phones, a Coming up list on wide screens). Every move has Undo. "Running order"
+(one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
+When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
+lead vocals" in blue; further off, the box stays. The mint Next song stays: amber looks out of place
+on the dark green. Every move has Undo. "Running order" (a row with ⌄, like other drawers)
 unfolds the order for everyone, and tapping a set there jumps to it on the sheet (unfolding it if
 it's folded). The running order stays open: on a phone the strip stays pinned open (at most 60% of
 the screen) and the set lands just below it, so you can jump again. The host and admins also get ↑↓ and
