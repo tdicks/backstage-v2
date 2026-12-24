@@ -257,7 +257,7 @@ sees "Sam · about 20:15", and the blue box counts the set's first song as next.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
-while a jam is on, phones get a dark green "● LIVE" badge pinned to the top right (option B of
+while a jam is on, phones get a dark green "● LIVE" badge at the top right, scrolling with the page (option B of
 https://claude.ai/artifact/VG3YgRo1LxGTiYQUtQVkhT), in line with the page's top row, so the bottom of
 the screen stays free for Undo. A page's own corner controls (the +, Edit on a set) move left of it:
 add `roomForLiveBadge` (or use --live-badge-room) to any new one. A slowly pulsing dot while
@@ -268,8 +268,8 @@ and Start live only in the Now strip and the running order, so they're pressed o
 open the running order full screen, the one allowed full-screen view: the `live` search parameter,
 so ✕, Escape and the back gesture all close it and you land where you were. Inside, the Now strip
 and the running order; nothing pops up inside it, and Undo toasts show above it. The Now strip's
-"Running order ›" opens the same view. On the jam's own page the circle and the pill step aside
-while the Now strip is on screen (it already says what's on) and come back once it scrolls away;
+"Running order ›" opens the same view. On the jam's own page the badge and the pill step aside
+while the Now strip is on screen (it already says what's on);
 there the top of the strip (what's on, the song, who's on it, with a ›) opens the view, while the
 strip's buttons keep their own jobs (agreed 2026-12-24, mock-up https://claude.ai/artifact/Mw2pqyM8JWYkU4vVf277zF). Two jams on at once: the button goes to the Jams list.
 

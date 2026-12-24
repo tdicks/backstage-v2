@@ -52,7 +52,7 @@ function AppLayout() {
     return (
         <UndoProvider>
             {/* --live-badge-room: how far a page's corner controls move left of the Live badge on a phone. */}
-            <div className="min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0" style={{ '--live-badge-room': `${badgeRoom.width}px` } as CSSProperties}>
+            <div className="relative min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0" style={{ '--live-badge-room': `${badgeRoom.width}px` } as CSSProperties}>
                 <header className="stays-put-top hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
                     <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4">
                         <span className="text-heading">Backstage</span>
@@ -76,11 +76,12 @@ function AppLayout() {
                     <Outlet />
                 </main>
                 {isLive ? (
-                    // Pinned at the far right of the page's top row; the page's own corner controls move left of it.
+                    // At the far right of the page's top row, scrolling with the page (not pinned, agreed 2026-12-24);
+                    // the page's own corner controls move left of it.
                     <div
                         ref={badgeRoom.ref}
                         inert={isStripShowing}
-                        className={cn('stays-put-live fixed top-7 right-4 z-30 md:hidden', stepsAside, isStripShowing && 'invisible opacity-0')}
+                        className={cn('stays-put-live absolute top-7 right-4 z-30 md:hidden', stepsAside, isStripShowing && 'invisible opacity-0')}
                     >
                         <LiveBadge jams={liveJams} />
                     </div>

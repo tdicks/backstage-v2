@@ -72,20 +72,17 @@ it('shows the strip beside the sheet on a wide screen', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the Live badge in the top corner once the strip has scrolled away, moving on only in the running order', function (): void {
-    ['jam' => $jam] = liveJam();
+it('keeps the Live badge at the top of the page, scrolling with it, moving on only in the running order', function (): void {
+    liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
-    $page = visit("/jams/{$jam->id}")
-        ->on()->mobile()
-        ->assertSee('Now · Heavy hour');
+    $page = visit('/songbook')->on()->mobile()
+        ->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman"]')
+        ->assertNotPresent('.stays-put-live button:text-is("Next →")');
 
-    $page->script('window.scrollTo(0, document.body.scrollHeight)');
+    expect($page->script('getComputedStyle(document.querySelector(".stays-put-live")).position'))->toBe('absolute');
 
-    $page->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman"]')
-        ->assertNotPresent('.stays-put-live button:text-is("Next →")')
-        ->screenshot(filename: 'live-circle-scrolled')
-        ->click('.stays-put-live button[aria-label^="Live:"]')
+    $page->click('.stays-put-live button[aria-label^="Live:"]')
         ->click('[role="dialog"] button:text-is("Next song →")')
         ->assertSee('Enter Sandman played · Paranoid is on')
         ->assertNoJavaScriptErrors();
