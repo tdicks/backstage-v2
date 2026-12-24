@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EllipsisHorizontalIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
@@ -22,6 +22,7 @@ import {
     ordinal,
     setsInRunningOrder,
     upcoming,
+    whatsInItForYouOnSet,
     whosOn,
     yourNextTurn,
     yourTurnInWords,
@@ -353,9 +354,11 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
 }
 
 /**
- * The running order, for everyone to see. Tapping a set unfolds who's on its songs, with "Go to" to see it on the sheet. The host
- * and admins move sets with the arrows, and ⋯ gives Aim at, Put on now, Skip tonight and Mark as
- * played (Not played after all on a played set), each with Undo. Nothing here moves sets on the sheet.
+ * The running order, for everyone to see. Tapping a set unfolds everything about it (agreed 2026-12-24,
+ * mock-up https://claude.ai/artifact/LQk15jnQx81qyrw3CVjcWx): for the host and admins, Aim at, Put on
+ * now, Skip tonight and Mark as played (Not played after all, Bring back), each with Undo; who's on
+ * its songs with Lyrics, Tab and Play; and "Go to" to see it on the sheet. The host and admins move
+ * sets with the arrows. Nothing here moves sets on the sheet.
  *
  * Each set still to come shows its estimated start and length, whether its people are here and how
  * far it is off its aim, and the foot says when it all finishes against the jam's end (agreed
@@ -366,8 +369,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     const { write } = useNight(sheet);
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
-    const [openSetId, setOpenSetId] = useState<number | null>(null);
-    // One set unfolded at a time, showing who's on its songs (agreed 2026-12-24).
+    // One set unfolded at a time: the host's controls, who's on its songs and Go to (agreed 2026-12-24).
     const [unfoldedSetId, setUnfoldedSetId] = useState<number | null>(null);
     const [isReordering, setIsReordering] = useState(false);
     const canArrange = sheet.abilities.arrange;
@@ -412,7 +414,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     };
 
     const putOnNow = (set: SheetSet) => {
-        setOpenSetId(null);
+        setUnfoldedSetId(null);
         void write({ kind: 'on-now', setId: set.id }).then((answer) => {
             if (answer) {
                 offerUndo({
@@ -430,7 +432,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     };
 
     const skipTonight = (set: SheetSet) => {
-        setOpenSetId(null);
+        setUnfoldedSetId(null);
         void write({ kind: 'skip-set', setId: set.id }).then(
             (answer) => answer && offerUndo({ message: `Skipped ${set.name} tonight`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
         );
@@ -438,7 +440,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
 
     const aim = (set: SheetSet, aimedAt: string | null) => {
         const before = set.aimed_at;
-        setOpenSetId(null);
+        setUnfoldedSetId(null);
         void write({ kind: 'aim', setId: set.id, aimedAt }).then(
             (answer) =>
                 answer &&
@@ -449,8 +451,15 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         );
     };
 
+    const bringBack = (set: SheetSet) => {
+        setUnfoldedSetId(null);
+        void write({ kind: 'bring-back', setId: set.id }).then(
+            (answer) => answer && offerUndo({ message: `Brought back ${set.name}`, onUndo: () => void write({ kind: 'skip-set', setId: set.id }) }),
+        );
+    };
+
     const markPlayed = (set: SheetSet) => {
-        setOpenSetId(null);
+        setUnfoldedSetId(null);
         void write({ kind: 'set-played', setId: set.id }).then(
             (answer) =>
                 answer &&
@@ -476,9 +485,8 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     const row = ({ set, tonight }: (typeof shown)[number]) => {
         const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
         const index = active.findIndex((candidate) => candidate.set.id === set.id);
-        const isOpen = openSetId === set.id && !reordering;
         const isUnfolded = unfoldedSetId === set.id && !reordering;
-        const hasOptions = (isActive && (canArrange || canAim)) || (canArrange && tonight.state === 'played' && set.abilities.reset_played);
+        const forYou = isActive ? whatsInItForYouOnSet(set) : null;
         const timing = isActive ? timings.get(set.id) : undefined;
         // Members only hear when a set won't be played, which explains its "–".
         const status =
@@ -505,7 +513,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                     className={cn(
                         'flex items-center gap-2.5 rounded-[3px] pr-1.5 pl-2.5 text-body',
                         tonight.state === 'on_now' ? 'bg-live-ink/18 py-2' : isActive ? 'bg-live-ink/8 py-2' : 'py-1 opacity-60',
-                        isOpen && 'outline-[1.5px] outline-live-ink/60',
+                        isUnfolded && 'outline-[1.5px] outline-live-ink/60',
                     )}
                 >
                     <TimeCell timing={timing} state={tonight.state} place={tonight.place} />
@@ -529,6 +537,13 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         </b>
                         <span className="text-detail opacity-75">{isActive ? set.owner.name : rowNote(set, tonight)}</span>
                         {detail && !reordering ? <span className="text-detail opacity-85">{detail}</span> : null}
+                        {forYou && !reordering ? (
+                            <span className="text-detail font-semibold">
+                                {forYou.yours ? <span className="text-sky-300">{forYou.yours}</span> : null}
+                                {forYou.yours && forYou.open ? ' · ' : null}
+                                {forYou.open ? <span className="text-desk-action">{forYou.open}</span> : null}
+                            </span>
+                        ) : null}
                         {status ? (
                             <span
                                 className={cn(
@@ -562,71 +577,52 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                             </button>
                         </span>
                     ) : null}
-                    {hasOptions && !reordering ? (
-                        <button
-                            type="button"
-                            aria-expanded={isOpen}
-                            aria-label={`${set.name} options`}
-                            onClick={() => setOpenSetId(isOpen ? null : set.id)}
-                            className={cn(arrow, 'shrink-0')}
-                        >
-                            <EllipsisHorizontalIcon className="size-4" aria-hidden="true" />
-                        </button>
-                    ) : null}
-                    {canArrange && tonight.state === 'skipped' && !reordering ? (
-                        <button
-                            type="button"
-                            className={cn(small, 'shrink-0')}
-                            onClick={() =>
-                                void write({ kind: 'bring-back', setId: set.id }).then(
-                                    (answer) =>
-                                        answer &&
-                                        offerUndo({
-                                            message: `Brought back ${set.name}`,
-                                            onUndo: () => void write({ kind: 'skip-set', setId: set.id }),
-                                        }),
-                                )
-                            }
-                        >
-                            Bring back
-                        </button>
-                    ) : null}
                 </div>
-                {isUnfolded ? <WhoIsOn id={`who-on-${set.id}`} set={set} isActive={isActive} onGoToSet={onGoToSet} /> : null}
-                {isOpen ? (
-                    <div role="group" aria-label={set.name} className="mt-1.5 flex flex-wrap gap-2 rounded-[3px] bg-live-ink/10 px-2.5 py-2">
-                        {canAim && isActive ? <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} /> : null}
-                        {tonight.state === 'played' ? (
-                            <button
-                                type="button"
-                                className={small}
-                                onClick={() => {
-                                    setOpenSetId(null);
-                                    notPlayedAfterAll(set);
-                                }}
-                            >
-                                Not played after all
-                            </button>
-                        ) : null}
-                        {canArrange && tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
-                            <button type="button" className={small} onClick={() => putOnNow(set)}>
-                                Put on now
-                            </button>
-                        ) : null}
-                        {canArrange && isActive ? (
-                            <button type="button" className={small} onClick={() => skipTonight(set)}>
-                                Skip tonight
-                            </button>
-                        ) : null}
-                        {canArrange && isActive && sheet.status === 'in_session' ? (
-                            <button type="button" className={small} onClick={() => markPlayed(set)}>
-                                Mark as played
-                            </button>
-                        ) : null}
-                        <button type="button" className={small} onClick={() => setOpenSetId(null)}>
-                            Close
-                        </button>
-                    </div>
+                {isUnfolded ? (
+                    <WhoIsOn
+                        id={`who-on-${set.id}`}
+                        set={set}
+                        isActive={isActive}
+                        onGoToSet={onGoToSet}
+                        controls={[
+                            canAim && isActive ? (
+                                <AimAt key="aim" set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} />
+                            ) : null,
+                            canArrange && tonight.state === 'played' && set.abilities.reset_played ? (
+                                <button
+                                    key="not-played"
+                                    type="button"
+                                    className={small}
+                                    onClick={() => {
+                                        setUnfoldedSetId(null);
+                                        notPlayedAfterAll(set);
+                                    }}
+                                >
+                                    Not played after all
+                                </button>
+                            ) : null,
+                            canArrange && tonight.state === 'skipped' ? (
+                                <button key="bring-back" type="button" className={small} onClick={() => bringBack(set)}>
+                                    Bring back
+                                </button>
+                            ) : null,
+                            canArrange && tonight.state === 'to_come' && sheet.status === 'in_session' && set.songs.some(isStillToCome) ? (
+                                <button key="on-now" type="button" className={small} onClick={() => putOnNow(set)}>
+                                    Put on now
+                                </button>
+                            ) : null,
+                            canArrange && isActive ? (
+                                <button key="skip" type="button" className={small} onClick={() => skipTonight(set)}>
+                                    Skip tonight
+                                </button>
+                            ) : null,
+                            canArrange && isActive && sheet.status === 'in_session' ? (
+                                <button key="played" type="button" className={small} onClick={() => markPlayed(set)}>
+                                    Mark as played
+                                </button>
+                            ) : null,
+                        ].filter(Boolean)}
+                    />
                 ) : null}
             </li>
         );
@@ -937,11 +933,29 @@ function OpensTheView({ isOn, onOpen, children }: { isOn: boolean; onOpen: () =>
  * as small tags in the sheet's colours, and "Go to Priya's set ›", which closes the view and shows
  * the set on the sheet. Read-only: signing up happens on the sheet.
  */
-function WhoIsOn({ id, set, isActive, onGoToSet }: { id: string; set: SheetSet; isActive: boolean; onGoToSet?: (setId: number) => void }) {
+function WhoIsOn({
+    id,
+    set,
+    isActive,
+    onGoToSet,
+    controls,
+}: {
+    id: string;
+    set: SheetSet;
+    isActive: boolean;
+    onGoToSet?: (setId: number) => void;
+    controls: ReactNode[];
+}) {
     const songs = isActive ? set.songs.filter(isStillToCome) : set.songs;
+    const hasControls = controls.length > 0;
 
     return (
         <div id={id} className="-mt-0.5 rounded-b-[3px] bg-live-ink/8 pr-2.5 pb-2.5 pl-[4.25rem]">
+            {hasControls ? (
+                <div role="group" aria-label={set.name} className="flex flex-wrap gap-2 border-b border-live-ink/20 pt-2 pb-2.5">
+                    {controls}
+                </div>
+            ) : null}
             {songs.length === 0 ? <p className="py-2 text-detail opacity-75">No songs left</p> : null}
             <ul aria-label={`Who's on ${set.name}`}>
                 {songs.map((song) => (
@@ -956,6 +970,9 @@ function WhoIsOn({ id, set, isActive, onGoToSet }: { id: string; set: SheetSet; 
                                 ))}
                             </ul>
                         ) : null}
+                        <div className="mt-2">
+                            <SongLinks song={song} tone="live" />
+                        </div>
                     </li>
                 ))}
             </ul>

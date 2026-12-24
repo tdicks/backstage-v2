@@ -79,6 +79,25 @@ export function yourParts(song: SheetSong): string | null {
     return yours.length > 0 ? yours.join(' and ') : null;
 }
 
+/**
+ * The folded running order row's line for you: "You're on keys" (blue) and "1 open part" (amber),
+ * over a set's songs still to come; null when neither applies.
+ */
+export function whatsInItForYouOnSet(set: SheetSet): { yours: string | null; open: string | null } | null {
+    const songs = set.songs.filter(isStillToCome);
+    const parts = [...new Set(songs.flatMap((song) => song.slots.filter((slot) => slot.person?.kind === 'you').map((slot) => slot.part.name.toLowerCase())))];
+    const open = songs.reduce((count, song) => count + song.slots.filter((slot) => slot.person === null).length, 0);
+
+    if (parts.length === 0 && open === 0) {
+        return null;
+    }
+
+    return {
+        yours: parts.length > 0 ? `You're on ${parts.join(' and ')}` : null,
+        open: open === 0 ? null : open === 1 ? '1 open part' : `${open} open parts`,
+    };
+}
+
 /** When you're next up: how many songs away (0 is now), which song, set and part. */
 export function yourNextTurn(list: Upcoming[]): { songsAway: number; set: SheetSet; song: SheetSong; part: string } | null {
     for (const [songsAway, item] of list.entries()) {

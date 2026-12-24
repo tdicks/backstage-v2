@@ -227,7 +227,7 @@ describe('The Now strip', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const order = screen.getByRole('list', { name: 'Running order' });
         expect(within(order).queryByRole('button', { name: "Move Priya's set up" })).not.toBeInTheDocument();
-        await userEvent.click(within(order).getByRole('button', { name: "Priya's set options" }));
+        await userEvent.click(within(order).getByRole('button', { name: "Priya's set: who's on" }));
         await userEvent.click(screen.getByRole('button', { name: 'Skip tonight' }));
 
         expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/sets/2/skipped']);
@@ -278,7 +278,7 @@ describe('The Now strip', () => {
         await renderSheet(heavyHourPlayed());
 
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Heavy hour options' }));
+        await userEvent.click(screen.getByRole('button', { name: "Heavy hour: who's on" }));
         await userEvent.click(screen.getByRole('button', { name: 'Not played after all' }));
         expect(await screen.findByText('Heavy hour not played after all')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -393,7 +393,7 @@ describe('Estimated times in the running order', () => {
         // Agreed 2026-12-24 (mock-up https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): time, length and aim on the left,
         // then the set, its owner, one line of detail and one status.
         expect(onNow).toHaveTextContent('Now10 min leftHeavy hourJoSong 2 of 2 · Paranoid');
-        expect(priyas).toHaveTextContent("21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changes2 of 3 here");
+        expect(priyas).toHaveTextContent("21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changesYou're on keys2 of 3 here");
         expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent('Finishes about 00:2020 min overSkip a set or a few songs to finish by midnight.');
     });
 
@@ -417,7 +417,7 @@ describe('Estimated times in the running order', () => {
         await renderSheet(timedSheet({ aim: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
-        await userEvent.click(screen.getByRole('button', { name: "Priya's set options" }));
+        await userEvent.click(screen.getByRole('button', { name: "Priya's set: who's on" }));
         const options = screen.getByRole('group', { name: "Priya's set" });
         // Only aiming: without arrange there's no Skip or Mark as played.
         expect(within(options).queryByRole('button', { name: 'Skip tonight' })).not.toBeInTheDocument();
@@ -748,22 +748,26 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(within(view).getByRole('list', { name: 'Parts on Paranoid' })).toHaveTextContent('DrumsJo');
         expect(within(view).getByRole('button', { name: 'Go to Heavy hour' })).toBeInTheDocument();
 
+        // Members get no host controls; every song has Lyrics, Tab and Play.
+        expect(within(view).queryByRole('group', { name: 'Heavy hour' })).not.toBeInTheDocument();
+        expect(within(within(view).getByRole('list', { name: "Who's on Heavy hour" })).getByRole('link', { name: 'Tab for Paranoid' })).toBeInTheDocument();
+
         await userEvent.click(within(view).getByRole('button', { name: "Priya's set: who's on" }));
         expect(heavy).toHaveAttribute('aria-expanded', 'false');
         expect(within(view).getByRole('list', { name: "Who's on Priya's set" })).toHaveTextContent('Valerie');
     });
 
-    it('keeps the arrows in Reorder mode, so each row has just its ⋯', async () => {
+    it('keeps the arrows in Reorder mode, where rows only move', async () => {
         const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true }) }));
         await renderSheet(emptyStage({ arrange: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const view = await screen.findByRole('dialog', { name: 'Running order' });
         expect(within(view).queryByRole('button', { name: "Move Priya's set up" })).not.toBeInTheDocument();
-        expect(within(view).getByRole('button', { name: "Priya's set options" })).toBeInTheDocument();
+        expect(within(view).getByRole('button', { name: "Priya's set: who's on" })).toBeInTheDocument();
 
         await userEvent.click(within(view).getByRole('button', { name: 'Reorder' }));
-        expect(within(view).queryByRole('button', { name: "Priya's set options" })).not.toBeInTheDocument();
+        expect(within(view).getByRole('button', { name: "Priya's set: who's on" })).toBeDisabled();
         expect(within(view).getByRole('button', { name: 'Move Heavy hour up' })).toBeDisabled();
         await userEvent.click(within(view).getByRole('button', { name: "Move Priya's set up" }));
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/running-order']));

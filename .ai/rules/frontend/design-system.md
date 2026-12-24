@@ -237,14 +237,15 @@ set, its owner, one line of detail and one status. Detail for the host and admin
 how many songs, "15 min late for its aim", "2 lineup changes" ("Song 2 of 3 · Black Dog" on the set on
 now); everyone else sees how many songs. Status, the most pressing first, for the host and admins:
 "Sam isn't here · won't be played" (with "–" for its time; members see this one too), "2 of 3 here",
-"12 open parts", otherwise "Ready" in green. Each row has just ⋯ (Aim at, Put on now, Skip tonight,
-Mark as played, or Not played after all on a played set; skipped sets keep Bring back). Reorder at the
-top swaps every ⋯ for ↑↓ and drops the statuses; Done goes back. On wide screens the view is two
+"12 open parts", otherwise "Ready" in green. There is no ⋯: the host's controls (Aim at, Put on now, Skip
+tonight, Mark as played; Not played after all on a played set, Bring back on a skipped one) sit at the
+top of the set's drop-down. Reorder at the top shows ↑↓ on each row, stops rows unfolding and drops
+the statuses; Done goes back. On wide screens the view is two
 columns: the Now strip beside the running order. Once a jam has finished, admins find Not played
 after all at the foot of a played set's card instead. Estimated times come from the mock-up
 https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G. The foot says "Finishes about
 23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Skip a set or a few
-songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its ⋯ in
+songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its drop-down in
 the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed
 time"), both with Undo. Members see the times as estimates only, never notified when they move: a set card's
 place reads "2nd up · about 21:15" ("… if we start on time" before the jam starts), and the blue box
@@ -261,8 +262,10 @@ free jam, each with Undo. It shows above the running order as Now, and the Live 
 Tapping a set in the running order unfolds it in place (⌄, one at a time; agreed 2026-12-24, mock-up
 https://claude.ai/artifact/MrN57gMD5HuyZb2pyUq3Ac, option A): its songs still to come (all of them
 once played or skipped), each with its parts as small read-only tags in the sheet's colours (others
-green, open amber dashed, you blue), then "Go to Priya's set ›", which closes the view and shows the
-set on the sheet. Reorder hides the ⌄.
+green, open amber dashed, you blue) and the song's Lyrics · Tab · Play, then "Go to Priya's set ›",
+which closes the view and shows the set on the sheet. The host's controls come first (mock-up
+https://claude.ai/artifact/LQk15jnQx81qyrw3CVjcWx). Folded, a set still to come or on now adds
+"You're on keys" in blue and "1 open part" in amber, over its songs still to come. Reorder hides the ⌄.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
