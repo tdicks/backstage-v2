@@ -303,7 +303,8 @@ type HeldLineProps = {
     slot: SheetSlot;
     /** Opens the picker to ask more people, or put someone on. */
     onPick: () => void;
-    onRubOut: () => void;
+    /** Removing the part from the song: only for the people running the set, not the host editing it from the jam. */
+    onRubOut?: () => void;
     onClose: () => void;
     /** Whether members can be asked, or only put straight on: the set's `ask_to_play`. */
     canAsk?: boolean;
@@ -367,7 +368,7 @@ export function SlotChoicesLine({ jamId, slot, onPick, onRubOut, onClose, canAsk
                         }}
                     />
                 ))}
-                <TrayRow mark="−" tone="problem" title={`Remove ${part}`} detail="From this song" onClick={onRubOut} />
+                {onRubOut ? <TrayRow mark="−" tone="problem" title={`Remove ${part}`} detail="From this song" onClick={onRubOut} /> : null}
             </TrayRows>
         </Tray>
     );

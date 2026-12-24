@@ -847,6 +847,37 @@ describe("The jam's host or an admin editing someone else's set", () => {
         expect(screen.queryByRole('button', { name: 'Set options' })).not.toBeInTheDocument();
     });
 
+    it('chooses who plays from the cog on the jam, and nothing else, with Manage set › for the rest', async () => {
+        fakeApi(() => json(200, {}));
+        await renderSheet(sheetWith([{ ...priyasSet(), edit_as: 'host' }]));
+
+        expect(screen.queryByRole('button', { name: "Who's playing bass on Valerie?" })).not.toBeInTheDocument();
+        const cog = screen.getByRole('button', { name: "Edit who plays on Priya's set as host" });
+        expect(cog).toHaveAttribute('aria-pressed', 'false');
+
+        await userEvent.click(cog);
+
+        expect(screen.getByText('Editing as host')).toBeInTheDocument();
+        expect(screen.getByRole('article', { name: "Priya's set" })).toHaveClass('ring-action');
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        expect(screen.getByRole('group', { name: "Who's playing bass?" })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Jo on vocals, Valerie' }));
+        expect(screen.getByRole('button', { name: /^Take Jo off/ })).toBeInTheDocument();
+        // The part itself, the songs and the settings stay with Manage set ›.
+        expect(screen.queryByRole('button', { name: /^Remove vocals/ })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
+        expect(screen.queryByRole('button', { name: '+ Add a part' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Delete song' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Set options' })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: "Manage Priya's set" })).toBeInTheDocument();
+
+        await userEvent.click(cog);
+
+        expect(screen.queryByText('Editing as host')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: "Who's playing bass on Valerie?" })).not.toBeInTheDocument();
+    });
+
     it('features a set with a switch, keeping Options open, and Undo takes it back', async () => {
         const priyas = { ...priyasSet(), id: 2, abilities: { ...priyasSet().abilities, feature: true } };
         const featured = { ...priyas, is_featured: true, version: 2 };

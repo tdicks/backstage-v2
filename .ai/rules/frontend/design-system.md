@@ -179,7 +179,7 @@ Starting and running a set (agreed 2026-12-19): "+ Start a new set" at the end o
 blank set there (`NewSetCard`), the name line ready to type with "{Name}'s set" suggested and "Only you
 see this until you start it". Nothing is saved until "Start set" or Enter, then "Started …" with
 Undo; Cancel, Escape, or tapping away with nothing written drops it (agreed 2026-12-21). "+ Plan a
-set" on Sets works the same with "Plan set". The owner taps the dashed-underlined name to rename it later. Under the songs: "+ Add a song" (search the
+set" on Sets works the same with "Plan set". Renaming it later is under the cog on its page. Under the songs: "+ Add a song" (search the
 songbook, or "+ Add “x” to the songbook" with "Artist"; typing both, "Megadeth - Symphony of
 Destruction", finds the song either way round, or starts the new song split into the two fields, using
 the songbook's known artists to tell which half is which: `SongSearch::writtenAs`; under the songbook matches, a "From Deezer" group with the purple `deezer` "D" mark, rows "title · artist" over "album · m:ss", one tap adds; "Artist" shows artist chips, Deezer ones marked), and nothing else at the bottom. The cog (`Cog6ToothIcon`, "Set options") sits at the right of the line with who runs the set (so a
@@ -506,7 +506,9 @@ of its name's line, opening its page with "‹ Friday jam" to come back.
 
 The set itself is changed only on its page (agreed 2026-12-23, controls mock-up
 https://claude.ai/artifact/JrJg2t5UEzLRdpyCDCzhnK): on a jam a set's card is about who plays what,
-with no options, renaming, description writing or "+ Add a song". "+ Start a new set" on a jam asks
+with no options, renaming, description writing or "+ Add a song". The jam's host and admins get a
+cog on someone else's set there for choosing who plays, and nothing else (see
+permissions-and-abilities.md). "+ Start a new set" on a jam asks
 for the name, then opens the new set's page. On the page the cog opens rows in the calmer style
 (`OptionRow`: how things are in bold, a quiet detail, › to open what changes it; one row open at a
 time). A change keeps the cog and its open row as they are, so several changes can be made in a

@@ -148,6 +148,12 @@ type SetOnSheetProps = {
 
     /** The jam's host or an admin has opened the cog on someone else's set. */
     isEditing?: boolean;
+    /**
+     * Card: the cog for the jam's host or an admin on someone else's open set, which turns on
+     * choosing who plays and nothing else (agreed 2026-12-24, mock-up
+     * https://claude.ai/artifact/MqXrzk8rcjPHW6GvFYuQyi). Manage set › is there for the rest.
+     */
+    onEditingChange?: (isEditing: boolean) => void;
 
     /** Between the header and the songs, e.g. who can see a planned set. */
     note?: ReactNode;
@@ -191,6 +197,7 @@ export function SetOnSheet({
     isJamTakingNames = true,
     tonight,
     isEditing = false,
+    onEditingChange,
     note,
     layout = 'card',
     status,
@@ -574,6 +581,22 @@ export function SetOnSheet({
                     </>
                 ) : undefined
             }
+            action={
+                !isPage && onEditingChange && set.edit_as !== null && isOpen !== false ? (
+                    <button
+                        type="button"
+                        aria-label={`Edit who plays on ${set.name} as ${set.edit_as}`}
+                        aria-pressed={isEditing}
+                        className={cn(
+                            '-my-2 -mr-1 inline-flex size-11 flex-none items-center justify-center rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink',
+                            isEditing ? 'bg-ink/8 text-ink' : 'text-muted',
+                        )}
+                        onClick={() => onEditingChange(!isEditing)}
+                    >
+                        <Cog6ToothIcon className="size-[22px]" aria-hidden="true" />
+                    </button>
+                ) : undefined
+            }
             runByAction={
                 hasOptions ? (
                     <button
@@ -601,9 +624,7 @@ export function SetOnSheet({
                 set.edit_as !== null && isEditing ? (
                     <p className="-mx-4 -mt-3 mb-3 flex items-center gap-2 rounded-t-[4px] bg-action-soft px-4 py-2 text-tag text-action-ink">
                         <ShieldIcon />
-                        <span>
-                            Editing {set.owner.name}’s set as {set.edit_as}
-                        </span>
+                        <span>{isPage ? `Editing ${set.owner.name}’s set as ${set.edit_as}` : `Editing as ${set.edit_as}`}</span>
                     </p>
                 ) : undefined
             }

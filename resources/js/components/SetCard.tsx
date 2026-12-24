@@ -182,7 +182,8 @@ export function SetCard({
                         Featured
                     </p>
                 ) : null}
-                <div className="flex items-start gap-3">
+                {/* A cog sits left of the ⌄, as on the jam's own box (agreed 2026-12-24). */}
+                <div className={cn('flex items-start gap-3', onToggle && action && 'relative')}>
                     <div className="min-w-0 flex-1">
                         {heading ??
                             (onToggle ? (
@@ -198,7 +199,7 @@ export function SetCard({
                                             !isOpen && 'after:absolute after:inset-0',
                                         )}
                                     >
-                                        <span className="min-w-0 flex-1">{title}</span>
+                                        <span className={cn('min-w-0 flex-1', action && 'pr-12')}>{title}</span>
                                         <ChevronDownIcon
                                             className={cn(
                                                 'mt-1 size-5 flex-none text-muted transition-transform motion-reduce:transition-none',
@@ -212,7 +213,7 @@ export function SetCard({
                                 <h2 className="text-heading">{title}</h2>
                             ))}
                     </div>
-                    {action}
+                    {onToggle && action ? <span className="absolute top-0 right-8">{action}</span> : action}
                 </div>
                 {runBy || runByAction ? (
                     <div className="mt-1 flex items-start gap-3">

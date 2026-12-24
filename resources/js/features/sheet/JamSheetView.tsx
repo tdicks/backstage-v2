@@ -46,7 +46,7 @@ import {
     type SheetSong,
 } from './queries';
 
-function slotState(slot: SheetSlot, set: SheetSet): SlotState {
+function slotState(slot: SheetSlot, set: SheetSet, picksWhoPlays: boolean): SlotState {
     if (slot.asks.some((ask) => ask.person.kind === 'you')) {
         return 'asked-you';
     }
@@ -57,7 +57,7 @@ function slotState(slot: SheetSlot, set: SheetSet): SlotState {
 
     // The people running a set choose who plays whether or not it's taking names (a planned set never is).
     if (slot.person === null) {
-        return slot.abilities.sign_up || set.is_taking_names || set.abilities.manage ? 'free' : 'not-taking-names';
+        return slot.abilities.sign_up || set.is_taking_names || picksWhoPlays ? 'free' : 'not-taking-names';
     }
 
     if (slot.person.kind === 'you') {
@@ -89,6 +89,11 @@ type SongProps = {
     alsoOn?: string | null;
     /** Just the notes and their lines, for a song opened on a Sets page card. */
     isTitleHidden?: boolean;
+    /**
+     * The jam's host or an admin has the cog on for someone else's set: they choose who plays each
+     * part, and nothing else (agreed 2026-12-24).
+     */
+    isEditingWhoPlays?: boolean;
 };
 
 /** The rarer tools on an open song: small underlined words, quieter than its links and its parts. */
@@ -104,6 +109,7 @@ export function SongOnSheet({
     isLive = false,
     alsoOn = null,
     isTitleHidden = false,
+    isEditingWhoPlays = false,
 }: SongProps) {
     const { offerUndo, tell } = useUndo();
     const queryClient = useQueryClient();
@@ -112,6 +118,8 @@ export function SongOnSheet({
     const setWrite = useSetWrite(jamId, tell);
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
     const runsSet = set.abilities.manage;
+    // Tapping a part to choose who plays: the people running the set, or the host or an admin editing it here.
+    const picksWhoPlays = runsSet || isEditingWhoPlays;
     const close = () => onOpen(null);
     const openSlots = open?.line === 'slot' ? song.slots.filter((slot) => open.slotIds.includes(slot.id)) : [];
     const answer = useAnswerAsk(jamId);
@@ -254,7 +262,7 @@ export function SongOnSheet({
                 onClose={close}
             />
         ) : null;
-    } else if (open?.line === 'slot' && !runsSet && openSlots.length > 0) {
+    } else if (open?.line === 'slot' && !picksWhoPlays && openSlots.length > 0) {
         below = <AskForPartLine key={openSlots.map((slot) => slot.id).join('-')} jamId={jamId} slots={openSlots} songTitle={song.title} onClose={close} />;
     } else if (open?.line === 'slot' && openSlots.length === 1 && openSlots[0]) {
         const slot = openSlots[0];
@@ -286,7 +294,7 @@ export function SongOnSheet({
                 jamId={jamId}
                 slot={slot}
                 onPick={() => onOpen({ songId: song.id, line: 'slot', slotIds: [slot.id], isPicking: true })}
-                onRubOut={() => rubOutPart(slot)}
+                onRubOut={runsSet ? () => rubOutPart(slot) : undefined}
                 onClose={close}
                 canAsk={set.abilities.ask_to_play}
             />
@@ -328,7 +336,7 @@ export function SongOnSheet({
             }
         >
             {song.slots.map((slot) => {
-                const state = slotState(slot, set);
+                const state = slotState(slot, set, picksWhoPlays);
                 // On the night, a name on a song still to come who hasn't checked in (agreed 2026-12-20).
                 const hereNote =
                     isLive &&
@@ -376,7 +384,7 @@ export function SongOnSheet({
                 if (state === 'asked') {
                     const names = askedNames(slot.asks);
 
-                    return runsSet ? (
+                    return picksWhoPlays ? (
                         <Slot
                             key={slot.id}
                             part={slot.part.name}
@@ -400,7 +408,7 @@ export function SongOnSheet({
                     );
                 }
 
-                if (state === 'free' && runsSet) {
+                if (state === 'free' && picksWhoPlays) {
                     return (
                         <Slot
                             key={slot.id}
@@ -467,7 +475,7 @@ export function SongOnSheet({
                 const isWaiting = slot.swap_asks.length > 0;
                 const openSlot = () => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] });
 
-                if (runsSet && slot.person !== null) {
+                if (picksWhoPlays && slot.person !== null) {
                     return (
                         <Slot
                             key={slot.id}
@@ -651,6 +659,8 @@ export function JamSheetView({
     const { data: me } = useQuery(meQueryOptions());
     // Sets tapped open or folded, against how they start (see startsOpen).
     const [flipped, setFlipped] = useState<number[]>([]);
+    // The one set whose cog is on, for the host or an admin choosing who plays on someone else's set.
+    const [editingSetId, setEditingSetId] = useState<number | null>(null);
     const setWrite = useSetWrite(sheet.id, tell);
     const signUp = useSignUp(sheet.id, tell);
     const takeNameOff = useTakeNameOff(sheet.id, tell);
@@ -827,8 +837,10 @@ export function JamSheetView({
             ) : null}
 
             {shown.map((actual) => {
-                // Someone else's set is changed from its own page (Edit there), so here it's as anyone sees it.
+                // Someone else's set is changed from its own page (Edit there); here the host or an admin can
+                // only choose who plays, under the set's cog (agreed 2026-12-24).
                 const set = asShown(actual, false);
+                const isEditingSet = editingSetId === set.id && set.edit_as !== null;
                 const keptIds = (songsShown(actual) ?? []).map((song) => song.id);
 
                 return (
@@ -841,7 +853,15 @@ export function JamSheetView({
                                 tonight={tonight.get(set.id)}
                                 openLink={<OpenSetLink set={set} from={sheet.name} />}
                                 isOpen={isOpen(set)}
-                                onToggle={() => flip(set.id)}
+                                onToggle={() => {
+                                    flip(set.id);
+                                    setEditingSetId(null);
+                                }}
+                                isEditing={isEditingSet}
+                                onEditingChange={(isEditing) => {
+                                    setEditingSetId(isEditing ? set.id : null);
+                                    setOpen(null);
+                                }}
                             >
                                 {set.songs
                                     .filter((song) => keptIds.includes(song.id))
@@ -858,6 +878,7 @@ export function JamSheetView({
                                             isNow={now?.set_song_id === song.id}
                                             isLive={isLive}
                                             alsoOn={alsoOnFor(set, song)}
+                                            isEditingWhoPlays={isEditingSet}
                                         />
                                     ))}
                             </SetOnSheet>

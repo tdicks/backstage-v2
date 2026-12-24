@@ -58,8 +58,12 @@ the jam's host and admins can do everything the owner can on a set they don't ru
 finishes (`SetPolicy::overrides`, used by `manage`, `rename`, `manageHelpers`, `askToPlay` and
 `SlotPolicy::manage`/`takeNameOff`). The set's `edit_as` (`host`, `admin` or null) tells the app;
 it hides those controls (`features/sheet/editAs.ts`) until they tap Edit at the top right of the set's
-page, which shows "Editing {owner}'s set as admin" (amber, shield icon) until they tap Done. The owner gets one grouped notice
-(`Notices::setChanged`). The back office still never tells anyone this way.
+page, which shows "Editing {owner}'s set as admin" (amber, shield icon) until they tap Done. On the jam
+itself they only choose who plays (agreed 2026-12-24, mock-up https://claude.ai/artifact/MqXrzk8rcjPHW6GvFYuQyi):
+a cog left of the ⌄ on someone else's open set card shows "Editing as host" (or admin) and makes every
+part tappable, with the runner's who-plays trays but no song or part tools, no Remove {part}, no
+options; Manage set › is there for the rest. The owner gets one grouped notice
+(`Notices::setChanged`) either way. The back office still never tells anyone this way.
 
 Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set, agreed
 2026-12-19): the people running the set, the jam's host and admins (on any set), from the day of
