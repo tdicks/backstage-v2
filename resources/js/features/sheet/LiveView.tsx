@@ -5,9 +5,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
 import { LiveSheetProvider } from './liveSheet';
-import { goToSetEvent, NowStrip, RunningOrderList, useNight, yourTurnShort } from './NowStrip';
+import { goToSetEvent, NowStrip, primary, RunningOrderList, useNight, yourTurnShort } from './NowStrip';
+import { OnNowSet, useTickOff } from './RunSheet';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
-import { liveInWords } from './tonight';
+import { liveInWords, seesEstimates, songStartsAt, yourTurnInWords } from './tonight';
 
 /**
  * One Live button on every page (agreed 2026-12-24, mock-up
@@ -96,11 +97,13 @@ function SheetPill({ sheet, className, chevron, onOpen }: { sheet: JamSheet; cla
     const { turn } = useNight(sheet);
     const live = liveInWords(sheet);
 
+    const { label, opens } = buttonWords(sheet);
+
     return (
-        <button type="button" aria-label={`Live: ${live.words}. Open the running order`} onClick={onOpen} className={className}>
+        <button type="button" aria-label={`${label}: ${live.words}. ${opens}`} onClick={onOpen} className={className}>
             <Dot isOn={live.isOn} />
             <span className="min-w-0 flex-1 truncate text-left">
-                <b className="font-semibold">Live</b> · {live.words}
+                <b className="font-semibold">{label}</b> · {live.words}
             </span>
             {turn ? (
                 <span data-theme="night" className="shrink-0 rounded-full bg-you-soft px-2 py-0.5 text-tag text-you-ink">
@@ -111,6 +114,14 @@ function SheetPill({ sheet, className, chevron, onOpen }: { sheet: JamSheet; cla
             )}
         </button>
     );
+}
+
+/**
+ * The host and admins' button says Run sheet, as the view it opens does (agreed 2026-12-25);
+ * everyone else's says Live and opens the running order.
+ */
+function buttonWords(sheet: JamSheet): { label: string; opens: string } {
+    return sheet.abilities.arrange ? { label: 'Run sheet', opens: 'Open the run sheet' } : { label: 'Live', opens: 'Open the running order' };
 }
 
 /** "next", "now", "2": the badge's tag when you're up. */
@@ -171,10 +182,12 @@ function SheetBadge({ sheet, className, onOpen }: { sheet: JamSheet; className: 
     const live = liveInWords(sheet);
     const yours = turn ? `, you're on ${turn.songsAway === 0 ? 'now' : turn.songsAway === 1 ? 'next' : `in ${turn.songsAway} songs`}` : '';
 
+    const { label, opens } = buttonWords(sheet);
+
     return (
-        <button type="button" aria-label={`Live: ${live.words}${yours}. Open the running order`} onClick={onOpen} className={className}>
+        <button type="button" aria-label={`${label}: ${live.words}${yours}. ${opens}`} onClick={onOpen} className={className}>
             <Dot isOn={live.isOn} />
-            Live
+            {label}
             {turn ? <BadgeTag>{turnTag(turn.songsAway)}</BadgeTag> : null}
         </button>
     );
@@ -266,18 +279,20 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
     }, [onClose]);
 
     const status = sheet.status === 'in_session' ? 'on now' : sheet.status === 'finished' ? 'finished' : `goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
+    // The host and admins (who arrange it) run the night from it; everyone else follows along (agreed 2026-12-25).
+    const title = sheet.abilities.arrange ? 'Run sheet' : 'Running order';
 
     return (
         <div
             role="dialog"
             aria-modal="true"
-            aria-label="Running order"
+            aria-label={title}
             data-theme="night"
             className="fixed inset-0 z-40 flex flex-col bg-live text-live-ink motion-safe:animate-[view-up_180ms_ease-out]"
         >
             <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 lg:max-w-5xl pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
                 <div className="min-w-0 flex-1 leading-tight">
-                    <h2 className="text-heading">Running order</h2>
+                    <h2 className="text-heading">{title}</h2>
                     <p className="truncate text-detail opacity-80">
                         {sheet.name} · {status}
                     </p>
@@ -285,7 +300,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                 <button
                     ref={closeRef}
                     type="button"
-                    aria-label="Close the running order"
+                    aria-label={`Close the ${title.toLowerCase()}`}
                     onClick={onClose}
                     className="inline-grid size-11 flex-none place-items-center rounded-[3px] border border-live-ink/45 focus-visible:outline-2 focus-visible:outline-live-ink"
                 >
@@ -297,9 +312,9 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                     <p className="px-3 py-4 text-body">{sheet.name} isn’t on tonight.</p>
                 ) : (
                     // Two columns on wide screens: what's on beside the running order, so the list rarely scrolls.
-                    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+                    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
                         <div className="lg:sticky lg:top-0">
-                            <NowStrip sheet={sheet} isInView />
+                            <OnStage sheet={sheet} onGoToSet={onGoToSet} />
                         </div>
                         {sheet.sets.length > 0 ? (
                             <div className="px-3 lg:px-0">
@@ -312,6 +327,68 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
         </div>
     );
 }
+
+/**
+ * The top of the run sheet. With a song on: the set on now with its songs, a tick circle each, and
+ * one big "✓ War Pigs played" for the song on now; ticking the last one ends its turn. Otherwise what
+ * the strip says: before it starts, nothing on yet (Start the set), or a free jam.
+ */
+function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
+    const { now, turn, write, offerUndo } = useNight(sheet);
+    const tickOff = useTickOff(sheet.id);
+
+    if (!now) {
+        return <NowStrip sheet={sheet} isInView />;
+    }
+
+    const { set, song } = now;
+    const canArrange = sheet.abilities.arrange;
+    const tools = [
+        canArrange ? (
+            <button
+                key="not-tonight"
+                type="button"
+                className={runSheetWord}
+                onClick={() =>
+                    void write({ kind: 'skip-set', setId: set.id }).then(
+                        (answer) =>
+                            answer && offerUndo({ message: `${set.name} not tonight`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
+                    )
+                }
+            >
+                Not tonight
+            </button>
+        ) : null,
+        onGoToSet ? (
+            <button key="sheet" type="button" aria-label={`${set.name} on the sheet`} className={cn(runSheetWord, 'gap-0.5')} onClick={() => onGoToSet(set.id)}>
+                Sheet
+                <ChevronRightIcon className="size-4" aria-hidden="true" />
+            </button>
+        ) : null,
+    ].filter(Boolean);
+
+    return (
+        <div className="flex flex-col gap-2.5 px-3 lg:px-0">
+            <OnNowSet sheet={sheet} now={now} tools={tools} />
+            {set.abilities.tick_off ? (
+                <button type="button" className={cn(primary, 'min-h-12 w-full justify-center text-heading')} onClick={() => tickOff(song)}>
+                    ✓ {song.title} played
+                </button>
+            ) : null}
+            {turn ? (
+                <p className="rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">
+                    {yourTurnInWords(turn, set.id)}
+                    {turn.songsAway > 0 && seesEstimates(sheet) && songStartsAt(sheet, turn.song.id) ? (
+                        <span className="font-normal"> · about {songStartsAt(sheet, turn.song.id)}</span>
+                    ) : null}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+const runSheetWord =
+    'inline-flex min-h-10 items-center px-1 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
 
 function Scroller({ children }: { children: ReactNode }) {
     return (

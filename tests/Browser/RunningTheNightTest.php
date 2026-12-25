@@ -35,30 +35,30 @@ function liveJam(): array
     return ['jam' => $jam, 'heavy' => $heavy, 'paranoid' => $paranoid];
 }
 
-it('runs the night from the Now strip: Next song, Undo, and the running order', function (): void {
-    ['jam' => $jam, 'paranoid' => $paranoid] = liveJam();
+it('runs the night from the run sheet: the big tick, Undo, and putting a set on now', function (): void {
+    ['jam' => $jam, 'heavy' => $heavy] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
     visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->assertSee('Now · Heavy hour')
-        ->assertSee('Enter Sandman')
-        ->click('button:text-is("Next song →")')
-        ->assertSee('Enter Sandman played · Paranoid is on')
-        ->assertSee('Jo on drums')
-        ->assertVisible('a[aria-label="Lyrics for Paranoid"]')
-        ->assertVisible('a[aria-label="Tab for Paranoid"]')
-        ->screenshot(filename: 'now-strip')
-        ->click('button[aria-label="Running order"]')
-        ->assertVisible('[role="dialog"][aria-label="Running order"]')
-        ->click('button[aria-label="Priya\'s set: who\'s on"]')
+        ->assertNotPresent('button:text-is("Next song →")')
+        ->click('button[aria-label="Run sheet"]')
+        ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
+        ->click('[role="dialog"] button:text-is("✓ Enter Sandman played")')
+        ->assertSee('Enter Sandman ticked off as played')
+        ->assertSee('✓ Paranoid played')
+        ->assertSee('Jo drums')
+        ->assertVisible('[role="dialog"] a[aria-label="Lyrics for Paranoid"]')
+        ->screenshot(filename: 'run-sheet')
+        ->click('[role="dialog"] ol[aria-label="Running order"] button[aria-label="Priya\'s set"]')
         ->click('button:text-is("Put on now")')
         ->assertSee("Priya's set is on now")
-        ->assertSee('Now · Priya\'s set')
-        ->screenshot(filename: 'running-order')
+        ->assertVisible('[role="dialog"] section[aria-label="On now: Priya\'s set"]')
+        ->screenshot(filename: 'run-sheet-put-on')
         ->assertNoJavaScriptErrors();
 
-    expect($paranoid->fresh()->played_at)->toBeNull();
+    expect($heavy->setSongs()->where('position', 1)->value('played_at'))->not->toBeNull();
 });
 
 it('shows the strip beside the sheet on a wide screen', function (): void {
@@ -72,19 +72,19 @@ it('shows the strip beside the sheet on a wide screen', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the Live badge at the top of the page, scrolling with it, moving on only in the running order', function (): void {
+it('keeps the Run sheet badge at the top of the page, scrolling with it, ticking off only in the run sheet', function (): void {
     liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
     $page = visit('/songbook')->on()->mobile()
-        ->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman"]')
+        ->assertVisible('.stays-put-live button[aria-label^="Run sheet: Enter Sandman"]')
         ->assertNotPresent('.stays-put-live button:text-is("Next →")');
 
     expect($page->script('getComputedStyle(document.querySelector(".stays-put-live")).position'))->toBe('absolute');
 
-    $page->click('.stays-put-live button[aria-label^="Live:"]')
-        ->click('[role="dialog"] button:text-is("Next song →")')
-        ->assertSee('Enter Sandman played · Paranoid is on')
+    $page->click('.stays-put-live button[aria-label^="Run sheet:"]')
+        ->click('[role="dialog"] button:text-is("✓ Enter Sandman played")')
+        ->assertSee('Enter Sandman ticked off as played')
         ->assertNoJavaScriptErrors();
 
     // Undo sits at the bottom of the screen while the view is open, clear of its buttons.
@@ -99,10 +99,10 @@ it('hides the Live badge on the jam page while the strip shows, and opens the vi
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->assertSee('Now · Heavy hour')
-        ->assertMissing('.stays-put-live button[aria-label^="Live:"]');
+        ->assertMissing('.stays-put-live button[aria-label^="Run sheet:"]');
 
-    $page->click('section[aria-label="Now"] button[aria-label="Open the running order"]')
-        ->assertVisible('[role="dialog"][aria-label="Running order"]')
+    $page->click('section[aria-label="Now"] button[aria-label="Open the run sheet"]')
+        ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
         ->assertNoJavaScriptErrors();
 });
 
@@ -113,7 +113,7 @@ it('puts the Live badge at the top right of every place, with the page\'s own co
 
     foreach (['/' => 'home', '/jams' => 'jams', '/sets' => 'sets', '/songbook' => 'songbook', '/you' => 'you'] as $path => $name) {
         visit($path)->on()->mobile()
-            ->assertVisible('.stays-put-live button[aria-label^="Live:"]')
+            ->assertVisible('.stays-put-live button[aria-label^="Run sheet:"]')
             ->screenshot(filename: "live-badge-{$name}")
             ->assertNoJavaScriptErrors();
     }
@@ -136,19 +136,19 @@ it('puts the Live badge at the top right of every place, with the page\'s own co
     expect($gap)->toBeGreaterThanOrEqual(0);
 });
 
-it('jumps to a set from the full-screen running order, closing it, with the set clear of the pinned bar', function (): void {
+it('jumps to a set from the run sheet, closing it, with the set clear of the pinned bar', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
     $priyasId = $jam->sets()->where('name', "Priya's set")->value('id');
 
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->click('button[aria-label="Running order"]')
-        ->assertVisible('[role="dialog"][aria-label="Running order"]')
-        ->click('button[aria-label="Priya\'s set: who\'s on"]')
+        ->click('button[aria-label="Run sheet"]')
+        ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
+        ->click('[role="dialog"] ol[aria-label="Running order"] button[aria-label="Priya\'s set"]')
         ->assertSee('Valerie')
-        ->screenshot(filename: 'who-is-on')
-        ->click('button:text-is("Go to Priya\'s set")')
+        ->screenshot(filename: 'run-sheet-unfolded')
+        ->click('button[aria-label="Priya\'s set on the sheet"]')
         ->assertNotPresent('[role="dialog"]')
         ->wait(0.5);
 
@@ -164,18 +164,18 @@ it('jumps to a set from the full-screen running order, closing it, with the set 
     $page->screenshot(filename: 'jump-to-set')->assertNoJavaScriptErrors();
 });
 
-it('shows the Live pill on every page while a jam is on, opening the running order full screen until back', function (): void {
+it('shows the Run sheet pill on every page while a jam is on, opening the run sheet full screen until back', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
     visit('/songbook')
         ->on()->mobile()
-        ->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman · Heavy hour"]')
+        ->assertVisible('.stays-put-live button[aria-label^="Run sheet: Enter Sandman · Heavy hour"]')
         ->screenshot(filename: 'live-pill')
-        ->click('.stays-put-live button[aria-label^="Live:"]')
-        ->assertVisible('[role="dialog"][aria-label="Running order"]')
+        ->click('.stays-put-live button[aria-label^="Run sheet:"]')
+        ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
         ->assertSee('Friday jam · on now')
-        ->assertSee('Next song →')
+        ->assertSee('✓ Enter Sandman played')
         ->screenshot(filename: 'running-order-full-screen')
         ->back()
         ->assertNotPresent('[role="dialog"]')
@@ -195,16 +195,16 @@ it('shows estimated times, who is here and an aimed time in the running order', 
 
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->assertSee('Running order · times are estimates')
-        ->click('button[aria-label="Running order"]')
+        ->assertSee('Run sheet · times are estimates')
+        ->click('button[aria-label="Run sheet"]')
         // Heavy hour is on; Priya has checked in for hers.
         ->assertSee('left')
-        ->assertSee('Ready')
+        ->assertSee('All here')
         ->assertSee('Finishes about')
-        ->click('button[aria-label="Priya\'s set: who\'s on"]')
-        ->select('[role="group"][aria-label="Priya\'s set"] select[aria-label="Aim at, hour"]', '22')
-        ->select('[role="group"][aria-label="Priya\'s set"] select[aria-label="Aim at, minutes"]', '30')
-        ->click('[role="group"][aria-label="Priya\'s set"] button:text-is("Save")')
+        ->click('[role="dialog"] ol[aria-label="Running order"] button[aria-label="Priya\'s set"]')
+        ->select('[role="group"][aria-label="Priya\'s set: tools"] select[aria-label="Aim at, hour"]', '22')
+        ->select('[role="group"][aria-label="Priya\'s set: tools"] select[aria-label="Aim at, minutes"]', '30')
+        ->click('[role="group"][aria-label="Priya\'s set: tools"] button:text-is("Save")')
         ->assertSee("Aimed Priya's set at 22:30")
         ->assertSee('aim 22:30')
         ->screenshot(filename: 'running-order-times')
@@ -258,12 +258,12 @@ it('puts on a free jam, names it, and starts the next set from it', function ():
     expect($jam->fresh()->free_jam_started_at)->toBeNull();
 });
 
-it('shows the full-screen running order in two columns on a wide screen', function (): void {
+it('shows the run sheet in two columns on a wide screen', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
     visit("/jams/{$jam->id}?live={$jam->id}")
-        ->assertVisible('[role="dialog"][aria-label="Running order"]')
+        ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
         ->assertSee('Still to come')
         ->screenshot(filename: 'running-order-wide')
         ->assertNoJavaScriptErrors();

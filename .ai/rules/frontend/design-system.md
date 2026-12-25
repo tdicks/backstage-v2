@@ -222,7 +222,7 @@ drums · 4 open parts"; agreed 2026-12-24, mock-up https://claude.ai/artifact/Np
 Tab links for it (plain words with icons, as on paper, open in a new tab; a microphone, and a guitar that turns into drums and
 back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
 not on the Live pill), "You're on
-keys in 2 songs", Skipped songs stay in view with their parts, on the sheet and in the running order's drop-down, marked Skipped: they can come back later (agreed 2026-12-25). Played songs keep their parts showing: nothing on the sheet moves or folds when the jam goes live (agreed 2026-12-25, mock-up https://claude.ai/artifact/94HE4SkZx2dSouFx6bUz8L). The host's pen: while live, anyone who can tick songs off gets a tick circle in place of each song's ⌄ (same row size; the title still opens the song), with Undo; the drawer's ✓ Played word shows only when the jam isn't on. The line under the jam name reads "● On now · War Pigs ›", and tapping the song scrolls to it. Next song → (ticks it off; on a set's last song it reads End set and the separate End set goes, agreed 2026-12-25), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
+keys in 2 songs", Skipped songs stay in view with their parts, on the sheet and in the running order's drop-down, marked Skipped: they can come back later (agreed 2026-12-25). Played songs keep their parts showing: nothing on the sheet moves or folds when the jam goes live (agreed 2026-12-25, mock-up https://claude.ai/artifact/94HE4SkZx2dSouFx6bUz8L). The host's pen: while live, anyone who can tick songs off gets a tick circle in place of each song's ⌄ (same row size; the title still opens the song), with Undo; the drawer's ✓ Played word shows only when the jam isn't on. The line under the jam name reads "● On now · War Pigs ›", and tapping the song scrolls to it. Next song, Skip and End set went on 2026-12-25: ticking songs off moves the night on (the run sheet, below). Then what's next
 (one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
 When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
 lead vocals" in blue; further off, the box stays. The Then line (and Coming up) names your part on
@@ -236,15 +236,12 @@ set, its owner, one line of detail and one status. Detail for the host and admin
 how many songs, "15 min late for its aim", "2 lineup changes" ("Song 2 of 3 · Black Dog" on the set on
 now); everyone else sees how many songs. Status, the most pressing first, for the host and admins:
 "Sam isn't here · won't be played" (with "–" for its time; members see this one too), "2 of 3 here",
-"12 open parts", otherwise "Ready" in green. There is no ⋯: the host's controls (Aim at, Put on now, Skip
-tonight, Mark as played; Not played after all on a played set, Bring back on a skipped one) sit at the
-top of the set's drop-down. Reorder at the top shows ↑↓ on each row, stops rows unfolding and drops
-the statuses; Done goes back. On wide screens the view is two
-columns: the Now strip beside the running order. Once a jam has finished, admins find Not played
+"12 open parts", otherwise "Ready" in green. There is no ⋯ and no drop-down menu: a set's tools unfold in place (below). On wide screens the view is two
+columns: what's on beside the running order. Once a jam has finished, admins find Not played
 after all at the foot of a played set's card instead. Estimated times come from the mock-up
 https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G. The foot says "Finishes about
-23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Skip a set or a few
-songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its drop-down in
+23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Take a set or a few
+songs off to finish by midnight." Nothing moves by itself. The host and admins aim a set from its drop-down in
 the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed
 time"), both with Undo. Both pick the time in five-minute steps (`FiveMinuteTime`, agreed
 2026-12-25): an hour list and a minutes list of 00, 05… 55, starting from the estimate or the aim
@@ -264,13 +261,25 @@ A free jam (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQ
 "Free jam" sits beside Start when nothing's on. While it's on, the strip shows its name ("Free jam"
 unless renamed) and "since 21:40", nothing more; the host gets Start the next set →, Rename and End
 free jam, each with Undo. It shows above the running order as Now, and the Live words use its name.
-Tapping a set in the running order unfolds it in place (⌄, one at a time; agreed 2026-12-24, mock-up
-https://claude.ai/artifact/MrN57gMD5HuyZb2pyUq3Ac, option A): its songs still to come (all of them
-once played or skipped), each with its parts as small read-only tags in the sheet's colours (others
-green, open amber dashed, you blue) and the song's Lyrics · Tab · Play, then "Go to Priya's set ›",
-which closes the view and shows the set on the sheet. The host's controls come first (mock-up
-https://claude.ai/artifact/LQk15jnQx81qyrw3CVjcWx). Folded, a set still to come or on now adds
-"You're on keys" in blue and "1 open part" in amber, over its songs still to come. Reorder hides the ⌄.
+The run sheet (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA): the host's
+place for running the night; the jam page stays the sign-up sheet. Hosts and admins (`arrange`) see it
+titled "Run sheet"; everyone else sees the same place as "Running order", with no tools. At the top, the
+set on now with all its songs: a tick circle each for whoever can tick off, NOW on the song on now with
+its Lyrics · Tab · Play, who's on each song in plain words ("Dee drums · bass needed", "Bob lead guitar
+(not in yet)", "bass: Jane not coming" in red; words, not part notes, so nothing looks like it changes
+who plays), and "To call out" for what the rest of the set needs; under it one big amber "✓ War Pigs
+played" for the song on now, with Undo. Its ⌄ unfolds Not tonight · Sheet ›. Below it the running order
+without the set on now. Tapping a set unfolds it in place (⌄, one at a time): its tools as plain words
+for the host and admins (Put on now · ↑ Up · ↓ Down · Not tonight, or Not played after all / Bring back,
+then the Aim at form) and Sheet › for everyone (closes the view and shows the set on the sheet); then
+its songs with who's on them in plain words, and what it needs. What a set needs (`needsOf`) is grouped
+by person and by song, with parts and songs in bold: "Jane isn't coming: bass on Keelhauled, Hangover
+and Drink" (red; definite, shown any time, and those parts count as needed), "Bob hasn't checked in
+yet: lead guitar on Keelhauled" (grey; softer, they may have forgotten, only once the jam is on), then
+"Needs lead guitar and vocals on War Pigs" (amber). Folded, the host sees one tag each: "Jane not
+coming", "Bob not in yet", "2 needed", or "All here" once it's on; a set whose owner isn't here says
+"Sam isn't here · won't be played" instead, for everyone. Your own parts still show in blue. There's no
+Reorder mode and no Mark as played (ticking does it).
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
@@ -280,10 +289,11 @@ the screen stays free for Undo. A page's own corner controls (the +, Edit on a s
 add `roomForLiveBadge` (or use --live-badge-room) to any new one. A still red on-air dot while
 something's on, a hollow ring when nothing is, and a small blue tag when
 you're up ("next", "2", "now"). Wider screens get a pill on the right of the top bar instead: "●
-Live · Black Dog · Opener ›", with "You: next" in place of the ›. Neither moves the jam on: Next song
-and Start live only in the Now strip and the running order, so they're pressed on purpose. Both
-open the running order full screen, the one allowed full-screen view: the `live` search parameter,
-so ✕, Escape and the back gesture all close it and you land where you were. Inside, the Now strip
+Live · Black Dog · Opener ›", with "You: next" in place of the ›. For the host and admins both say
+"Run sheet" instead of Live (agreed 2026-12-25). Neither moves the jam on: ticking and Start live
+only on the sheet, the strip and the run sheet, so they're pressed on purpose. Both
+open the running order (the run sheet) full screen, the one allowed full-screen view: the `live` search parameter,
+so ✕, Escape and the back gesture all close it and you land where you were. Inside, what's on
 and the running order; nothing pops up inside it, and Undo toasts show above it, at the bottom of the screen (it covers the nav; `data-live-view` on the page). The Now strip's
 "Running order ›" opens the same view. On the jam's own page the badge and the pill step aside
 while the Now strip is on screen (it already says what's on);
@@ -391,8 +401,8 @@ says how things are, never an action ("unschedule" is inside the row, not under 
 - The live jam is the desk at night (agreed 2026-12-24, mock-ups https://claude.ai/artifact/RsAVmAykcUQJtTamhnpDZ7
   option B and https://claude.ai/artifact/QiuRjSjJjKmm53WfLk4Tyz option A): the Now strip, the running
   order and the LIVE badge/pill are navy (`bg-live`) with `data-theme="night"`, which gives paper and
-  notes their dark versions (others green, you blue, open amber dashed). Next song and Start are the
-  amber filled button; Skip, End set and the running order's controls are plain underlined words.
+  notes their dark versions (others green, you blue, open amber dashed). ✓ Played and Start are the
+  amber filled button; the running order's tools are plain underlined words.
   Live is a red on-air dot (`bg-on-air`, holding still), also for "On now" everywhere; the set on
   now has a red edge on its left. Green means other people only.
 - Use `filledButton` and `plainButton` from `components/buttons.ts` for the button pair (plain word

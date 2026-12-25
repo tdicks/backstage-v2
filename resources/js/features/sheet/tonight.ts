@@ -35,11 +35,113 @@ export function isStillToCome(song: SheetSong): boolean {
     return song.played_at === null && !song.is_skipped;
 }
 
-/** The song on now first, then everything still to come, in running order. */
+/**
+ * The song on now first, then everything still to come, in running order. On the set on now, songs
+ * the host's ticks passed over aren't coming up (agreed 2026-12-25): they wait until the set goes on again.
+ */
 export function upcoming(sheet: JamSheet): Upcoming[] {
+    const nowId = sheet.tonight?.now?.set_song_id;
+
     return setsInRunningOrder(sheet)
         .filter(({ tonight }) => tonight.state === 'on_now' || tonight.state === 'to_come')
-        .flatMap(({ set }) => set.songs.filter(isStillToCome).map((song) => ({ set, song })));
+        .flatMap(({ set, tonight }) => {
+            const from =
+                tonight.state === 'on_now'
+                    ? Math.max(
+                          0,
+                          set.songs.findIndex((song) => song.id === nowId),
+                      )
+                    : 0;
+
+            return set.songs
+                .slice(from)
+                .filter(isStillToCome)
+                .map((song) => ({ set, song }));
+        });
+}
+
+/** A part and the songs it's on: "bass on Keelhauled, Hangover and Drink". */
+export type PartOnSongs = { part: string; songs: string[] };
+
+/**
+ * What a set still needs (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA):
+ * who isn't coming (definite) and, while the jam is on, who hasn't checked in yet (they may have
+ * forgotten), each with their parts grouped across the songs; then the open parts, song by song.
+ * Only songs still to come count.
+ */
+export type SetNeeds = {
+    notComing: { name: string; parts: PartOnSongs[] }[];
+    notInYet: { name: string; parts: PartOnSongs[] }[];
+    open: { song: string; parts: string[] }[];
+};
+
+export function needsOf(set: SheetSet, isLive: boolean, songs: SheetSong[] = set.songs.filter(isStillToCome)): SetNeeds {
+    const people = new Map<string, { name: string; isNotComing: boolean; parts: PartOnSongs[] }>();
+    const open: SetNeeds['open'] = [];
+
+    for (const song of songs) {
+        const missing = song.slots.filter((slot) => slot.person === null).map((slot) => slot.part.name.toLowerCase());
+
+        if (missing.length > 0) {
+            open.push({ song: song.title, parts: missing });
+        }
+
+        for (const slot of song.slots) {
+            const person = slot.person;
+
+            if (person === null || person.kind === 'guest' || person.kind === 'former') {
+                continue;
+            }
+
+            const isNotComing = person.attendance === 'not_coming';
+
+            if (!isNotComing && (!isLive || person.is_here)) {
+                continue;
+            }
+
+            const key = String(person.id);
+            const entry = people.get(key) ?? { name: person.kind === 'you' ? 'You' : person.name, isNotComing, parts: [] };
+            const part = slot.part.name.toLowerCase();
+            const onPart = entry.parts.find((each) => each.part === part);
+
+            if (onPart) {
+                onPart.songs.push(song.title);
+            } else {
+                entry.parts.push({ part, songs: [song.title] });
+            }
+
+            people.set(key, entry);
+        }
+    }
+
+    const all = [...people.values()];
+
+    return {
+        notComing: all.filter((each) => each.isNotComing).map(({ name, parts }) => ({ name, parts })),
+        notInYet: all.filter((each) => !each.isNotComing).map(({ name, parts }) => ({ name, parts })),
+        open,
+    };
+}
+
+/** "Jane not coming", "Bob not in yet", "2 needed", "All here": a folded set's summary for the host. */
+export function needsSummary(needs: SetNeeds, isLive: boolean): { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] {
+    const names = (people: { name: string }[]) => people.map((person) => person.name).join(', ');
+    const needed = needs.open.reduce((count, song) => count + song.parts.length, 0);
+    const tags: { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] = [];
+
+    if (needs.notComing.length > 0) {
+        tags.push({ words: `${names(needs.notComing)} not coming`, tone: 'problem' });
+    }
+
+    if (needs.notInYet.length > 0) {
+        tags.push({ words: `${names(needs.notInYet)} not in yet`, tone: 'quiet' });
+    }
+
+    if (needed > 0) {
+        tags.push({ words: `${needed} needed`, tone: 'open' });
+    }
+
+    return tags.length === 0 && isLive ? [{ words: 'All here', tone: 'ready' }] : tags;
 }
 
 function nameOn(slot: SheetSlot): string {
