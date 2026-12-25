@@ -38,6 +38,7 @@ export function isStillToCome(song: SheetSong): boolean {
 /**
  * The song on now first, then everything still to come, in running order. On the set on now, songs
  * the host's ticks passed over aren't coming up (agreed 2026-12-25): they wait until the set goes on again.
+ * Once every song on it is ticked, nothing on it is (it stays on stage until it's finished).
  */
 export function upcoming(sheet: JamSheet): Upcoming[] {
     const nowId = sheet.tonight?.now?.set_song_id;
@@ -45,6 +46,10 @@ export function upcoming(sheet: JamSheet): Upcoming[] {
     return setsInRunningOrder(sheet)
         .filter(({ tonight }) => tonight.state === 'on_now' || tonight.state === 'to_come')
         .flatMap(({ set, tonight }) => {
+            if (tonight.state === 'on_now' && !nowId) {
+                return [];
+            }
+
             const from =
                 tonight.state === 'on_now'
                     ? Math.max(
@@ -360,10 +365,18 @@ export function freeJamSince(freeJam: { since: string }): string {
 
 export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
     const list = upcoming(sheet);
-    const now = sheet.tonight?.now ? list[0] : undefined;
+    const onStage = sheet.tonight?.now;
+    const now = onStage?.set_song_id ? list[0] : undefined;
 
     if (now) {
         return { words: `${now.song.title} · ${now.set.name}`, isOn: true };
+    }
+
+    // Every song ticked, waiting for the host to say it's finished.
+    const stageSet = onStage ? sheet.sets.find((set) => set.id === onStage.set_id) : undefined;
+
+    if (stageSet) {
+        return { words: stageSet.name, isOn: true };
     }
 
     if (sheet.tonight?.free_jam) {

@@ -15,8 +15,8 @@ use Illuminate\Support\Collection;
  * The night's running order: a jam's sets in the order they play, which is separate from where
  * they sit on the sheet, and the song on now. The jam stores only which set is on stage
  * (`on_stage_set_id`, agreed 2026-12-24) and when it went on; the song on now follows the host's
- * ticks (see nextSongIn). Nothing's on when no set is on stage, or the one on stage has nothing
- * left: the night starts empty, and a set ending clears the stage until the next is started.
+ * ticks (see nextSongIn). The night starts empty; a set stays on stage until it's finished, taken
+ * off or not tonight, and the stage is empty until the next is started.
  * Needs the jam's sets and their set songs loaded.
  */
 final class RunningOrder
@@ -42,20 +42,27 @@ final class RunningOrder
             && $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable());
     }
 
-    /** The song on now, while the jam is in session. */
+    /**
+     * The set on stage while the jam is in session. It stays there, even with every song ticked,
+     * until the host says it's finished, takes it off stage or says not tonight (agreed 2026-12-25).
+     */
+    public static function onStage(Jam $jam): ?Set
+    {
+        if ($jam->status !== JamStatus::InSession || $jam->on_stage_set_id === null) {
+            return null;
+        }
+
+        $set = $jam->sets->firstWhere('id', $jam->on_stage_set_id);
+
+        return $set !== null && $set->played_at === null && $set->skipped_at === null ? $set : null;
+    }
+
+    /** The song on now, while the jam is in session: none once the set on stage is all ticked. */
     public static function now(Jam $jam): ?SetSong
     {
-        if ($jam->status !== JamStatus::InSession) {
-            return null;
-        }
+        $set = self::onStage($jam);
 
-        $set = $jam->on_stage_set_id === null ? null : $jam->sets->firstWhere('id', $jam->on_stage_set_id);
-
-        if ($set === null || ! self::isStillToCome($set)) {
-            return null;
-        }
-
-        return self::nextSongIn($set, $jam->on_stage_at);
+        return $set === null ? null : self::nextSongIn($set, $jam->on_stage_at);
     }
 
     /**
@@ -88,14 +95,14 @@ final class RunningOrder
      */
     public static function tonight(Jam $jam): array
     {
-        $now = self::now($jam);
+        $onStage = self::onStage($jam);
         $place = 0;
 
-        return self::sets($jam)->map(function (Set $set) use ($now, &$place): array {
+        return self::sets($jam)->map(function (Set $set) use ($onStage, &$place): array {
             $state = match (true) {
                 $set->skipped_at !== null => 'skipped',
+                $onStage !== null && $onStage->id === $set->id => 'on_now',
                 $set->played_at !== null || ! self::isStillToCome($set) && $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->played_at !== null) => 'played',
-                $now !== null && $now->set_id === $set->id => 'on_now',
                 default => 'to_come',
             };
 
@@ -110,7 +117,7 @@ final class RunningOrder
     /** Whether this person is up there now: running the set that's on, or down for a part in it. */
     public static function isOnStage(Jam $jam, ?Person $person): bool
     {
-        $set = self::now($jam)?->set;
+        $set = self::onStage($jam);
 
         if ($person === null || $set === null) {
             return false;

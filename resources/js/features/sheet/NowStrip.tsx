@@ -56,14 +56,18 @@ export function useNight(sheet: JamSheet) {
     const list = upcoming(sheet);
     // Nothing's on until a set is started (agreed 2026-12-24): then the first song in the list is still to come.
     const now = isLive && sheet.tonight?.now && list[0]?.song.id === sheet.tonight.now.set_song_id ? list[0] : null;
-    const upFirst = isLive && !now ? (list[0]?.set ?? null) : null;
+    // The set on stage stays there, even with every song ticked, until it's finished (agreed 2026-12-25).
+    const stageNow = isLive ? sheet.tonight?.now : null;
+    const stageSet = stageNow ? (sheet.sets.find((set) => set.id === stageNow.set_id) ?? null) : null;
+    const stage = stageSet && stageNow ? { set: stageSet, song: now?.song ?? null, since: stageNow.since } : null;
+    const upFirst = isLive && !stage ? (list[0]?.set ?? null) : null;
     const after = now ? list[1] : undefined;
     const nextTurn = isLive ? yourNextTurn(list) : null;
     const turn = nextTurn && !now ? { ...nextTurn, songsAway: nextTurn.songsAway + 1 } : nextTurn;
     // Agreed 2026-12-24: when your song is the next one, the Then line says so and the blue box goes.
     const isYoursNext = turn !== null && turn.songsAway === 1 && after !== undefined;
 
-    const freeJam = isLive && !now ? (sheet.tonight?.free_jam ?? null) : null;
+    const freeJam = isLive && !stage ? (sheet.tonight?.free_jam ?? null) : null;
     // Undo puts a free jam back as it was: same name, same start time.
     const putBack = (was: NonNullable<typeof freeJam>) => write({ kind: 'free-jam', name: was.name, since: was.since });
 
@@ -111,6 +115,7 @@ export function useNight(sheet: JamSheet) {
         isLive,
         list,
         now,
+        stage,
         upFirst,
         after,
         turn,
@@ -237,7 +242,7 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
  * order ›" for everyone else. Running the night happens there; the sheet below shows marks only.
  */
 export function TonightLine({ sheet }: { sheet: JamSheet }) {
-    const { isLive, now, upFirst, turn, freeJam } = useNight(sheet);
+    const { isLive, stage, upFirst, turn, freeJam } = useNight(sheet);
     const openRunningOrder = useOpenRunningOrder();
     const lineRef = useRef<HTMLElement>(null);
     const [isOnScreen, setIsOnScreen] = useState(true);
@@ -267,17 +272,17 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
     const all = setsInRunningOrder(sheet);
     const nextSet = all.find(({ tonight }) => tonight.state === 'to_come')?.set;
     const lastPlayed = all.filter(({ tonight }) => tonight.state === 'played').at(-1)?.set;
-    const ticked = now ? now.set.songs.filter((song) => song.played_at !== null).length : 0;
+    const ticked = stage ? stage.set.songs.filter((song) => song.played_at !== null).length : 0;
     const [title, detail] = !isLive
         ? ['Tonight', `Goes live at ${sheet.tonight.goes_live_at}`]
-        : now
-          ? [now.set.name, [`${ticked} of ${now.set.songs.length}`, nextSet ? `${nextSet.name} next` : 'last set'].join(' · ')]
+        : stage
+          ? [stage.set.name, [`${ticked} of ${stage.set.songs.length}`, nextSet ? `${nextSet.name} next` : 'last set'].join(' · ')]
           : freeJam
             ? [freeJamName(freeJam), [`since ${freeJamSince(freeJam)}`, upFirst ? `${upFirst.name} next` : null].filter(Boolean).join(' · ')]
             : upFirst
               ? [lastPlayed ? 'Nothing on' : 'Nothing on yet', `${upFirst.name} ${lastPlayed ? 'up next' : 'up first'}`]
               : ["That's everything on the sheet", null];
-    const isOn = isLive && (now !== null || freeJam !== null);
+    const isOn = isLive && (stage !== null || freeJam !== null);
 
     return (
         <section
@@ -346,7 +351,7 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
  * when it all finishes against the jam's end. Never promised: they move as the night does.
  */
 export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
-    const { write, now } = useNight(sheet);
+    const { write, stage } = useNight(sheet);
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     // One set unfolded at a time.
@@ -403,8 +408,8 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                     onUndo: () => {
                         void write({ kind: 'order', setIds: order });
 
-                        if (now) {
-                            void write({ kind: 'back', setSongId: now.song.id });
+                        if (stage) {
+                            void write({ kind: 'back-on-stage', setId: stage.set.id, since: stage.since });
                         }
                     },
                 });
@@ -440,7 +445,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     };
 
     const showsWho = canArrange || canAim;
-    const isOnAbove = now !== null;
+    const isOnAbove = stage !== null;
     const sections: { label: string; rows: typeof shown }[] = [
         { label: 'Now', rows: isOnAbove ? [] : active.filter(({ tonight }) => tonight.state === 'on_now') },
         { label: 'Still to come', rows: active.filter(({ tonight }) => tonight.state === 'to_come') },

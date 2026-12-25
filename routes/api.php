@@ -96,6 +96,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::put('sets/{set}/aim', 'aim')->name('aim');
             Route::post('sets/{set}/start', 'startSet')->name('start-set');
             Route::delete('stage', 'clearStage')->name('clear-stage');
+            Route::post('sets/{set}/finish', 'finishSet')->name('finish-set');
+            Route::post('sets/{set}/back-on-stage', 'backOnStage')->name('back-on-stage');
             Route::post('free-jam', 'startFreeJam')->name('free-jam');
             Route::put('free-jam/name', 'nameFreeJam')->name('free-jam.name');
             Route::put('sets/{set}/skipped', 'skipSet')->name('skip-set');

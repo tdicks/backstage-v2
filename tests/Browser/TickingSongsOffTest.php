@@ -34,6 +34,27 @@ it('lets the person running the set on stage tick songs off in the running order
         ->and($paranoid->fresh()->played_at)->toBeNull();
 });
 
+it('keeps the set on stage once every song is ticked, until whoever is running it says Finished (agreed 2026-12-25)', function (): void {
+    $user = User::factory()->create();
+    $set = Set::factory()->for(Jam::factory()->inSession()->create())->create(['owner_person_id' => $user->person->id, 'name' => 'Heavy hour']);
+    $set->jam->forceFill(['on_stage_set_id' => $set->id])->save();
+    SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => 'Paranoid'])->id]);
+    $this->actingAs($user);
+
+    visit("/jams/{$set->jam_id}")
+        ->click('section[aria-label="Now"] button[aria-label="Running order"]')
+        ->click('[role="dialog"] button:text-is("✓ Paranoid played")')
+        ->assertSee('Paranoid ticked off as played')
+        ->assertVisible('[role="dialog"] section[aria-label="On stage: Heavy hour"]')
+        ->click('[role="dialog"] button:text-is("Finished")')
+        ->assertSee('Heavy hour finished')
+        ->assertNotPresent('[role="dialog"] section[aria-label="On stage: Heavy hour"]')
+        ->assertNoJavaScriptErrors();
+
+    expect($set->fresh()->played_at)->not->toBeNull()
+        ->and($set->jam->fresh()->on_stage_set_id)->toBeNull();
+});
+
 it("keeps ticking off in the song's line once the jam is over, for an admin putting the record straight", function (): void {
     $user = User::factory()->admin()->create();
     $set = Set::factory()->for(Jam::factory()->finished()->create())->create(['owner_person_id' => $user->person->id]);

@@ -108,7 +108,7 @@ class RunTheNight
     {
         Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
 
-        if (RunningOrder::now($jam) !== null) {
+        if (RunningOrder::onStage($jam) !== null) {
             throw new StaleVersion(new JamSheetResource(Jam::loadForSheet($jam->unsetRelation('sets'), $user->person)), 'Something is already on.');
         }
 
@@ -126,7 +126,48 @@ class RunTheNight
         return $jam->unsetRelation('sets');
     }
 
-    /** Clears the stage: nothing's on (Undo for starting a set, and the end of a free jam). */
+    /**
+     * The set on stage is finished (agreed 2026-12-25): it counts as played, songs left unticked
+     * count as not played, and the stage is empty. Undo is backOnStage.
+     */
+    public function finishSet(User $user, Jam $jam, Set $set): Jam
+    {
+        Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
+        $onStage = RunningOrder::onStage($jam);
+
+        if ($onStage === null || $onStage->id !== $set->id) {
+            throw new StaleVersion(new JamSheetResource(Jam::loadForSheet($jam->unsetRelation('sets'), $user->person)), "{$set->name} isn't on stage.");
+        }
+
+        DB::transaction(function () use ($jam, $onStage): void {
+            $onStage->forceFill(['played_at' => now()])->save();
+            $jam->forceFill(['on_stage_set_id' => null])->save();
+        });
+
+        return $jam->unsetRelation('sets');
+    }
+
+    /**
+     * Puts a set back on stage as it was (Undo for Finished, Off stage and Put on now): `since` is
+     * when it first went on, so the song on now follows the same ticks.
+     */
+    public function backOnStage(User $user, Jam $jam, Set $set, ?CarbonInterface $since): Jam
+    {
+        Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
+        $set = $this->setOn($jam, $set->id);
+
+        DB::transaction(function () use ($jam, $set, $since): void {
+            $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => $since ?? now(), ...self::NoFreeJam])->save();
+        });
+
+        return $jam->unsetRelation('sets');
+    }
+
+    /**
+     * Clears the stage: nothing's on. Off stage for a set that will be back later (agreed 2026-12-25:
+     * it goes back in line with its ticks kept), Undo for starting a set, and the end of a free jam.
+     */
     public function clearStage(User $user, Jam $jam): Jam
     {
         Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
@@ -143,7 +184,7 @@ class RunTheNight
     {
         Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
 
-        if (RunningOrder::now($jam) !== null || $jam->free_jam_started_at !== null) {
+        if (RunningOrder::onStage($jam) !== null || $jam->free_jam_started_at !== null) {
             throw new StaleVersion(new JamSheetResource(Jam::loadForSheet($jam->unsetRelation('sets'), $user->person)), 'Something is already on.');
         }
 
@@ -226,28 +267,28 @@ class RunTheNight
             throw ValidationException::withMessages(['set' => "Everything in {$set->name} has been played or skipped."]);
         }
 
-        $now = RunningOrder::now($jam);
+        $onStage = RunningOrder::onStage($jam);
 
-        DB::transaction(function () use ($jam, $set, $now): void {
+        DB::transaction(function () use ($jam, $set, $onStage): void {
             $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
             $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now(), ...self::NoFreeJam])->save();
 
-            if ($now === null) {
+            if ($onStage === null) {
                 $this->putFirst($jam, $set);
 
                 return;
             }
 
-            if ($now->set_id === $set->id) {
+            if ($onStage->id === $set->id) {
                 return;
             }
 
             $order = RunningOrder::sets($jam)->pluck('id')->reject(fn (int $id): bool => $id === $set->id)->values();
-            $order->splice($order->search($now->set_id), 0, [$set->id]);
+            $order->splice($order->search($onStage->id), 0, [$set->id]);
             $this->saveOrder($jam, $order->all());
 
-            if ($now->set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->played_at !== null)) {
-                $now->set->forceFill(['played_at' => now()])->save();
+            if ($onStage->setSongs->contains(fn (SetSong $setSong): bool => $setSong->played_at !== null)) {
+                $onStage->forceFill(['played_at' => now()])->save();
             }
         });
 

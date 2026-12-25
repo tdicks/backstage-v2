@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Jams\RunTheNight;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\AimSetRequest;
+use App\Http\Requests\Api\V1\BackOnStageRequest;
 use App\Http\Requests\Api\V1\MoveOnRequest;
 use App\Http\Requests\Api\V1\NameFreeJamRequest;
 use App\Http\Requests\Api\V1\RestoreSetRequest;
@@ -99,7 +100,19 @@ class TonightController extends Controller
         return $this->sheet($request, $this->night->startSet($request->user(), $jam, $set));
     }
 
-    /** Clear the stage: nothing's on. Undo for starting a set. */
+    /** The set on stage is finished: played as it stands, and the stage is empty. */
+    public function finishSet(Request $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->finishSet($request->user(), $jam, $set));
+    }
+
+    /** Undo for Finished and Off stage: the set goes back on stage as it was. */
+    public function backOnStage(BackOnStageRequest $request, Jam $jam, Set $set): JamSheetResource
+    {
+        return $this->sheet($request, $this->night->backOnStage($request->user(), $jam, $set, $request->since()));
+    }
+
+    /** Clear the stage: nothing's on. Off stage, and Undo for starting a set. */
     public function clearStage(Request $request, Jam $jam): JamSheetResource
     {
         return $this->sheet($request, $this->night->clearStage($request->user(), $jam));

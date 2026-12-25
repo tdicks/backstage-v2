@@ -82,9 +82,11 @@ the jam's host):
 - `arrange` (the run sheet: ↑ Up / ↓ Down, Put on now, Not tonight, Bring back; also names the view "Run sheet"): host or
   admin, on the day or in session, until finished. The running order never changes the sheet's
   order, so nobody's ability to manage or add sets depends on it.
-- Starting a set when nothing's on (`POST jams/{jam}/tonight/sets/{set}/start`) and clearing the
-  stage (`DELETE jams/{jam}/tonight/stage`, its Undo) use `move_on`: with nothing on, that's the host
-  and admins.
+- Starting a set when nothing's on (`POST jams/{jam}/tonight/sets/{set}/start`), clearing the
+  stage (`DELETE jams/{jam}/tonight/stage`: Off stage, and Start's Undo), Finished
+  (`POST jams/{jam}/tonight/sets/{set}/finish`) and putting a set back on stage as it was
+  (`POST jams/{jam}/tonight/sets/{set}/back-on-stage`, Undo for Finished, Off stage and Put on now) use
+  `move_on`: with nothing on, that's the host and admins.
 - `aim` (aim a set at a time, `PUT jams/{jam}/tonight/sets/{set}/aim`, agreed 2026-12-24): host or
   admin, any day until the jam finishes, so an aim can be noted when it's said. On the jam's
   abilities for the running order's ⋯, and on each set (`SetPolicy::aim`) for its Options; a

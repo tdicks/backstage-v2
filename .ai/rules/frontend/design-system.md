@@ -249,8 +249,8 @@ Members see places and aimed times only: "2nd up · aim 21:00" on the card; in t
 time column at all (agreed 2026-12-25, more room for names: the sections already give the order),
 with "2 songs · aim 21:00" as the set's detail and the drop-down under the name, no "Times are estimates" or "Finishes about", and "Sam" alone for what's up
 first. Nothing on stage (agreed 2026-12-24, mock-up
-https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the jam goes live empty, and a set ending (End set,
-or Next song on its last song) clears the stage. The strip says "Nothing on yet" (or "Nothing on ·
+https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the jam goes live empty, and a set leaving the stage
+(Finished, Off stage or Not tonight) clears it. The strip says "Nothing on yet" (or "Nothing on ·
 Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam on sees its songs,
 length and readiness and an amber "Start Heavy hour →" (Undo clears the stage again); everyone else
 sees "Sam · about 20:15", and the blue box counts the set's first song as next.
@@ -265,7 +265,12 @@ set on now with all its songs: a tick circle each for whoever can tick off, NOW 
 its Lyrics · Tab · Play, who's on each song in plain words ("Dee drums · bass needed", "Bob lead guitar
 (not in yet)", "bass: Jane not coming" in red; words, not part notes, so nothing looks like it changes
 who plays), and "To call out" for what the rest of the set needs; under it one big amber "✓ War Pigs
-played" for the song on now, with Undo. Its ⌄ unfolds Not tonight · Sheet ›. Below it the running order
+played" for the song on now, with Undo. It's headed "On stage" (agreed 2026-12-25, mock-up
+https://claude.ai/artifact/7kGF58kh2c7azCNBUEeEZg): a set stays on stage until the host says so, even with
+every song ticked; then the big button reads "Finished". Its ⌄ unfolds Finished · Off stage · Not tonight ·
+Sheet ›. Finished: the set counts as played, unticked songs not played. Off stage: it'll be back later, in
+line with its ticks kept. Not tonight: it isn't happening. Finished and Off stage have Undo, which puts it
+back on stage as it was. Below it the running order
 without the set on now. Tapping a set unfolds it in place (⌄, one at a time): its tools as plain words
 for the host and admins (Put on now · ↑ Up · ↓ Down · Not tonight, or Not played after all / Bring back,
 then the Aim at form) and Sheet › for everyone (closes the view and shows the set on the sheet); then

@@ -23,6 +23,8 @@ export type TonightWrite =
     | { kind: 'aim'; setId: number; aimedAt: string | null }
     | { kind: 'start-set'; setId: number }
     | { kind: 'clear-stage' }
+    | { kind: 'finish-set'; setId: number }
+    | { kind: 'back-on-stage'; setId: number; since: string | null }
     | { kind: 'free-jam'; name?: string | null; since?: string }
     | { kind: 'name-free-jam'; name: string | null }
     | { kind: 'set-not-played'; setId: number; setSongIds: number[] }
@@ -74,6 +76,10 @@ async function send(jamId: number, write: TonightWrite): Promise<Answer> {
             return sheetOnly(unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/start', onSet(write.setId))));
         case 'clear-stage':
             return sheetOnly(unwrap(await api.DELETE('/jams/{jam}/tonight/stage', jam)));
+        case 'finish-set':
+            return sheetOnly(unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/finish', onSet(write.setId))));
+        case 'back-on-stage':
+            return sheetOnly(unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/back-on-stage', { ...onSet(write.setId), body: { since: write.since } })));
         case 'free-jam':
             return sheetOnly(
                 unwrap(await api.POST('/jams/{jam}/tonight/free-jam', { ...jam, body: { name: write.name ?? null, since: write.since ?? null } })),

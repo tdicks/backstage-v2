@@ -55,7 +55,7 @@ it('runs the night from the run sheet: the big tick, Undo, and putting a set on 
         ->click('[role="dialog"] ol[aria-label="Running order"] button[aria-label="Priya\'s set"]')
         ->click('button:text-is("Put on now")')
         ->assertSee("Priya's set is on now")
-        ->assertVisible('[role="dialog"] section[aria-label="On now: Priya\'s set"]')
+        ->assertVisible('[role="dialog"] section[aria-label="On stage: Priya\'s set"]')
         ->screenshot(filename: 'run-sheet-put-on')
         ->assertNoJavaScriptErrors();
 
@@ -228,7 +228,7 @@ it('starts the night with nothing on, until the host starts the first set', func
         ->assertSee('Up first')
         ->click('[role="dialog"] button:text-is("Start Heavy hour →")')
         ->assertSee('Heavy hour is on')
-        ->assertVisible('[role="dialog"] section[aria-label="On now: Heavy hour"]')
+        ->assertVisible('[role="dialog"] section[aria-label="On stage: Heavy hour"]')
         ->assertSee('✓ Enter Sandman played')
         ->assertNoJavaScriptErrors();
 
@@ -256,7 +256,7 @@ it('puts on a free jam, names it, and starts the next set from it', function ():
     expect($jam->fresh()->free_jam_name)->toBe('Birthday song for Jo');
 
     $page->click('[role="dialog"] button:text-is("Start Heavy hour →")')
-        ->assertVisible('[role="dialog"] section[aria-label="On now: Heavy hour"]')
+        ->assertVisible('[role="dialog"] section[aria-label="On stage: Heavy hour"]')
         ->assertNoJavaScriptErrors();
 
     expect($jam->fresh()->free_jam_started_at)->toBeNull();

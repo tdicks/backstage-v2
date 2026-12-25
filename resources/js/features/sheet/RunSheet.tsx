@@ -4,9 +4,9 @@ import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { clockTime } from '@/lib/dates';
 import { cn } from '@/lib/cn';
-import type { JamSheet, SheetSlot, SheetSong } from './queries';
+import type { JamSheet, SheetSet, SheetSlot, SheetSong } from './queries';
 import { useSetWrite } from './setQueries';
-import { isStillToCome, minutesInWords, needsOf, seesEstimates, timingsBySet, needsSummary, type PartOnSongs, type SetNeeds, type Upcoming } from './tonight';
+import { isStillToCome, minutesInWords, needsOf, seesEstimates, timingsBySet, needsSummary, type PartOnSongs, type SetNeeds } from './tonight';
 
 /**
  * The run sheet (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA): the
@@ -169,25 +169,27 @@ export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boo
  */
 export function OnNowSet({
     sheet,
-    now,
+    set,
+    song: songOnNow,
     tools,
 }: {
     sheet: JamSheet;
-    now: Upcoming;
-    /** The set's tools as plain words: Not tonight, Sheet ›. */
+    set: SheetSet;
+    /** The song on now: none once every song is ticked (the set stays on stage until it's finished). */
+    song: SheetSong | null;
+    /** The set's tools as plain words: Finished, Off stage, Not tonight, Sheet ›. */
     tools: React.ReactNode[];
 }) {
-    const { set } = now;
     const tickOff = useTickOff(sheet.id);
     const [isUnfolded, setIsUnfolded] = useState(false);
     const canTick = set.abilities.tick_off;
-    const nowIndex = set.songs.findIndex((song) => song.id === now.song.id);
-    const needs = needsOf(set, true, set.songs.slice(Math.max(0, nowIndex)).filter(isStillToCome));
+    const nowIndex = songOnNow ? set.songs.findIndex((song) => song.id === songOnNow.id) : -1;
+    const needs = needsOf(set, true, nowIndex < 0 ? [] : set.songs.slice(nowIndex).filter(isStillToCome));
     const played = set.songs.filter((song) => song.played_at !== null).length;
     const timing = seesEstimates(sheet) ? timingsBySet(sheet).get(set.id) : undefined;
 
     return (
-        <section aria-label={`On now: ${set.name}`} className="rounded-[4px] bg-live-ink/8 px-3 pt-2 pb-1 shadow-[inset_3px_0_0_var(--color-on-air)]">
+        <section aria-label={`On stage: ${set.name}`} className="rounded-[4px] bg-live-ink/8 px-3 pt-2 pb-1 shadow-[inset_3px_0_0_var(--color-on-air)]">
             <button
                 type="button"
                 aria-expanded={isUnfolded}
@@ -198,7 +200,7 @@ export function OnNowSet({
                     <b className="text-heading">{set.name}</b>{' '}
                     <span className="text-detail opacity-75">
                         {set.owner.kind === 'you' ? 'You' : set.owner.name}
-                        {played > 0 ? ` · ${played} of ${set.songs.length} ticked` : ''}
+                        {played === set.songs.length ? ` · all ${played} ticked` : played > 0 ? ` · ${played} of ${set.songs.length} ticked` : ''}
                         {timing && timing.minutes > 0 ? ` · about ${minutesInWords(timing.minutes)} left` : ''}
                     </span>
                 </span>
@@ -214,7 +216,7 @@ export function OnNowSet({
             ) : null}
             <ol aria-label={`Songs in ${set.name}`}>
                 {set.songs.map((song) => {
-                    const isNow = song.id === now.song.id;
+                    const isNow = song.id === songOnNow?.id;
                     const isPlayed = song.played_at !== null;
 
                     return (

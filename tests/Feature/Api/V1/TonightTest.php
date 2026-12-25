@@ -111,7 +111,8 @@ describe('moving the jam on', function (): void {
             ->assertJsonPath('data.tonight.sets.0', ['set_id' => $early->id, 'state' => 'played', 'place' => null])
             ->assertJsonPath('data.tonight.sets.1', ['set_id' => $third->set_id, 'state' => 'to_come', 'place' => 1]);
         $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $third->set_id]))
-            ->assertJsonPath('data.tonight.now', ['set_id' => $third->set_id, 'set_song_id' => $third->id]);
+            ->assertJsonPath('data.tonight.now.set_id', $third->set_id)
+            ->assertJsonPath('data.tonight.now.set_song_id', $third->id);
 
         expect($first->fresh()->played_at)->not->toBeNull()
             ->and($early->fresh()->played_at)->not->toBeNull()
@@ -383,32 +384,84 @@ describe('ticking songs off like a pen', function (): void {
         expect($nowOf($jam, $host))->toBe($songs[1]->id);
     });
 
-    it("ends the set's turn when nothing's left after the furthest tick, and picks up the gap when it goes on again", function () use ($nowOf): void {
+    it("keeps the set on stage with nothing left after the furthest tick until it's finished, with Undo (agreed 2026-12-25)", function (): void {
         [$jam, $host, $early, $heavy, $songs] = fourSongSet();
+        $since = $jam->fresh()->on_stage_at;
 
         $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[0]));
         $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[2]));
         $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[3]));
 
-        expect($nowOf($jam, $host))->toBeNull()
-            ->and($early->fresh()->played_at)->not->toBeNull();
+        // Still on stage, with no song on now: the host says when it's finished.
         $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.tonight.now.set_id', $early->id)
+            ->assertJsonPath('data.tonight.now.set_song_id', null)
+            ->assertJsonPath('data.tonight.sets.0', ['set_id' => $early->id, 'state' => 'on_now', 'place' => 1]);
+        expect($early->fresh()->played_at)->toBeNull();
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.finish-set', [$jam, $early]))
+            ->assertOk()
+            ->assertJsonPath('data.tonight.now', null)
             ->assertJsonPath('data.tonight.sets.0', ['set_id' => $early->id, 'state' => 'played', 'place' => null])
             ->assertJsonPath('data.tonight.sets.1', ['set_id' => $heavy->id, 'state' => 'to_come', 'place' => 1]);
+        // The second song was never ticked, so it counts as not played.
+        expect($early->fresh()->played_at)->not->toBeNull()
+            ->and($songs[1]->fresh()->played_at)->toBeNull();
 
-        // Taking the last tick off puts the set back on.
-        $this->actingAs($host)->deleteJson(route('api.v1.set-songs.not-played', $songs[3]));
-        expect($nowOf($jam, $host))->toBe($songs[3]->id)
-            ->and($early->fresh()->played_at)->toBeNull();
-        $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[3]));
+        // Undo: back on stage as it was, from when it first went on.
+        $this->actingAs($host)->postJson(route('api.v1.tonight.back-on-stage', [$jam, $early]), ['since' => $since->toIso8601String()])
+            ->assertOk()
+            ->assertJsonPath('data.tonight.now.set_id', $early->id)
+            ->assertJsonPath('data.tonight.now.set_song_id', null);
+        expect($early->fresh()->played_at)->toBeNull();
 
-        // Later, the band comes back for the song they missed.
+        // A second Finished for a set that's no longer on stage is refused.
+        $this->actingAs($host)->postJson(route('api.v1.tonight.finish-set', [$jam, $early]))->assertOk();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.finish-set', [$jam, $early]))->assertConflict();
+    });
+
+    it('takes a set off stage to come back later, keeping its ticks, and picks up the gap when it goes on again', function () use ($nowOf): void {
+        [$jam, $host, $early, $heavy, $songs] = fourSongSet();
+
+        $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[0]));
+        $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[2]));
+
+        $this->actingAs($host)->deleteJson(route('api.v1.tonight.clear-stage', $jam))
+            ->assertOk()
+            ->assertJsonPath('data.tonight.now', null)
+            ->assertJsonPath('data.tonight.sets.0', ['set_id' => $early->id, 'state' => 'to_come', 'place' => 1]);
+        expect($early->fresh()->played_at)->toBeNull()
+            ->and($songs[2]->fresh()->played_at)->not->toBeNull();
+
+        // Later, the band comes back for the songs they missed.
         $this->travel(20)->minutes();
-        $this->actingAs($host)->postJson(route('api.v1.tonight.on-now', [$jam, $early]))->assertOk();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $early]))->assertOk();
         expect($nowOf($jam, $host))->toBe($songs[1]->id);
         $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[1]));
-        expect($nowOf($jam, $host))->toBeNull()
-            ->and($early->fresh()->played_at)->not->toBeNull();
+        expect($nowOf($jam, $host))->toBe($songs[3]->id);
+    });
+
+    it('puts the set that was on back on stage as Undo for Put on now, with its ticks', function () use ($nowOf): void {
+        [$jam, $host, $early, $heavy, $songs] = fourSongSet();
+        $since = $jam->fresh()->on_stage_at;
+        $this->actingAs($host)->putJson(route('api.v1.set-songs.played', $songs[0]));
+
+        $this->travel(5)->minutes();
+        $this->actingAs($host)->postJson(route('api.v1.tonight.on-now', [$jam, $heavy]))->assertJsonPath('data.tonight.now.set_id', $heavy->id);
+        expect($early->fresh()->played_at)->not->toBeNull();
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.back-on-stage', [$jam, $early]), ['since' => $since->toIso8601String()])
+            ->assertJsonPath('data.tonight.now.set_id', $early->id);
+        expect($nowOf($jam, $host))->toBe($songs[1]->id)
+            ->and($early->fresh()->played_at)->toBeNull();
+    });
+
+    it("won't let a member who isn't on stage finish a set or put one back on", function (): void {
+        ['jam' => $jam, 'early' => $early] = tonightJam();
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->postJson(route('api.v1.tonight.finish-set', [$jam, $early]))->assertForbidden();
+        $this->actingAs($member)->postJson(route('api.v1.tonight.back-on-stage', [$jam, $early]))->assertForbidden();
     });
 
     it("doesn't move the night for ticks on a set that isn't on stage", function () use ($nowOf): void {

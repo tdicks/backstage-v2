@@ -1426,8 +1426,42 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Clear the stage: nothing's on. Undo for starting a set */
+        /** Clear the stage: nothing's on. Off stage, and Undo for starting a set */
         delete: operations["v1.tonight.clear-stage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The set on stage is finished: played as it stands, and the stage is empty */
+        post: operations["v1.tonight.finish-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/sets/{set}/back-on-stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo for Finished and Off stage: the set goes back on stage as it was */
+        post: operations["v1.tonight.back-on-stage"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1723,6 +1757,14 @@ export interface components {
         AskToPlayRequest: {
             person_id: number;
         };
+        /**
+         * BackOnStageRequest
+         * @description A set going back on stage as it was (Undo): `since` is when it first went on.
+         */
+        BackOnStageRequest: {
+            /** Format: date-time */
+            since?: string | null;
+        };
         /** DeezerSongResource */
         DeezerSongResource: {
             deezer_id: string;
@@ -1855,7 +1897,8 @@ export interface components {
                 goes_live_at: string;
                 now: {
                     set_id: number;
-                    set_song_id: number;
+                    set_song_id: number | null;
+                    since: string | null;
                 } | null;
                 free_jam: {
                     name: string | null;
@@ -6576,6 +6619,93 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.finish-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.back-on-stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BackOnStageRequest"];
+            };
+        };
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

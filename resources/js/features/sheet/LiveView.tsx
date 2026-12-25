@@ -334,16 +334,32 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
  * the strip says: before it starts, nothing on yet (Start the set), or a free jam.
  */
 function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
-    const { now, turn, write, offerUndo } = useNight(sheet);
+    const { stage, turn, write, offerUndo } = useNight(sheet);
     const tickOff = useTickOff(sheet.id);
 
-    if (!now) {
+    if (!stage) {
         return <NowStrip sheet={sheet} />;
     }
 
-    const { set, song } = now;
+    const { set, song, since } = stage;
     const canArrange = sheet.abilities.arrange;
+    const canMoveOn = sheet.abilities.move_on;
+    const putBack = () => void write({ kind: 'back-on-stage', setId: set.id, since });
+    // Finished: it's played as it stands. Off stage: it'll be back later, ticks kept (agreed 2026-12-25).
+    const finish = () =>
+        void write({ kind: 'finish-set', setId: set.id }).then((answer) => answer && offerUndo({ message: `${set.name} finished`, onUndo: putBack }));
+    const takeOff = () => void write({ kind: 'clear-stage' }).then((answer) => answer && offerUndo({ message: `${set.name} off stage`, onUndo: putBack }));
     const tools = [
+        canMoveOn ? (
+            <button key="finished" type="button" className={runSheetWord} onClick={finish}>
+                Finished
+            </button>
+        ) : null,
+        canMoveOn ? (
+            <button key="off-stage" type="button" className={runSheetWord} onClick={takeOff}>
+                Off stage
+            </button>
+        ) : null,
         canArrange ? (
             <button
                 key="not-tonight"
@@ -369,10 +385,18 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
 
     return (
         <div className="flex flex-col gap-2.5 px-3 lg:px-0">
-            <OnNowSet sheet={sheet} now={now} tools={tools} />
-            {set.abilities.tick_off ? (
+            <p className="-mb-1 text-tag tracking-wide uppercase opacity-70" aria-hidden="true">
+                On stage
+            </p>
+            <OnNowSet sheet={sheet} set={set} song={song} tools={tools} />
+            {song && set.abilities.tick_off ? (
                 <button type="button" className={cn(primary, 'min-h-12 w-full justify-center text-heading')} onClick={() => tickOff(song)}>
                     ✓ {song.title} played
+                </button>
+            ) : null}
+            {!song && canMoveOn ? (
+                <button type="button" className={cn(primary, 'min-h-12 w-full justify-center text-heading')} onClick={finish}>
+                    Finished
                 </button>
             ) : null}
             {turn ? (
