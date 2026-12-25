@@ -73,7 +73,7 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-desk-ink">
                 <h1 className="text-title">{sheet.name}</h1>
                 <span className="inline-flex items-center gap-2 text-detail font-semibold">
-                    <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-emerald-400/25')} aria-hidden="true" />
+                    <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-on-air/25')} aria-hidden="true" />
                     {status.label}
                 </span>
             </div>

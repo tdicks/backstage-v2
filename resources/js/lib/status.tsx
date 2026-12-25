@@ -12,7 +12,7 @@ export type Status = { label: string; dot: string; isLive?: boolean };
 
 export const dots = {
     open: 'bg-amber-400',
-    live: 'bg-emerald-500',
+    live: 'bg-on-air',
     quiet: 'bg-slate-400',
 } as const;
 

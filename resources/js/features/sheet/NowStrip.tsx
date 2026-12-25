@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { filledButton } from '@/components/buttons';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
@@ -34,17 +35,19 @@ import { useSlideIntoPlace } from '@/lib/motion';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 
-export const primary =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-[3px] bg-live-ink px-4 font-semibold text-live focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:opacity-60';
+// On the navy live surfaces (agreed 2026-12-24): one filled amber button, as everywhere, and the
+// other controls as plain underlined words.
+export const primary = cn(filledButton, 'gap-1.5');
 const ghost =
-    'inline-flex min-h-11 items-center rounded-[3px] border border-live-ink/50 px-3.5 text-body font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+    'inline-flex min-h-11 items-center px-2 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
 const small =
-    'inline-flex min-h-10 items-center rounded-[3px] border border-live-ink/45 px-3 text-body font-semibold text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+    'inline-flex min-h-10 items-center px-1 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:no-underline disabled:opacity-45';
 const arrow =
     'inline-grid size-10 place-items-center rounded-[3px] border border-live-ink/40 text-live-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
 
 function Dot() {
-    return <span className="size-2 rounded-full bg-emerald-400 ring-3 ring-emerald-400/25 motion-safe:animate-pulse" aria-hidden="true" />;
+    // The on-air dot: red, holding still (agreed 2026-12-24).
+    return <span className="size-2 rounded-full bg-on-air ring-3 ring-on-air/25" aria-hidden="true" />;
 }
 
 /** Everything the Now strip and the slim bar share: what's on, what's next, your turn and moving on. */
@@ -210,6 +213,7 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
     return (
         <section
             aria-label={isLive ? 'Now' : 'Tonight'}
+            data-theme="night"
             className={cn('rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink', !isInView && 'shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]')}
         >
             {isLive ? (
@@ -515,7 +519,11 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                 <div
                     className={cn(
                         'flex items-center gap-2.5 rounded-[3px] pr-1.5 pl-2.5 text-body',
-                        tonight.state === 'on_now' ? 'bg-live-ink/18 py-2' : isActive ? 'bg-live-ink/8 py-2' : 'py-1 opacity-60',
+                        tonight.state === 'on_now'
+                            ? 'bg-live-ink/10 py-2 shadow-[inset_3px_0_0_var(--color-on-air)]'
+                            : isActive
+                              ? 'bg-live-ink/8 py-2'
+                              : 'py-1 opacity-60',
                         isUnfolded && 'outline-[1.5px] outline-live-ink/60',
                     )}
                 >
@@ -639,7 +647,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                     <button
                         type="button"
                         aria-pressed={reordering}
-                        className={cn(small, reordering && 'bg-live-ink text-live')}
+                        className={cn(small, reordering && 'no-underline')}
                         onClick={() => setIsReordering(!reordering)}
                     >
                         {reordering ? 'Done' : 'Reorder'}
@@ -653,7 +661,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         <li role="presentation" aria-hidden="true" className="text-tag tracking-wide uppercase opacity-70">
                             Now
                         </li>
-                        <li className="flex min-h-15 items-center gap-2.5 rounded-[3px] bg-live-ink/18 py-2 pr-1.5 pl-2.5 text-body">
+                        <li className="flex min-h-15 items-center gap-2.5 rounded-[3px] bg-live-ink/10 py-2 pr-1.5 pl-2.5 text-body shadow-[inset_3px_0_0_var(--color-on-air)]">
                             <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
                                 <b className="block font-semibold">Now</b>
                                 <span className="block text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>

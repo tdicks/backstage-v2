@@ -215,19 +215,18 @@ admins) gets "✓ Played" after Lyrics and Tab ("Not played after all" once play
 line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a long one) and the
 slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
 The live view is the sheet itself (agreed 2026-12-19, mock-up
-https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a dark green Now strip sits at the
+https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a navy Now strip sits at the
 top of the sheet (on wide screens a sticky left column beside it): "Tonight · goes live at 19:00
 by itself" with Start now, then once live the song on now, who's on it and a count in amber ("Jo on
 drums · 4 open parts"; agreed 2026-12-24, mock-up https://claude.ai/artifact/NphpaFmHh6ov98GFEnW9tn), Lyrics and
-Tab links for it (outlined, open in a new tab; a microphone, and a guitar that turns into drums and
+Tab links for it (plain words with icons, as on paper, open in a new tab; a microphone, and a guitar that turns into drums and
 back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
 not on the Live pill), "You're on
 keys in 2 songs", Next song → (ticks it off), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
 (one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
 When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
 lead vocals" in blue; further off, the box stays. The Then line (and Coming up) names your part on
-that song whenever you're on it, even while you're on the song on now. The mint Next song stays: amber looks out of place
-on the dark green. Every move has Undo. "Running order ›" opens the running order full screen for everyone (see the
+that song whenever you're on it, even while you're on the song on now. Every move has Undo. "Running order ›" opens the running order full screen for everyone (see the
 Live pill below), and tapping a set there closes it and jumps to the set on the sheet (unfolding it
 if it's folded). The calmer rows (agreed 2026-12-24, mock-up
 https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): sections Now, Still to come, Played and Skipped
@@ -256,7 +255,7 @@ first. Nothing on stage (agreed 2026-12-24, mock-up
 https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the jam goes live empty, and a set ending (End set,
 or Next song on its last song) clears the stage. The strip says "Nothing on yet" (or "Nothing on ·
 Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam on sees its songs,
-length and readiness and a mint "Start Heavy hour →" (Undo clears the stage again); everyone else
+length and readiness and an amber "Start Heavy hour →" (Undo clears the stage again); everyone else
 sees "Sam · about 20:15", and the blue box counts the set's first song as next.
 A free jam (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQBZ3gMk9s): the host's
 "Free jam" sits beside Start when nothing's on. While it's on, the strip shows its name ("Free jam"
@@ -272,11 +271,11 @@ https://claude.ai/artifact/LQk15jnQx81qyrw3CVjcWx). Folded, a set still to come 
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
-while a jam is on, phones get a dark green "● LIVE" badge at the top right, scrolling with the page (option B of
+while a jam is on, phones get a navy "● LIVE" badge at the top right, scrolling with the page (option B of
 https://claude.ai/artifact/VG3YgRo1LxGTiYQUtQVkhT), in line with the page's top row, so the bottom of
 the screen stays free for Undo. A page's own corner controls (the +, Edit on a set) move left of it:
-add `roomForLiveBadge` (or use --live-badge-room) to any new one. A slowly pulsing dot while
-something's on (still for reduced motion), a hollow ring when nothing is, and a small blue tag when
+add `roomForLiveBadge` (or use --live-badge-room) to any new one. A still red on-air dot while
+something's on, a hollow ring when nothing is, and a small blue tag when
 you're up ("next", "2", "now"). Wider screens get a pill on the right of the top bar instead: "●
 Live · Black Dog · Opener ›", with "You: next" in place of the ›. Neither moves the jam on: Next song
 and Start live only in the Now strip and the running order, so they're pressed on purpose. Both
@@ -386,6 +385,13 @@ says how things are, never an action ("unschedule" is inside the row, not under 
 ## Filled buttons and spacing (agreed 2026-12-23)
 - One filled colour: amber (`bg-action`), everywhere, sign-in and join included. No black filled
   buttons.
+- The live jam is the desk at night (agreed 2026-12-24, mock-ups https://claude.ai/artifact/RsAVmAykcUQJtTamhnpDZ7
+  option B and https://claude.ai/artifact/QiuRjSjJjKmm53WfLk4Tyz option A): the Now strip, the running
+  order and the LIVE badge/pill are navy (`bg-live`) with `data-theme="night"`, which gives paper and
+  notes their dark versions (others green, you blue, open amber dashed). Next song and Start are the
+  amber filled button; Skip, End set and the running order's controls are plain underlined words.
+  Live is a red on-air dot (`bg-on-air`, holding still), also for "On now" everywhere; the set on
+  now has a red edge on its left. Green means other people only.
 - Use `filledButton` and `plainButton` from `components/buttons.ts` for the button pair (plain word
   first, then filled, both at the right); don't restyle a filled button by hand.
 - Spacing follows Apple and Google: layout (between rows, cards, sections, card padding) in steps of

@@ -53,12 +53,12 @@ type SongLinksProps = {
     children?: ReactNode;
 };
 
-// On paper the links are plain words with icons, a step quieter than the parts (agreed 2026-12-22,
-// https://claude.ai/artifact/C51aFDj9dk4sJXhM6GyWnV). In the Now strip they stay boxed: on the night
-// they're the main thing there.
+// Plain words with icons, a step quieter than the parts (agreed 2026-12-22,
+// https://claude.ai/artifact/C51aFDj9dk4sJXhM6GyWnV). On the navy live surfaces too, since
+// 2026-12-24: there the words take the night theme's light amber.
 const linkClass = {
     paper: 'min-h-11 text-action-ink focus-visible:outline-ink',
-    live: 'min-h-11 rounded-[3px] border-[1.5px] border-live-ink/45 px-3 text-live-ink focus-visible:outline-live-ink',
+    live: 'min-h-11 text-action-ink focus-visible:outline-live-ink',
 };
 
 /**
@@ -74,7 +74,7 @@ export function SongLinks({ song, tone = 'paper', children }: SongLinksProps) {
     ];
 
     return (
-        <div className={cn('flex w-full flex-wrap items-center', tone === 'paper' ? 'gap-x-5' : 'gap-2')}>
+        <div className={cn('flex w-full flex-wrap items-center', 'gap-x-5')}>
             {links.map((link) => (
                 <a
                     key={link.name}

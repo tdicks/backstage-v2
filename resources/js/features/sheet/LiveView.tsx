@@ -36,7 +36,7 @@ export function useOpenRunningOrder(): (jamId: number) => void {
 
 function Dot({ isOn }: { isOn: boolean }) {
     return isOn ? (
-        <span className="size-2.5 flex-none rounded-full bg-emerald-400 ring-3 ring-emerald-400/25 motion-safe:animate-pulse" aria-hidden="true" />
+        <span className="size-2.5 flex-none rounded-full bg-on-air ring-3 ring-on-air/25" aria-hidden="true" />
     ) : (
         <span className="size-2.5 flex-none rounded-full border-2 border-live-ink/60" aria-hidden="true" />
     );
@@ -48,7 +48,7 @@ export function LivePill({ jams, className }: { jams: JamSummary[]; className?: 
     const { data: sheet } = useQuery({ ...jamQueryOptions(only?.id ?? 0), enabled: only !== undefined });
     const open = useOpenRunningOrder();
     const style = cn(
-        'flex min-h-11 items-center gap-2 rounded-full bg-live py-1.5 pr-1.5 pl-3.5 text-body text-live-ink shadow-[0_6px_18px_rgba(0,0,0,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
+        'flex min-h-11 items-center gap-2 rounded-full bg-live py-1.5 pr-1.5 pl-3.5 text-body text-live-ink shadow-[0_6px_18px_rgba(0,0,0,0.35)] ring-1 ring-live-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
         className,
     );
     const chevron = (
@@ -102,7 +102,13 @@ function SheetPill({ sheet, className, chevron, onOpen }: { sheet: JamSheet; cla
             <span className="min-w-0 flex-1 truncate text-left">
                 <b className="font-semibold">Live</b> · {live.words}
             </span>
-            {turn ? <span className="shrink-0 rounded-full bg-you-soft px-2 py-0.5 text-tag text-you-ink">{yourTurnShort(turn.songsAway)}</span> : chevron}
+            {turn ? (
+                <span data-theme="night" className="shrink-0 rounded-full bg-you-soft px-2 py-0.5 text-tag text-you-ink">
+                    {yourTurnShort(turn.songsAway)}
+                </span>
+            ) : (
+                chevron
+            )}
         </button>
     );
 }
@@ -113,7 +119,11 @@ function turnTag(songsAway: number): string {
 }
 
 function BadgeTag({ children }: { children: ReactNode }) {
-    return <span className="-mr-1 rounded-full bg-you-soft px-2 text-tag leading-5 font-bold tracking-normal text-you-ink normal-case">{children}</span>;
+    return (
+        <span data-theme="night" className="-mr-1 rounded-full bg-you-soft px-2 text-tag leading-5 font-bold tracking-normal text-you-ink normal-case">
+            {children}
+        </span>
+    );
 }
 
 /**
@@ -128,7 +138,7 @@ export function LiveBadge({ jams, className }: { jams: JamSummary[]; className?:
     const { data: sheet } = useQuery({ ...jamQueryOptions(only?.id ?? 0), enabled: only !== undefined });
     const open = useOpenRunningOrder();
     const style = cn(
-        'flex h-9 items-center gap-1.5 rounded-full bg-live px-3 text-tag font-extrabold tracking-[0.08em] text-live-ink uppercase shadow-[0_4px_14px_rgba(0,0,0,0.3)] ring-2 ring-emerald-300/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
+        'flex h-9 items-center gap-1.5 rounded-full bg-live px-3 text-tag font-extrabold tracking-[0.08em] text-live-ink uppercase shadow-[0_4px_14px_rgba(0,0,0,0.3)] ring-1 ring-live-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
         className,
     );
 
@@ -262,6 +272,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
             role="dialog"
             aria-modal="true"
             aria-label="Running order"
+            data-theme="night"
             className="fixed inset-0 z-40 flex flex-col bg-live text-live-ink motion-safe:animate-[view-up_180ms_ease-out]"
         >
             <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 lg:max-w-5xl pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
