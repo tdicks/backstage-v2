@@ -406,7 +406,8 @@ describe('Estimated times in the running order', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const priyas = within(screen.getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[1];
 
-        expect(priyas).toHaveTextContent('–');
+        // Members have no time column (agreed 2026-12-25); the status says why.
+        expect(priyas).not.toHaveTextContent('–');
         expect(priyas).toHaveTextContent('Jo isn’t here · won’t be played');
         // Members don't see lineup changes, or the line about skipping.
         expect(priyas).not.toHaveTextContent('lineup');
@@ -458,7 +459,7 @@ describe('Estimated times in the running order', () => {
         ]);
     });
 
-    it("doesn't show members estimated times, only places and aimed times (agreed 2026-12-24)", async () => {
+    it("doesn't show members estimated times or a time column, only aimed times (agreed 2026-12-24/25)", async () => {
         const sheet = timedSheet({}, { songs: [{ set_song_id: 22, starts_at: '21:15' }, { set_song_id: 21, starts_at: '21:20' }] });
         const priyas = sheet.sets[1]!;
         priyas.songs = [song(22, 'Respect', [slot(5, 'Vocals', jo)]), ...priyas.songs];
@@ -472,7 +473,7 @@ describe('Estimated times in the running order', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const view = await screen.findByRole('dialog', { name: 'Running order' });
         const priyasRow = within(within(view).getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[1];
-        expect(priyasRow).toHaveTextContent('2aim 21:00');
+        expect(priyasRow).toHaveTextContent("Priya's setJo2 songs · aim 21:00You're on keys");
         expect(priyasRow).not.toHaveTextContent('21:15');
         expect(within(view).queryByText('Times are estimates')).not.toBeInTheDocument();
         expect(within(view).queryByText(/Finishes about/)).not.toBeInTheDocument();

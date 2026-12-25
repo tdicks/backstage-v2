@@ -251,8 +251,9 @@ time"), both with Undo. Both pick the time in five-minute steps (`FiveMinuteTime
 rounded to five minutes; a time box would ignore steps on an iPhone. Estimated times are for the host and admins only (`seesEstimates`, agreed 2026-12-24: sets move
 around too much for members to go by them). They see a set card's place as "2nd up · about 21:15"
 ("… if we start on time" before the jam starts) and the blue box adds "· about 21:20" for their song.
-Members see places and aimed times only: "2nd up · aim 21:00" on the card, the place over "aim 21:00"
-in the running order, no "Times are estimates" or "Finishes about", and "Sam" alone for what's up
+Members see places and aimed times only: "2nd up · aim 21:00" on the card; in the running order no
+time column at all (agreed 2026-12-25, more room for names: the sections already give the order),
+with "2 songs · aim 21:00" as the set's detail and the drop-down under the name, no "Times are estimates" or "Finishes about", and "Sam" alone for what's up
 first. Nothing on stage (agreed 2026-12-24, mock-up
 https://claude.ai/artifact/TaBKTssy8u6qAnz9Qg55Vz): the jam goes live empty, and a set ending (End set,
 or Next song on its last song) clears the stage. The strip says "Nothing on yet" (or "Nothing on ·

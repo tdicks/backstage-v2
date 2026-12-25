@@ -510,9 +510,15 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
             tonight.state === 'on_now'
                 ? `Song ${Math.min(playedSongs + 1, set.songs.length)} of ${set.songs.length}${now && now.set.id === set.id ? ` · ${now.song.title}` : ''}`
                 : tonight.state === 'to_come'
-                  ? timing
+                  ? timing && showsTimes
                       ? setDetail(set, timing, showsWho)
-                      : `${set.songs.length} ${set.songs.length === 1 ? 'song' : 'songs'}`
+                      : // Members have no time column (agreed 2026-12-25): the aim joins the detail.
+                        [
+                            `${set.songs.filter(isStillToCome).length} ${set.songs.filter(isStillToCome).length === 1 ? 'song' : 'songs'}`,
+                            !showsTimes && set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')
                   : null;
 
         return (
@@ -528,7 +534,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         isUnfolded && 'outline-[1.5px] outline-live-ink/60',
                     )}
                 >
-                    <TimeCell timing={timing} showsTimes={showsTimes} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} />
+                    {showsTimes ? <TimeCell timing={timing} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} /> : null}
                     <button
                         type="button"
                         aria-label={`${set.name}: who's on`}
@@ -595,6 +601,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         id={`who-on-${set.id}`}
                         set={set}
                         isActive={isActive}
+                        isIndented={showsTimes}
                         onGoToSet={onGoToSet}
                         controls={[
                             canAim && isActive ? (
@@ -663,11 +670,16 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                             Now
                         </li>
                         <li className="flex min-h-15 items-center gap-2.5 rounded-[3px] bg-live-ink/10 py-2 pr-1.5 pl-2.5 text-body shadow-[inset_3px_0_0_var(--color-on-air)]">
-                            <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
-                                <b className="block font-semibold">Now</b>
-                                <span className="block text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>
+                            {showsTimes ? (
+                                <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
+                                    <b className="block font-semibold">Now</b>
+                                    <span className="block text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>
+                                </span>
+                            ) : null}
+                            <span className="flex flex-col leading-snug">
+                                <b className="font-semibold">{freeJamName(freeJamOn)}</b>
+                                {showsTimes ? null : <span className="text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>}
                             </span>
-                            <b className="font-semibold">{freeJamName(freeJamOn)}</b>
                         </li>
                     </>
                 ) : null}
@@ -701,29 +713,25 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
 
 /**
  * A set's time column: "21:15" over "25 min", with "aim 21:00" under it (amber when 10 min or more
- * off); "Now" over what's left on the set on now; its place, with any aim, for members and when there are no times; "–" when it
+ * off); "Now" over what's left on the set on now; its place, with any aim, when there are no times; "–" when it
  * won't be played.
  */
 function TimeCell({
     timing,
-    showsTimes,
     state,
     place,
     aimedAt,
 }: {
     timing: SetTiming | undefined;
-    showsTimes: boolean;
     state: SetTonight['state'];
     place: number | null;
     aimedAt: string | null;
 }) {
-    if (!timing || !showsTimes) {
-        const wontBePlayed = state === 'to_come' && timing !== undefined && timing.starts_at === null;
-
+    if (!timing) {
         return (
             <span className="w-12 shrink-0 self-start pt-0.5 leading-tight">
                 <span className="block font-display text-detail font-bold opacity-70" aria-hidden="true">
-                    {state === 'on_now' ? 'Now' : state === 'played' ? '✓' : state === 'skipped' || wontBePlayed ? '–' : place}
+                    {state === 'on_now' ? 'Now' : state === 'played' ? '✓' : state === 'skipped' ? '–' : place}
                 </span>
                 {aimedAt !== null && state === 'to_come' ? (
                     <span className="mt-0.5 block text-tag tabular-nums opacity-75">aim {aimedAt.slice(0, 5)}</span>
@@ -968,12 +976,15 @@ function WhoIsOn({
     id,
     set,
     isActive,
+    isIndented,
     onGoToSet,
     controls,
 }: {
     id: string;
     set: SheetSet;
     isActive: boolean;
+    /** Under the set's name, past the time column (the host and admins only). */
+    isIndented: boolean;
     onGoToSet?: (setId: number) => void;
     controls: ReactNode[];
 }) {
@@ -981,7 +992,7 @@ function WhoIsOn({
     const hasControls = controls.length > 0;
 
     return (
-        <div id={id} className="-mt-0.5 rounded-b-[3px] bg-live-ink/8 pr-2.5 pb-2.5 pl-[4.25rem]">
+        <div id={id} className={cn('-mt-0.5 rounded-b-[3px] bg-live-ink/8 pr-2.5 pb-2.5', isIndented ? 'pl-[4.25rem]' : 'pl-2.5')}>
             {hasControls ? (
                 <div role="group" aria-label={set.name} className="flex flex-wrap gap-2 border-b border-live-ink/20 pt-2 pb-2.5">
                     {controls}
