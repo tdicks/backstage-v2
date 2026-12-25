@@ -41,9 +41,10 @@ it('runs the night from the run sheet: the big tick, Undo, and putting a set on 
 
     visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->assertSee('Now · Heavy hour')
+        ->assertVisible('section[aria-label="Now"]:has-text("Heavy hour")')
         ->assertNotPresent('button:text-is("Next song →")')
-        ->click('button[aria-label="Run sheet"]')
+        ->assertNotPresent('[aria-label="Tick off Paranoid"]')
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
         ->click('[role="dialog"] button:text-is("✓ Enter Sandman played")')
         ->assertSee('Enter Sandman ticked off as played')
@@ -61,14 +62,14 @@ it('runs the night from the run sheet: the big tick, Undo, and putting a set on 
     expect($heavy->setSongs()->where('position', 1)->value('played_at'))->not->toBeNull();
 });
 
-it('shows the strip beside the sheet on a wide screen', function (): void {
+it('shows one line above the sheet on a wide screen, with no column beside it', function (): void {
     ['jam' => $jam] = liveJam();
     $this->actingAs(User::factory()->admin()->create());
 
     visit("/jams/{$jam->id}")
-        ->assertSee('Now · Heavy hour')
-        ->assertVisible('ol[aria-label="Coming up"]')
-        ->screenshot(filename: 'now-strip-wide')
+        ->assertVisible('section[aria-label="Now"]:has-text("Heavy hour")')
+        ->assertNotPresent('ol[aria-label="Coming up"]')
+        ->screenshot(filename: 'tonight-line-wide')
         ->assertNoJavaScriptErrors();
 });
 
@@ -98,10 +99,10 @@ it('hides the Live badge on the jam page while the strip shows, and opens the vi
 
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->assertSee('Now · Heavy hour')
+        ->assertVisible('section[aria-label="Now"]:has-text("Heavy hour")')
         ->assertMissing('.stays-put-live button[aria-label^="Run sheet:"]');
 
-    $page->click('section[aria-label="Now"] button[aria-label="Open the run sheet"]')
+    $page->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
         ->assertNoJavaScriptErrors();
 });
@@ -195,8 +196,8 @@ it('shows estimated times, who is here and an aimed time in the running order', 
 
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
-        ->assertSee('Run sheet · times are estimates')
-        ->click('button[aria-label="Run sheet"]')
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
+        ->assertSee('Times are estimates')
         // Heavy hour is on; Priya has checked in for hers.
         ->assertSee('left')
         ->assertSee('All here')
@@ -221,12 +222,14 @@ it('starts the night with nothing on, until the host starts the first set', func
     visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->assertSee('Nothing on yet')
-        ->assertSee('Up first')
+        ->assertSee('Heavy hour up first')
         ->screenshot(filename: 'nothing-on')
-        ->click('button:text-is("Start Heavy hour →")')
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
+        ->assertSee('Up first')
+        ->click('[role="dialog"] button:text-is("Start Heavy hour →")')
         ->assertSee('Heavy hour is on')
-        ->assertSee('Now · Heavy hour')
-        ->assertSee('Enter Sandman')
+        ->assertVisible('[role="dialog"] section[aria-label="On now: Heavy hour"]')
+        ->assertSee('✓ Enter Sandman played')
         ->assertNoJavaScriptErrors();
 
     expect($jam->fresh()->on_stage_set_id)->not->toBeNull();
@@ -240,7 +243,8 @@ it('puts on a free jam, names it, and starts the next set from it', function ():
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->assertSee('Nothing on yet')
-        ->click('section[aria-label="Now"] button:text-is("Free jam")')
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
+        ->click('[role="dialog"] section[aria-label="Now"] button:text-is("Free jam")')
         ->assertSee('Free jam is on')
         ->assertSee('since')
         ->click('button:text-is("Rename")')
@@ -251,8 +255,8 @@ it('puts on a free jam, names it, and starts the next set from it', function ():
 
     expect($jam->fresh()->free_jam_name)->toBe('Birthday song for Jo');
 
-    $page->click('button:text-is("Start Heavy hour →")')
-        ->assertSee('Now · Heavy hour')
+    $page->click('[role="dialog"] button:text-is("Start Heavy hour →")')
+        ->assertVisible('[role="dialog"] section[aria-label="On now: Heavy hour"]')
         ->assertNoJavaScriptErrors();
 
     expect($jam->fresh()->free_jam_started_at)->toBeNull();

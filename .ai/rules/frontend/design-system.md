@@ -215,18 +215,15 @@ admins) gets "✓ Played" after Lyrics and Tab ("Not played after all" once play
 line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a long one) and the
 slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
 The live view is the sheet itself (agreed 2026-12-19, mock-up
-https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, a navy Now strip sits at the
-top of the sheet (on wide screens a sticky left column beside it): "Tonight · goes live at 19:00
-by itself" with Start now, then once live the song on now, who's on it and a count in amber ("Jo on
-drums · 4 open parts"; agreed 2026-12-24, mock-up https://claude.ai/artifact/NphpaFmHh6ov98GFEnW9tn), Lyrics and
-Tab links for it (plain words with icons, as on paper, open in a new tab; a microphone, and a guitar that turns into drums and
-back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
-not on the Live pill), "You're on
-keys in 2 songs", Skipped songs stay in view with their parts, on the sheet and in the running order's drop-down, marked Skipped: they can come back later (agreed 2026-12-25). Played songs keep their parts showing: nothing on the sheet moves or folds when the jam goes live (agreed 2026-12-25, mock-up https://claude.ai/artifact/94HE4SkZx2dSouFx6bUz8L). The host's pen: while live, anyone who can tick songs off gets a tick circle in place of each song's ⌄ (same row size; the title still opens the song), with Undo; the drawer's ✓ Played word shows only when the jam isn't on. The line under the jam name reads "● On now · War Pigs ›", and tapping the song scrolls to it. Next song, Skip and End set went on 2026-12-25: ticking songs off moves the night on (the run sheet, below). Then what's next
-(one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
-When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
-lead vocals" in blue; further off, the box stays. The Then line (and Coming up) names your part on
-that song whenever you're on it, even while you're on the song on now. Every move has Undo. "Running order ›" opens the running order full screen for everyone (see the
+https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, one navy line sits under the jam's name (agreed 2026-12-25, mock-up
+https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA, `TonightLine`): the set on now in bold over "2 of 4 ·
+Priya's set next" (or "last set"), "You: next" in blue when you're up, and "Run sheet ›" as the amber
+button for the host and admins, a quieter underlined "Running order ›" for everyone else. Before it goes
+live it says "Tonight" over "Goes live at 19:00"; with nothing on, "Nothing on yet" over "Heavy hour up
+first"; a free jam shows its name over "since 21:40". It's the same on every width, with no column beside
+the sheet. Start now, Start a set, Free jam, who's on the song, Lyrics and Tab and the blue "You're on…"
+box all moved into the run sheet. Skipped songs stay in view with their parts, on the sheet and in the running order's drop-down, marked Skipped: they can come back later (agreed 2026-12-25). Played songs keep their parts showing: nothing on the sheet moves or folds when the jam goes live (agreed 2026-12-25, mock-up https://claude.ai/artifact/94HE4SkZx2dSouFx6bUz8L). The sheet shows marks only while live (agreed 2026-12-25): NOW, ✓ Played and ON NOW, with no tick circles; songs are ticked off in the run sheet, and the drawer's ✓ Played word shows only when the jam isn't on. The line under the jam name reads "● On now · War Pigs ›", and tapping the song scrolls to it. 
+Every move has Undo. "Run sheet ›" / "Running order ›" opens the view full screen (see the
 Live pill below), and tapping a set there closes it and jumps to the set on the sheet (unfolding it
 if it's folded). The calmer rows (agreed 2026-12-24, mock-up
 https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): sections Now, Still to come, Played and Skipped
@@ -294,11 +291,9 @@ Live · Black Dog · Opener ›", with "You: next" in place of the ›. For the 
 only on the sheet, the strip and the run sheet, so they're pressed on purpose. Both
 open the running order (the run sheet) full screen, the one allowed full-screen view: the `live` search parameter,
 so ✕, Escape and the back gesture all close it and you land where you were. Inside, what's on
-and the running order; nothing pops up inside it, and Undo toasts show above it, at the bottom of the screen (it covers the nav; `data-live-view` on the page). The Now strip's
-"Running order ›" opens the same view. On the jam's own page the badge and the pill step aside
-while the Now strip is on screen (it already says what's on);
-there the top of the strip (what's on, the song, who's on it, with a ›) opens the view, while the
-strip's buttons keep their own jobs (agreed 2026-12-24, mock-up https://claude.ai/artifact/Mw2pqyM8JWYkU4vVf277zF). Two jams on at once: the button goes to the Jams list.
+and the running order; nothing pops up inside it, and Undo toasts show above it, at the bottom of the screen (it covers the nav; `data-live-view` on the page). The jam page's
+line opens the same view with its Run sheet › (or Running order ›). On the jam's own page the badge and
+the pill step aside while that line is on screen (it already says what's on). Two jams on at once: the button goes to the Jams list.
 
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
@@ -312,9 +307,8 @@ tagged "Here" (`QuickPicks`; checked-in guests are offered as "Here tonight"). B
 going. Location-based check-in was considered and left for later: a web app can't see location in
 the background, so check-out on leaving isn't possible.
 
-The strip scrolls away with the sheet on phones (a column beside it on wide screens). The slim
-pinned bar and Hide ▴ went on 2026-12-24: the Live pill keeps what's on in view on every page, with
-Next → (or Start →) for whoever can move the jam on, otherwise "You: in 2".
+The line scrolls away with the sheet. The slim pinned bar and Hide ▴ went on 2026-12-24: the Live
+pill keeps what's on in view on every page, with "You: in 2" when you're up.
 
 Every free slot looks the same: a thin dashed amber outline with no fill, labelled "Free". Calm, still
 clearly tappable. Highlighting gaps for the person looking (their parts, gaps in their sets) was tried

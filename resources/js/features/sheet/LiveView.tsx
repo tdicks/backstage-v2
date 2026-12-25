@@ -338,7 +338,7 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
     const tickOff = useTickOff(sheet.id);
 
     if (!now) {
-        return <NowStrip sheet={sheet} isInView />;
+        return <NowStrip sheet={sheet} />;
     }
 
     const { set, song } = now;

@@ -2,10 +2,9 @@ import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { filledButton } from '@/components/buttons';
 import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
-import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import type { JamSheet, SheetSet, SheetSong } from './queries';
+import type { JamSheet, SheetSet } from './queries';
 import {
     freeJamName,
     freeJamSince,
@@ -18,15 +17,11 @@ import {
     seesEstimates,
     songStartsAt,
     type SetTiming,
-    firstFree,
     isStillToCome,
-    openParts,
-    yourParts,
     ordinal,
     setsInRunningOrder,
     upcoming,
     whatsInItForYouOnSet,
-    whosOn,
     yourNextTurn,
     yourTurnInWords,
     type SetTonight,
@@ -132,30 +127,10 @@ export function useNight(sheet: JamSheet) {
 export const goToSetEvent = 'backstage:go-to-set';
 
 /**
- * The sheet on the jam's day, with the Now strip at the top (on a wide screen, a column beside
- * the sheet). It scrolls away with the sheet: the Live pill keeps what's on in view on every page
- * (the slim pinned bar went 2026-12-24).
+ * The sheet on the jam's day: the run sheet's "Sheet ›" unfolds a set here and brings it into view.
+ * The one line (`TonightLine`) sits under the jam's name, in the header.
  */
 export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSheet; onGoToSet: (setId: number) => void; children: ReactNode }) {
-    const stripRef = useRef<HTMLDivElement>(null);
-    const [isOnScreen, setIsOnScreen] = useState(true);
-
-    // The Live circle steps aside while the strip is on screen, and comes back once it scrolls away.
-    useEffect(() => {
-        const strip = stripRef.current;
-
-        if (!strip || typeof IntersectionObserver === 'undefined') {
-            return;
-        }
-
-        const observer = new IntersectionObserver(([entry]) => setIsOnScreen(entry?.isIntersecting ?? true));
-        observer.observe(strip);
-
-        return () => observer.disconnect();
-    }, []);
-
-    useEffect(() => setStripShowing(isOnScreen), [isOnScreen]);
-
     // From the full-screen running order (LiveView): unfold the set and bring it into view.
     useEffect(() => {
         const onGo = (event: Event) => {
@@ -175,14 +150,7 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
         return () => window.removeEventListener(goToSetEvent, onGo);
     }, [sheet.id, onGoToSet]);
 
-    return (
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-            <div ref={stripRef} className="rounded-[4px] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-                <NowStrip sheet={sheet} />
-            </div>
-            {children}
-        </div>
-    );
+    return <>{children}</>;
 }
 
 /** "You: in 2" */
@@ -197,53 +165,22 @@ export function yourTurnShort(songsAway: number): string {
  * wide screen it's a column beside the sheet, with the next few songs. Inside the full-screen view
  * (`isInView`) it has the running order under it instead, and no Hide.
  */
-export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInView?: boolean }) {
-    const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam } =
-        useNight(sheet);
+export function NowStrip({ sheet }: { sheet: JamSheet }) {
+    const { write, offerUndo, isLive, now, upFirst, turn, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam } = useNight(sheet);
     const tonight = sheet.tonight;
-    const openRunningOrder = useOpenRunningOrder();
-    // The host and admins run the night from the run sheet; everyone else follows the running order (agreed 2026-12-25).
-    const viewName = sheet.abilities.arrange ? 'Run sheet' : 'Running order';
 
     if (tonight === null) {
         return null;
     }
 
     return (
-        <section
-            aria-label={isLive ? 'Now' : 'Tonight'}
-            data-theme="night"
-            className={cn('rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink', !isInView && 'shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]')}
-        >
+        <section aria-label={isLive ? 'Now' : 'Tonight'} data-theme="night" className="rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink">
             {isLive ? (
-                now ? (
-                    <>
-                        <OpensTheView
-                            isOn={!isInView && sheet.sets.length > 0}
-                            onOpen={() => openRunningOrder(sheet.id)}
-                            label={`Open the ${viewName.toLowerCase()}`}
-                        >
-                            <p className="flex items-center gap-1.5 text-tag opacity-85">
-                                <Dot />
-                                Now · {now.set.name}
-                            </p>
-                            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
-                                {now.song.title}
-                                <span className="font-sans text-body font-normal opacity-80">{now.song.artist}</span>
-                            </p>
-                            {now.song.slots.length > 0 ? <WhosOn song={now.song} /> : null}
-                        </OpensTheView>
-                        <div className="mt-2.5">
-                            <SongLinks song={now.song} tone="live" />
-                        </div>
-                    </>
-                ) : freeJam ? (
+                freeJam ? (
                     <FreeJam
                         freeJam={freeJam}
                         upFirst={sheet.abilities.move_on ? upFirst : null}
                         canRun={sheet.abilities.move_on}
-                        opensTheView={!isInView && sheet.sets.length > 0}
-                        onOpen={() => openRunningOrder(sheet.id)}
                         onStart={startSet}
                         onName={nameFreeJam}
                         onEnd={endFreeJam}
@@ -282,7 +219,7 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
                 </div>
             )}
 
-            {turn && !isYoursNext ? (
+            {turn ? (
                 <p className="mt-2.5 rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">
                     {yourTurnInWords(turn, now?.set.id)}
                     {turn.songsAway > 0 && seesEstimates(sheet) && songStartsAt(sheet, turn.song.id) ? (
@@ -290,43 +227,93 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
                     ) : null}
                 </p>
             ) : null}
+        </section>
+    );
+}
 
-            {after ? (
-                <p className="mt-1 text-detail opacity-85 lg:hidden">
-                    Then <b className="font-semibold">{after.song.title}</b>
-                    {after.set.id !== now?.set.id ? ` · ${after.set.name}` : ''}
-                    <WhatsInItForYou song={after.song} />
-                </p>
-            ) : null}
+/**
+ * The jam page's one line (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA):
+ * what's on and what's next, with "Run sheet ›" for the host and admins (amber) or a quieter "Running
+ * order ›" for everyone else. Running the night happens there; the sheet below shows marks only.
+ */
+export function TonightLine({ sheet }: { sheet: JamSheet }) {
+    const { isLive, now, upFirst, turn, freeJam } = useNight(sheet);
+    const openRunningOrder = useOpenRunningOrder();
+    const lineRef = useRef<HTMLElement>(null);
+    const [isOnScreen, setIsOnScreen] = useState(true);
 
-            {list.length > 1 && isLive ? (
-                <ol aria-label="Coming up" className="mt-3 hidden border-t border-live-ink/25 pt-1 lg:block">
-                    {list.slice(1, 6).map(({ set, song }) => (
-                        <li key={song.id} className="flex min-h-10 items-center gap-3 border-b border-live-ink/10 text-body">
-                            <b className="font-semibold">{song.title}</b>
-                            <span className="ml-auto text-right text-detail">
-                                <span className="opacity-75">{set.name}</span>
-                                <WhatsInItForYou song={song} />
-                            </span>
-                        </li>
-                    ))}
-                </ol>
-            ) : null}
+    // The Live badge steps aside while the line is on screen, and comes back once it scrolls away.
+    useEffect(() => {
+        const line = lineRef.current;
 
-            {sheet.sets.length > 0 && !isInView ? (
-                <button
-                    type="button"
-                    aria-label={viewName}
-                    onClick={() => openRunningOrder(sheet.id)}
-                    className="mt-2.5 flex min-h-10 w-full items-center justify-between border-t border-live-ink/25 pt-1 text-detail font-semibold focus-visible:outline-2 focus-visible:outline-live-ink"
-                >
-                    <span>
-                        {viewName}
-                        {sheet.timings && sheet.timings.sets.length > 0 ? <span className="font-normal opacity-75"> · times are estimates</span> : null}
+        if (!line || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new IntersectionObserver(([entry]) => setIsOnScreen(entry?.isIntersecting ?? true));
+        observer.observe(line);
+
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => setStripShowing(isOnScreen), [isOnScreen]);
+
+    if (sheet.tonight === null) {
+        return null;
+    }
+
+    const isHost = sheet.abilities.arrange;
+    const viewName = isHost ? 'Run sheet' : 'Running order';
+    const all = setsInRunningOrder(sheet);
+    const nextSet = all.find(({ tonight }) => tonight.state === 'to_come')?.set;
+    const lastPlayed = all.filter(({ tonight }) => tonight.state === 'played').at(-1)?.set;
+    const ticked = now ? now.set.songs.filter((song) => song.played_at !== null).length : 0;
+    const [title, detail] = !isLive
+        ? ['Tonight', `Goes live at ${sheet.tonight.goes_live_at}`]
+        : now
+          ? [now.set.name, [`${ticked} of ${now.set.songs.length}`, nextSet ? `${nextSet.name} next` : 'last set'].join(' · ')]
+          : freeJam
+            ? [freeJamName(freeJam), [`since ${freeJamSince(freeJam)}`, upFirst ? `${upFirst.name} next` : null].filter(Boolean).join(' · ')]
+            : upFirst
+              ? [lastPlayed ? 'Nothing on' : 'Nothing on yet', `${upFirst.name} ${lastPlayed ? 'up next' : 'up first'}`]
+              : ["That's everything on the sheet", null];
+    const isOn = isLive && (now !== null || freeJam !== null);
+
+    return (
+        <section
+            ref={lineRef}
+            aria-label={isLive ? 'Now' : 'Tonight'}
+            data-theme="night"
+            className="flex items-center gap-2.5 rounded-[4px] bg-live py-2 pr-2 pl-3.5 text-live-ink shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]"
+        >
+            {isOn ? <Dot /> : <span className="size-2 flex-none rounded-full border-2 border-live-ink/60" aria-hidden="true" />}
+            <p className="min-w-0 flex-1 leading-snug">
+                <b className="block truncate font-semibold">{title}</b>
+                {detail || turn ? (
+                    <span className="block truncate text-detail opacity-80">
+                        {detail}
+                        {turn ? (
+                            <>
+                                {detail ? ' · ' : null}
+                                <span className="font-semibold text-sky-300">{yourTurnShort(turn.songsAway)}</span>
+                            </>
+                        ) : null}
                     </span>
-                    <ChevronRightIcon className="size-5 flex-none opacity-85" aria-hidden="true" />
-                </button>
-            ) : null}
+                ) : null}
+            </p>
+            <button
+                type="button"
+                aria-label={viewName}
+                onClick={() => openRunningOrder(sheet.id)}
+                className={
+                    isHost
+                        ? cn(primary, 'shrink-0')
+                        : 'inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1.5 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-live-ink'
+                }
+            >
+                {viewName}
+                <ChevronRightIcon className="size-4" aria-hidden="true" />
+            </button>
         </section>
     );
 }
@@ -788,8 +775,6 @@ function FreeJam({
     freeJam,
     upFirst,
     canRun,
-    opensTheView,
-    onOpen,
     onStart,
     onName,
     onEnd,
@@ -797,8 +782,6 @@ function FreeJam({
     freeJam: { name: string | null; since: string };
     upFirst: SheetSet | null;
     canRun: boolean;
-    opensTheView: boolean;
-    onOpen: () => void;
     onStart: (set: SheetSet) => void;
     onName: (name: string | null) => void;
     onEnd: () => void;
@@ -808,7 +791,7 @@ function FreeJam({
 
     return (
         <>
-            <OpensTheView isOn={opensTheView} onOpen={onOpen}>
+            <div>
                 <p className="flex items-center gap-1.5 text-tag opacity-85">
                     <Dot />
                     Now
@@ -817,7 +800,7 @@ function FreeJam({
                     {freeJamName(freeJam)}
                     <span className="font-sans text-body font-normal opacity-80">since {freeJamSince(freeJam)}</span>
                 </p>
-            </OpensTheView>
+            </div>
             {canRun && isNaming ? (
                 <form
                     className="mt-2.5 flex flex-wrap items-center gap-2"
@@ -869,44 +852,6 @@ function FreeJam({
                 </div>
             ) : null}
         </>
-    );
-}
-
-/**
- * The top of the strip on the jam's page (what's on, the song, who's on it) opens the running
- * order full screen (agreed 2026-12-24, mock-up https://claude.ai/artifact/Mw2pqyM8JWYkU4vVf277zF).
- * Tapping the words does it; the › is the keyboard way in. The strip's own buttons sit outside it.
- */
-function OpensTheView({
-    isOn,
-    onOpen,
-    label = 'Open the running order',
-    children,
-}: {
-    isOn: boolean;
-    onOpen: () => void;
-    label?: string;
-    children: ReactNode;
-}) {
-    if (!isOn) {
-        return <>{children}</>;
-    }
-
-    return (
-        <div className="relative cursor-pointer pr-9" onClick={onOpen}>
-            {children}
-            <button
-                type="button"
-                aria-label={label}
-                onClick={(event) => {
-                    event.stopPropagation();
-                    onOpen();
-                }}
-                className="absolute -top-1.5 -right-2 inline-grid size-10 place-items-center rounded-[3px] focus-visible:outline-2 focus-visible:outline-live-ink"
-            >
-                <ChevronRightIcon className="size-5 opacity-85" aria-hidden="true" />
-            </button>
-        </div>
     );
 }
 
@@ -964,44 +909,5 @@ function Unfolded({
                 </div>
             ) : null}
         </div>
-    );
-}
-
-/** "Jo on drums · 4 open parts": who's on the song on now, then a count of open parts in amber. */
-function WhosOn({ song }: { song: SheetSong }) {
-    const names = whosOn(song);
-    const open = openParts(song);
-
-    return (
-        <p className="mt-1 text-body opacity-90">
-            {names}
-            {names !== '' && open !== null ? ' · ' : null}
-            {open !== null ? <span className="font-semibold text-desk-action">{open}</span> : null}
-        </p>
-    );
-}
-
-/**
- * After a song still to come: " · you're on rhythm guitar" in blue when you're on it, whatever you're
- * on now (2026-12-24), otherwise its first open part in amber.
- */
-function WhatsInItForYou({ song }: { song: SheetSong }) {
-    const yours = yourParts(song);
-    const open = firstFree(song);
-
-    if (yours !== null) {
-        return (
-            <>
-                {' · '}
-                <span className="font-semibold text-sky-300">you're on {yours}</span>
-            </>
-        );
-    }
-
-    return open === null ? null : (
-        <>
-            {' · '}
-            <span className="font-semibold text-desk-action">{open}</span>
-        </>
     );
 }

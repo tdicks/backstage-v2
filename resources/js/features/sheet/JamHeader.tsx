@@ -40,7 +40,7 @@ function setsInWords(count: number): string {
  * details: the address, Maps · Calendar · Share. Starts closed. Its host and admins change it under
  * the cog (`JamOptions`), which takes the place of Are you going? while open.
  */
-export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: ReactNode }) {
+export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; tonightLine?: ReactNode; children?: ReactNode }) {
     const { tell } = useUndo();
     const [isOpen, setIsOpen] = useState(false);
     // The jam's details are changed under the cog, like a set's (agreed 2026-12-24).
@@ -92,6 +92,8 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                     ) : null}
                 </span>
             </div>
+            {/* On the jam's day, the one line with Run sheet › (agreed 2026-12-25). */}
+            {tonightLine}
             <header className="paper relative flex flex-col rounded-[4px] px-4 pt-1 pb-3">
                 {hasOptions ? (
                     <button

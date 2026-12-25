@@ -23,11 +23,6 @@ export type SetSongRowProps = {
     isSkipped?: boolean;
     /** The song on now, while the jam is on. */
     isNow?: boolean;
-    /**
-     * The host's pen while the jam is on (agreed 2026-12-25): a tick circle takes the place of the ⌄,
-     * so the row keeps its size. Tapping it ticks the song off, or takes the tick off.
-     */
-    onTick?: () => void;
     /** The row's element id, so the jam's "On now · War Pigs ›" can scroll to it. */
     anchorId?: string;
     /** "Also on Priya's set": another set at this jam has the same song. */
@@ -58,7 +53,6 @@ export function SetSongRow({
     playedAt = null,
     isSkipped = false,
     isNow = false,
-    onTick,
     anchorId,
     alsoOn = null,
     note,
@@ -83,25 +77,6 @@ export function SetSongRow({
     );
 
     const arrive = useArrive();
-    const tickCircle = onTick ? (
-        <button
-            type="button"
-            aria-label={isPlayed ? `Untick ${title}` : `Tick off ${title}`}
-            aria-pressed={isPlayed}
-            onClick={onTick}
-            className="-my-2 -mr-2.5 inline-grid size-11 flex-none place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ink"
-        >
-            <span
-                className={cn(
-                    'inline-grid size-[26px] place-items-center rounded-full border-2',
-                    isPlayed ? 'border-others-ink bg-others-ink text-surface' : 'border-muted/60',
-                )}
-                aria-hidden="true"
-            >
-                {isPlayed ? tick : null}
-            </span>
-        </button>
-    ) : null;
 
     return (
         <li
@@ -123,15 +98,12 @@ export function SetSongRow({
                         className="-mx-1 -my-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
                     >
                         <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{name}</span>
-                        {tickCircle ? null : (
-                            <ChevronDownIcon
-                                data-song-toggle=""
-                                className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
-                                aria-hidden="true"
-                            />
-                        )}
+                        <ChevronDownIcon
+                            data-song-toggle=""
+                            className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
+                            aria-hidden="true"
+                        />
                     </button>
-                    {tickCircle}
                 </div>
             ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2">{name}</div>

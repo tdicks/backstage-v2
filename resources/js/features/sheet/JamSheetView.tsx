@@ -23,7 +23,7 @@ import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { Tray, TrayRow, TrayRows } from './Tray';
 import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
-import { SheetWithNowStrip } from './NowStrip';
+import { SheetWithNowStrip, TonightLine } from './NowStrip';
 import { FilterPills, type FilterPill } from '@/components/FilterPills';
 import { SearchBox } from '@/components/SearchBox';
 import { filledButton } from '@/components/buttons';
@@ -139,6 +139,7 @@ export function SongOnSheet({
     // Open, a song shows Lyrics · Tab · Play, then the tools for the people running the set. Several can
     // be open at once. On a Sets card the card's own row opens the song, so it shows open with no ✕.
     const isSongShowing = isTitleHidden || isSongOpen;
+    // While the jam is on, songs are ticked off in the run sheet; the sheet shows marks only (agreed 2026-12-25).
     const tickOff = () => {
         const played = song.played_at === null;
         void write({ kind: 'tick-off', setSongId: song.id, played });
@@ -325,8 +326,6 @@ export function SongOnSheet({
             isSkipped={song.is_skipped}
             isNow={isNow}
             anchorId={`song-${song.id}`}
-            // The host's pen (agreed 2026-12-25): while the jam is on, songs are ticked off on the sheet itself.
-            onTick={isLive && set.abilities.tick_off ? tickOff : undefined}
             alsoOn={alsoOn}
             note={
                 runsSet && isSongShowing ? (
@@ -795,7 +794,7 @@ export function JamSheetView({
     const sheetColumn = (
         <div className="flex flex-col gap-4">
             <ConnectionNotice updatedAt={dataUpdatedAt} />
-            <JamHeader sheet={sheet}>
+            <JamHeader sheet={sheet} tonightLine={sheet.tonight === null ? null : <TonightLine sheet={sheet} />}>
                 {/* On the night "Are you going?" becomes "Are you here?", with who's here under it (agreed 2026-12-20). */}
                 {sheet.door !== null ? (
                     <div className="flex flex-col gap-3 border-t border-rule pt-3">
