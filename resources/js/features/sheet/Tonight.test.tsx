@@ -808,6 +808,29 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(within(view).getByRole('list', { name: "Who's on Priya's set" })).toHaveTextContent('Valerie');
     });
 
+    it('keeps skipped songs in view, with their parts, since they can come back (agreed 2026-12-25)', async () => {
+        const skipped = () => {
+            const sheet = liveSheet();
+            const sandman = sheet.sets[0]!.songs[0]!;
+            sheet.sets[0]!.songs[0] = { ...sandman, played_at: null, is_skipped: true };
+            return sheet;
+        };
+        fakeApi(() => json(200, { data: skipped() }));
+        await renderSheet(skipped());
+
+        // On the sheet, a skipped song keeps its parts; it doesn't shrink to its name like a played one.
+        const row = screen.getByRole('heading', { level: 3, name: 'Enter Sandman' }).closest('li')!;
+        expect(row).toHaveTextContent('Skipped');
+        expect(row).toHaveTextContent('Drums');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        await userEvent.click(within(view).getByRole('button', { name: "Heavy hour: who's on" }));
+        const songs = within(view).getByRole('list', { name: "Who's on Heavy hour" });
+        expect(within(songs).getByRole('list', { name: 'Parts on Enter Sandman' })).toHaveTextContent('DrumsJo');
+        expect(songs).toHaveTextContent('Enter Sandman SomeoneSkipped');
+    });
+
     it('keeps the arrows in Reorder mode, where rows only move', async () => {
         const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true }) }));
         await renderSheet(emptyStage({ arrange: true }));

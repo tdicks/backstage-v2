@@ -324,7 +324,8 @@ export function SongOnSheet({
             playedAt={song.played_at}
             isSkipped={song.is_skipped}
             isNow={isNow}
-            isPast={isLive && (song.played_at !== null || song.is_skipped)}
+            // Skipped songs keep their parts showing (agreed 2026-12-25): they can come back later.
+            isPast={isLive && song.played_at !== null}
             alsoOn={alsoOn}
             note={
                 runsSet && isSongShowing ? (

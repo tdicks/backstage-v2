@@ -1032,7 +1032,8 @@ function WhoIsOn({
     onGoToSet?: (setId: number) => void;
     controls: ReactNode[];
 }) {
-    const songs = isActive ? set.songs.filter(isStillToCome) : set.songs;
+    // Skipped songs stay in view (agreed 2026-12-25): they can come back later in the night.
+    const songs = isActive ? set.songs.filter((song) => song.played_at === null) : set.songs;
     const hasControls = controls.length > 0;
 
     return (
@@ -1048,6 +1049,7 @@ function WhoIsOn({
                     <li key={song.id} className="border-t border-live-ink/15 py-2 first:border-t-0">
                         <p className="text-body">
                             <b className="font-semibold">{song.title}</b> <span className="opacity-75">{song.artist}</span>
+                            {song.is_skipped && song.played_at === null ? <span className="ml-2 text-tag text-action-ink">Skipped</span> : null}
                         </p>
                         {song.slots.length > 0 ? (
                             <ul aria-label={`Parts on ${song.title}`} className="mt-1.5 flex flex-wrap gap-1">

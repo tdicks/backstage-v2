@@ -23,7 +23,7 @@ export type SetSongRowProps = {
     isSkipped?: boolean;
     /** The song on now, while the jam is on. */
     isNow?: boolean;
-    /** While the jam is on, played and skipped songs shrink to their name so what's coming stands out. */
+    /** While the jam is on, played songs shrink to their name so what's coming stands out (skipped ones don't: they can come back). */
     isPast?: boolean;
     /** "Also on Priya's set": another set at this jam has the same song. */
     alsoOn?: string | null;

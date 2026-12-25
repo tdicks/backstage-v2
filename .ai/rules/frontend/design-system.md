@@ -222,7 +222,7 @@ drums · 4 open parts"; agreed 2026-12-24, mock-up https://claude.ai/artifact/Np
 Tab links for it (plain words with icons, as on paper, open in a new tab; a microphone, and a guitar that turns into drums and
 back, still on the guitar for reduced motion; mock-up https://claude.ai/artifact/VNTGsS9P2ttuvdcNikUnwd;
 not on the Live pill), "You're on
-keys in 2 songs", Next song → (ticks it off; on a set's last song it reads End set and the separate End set goes, agreed 2026-12-25), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
+keys in 2 songs", Skipped songs stay in view with their parts, on the sheet and in the running order's drop-down, marked Skipped: they can come back later (agreed 2026-12-25); played songs shrink to their name. Next song → (ticks it off; on a set's last song it reads End set and the separate End set goes, agreed 2026-12-25), Skip (doesn't), End set (a button beside Skip since 2026-12-20, mock-up https://claude.ai/artifact/JHXibK4YYQXoiDardkK2Jj), and what's next
 (one "Then" line on phones, "Then Attack · rhythm guitar open", a Coming up list on wide screens).
 When your song is the next one the blue "You're on…" box goes and the Then line says "· you're on
 lead vocals" in blue; further off, the box stays. The Then line (and Coming up) names your part on
