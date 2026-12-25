@@ -34,8 +34,19 @@ class Jam extends Model
             'status' => JamStatus::class,
             'is_taking_names' => 'boolean',
             'on_stage_set_id' => 'integer',
+            'on_stage_at' => 'datetime',
             'free_jam_started_at' => 'datetime',
         ];
+    }
+
+    /** Whenever a different set goes on stage, or the stage clears, note when (see RunningOrder::now). */
+    protected static function booted(): void
+    {
+        static::saving(function (Jam $jam): void {
+            if ($jam->isDirty('on_stage_set_id') && ! $jam->isDirty('on_stage_at')) {
+                $jam->on_stage_at = $jam->on_stage_set_id === null ? null : now();
+            }
+        });
     }
 
     /** @return BelongsTo<Person, $this> */

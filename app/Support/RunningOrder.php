@@ -8,13 +8,14 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
  * The night's running order: a jam's sets in the order they play, which is separate from where
  * they sit on the sheet, and the song on now. The jam stores only which set is on stage
- * (`on_stage_set_id`, agreed 2026-12-24); the song on now is that set's first song still to come
- * (not played, not skipped). Nothing's on when no set is on stage, or the one on stage has nothing
+ * (`on_stage_set_id`, agreed 2026-12-24) and when it went on; the song on now follows the host's
+ * ticks (see nextSongIn). Nothing's on when no set is on stage, or the one on stage has nothing
  * left: the night starts empty, and a set ending clears the stage until the next is started.
  * Needs the jam's sets and their set songs loaded.
  */
@@ -54,7 +55,23 @@ final class RunningOrder
             return null;
         }
 
-        return $set->setSongs->first(fn (SetSong $setSong): bool => $setSong->isAvailable());
+        return self::nextSongIn($set, $jam->on_stage_at);
+    }
+
+    /**
+     * The host ticks songs off like a pen on paper (agreed 2026-12-25): the song on now is the first
+     * one left after the furthest song ticked since the set went on, so ticking a later song passes
+     * over the ones before it. With nothing ticked since, it's the first song left; with nothing left
+     * after the furthest tick, the set's turn is over (null).
+     */
+    public static function nextSongIn(Set $set, ?CarbonInterface $onStageAt): ?SetSong
+    {
+        $songs = $set->setSongs->values();
+        $furthest = $onStageAt === null ? null : $songs->keys()->reverse()->first(
+            fn (int $index): bool => $songs[$index]->played_at?->greaterThanOrEqualTo($onStageAt) ?? false,
+        );
+
+        return $songs->slice($furthest === null ? 0 : $furthest + 1)->first(fn (SetSong $setSong): bool => $setSong->isAvailable());
     }
 
     /** The set to start next when nothing's on: the first still to come. */

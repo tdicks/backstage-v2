@@ -23,8 +23,13 @@ export type SetSongRowProps = {
     isSkipped?: boolean;
     /** The song on now, while the jam is on. */
     isNow?: boolean;
-    /** While the jam is on, played songs shrink to their name so what's coming stands out (skipped ones don't: they can come back). */
-    isPast?: boolean;
+    /**
+     * The host's pen while the jam is on (agreed 2026-12-25): a tick circle takes the place of the ⌄,
+     * so the row keeps its size. Tapping it ticks the song off, or takes the tick off.
+     */
+    onTick?: () => void;
+    /** The row's element id, so the jam's "On now · War Pigs ›" can scroll to it. */
+    anchorId?: string;
     /** "Also on Priya's set": another set at this jam has the same song. */
     alsoOn?: string | null;
     /** Under the name: the song's note ("In A minor"), or a line to write it on. */
@@ -53,7 +58,8 @@ export function SetSongRow({
     playedAt = null,
     isSkipped = false,
     isNow = false,
-    isPast = false,
+    onTick,
+    anchorId,
     alsoOn = null,
     note,
     isSaving = false,
@@ -63,7 +69,7 @@ export function SetSongRow({
     const name = (
         <>
             {isNow ? <span className="self-center rounded-[3px] bg-live px-2 text-tag tracking-wide text-live-ink">NOW</span> : null}
-            <h3 className={cn('font-semibold', isPast && 'font-medium')}>{title}</h3>
+            <h3 className="font-semibold">{title}</h3>
             {artist ? <span className="text-body text-muted">{artist}</span> : null}
             {alsoOn ? <span className="rounded-[3px] border border-action-quiet px-2 text-tag text-action-ink">{alsoOn}</span> : null}
             {isPlayed ? (
@@ -77,9 +83,29 @@ export function SetSongRow({
     );
 
     const arrive = useArrive();
+    const tickCircle = onTick ? (
+        <button
+            type="button"
+            aria-label={isPlayed ? `Untick ${title}` : `Tick off ${title}`}
+            aria-pressed={isPlayed}
+            onClick={onTick}
+            className="-my-2 -mr-2.5 inline-grid size-11 flex-none place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ink"
+        >
+            <span
+                className={cn(
+                    'inline-grid size-[26px] place-items-center rounded-full border-2',
+                    isPlayed ? 'border-others-ink bg-others-ink text-surface' : 'border-muted/60',
+                )}
+                aria-hidden="true"
+            >
+                {isPlayed ? tick : null}
+            </span>
+        </button>
+    ) : null;
 
     return (
         <li
+            id={anchorId}
             className={cn(
                 arrive,
                 'flex flex-col gap-2 border-b border-rule py-3 last:border-b-0',
@@ -88,26 +114,31 @@ export function SetSongRow({
             aria-current={isNow ? 'step' : undefined}
         >
             {isTitleHidden ? null : onTitlePress ? (
-                <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={onTitlePress}
-                    // A full-width, full-height tap target that doesn't push the notes down.
-                    className="-mx-1 -my-2 flex min-h-11 items-center gap-2 rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
-                >
-                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{name}</span>
-                    <ChevronDownIcon
-                        data-song-toggle=""
-                        className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
-                        aria-hidden="true"
-                    />
-                </button>
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={onTitlePress}
+                        // A full-width, full-height tap target that doesn't push the notes down.
+                        className="-mx-1 -my-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[2px] px-1 text-left focus-visible:outline-2 focus-visible:outline-ink"
+                    >
+                        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">{name}</span>
+                        {tickCircle ? null : (
+                            <ChevronDownIcon
+                                data-song-toggle=""
+                                className={cn('size-5 flex-none text-muted transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
+                                aria-hidden="true"
+                            />
+                        )}
+                    </button>
+                    {tickCircle}
+                </div>
             ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2">{name}</div>
             )}
             {note}
             {drawer}
-            {isPast && !isOpen && below === null ? null : (
+            {
                 // Three notes to a row on a phone (long part names wrap); on wider screens they sit side by side.
                 <div
                     className={cn('grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-start sm:gap-2 sm:*:min-w-28', isPlayed && 'opacity-75')}
@@ -122,7 +153,7 @@ export function SetSongRow({
                 >
                     {children}
                 </div>
-            )}
+            }
             {below}
         </li>
     );

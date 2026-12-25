@@ -131,6 +131,37 @@ function liveSheetWithMoreToCome(overrides: Partial<JamSheet['abilities']> = {})
     return sheet;
 }
 
+describe("The host's pen (agreed 2026-12-25)", () => {
+    it('gives each song a tick circle while the jam is on, which ticks it off with Undo', async () => {
+        const sheet = liveSheetWithMoreToCome();
+        const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheet : sheet.sets[0] }));
+        await renderSheet(sheet);
+
+        expect(screen.getByRole('button', { name: 'Untick Enter Sandman', pressed: true })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Tick off Paranoid', pressed: false }));
+        expect(await screen.findByText('Paranoid ticked off as played')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        expect(writes(calls)).toEqual(['PUT /api/v1/set-songs/12/played', 'DELETE /api/v1/set-songs/12/played']);
+    });
+
+    it("gives no tick circles to people who can't tick songs off, and keeps played songs' parts showing", async () => {
+        const sheet = liveSheet();
+        sheet.sets.forEach((each) => (each.abilities.tick_off = false));
+        await renderSheet(sheet);
+
+        expect(screen.queryByRole('button', { name: /^(Tick off|Untick) / })).not.toBeInTheDocument();
+        const played = screen.getByRole('heading', { name: 'Enter Sandman' }).closest('li')!;
+        expect(within(played).getByText('Drums')).toBeInTheDocument();
+    });
+
+    it('adds the song on now to the line under the jam name', async () => {
+        await renderSheet(liveSheet());
+
+        expect(screen.getByRole('button', { name: 'Paranoid ›' })).toBeInTheDocument();
+    });
+});
+
 describe('The Now strip', () => {
     it("shows the song on now, who's on it and when you're up", async () => {
         fakeApi(() => json(200, { data: liveSheet() }));

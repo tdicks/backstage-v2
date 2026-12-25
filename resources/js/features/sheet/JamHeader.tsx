@@ -67,6 +67,9 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
     const away = sheet.status === 'upcoming' ? daysAway(sheet.starts_on) : null;
     const host = sheet.host ? (sheet.host.kind === 'you' ? 'you' : sheet.host.name) : null;
     const hasOptions = canChange || sheet.abilities.delete;
+    // The same line as any other day, with the song on now added (agreed 2026-12-25): tapping it goes to the song.
+    const nowSongId = sheet.tonight?.now?.set_song_id;
+    const songOnNow = nowSongId === undefined ? null : (sheet.sets.flatMap((set) => set.songs).find((song) => song.id === nowSongId) ?? null);
 
     return (
         <>
@@ -75,6 +78,18 @@ export function JamHeader({ sheet, children }: { sheet: JamSheet; children?: Rea
                 <span className="inline-flex items-center gap-2 text-detail font-semibold">
                     <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-on-air/25')} aria-hidden="true" />
                     {status.label}
+                    {songOnNow ? (
+                        <>
+                            <span aria-hidden="true">·</span>
+                            <button
+                                type="button"
+                                onClick={() => document.getElementById(`song-${songOnNow.id}`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })}
+                                className="inline-flex min-h-11 items-center underline decoration-desk-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink"
+                            >
+                                {songOnNow.title} ›
+                            </button>
+                        </>
+                    ) : null}
                 </span>
             </div>
             <header className="paper relative flex flex-col rounded-[4px] px-4 pt-1 pb-3">

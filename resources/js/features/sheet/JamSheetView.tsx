@@ -83,7 +83,7 @@ type SongProps = {
     onTakeOff: (slot: SheetSlot) => void;
     /** The song on now, while the jam is on. */
     isNow?: boolean;
-    /** The jam is on, so played and skipped songs shrink to their name. */
+    /** The jam is on: the people who can tick songs off get a tick circle on each song. */
     isLive?: boolean;
     /** "Also on Priya's set": another set at this jam has the same song. */
     alsoOn?: string | null;
@@ -166,9 +166,9 @@ export function SongOnSheet({
                     </button>
                 )}
             </SongLinks>
-            {set.abilities.tick_off || runsSet ? (
+            {(set.abilities.tick_off && !isLive) || runsSet ? (
                 <div className="-mt-1 flex w-full flex-wrap gap-x-4">
-                    {set.abilities.tick_off ? (
+                    {set.abilities.tick_off && !isLive ? (
                         <ToolWord tone={song.played_at === null ? 'you' : undefined} onClick={tickOff}>
                             {song.played_at === null ? '✓ Played' : 'Not played after all'}
                         </ToolWord>
@@ -324,8 +324,9 @@ export function SongOnSheet({
             playedAt={song.played_at}
             isSkipped={song.is_skipped}
             isNow={isNow}
-            // Skipped songs keep their parts showing (agreed 2026-12-25): they can come back later.
-            isPast={isLive && song.played_at !== null}
+            anchorId={`song-${song.id}`}
+            // The host's pen (agreed 2026-12-25): while the jam is on, songs are ticked off on the sheet itself.
+            onTick={isLive && set.abilities.tick_off ? tickOff : undefined}
             alsoOn={alsoOn}
             note={
                 runsSet && isSongShowing ? (

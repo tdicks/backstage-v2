@@ -85,7 +85,7 @@ class RunTheNight
         $now = $this->nowFor($user, $jam, $from);
         $now->forceFill(['played_at' => now(), 'skipped_at' => null])->save();
         $this->standardSuggestions->check($now->loadMissing('song')->song);
-        $this->closeIfDone($now->set);
+        $this->closeIfDone($jam, $now->set);
 
         return $jam;
     }
@@ -95,7 +95,7 @@ class RunTheNight
     {
         $now = $this->nowFor($user, $jam, $from);
         $now->forceFill(['skipped_at' => now()])->save();
-        $this->closeIfDone($now->set);
+        $this->closeIfDone($jam, $now->set);
 
         return $jam;
     }
@@ -120,7 +120,7 @@ class RunTheNight
 
         DB::transaction(function () use ($jam, $set): void {
             $this->putFirst($jam, $set);
-            $jam->forceFill(['on_stage_set_id' => $set->id, ...self::NoFreeJam])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now(), ...self::NoFreeJam])->save();
         });
 
         return $jam->unsetRelation('sets');
@@ -230,7 +230,7 @@ class RunTheNight
 
         DB::transaction(function () use ($jam, $set, $now): void {
             $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
-            $jam->forceFill(['on_stage_set_id' => $set->id, ...self::NoFreeJam])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now(), ...self::NoFreeJam])->save();
 
             if ($now === null) {
                 $this->putFirst($jam, $set);
@@ -398,10 +398,10 @@ class RunTheNight
         return $now;
     }
 
-    /** A set whose songs are all played or skipped is over: played if any of it was. */
-    private function closeIfDone(Set $set): void
+    /** A set with nothing left after its furthest tick is over: played if any of it was. */
+    private function closeIfDone(Jam $jam, Set $set): void
     {
-        if ($set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable())) {
+        if (RunningOrder::nextSongIn($set, $jam->on_stage_at) !== null) {
             return;
         }
 
