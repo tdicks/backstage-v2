@@ -124,6 +124,13 @@ async function renderSheet(sheet: JamSheet) {
 
 const writes = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${new URL(call.url).pathname}`);
 
+/** The live sheet with a song still to come after Paranoid in Heavy hour, so Next song shows rather than End set. */
+function liveSheetWithMoreToCome(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
+    const sheet = liveSheet(overrides);
+    sheet.sets[0]!.songs.push(song(14, 'Iron Man', [slot(9, 'Drums', jo)]));
+    return sheet;
+}
+
 describe('The Now strip', () => {
     it("shows the song on now, who's on it and when you're up", async () => {
         fakeApi(() => json(200, { data: liveSheet() }));
@@ -170,8 +177,8 @@ describe('The Now strip', () => {
     it('moves on with Next song, and puts it back on Undo', async () => {
         const after = liveSheet();
         after.tonight = { ...after.tonight!, now: { set_id: 2, set_song_id: 21 } };
-        const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? liveSheet() : after }));
-        await renderSheet(liveSheet());
+        const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? liveSheetWithMoreToCome() : after }));
+        await renderSheet(liveSheetWithMoreToCome());
 
         await userEvent.click(screen.getByRole('button', { name: 'Next song →' }));
         expect(await screen.findByText('Paranoid played · Valerie is on')).toBeInTheDocument();
@@ -182,14 +189,33 @@ describe('The Now strip', () => {
     });
 
     it('ends the set with End set, and puts it back on Undo', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet() }));
-        await renderSheet(liveSheet());
+        const calls = fakeApi(() => json(200, { data: liveSheetWithMoreToCome() }));
+        await renderSheet(liveSheetWithMoreToCome());
 
         await userEvent.click(screen.getByRole('button', { name: 'End set' }));
         expect(await screen.findByText(/^Ended Heavy hour/)).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/end-set', 'POST /api/v1/jams/3/tonight/back/12']);
+    });
+
+    it("says End set instead of Next song on a set's last song, and ticks it off (agreed 2026-12-25)", async () => {
+        const last = () => {
+            const sheet = liveSheet();
+            sheet.sets[0] = set(1, 'Heavy hour', [song(12, 'Paranoid', [slot(2, 'Lead guitar', null)])]);
+            return sheet;
+        };
+        const calls = fakeApi(() => json(200, { data: last() }));
+        await renderSheet(last());
+
+        const strip = screen.getByRole('region', { name: 'Now' });
+        expect(within(strip).queryByRole('button', { name: 'Next song →' })).not.toBeInTheDocument();
+        expect(within(strip).getAllByRole('button', { name: 'End set' })).toHaveLength(1);
+        await userEvent.click(within(strip).getByRole('button', { name: 'End set' }));
+        expect(await screen.findByText(/^Ended Heavy hour/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/next', 'POST /api/v1/jams/3/tonight/back/12']);
     });
 
     it("hides Next song from anyone who isn't on stage", async () => {
@@ -705,9 +731,9 @@ describe('The Live pill', () => {
         fakeApi((call) =>
             call.url.endsWith('/jams')
                 ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
-                : json(200, { data: liveSheet() }),
+                : json(200, { data: liveSheetWithMoreToCome() }),
         );
-        await renderLayout(liveSheet());
+        await renderLayout(liveSheetWithMoreToCome());
 
         expect(screen.queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /^Live: / }));

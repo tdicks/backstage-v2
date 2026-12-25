@@ -67,6 +67,9 @@ export function useNight(sheet: JamSheet) {
     // Agreed 2026-12-24: when your song is the next one, the Then line says so and the blue box goes.
     const isYoursNext = turn !== null && turn.songsAway === 1 && after !== undefined;
 
+    // On a set's last song, Next song is End set (agreed 2026-12-25): it's ticked off as played and the set ends.
+    const isLastSongOfSet = now !== null && now.set.songs.filter(isStillToCome).length <= 1;
+
     const moveOn = (kind: 'next' | 'skip' | 'end-set') => {
         if (!now) {
             return;
@@ -81,7 +84,13 @@ export function useNight(sheet: JamSheet) {
             const nowAfter = answer.sheet.sets.flatMap((set) => set.songs).find((song) => song.id === nowAfterId);
             const then = nowAfter ? ` · ${nowAfter.title} is on` : '';
             const message =
-                kind === 'next' ? `${now.song.title} played${then}` : kind === 'skip' ? `Skipped ${now.song.title}${then}` : `Ended ${now.set.name}${then}`;
+                kind === 'next' && isLastSongOfSet
+                    ? `Ended ${now.set.name}${then}`
+                    : kind === 'next'
+                      ? `${now.song.title} played${then}`
+                      : kind === 'skip'
+                        ? `Skipped ${now.song.title}${then}`
+                        : `Ended ${now.set.name}${then}`;
 
             offerUndo({ message, onUndo: () => void write({ kind: 'back', setSongId: now.song.id }) });
         });
@@ -129,7 +138,24 @@ export function useNight(sheet: JamSheet) {
         );
     };
 
-    return { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam };
+    return {
+        write,
+        offerUndo,
+        isLive,
+        list,
+        now,
+        isLastSongOfSet,
+        upFirst,
+        after,
+        turn,
+        isYoursNext,
+        moveOn,
+        startSet,
+        freeJam,
+        startFreeJam,
+        endFreeJam,
+        nameFreeJam,
+    };
 }
 
 /** Asks the jam's sheet to show a set; cancelled (handled) by the sheet that has it. */
@@ -202,8 +228,24 @@ export function yourTurnShort(songsAway: number): string {
  * (`isInView`) it has the running order under it instead, and no Hide.
  */
 export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInView?: boolean }) {
-    const { write, offerUndo, isLive, list, now, upFirst, after, turn, isYoursNext, moveOn, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam } =
-        useNight(sheet);
+    const {
+        write,
+        offerUndo,
+        isLive,
+        list,
+        now,
+        isLastSongOfSet,
+        upFirst,
+        after,
+        turn,
+        isYoursNext,
+        moveOn,
+        startSet,
+        freeJam,
+        startFreeJam,
+        endFreeJam,
+        nameFreeJam,
+    } = useNight(sheet);
     const tonight = sheet.tonight;
     const openRunningOrder = useOpenRunningOrder();
 
@@ -292,14 +334,16 @@ export function NowStrip({ sheet, isInView = false }: { sheet: JamSheet; isInVie
             {now && sheet.abilities.move_on ? (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <button type="button" className={primary} onClick={() => moveOn('next')}>
-                        Next song →
+                        {isLastSongOfSet ? 'End set' : 'Next song →'}
                     </button>
                     <button type="button" className={ghost} onClick={() => moveOn('skip')}>
                         Skip
                     </button>
-                    <button type="button" className={ghost} onClick={() => moveOn('end-set')}>
-                        End set
-                    </button>
+                    {isLastSongOfSet ? null : (
+                        <button type="button" className={ghost} onClick={() => moveOn('end-set')}>
+                            End set
+                        </button>
+                    )}
                 </div>
             ) : null}
 
