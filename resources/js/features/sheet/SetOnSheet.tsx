@@ -5,9 +5,10 @@ import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
 import { dots, StatusDot, type Status } from '@/lib/status';
 import { rowList } from '@/components/Row';
-import { dateTimeClass, fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
+import { fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
+import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
 import { sheetKeys, type JamSheet, type SheetSet } from './queries';
@@ -718,7 +719,7 @@ function TonightBadge({
  * people say they'll all be there by 9. Only an aim: the running order shows how far off it is.
  */
 function AimForm({ aimedAt, onSave, onCancel }: { aimedAt: string | null; onSave: (aimedAt: string | null) => void; onCancel: () => void }) {
-    const [time, setTime] = useState(aimedAt ?? '');
+    const [time, setTime] = useState(roundToFiveMinutes(aimedAt ?? ''));
 
     return (
         <form
@@ -727,10 +728,12 @@ function AimForm({ aimedAt, onSave, onCancel }: { aimedAt: string | null; onSave
                 onSave(time === '' ? null : time);
             }}
         >
-            <label className="block max-w-40">
-                <span className={labelClass}>Aim at</span>
-                <input type="time" name="aimed_at" value={time} onChange={(event) => setTime(event.target.value)} className={cn(fieldClass, dateTimeClass)} />
-            </label>
+            <div>
+                <span className={labelClass} aria-hidden="true">
+                    Aim at
+                </span>
+                <FiveMinuteTime label="Aim at" value={time} onChange={setTime} selectClassName={cn(fieldClass, 'w-auto py-1.5')} />
+            </div>
             <div className="flex items-center">
                 {aimedAt !== null ? (
                     <button type="button" onClick={() => onSave(null)} className={cn(textButton, 'mt-3 text-detail font-normal text-muted')}>

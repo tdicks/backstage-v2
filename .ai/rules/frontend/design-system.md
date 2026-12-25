@@ -246,7 +246,9 @@ https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G. The foot says "Finishes about
 23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Skip a set or a few
 songs to finish by midnight." Nothing moves by itself. The host and admins aim a set from its drop-down in
 the running order ("Aim at [time] Save · Stop aiming"), or any day from the set's Options ("Aimed
-time"), both with Undo. Estimated times are for the host and admins only (`seesEstimates`, agreed 2026-12-24: sets move
+time"), both with Undo. Both pick the time in five-minute steps (`FiveMinuteTime`, agreed
+2026-12-25): an hour list and a minutes list of 00, 05… 55, starting from the estimate or the aim
+rounded to five minutes; a time box would ignore steps on an iPhone. Estimated times are for the host and admins only (`seesEstimates`, agreed 2026-12-24: sets move
 around too much for members to go by them). They see a set card's place as "2nd up · about 21:15"
 ("… if we start on time" before the jam starts) and the blue box adds "· about 21:20" for their song.
 Members see places and aimed times only: "2nd up · aim 21:00" on the card, the place over "aim 21:00"

@@ -1,6 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { filledButton } from '@/components/buttons';
+import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { SongLinks } from '@/components/SongLinks';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
@@ -754,7 +755,7 @@ function TimeCell({
 
 /** "Aim at [21:15] Save", and Stop aiming once it's aimed: the host and admins, in a set's ⋯. */
 function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | null; onAim: (aimedAt: string | null) => void }) {
-    const [time, setTime] = useState(set.aimed_at ?? suggested ?? '');
+    const [time, setTime] = useState(roundToFiveMinutes(set.aimed_at ?? suggested ?? ''));
 
     return (
         <form
@@ -766,15 +767,15 @@ function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | n
                 }
             }}
         >
-            <label className="flex items-center gap-2 text-body font-semibold">
-                Aim at
-                <input
-                    type="time"
+            <span className="flex items-center gap-2 text-body font-semibold">
+                <span aria-hidden="true">Aim at</span>
+                <FiveMinuteTime
+                    label="Aim at"
                     value={time}
-                    onChange={(event) => setTime(event.target.value)}
-                    className="min-h-10 rounded-[3px] border border-live-ink/45 bg-transparent px-2 text-body text-live-ink [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-live-ink"
+                    onChange={setTime}
+                    selectClassName="border border-live-ink/45 bg-live text-input text-live-ink [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-live-ink"
                 />
-            </label>
+            </span>
             <button type="submit" className={small} disabled={time === '' || time === set.aimed_at}>
                 Save
             </button>

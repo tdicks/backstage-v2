@@ -1,3 +1,4 @@
+import { roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -421,8 +422,13 @@ describe('Estimated times in the running order', () => {
         const options = screen.getByRole('group', { name: "Priya's set" });
         // Only aiming: without arrange there's no Skip or Mark as played.
         expect(within(options).queryByRole('button', { name: 'Skip tonight' })).not.toBeInTheDocument();
-        expect(within(options).getByLabelText('Aim at')).toHaveValue('21:00');
-        fireEvent.change(within(options).getByLabelText('Aim at'), { target: { value: '21:30' } });
+        // Five-minute steps (agreed 2026-12-25): an hour and a minutes list of 00, 05… 55.
+        expect(within(options).getByLabelText('Aim at, hour')).toHaveValue('21');
+        expect(within(options).getByLabelText('Aim at, minutes')).toHaveValue('00');
+        expect(within(within(options).getByLabelText('Aim at, minutes')).getAllByRole('option').map((option) => option.textContent)).toEqual([
+            '00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55',
+        ]);
+        fireEvent.change(within(options).getByLabelText('Aim at, minutes'), { target: { value: '30' } });
         await userEvent.click(within(options).getByRole('button', { name: 'Save' }));
 
         await screen.findByText("Aimed Priya's set at 21:30");
@@ -442,7 +448,8 @@ describe('Estimated times in the running order', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Aimed timeNone/ }));
-        fireEvent.change(screen.getByLabelText('Aim at'), { target: { value: '21:15' } });
+        fireEvent.change(screen.getByLabelText('Aim at, hour'), { target: { value: '21' } });
+        fireEvent.change(screen.getByLabelText('Aim at, minutes'), { target: { value: '15' } });
         await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await screen.findByText("Aimed Priya's set at 21:15");
@@ -469,6 +476,13 @@ describe('Estimated times in the running order', () => {
         expect(priyasRow).not.toHaveTextContent('21:15');
         expect(within(view).queryByText('Times are estimates')).not.toBeInTheDocument();
         expect(within(view).queryByText(/Finishes about/)).not.toBeInTheDocument();
+    });
+
+    it('rounds an aimed time to the nearest five minutes', () => {
+        expect(roundToFiveMinutes('21:13')).toBe('21:15');
+        expect(roundToFiveMinutes('21:12')).toBe('21:10');
+        expect(roundToFiveMinutes('23:58')).toBe('00:00');
+        expect(roundToFiveMinutes('')).toBe('');
     });
 
     it('words the estimates', () => {
