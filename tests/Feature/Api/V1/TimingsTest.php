@@ -105,11 +105,26 @@ it('lets the host or an admin aim a set at a time, and stop aiming it', function
     $this->actingAs($host)->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => '21:00'])
         ->assertOk()
         ->assertJsonPath('data.timings.sets.0.aimed_at', '21:00')
-        ->assertJsonPath('data.timings.sets.0.minutes_off_aim', -60);
+        // An aim is a time not to start before (agreed 2026-12-25), so Jo's set waits for 21:00.
+        ->assertJsonPath('data.timings.sets.0.starts_at', '21:00')
+        ->assertJsonPath('data.timings.sets.0.minutes_off_aim', 0);
     $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => null])
         ->assertOk()
         ->assertJsonPath('data.timings.sets.0.aimed_at', null);
     $this->actingAs($host)->putJson(route('api.v1.tonight.aim', [$jam, $jos]), ['aimed_at' => '9pm'])->assertUnprocessable();
+});
+
+it('holds a set to its aim and counts the sets after it on from there (agreed 2026-12-25)', function (): void {
+    ['jam' => $jam, 'host' => $host, 'jos' => $jos] = timedJam();
+    $jos->forceFill(['aimed_at' => '21:00'])->save();
+
+    $timings = $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->json('data.timings');
+
+    // Jo's would start at 20:00 but waits for its aim; it takes 10½ minutes, then 4½ to change over.
+    expect($timings['sets'][0])->toMatchArray(['starts_at' => '21:00', 'minutes_off_aim' => 0]);
+    expect(collect($timings['sets'][0]['songs'])->pluck('starts_at')->all())->toBe(['21:00', '21:10']);
+    expect($timings['sets'][1])->toMatchArray(['starts_at' => '21:15', 'aimed_at' => '20:00', 'minutes_off_aim' => 75]);
+    expect($timings['finishes_at'])->toBe('21:20');
 });
 
 it('counts from now once the jam is on, and only counts people who are here', function (): void {

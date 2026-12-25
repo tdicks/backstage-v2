@@ -102,6 +102,7 @@ final class Timings
             $changes = 0;
             $songStarts = [];
             $startsAt = null;
+            $aimedAt = $set->aimed_at === null ? null : substr((string) $set->aimed_at, 0, 5);
 
             if ($isOwnerPresent) {
                 $isOnNow = $onNow !== null && $onNow->set_id === $set->id;
@@ -115,6 +116,13 @@ final class Timings
                     if ($index === 0) {
                         // The set starts once the stage has changed over to it.
                         $clock = $clock->addSeconds($isOnNow ? 0 : $changeover);
+
+                        // An aim is a time not to start before (agreed 2026-12-25): the night waits
+                        // for it, and the sets after it count on from there.
+                        if (! $isOnNow && $aimedAt !== null && $clock->lessThan($aim = self::aimAt($aimedAt, $jamStartsAt))) {
+                            $clock = $aim;
+                        }
+
                         $startsAt = $clock;
                     } else {
                         $clock = $clock->addSeconds($changeover);
@@ -134,8 +142,6 @@ final class Timings
                     $lastLineup = $lineup;
                 }
             }
-
-            $aimedAt = $set->aimed_at === null ? null : substr((string) $set->aimed_at, 0, 5);
 
             $rows[] = [
                 'set_id' => $set->id,
@@ -250,13 +256,15 @@ final class Timings
     /** Minutes the estimate is off the aim: positive is late. An aim before the jam's start is the next morning. */
     private static function minutesOff(CarbonImmutable $startsAt, string $aimedAt, CarbonImmutable $jamStartsAt): int
     {
+        return (int) round(self::aimAt($aimedAt, $jamStartsAt)->diffInSeconds($startsAt, false) / 60);
+    }
+
+    /** "21:00" on the jam's night. An aim more than 6 hours before the jam's start is the next morning. */
+    private static function aimAt(string $aimedAt, CarbonImmutable $jamStartsAt): CarbonImmutable
+    {
         $aim = $jamStartsAt->setTimeFromTimeString($aimedAt);
 
-        if ($aim->lessThan($jamStartsAt->subHours(6))) {
-            $aim = $aim->addDay();
-        }
-
-        return (int) round($aim->diffInSeconds($startsAt, false) / 60);
+        return $aim->lessThan($jamStartsAt->subHours(6)) ? $aim->addDay() : $aim;
     }
 
     /**
