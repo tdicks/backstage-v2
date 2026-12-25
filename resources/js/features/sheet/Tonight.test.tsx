@@ -873,7 +873,9 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(songs).toHaveTextContent('Paranoid SomeoneJo drums (not in yet) · bass needed');
         // Plain words, not part notes: nothing here looks like it changes who plays.
         expect(within(view).queryByRole('list', { name: /^Parts on / })).not.toBeInTheDocument();
-        expect(within(view).getByRole('list', { name: 'What Heavy hour needs' })).toHaveTextContent('Needs bass on Paranoid');
+        // The same "To call out" box as the set on stage, for the host's mic between sets.
+        expect(within(view).getByText('To call out · Heavy hour')).toBeInTheDocument();
+        expect(within(view).getByRole('list', { name: 'To call out for Heavy hour' })).toHaveTextContent('Needs bass on Paranoid');
         // Members get no host tools, only the way to the sheet.
         const tools = within(view).getByRole('group', { name: 'Heavy hour: tools' });
         expect(within(tools).getAllByRole('button').map((button) => button.textContent)).toEqual(['Sheet']);

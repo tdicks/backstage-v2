@@ -32,7 +32,7 @@ import { setStripShowing } from '@/lib/liveCorner';
 import { useSlideIntoPlace } from '@/lib/motion';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
-import { NeedsList, NeedsTags, WhoPlaysInWords } from './RunSheet';
+import { NeedsTags, ToCallOut, WhoPlaysInWords } from './RunSheet';
 
 // On the navy live surfaces (agreed 2026-12-24): one filled amber button, as everywhere, and the
 // other controls as plain underlined words.
@@ -908,11 +908,7 @@ function Unfolded({
                     </li>
                 ))}
             </ul>
-            {needs ? (
-                <div className="mt-1.5">
-                    <NeedsList needs={needs} label={`What ${set.name} needs`} />
-                </div>
-            ) : null}
+            {needs ? <ToCallOut setName={set.name} needs={needs} className="mt-1.5" /> : null}
         </div>
     );
 }

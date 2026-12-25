@@ -167,6 +167,23 @@ export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boo
  * The set on now, opened up: each song with a tick circle for whoever can tick it off, who's on it in
  * plain words, and what to call out. Its ⌄ unfolds its tools, like any other set.
  */
+/**
+ * What the host shouts out on the mic for a set (agreed 2026-12-25): the same box on the set on stage
+ * and on a set still to come when it's unfolded, so it reads the same between sets.
+ */
+export function ToCallOut({ setName, needs, className }: { setName: string; needs: SetNeeds; className?: string }) {
+    if (needs.notComing.length + needs.notInYet.length + needs.open.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className={cn('rounded-[3px] bg-live-ink/8 px-3 py-2', className)}>
+            <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">To call out · {setName}</p>
+            <NeedsList needs={needs} label={`To call out for ${setName}`} />
+        </div>
+    );
+}
+
 export function OnNowSet({
     sheet,
     set,
@@ -272,12 +289,7 @@ export function OnNowSet({
                     );
                 })}
             </ol>
-            {needs.notComing.length + needs.notInYet.length + needs.open.length > 0 ? (
-                <div className="mb-2 rounded-[3px] bg-live-ink/8 px-3 py-2">
-                    <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">To call out · {set.name}</p>
-                    <NeedsList needs={needs} label={`To call out for ${set.name}`} />
-                </div>
-            ) : null}
+            <ToCallOut setName={set.name} needs={needs} className="mb-2" />
         </section>
     );
 }
