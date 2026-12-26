@@ -5,9 +5,10 @@ import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { jamDate, timeSpan } from '@/lib/dates';
 import { useUpdateJam, type JamChanges, type JamSheet } from './queries';
+import { DisplayPicker } from './DisplayPicker';
 import { VenuePicker } from './VenuePicker';
 
-type JamRow = 'text' | 'when' | 'venue';
+type JamRow = 'text' | 'when' | 'venue' | 'display';
 
 /** A start time not set yet is offered as 6pm (agreed 2026-12-24). */
 export const usualStartTime = '18:00';
@@ -16,7 +17,8 @@ export const usualStartTime = '18:00';
  * A jam's details under the cog in its box, changed like a set's (agreed 2026-12-24, mock-up
  * https://claude.ai/artifact/UKBeCgWyQpRNEkRPwLrbUk): Name and description, When, Venue, each a row
  * that opens one at a time and saves with its own Save; Sign-ups as a switch; Delete jam at the foot.
- * Nothing opens a picker until it's tapped. Every change has Undo.
+ * Live display picks the screen by the stage that shows the jam (agreed 2026-12-26); only admins
+ * change jams, so only they see it. Nothing opens a picker until it's tapped. Every change has Undo.
  */
 export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: () => void }) {
     const { offerUndo, tell } = useUndo();
@@ -25,6 +27,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
     const toggleRow = (row: JamRow) => setOpenRow(openRow === row ? null : row);
     const isFinished = sheet.status === 'finished';
     const venueLabelId = useId();
+    const displayLabelId = useId();
 
     // Saves the change and offers Undo, which puts back what those fields were.
     const save = (changes: JamChanges, message: string) => {
@@ -37,6 +40,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
                     starts_on: sheet.starts_on,
                     start_time: sheet.start_time,
                     venue_id: sheet.venue?.id ?? null,
+                    display_id: sheet.display?.id ?? null,
                     is_taking_names: sheet.is_taking_names,
                 };
 
@@ -90,6 +94,19 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
                     onChange={(venueId) => {
                         setOpenRow(null);
                         save({ venue_id: venueId }, venueId === null ? 'Took the venue off' : 'Changed the venue');
+                    }}
+                />
+            </OptionRow>
+            <OptionRow label="Live display" detail={sheet.display?.name ?? 'None'} isOpen={openRow === 'display'} onClick={() => toggleRow('display')}>
+                <span id={displayLabelId} className="sr-only">
+                    Which screen shows this jam?
+                </span>
+                <DisplayPicker
+                    labelId={displayLabelId}
+                    displayId={sheet.display?.id ?? null}
+                    onChange={(displayId) => {
+                        setOpenRow(null);
+                        save({ display_id: displayId }, displayId === null ? 'No display for this jam' : 'Changed the live display');
                     }}
                 />
             </OptionRow>

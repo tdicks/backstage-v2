@@ -13,6 +13,8 @@ const crown: Venue = {
     address: '12 High St, Kingston',
     map_url: 'https://www.google.com/maps/search/?api=1&query=The%20Crown%2C%2012%20High%20St%2C%20Kingston',
 };
+const laptop = { id: 1, name: 'Stage laptop' };
+const barTv = { id: 2, name: 'Bar TV' };
 const hopPole: Venue = { id: 6, name: 'The Hop Pole', address: null, map_url: 'https://www.google.com/maps/search/?api=1&query=The%20Hop%20Pole' };
 
 function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
@@ -24,6 +26,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         start_time: '20:00',
         end_time: null,
         venue: crown,
+        display: null,
         description: null,
         status: 'upcoming',
         is_taking_names: true,
@@ -59,7 +62,9 @@ afterEach(() => {
 async function renderHeader(jam: JamSheet, respond: (call: Call) => Response = () => json(200, { data: jam })) {
     const calls = fakeApi((call) => {
         if (call.method === 'GET') {
-            return json(200, { data: call.url.endsWith('/venues') ? [crown, hopPole] : jam });
+            const list = call.url.endsWith('/venues') ? [crown, hopPole] : call.url.endsWith('/displays') ? [laptop, barTv] : null;
+
+            return json(200, { data: list ?? jam });
         }
 
         return respond(call);
@@ -198,6 +203,20 @@ describe('JamHeader', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'The Hop Pole' }));
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/jams/3'), method: 'PATCH', body: { venue_id: 6, version: 4 } }]);
+    });
+
+    it('points the jam at a display from the Live display row, or none by tapping it again (agreed 2026-12-26)', async () => {
+        const jam = sheet({ abilities: admin, display: laptop });
+        const { writes } = await renderHeader(jam, (call) => json(200, { data: { ...jam, ...(call.body as object) } }));
+
+        await openOptions();
+        expect(screen.getByRole('button', { name: /^Live display/ })).toHaveTextContent('Stage laptop');
+        await userEvent.click(screen.getByRole('button', { name: /^Live display/ }));
+        expect(await screen.findByRole('button', { name: 'Stage laptop', pressed: true })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Bar TV' }));
+
+        expect(writes()[0]?.body).toEqual({ display_id: 2, version: 4 });
+        expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
     });
 
     it('closes sign-ups with a switch, with Undo', async () => {

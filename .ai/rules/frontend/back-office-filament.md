@@ -31,6 +31,15 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   (`SheetPickers::clashNote`, `ChooseWhoPlays::correct`).
 - Venues: new, edit, merge ("Same venue as…" and bulk "Merge into one", `MergeVenues` moves every
   jam, deleted ones too) and delete only when no jam uses it (`DeleteVenue`).
+- Displays (2026-12-26, mock-up https://claude.ai/artifact/KHMYqMqL2wbwpBdNf1a4vH): screens by the
+  stage, each opened at `/display/{code}` without signing in (a laptop for now; pairing a TV with a
+  short code later). A display has a name, venues (a venue belongs to one display) and "Any jam
+  without its own" (only one). A new jam takes its venue's display, else that one, else none
+  (`Display::forNewJam` in `AddJam`); admins change it in the jam's cog (Live display) and that
+  sticks. "Reset the address" makes a new code. One logo for every display, at the top of
+  Displays (`DisplayLogo`, served without sign-in from `/api/v1/display-logo` with a no-scripts
+  policy, as SVGs are allowed). Anyone with an address sees the running order and names: fine,
+  agreed 2026-12-26.
 - Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
   matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

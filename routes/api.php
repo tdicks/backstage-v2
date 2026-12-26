@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\AboutYouController;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
 use App\Http\Controllers\Api\V1\CheckInController;
+use App\Http\Controllers\Api\V1\DisplayController;
+use App\Http\Controllers\Api\V1\DisplayLogoController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InviteController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
@@ -47,6 +49,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::post('forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:emails')->name('password.forgot');
     Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:login')->name('password.reset');
     Route::get('invites/{token}', [InviteController::class, 'inviter'])->middleware('throttle:login')->name('invites.show');
+    Route::get('display-logo', DisplayLogoController::class)->name('display-logo');
 
     /* What an account that still has to confirm its email can do. */
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -162,6 +165,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('people/{person}', [PeopleController::class, 'show'])->whereNumber('person')->name('people.show');
         Route::get('people/{person}/photo', PersonPhotoController::class)->name('people.photo');
 
+        Route::get('displays', [DisplayController::class, 'index'])->name('displays.index');
         Route::get('venues', [VenueController::class, 'index'])->name('venues.index');
         Route::post('venues', [VenueController::class, 'store'])->name('venues.store');
         Route::patch('venues/{venue}', [VenueController::class, 'update'])->name('venues.update');

@@ -1042,6 +1042,129 @@
                 }
             }
         },
+        "/displays": {
+            "get": {
+                "operationId": "v1.displays.index",
+                "summary": "The displays a jam can be shown on, A\u2013Z. Admins only",
+                "tags": [
+                    "Display"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `DisplayResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/DisplayResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/display-logo": {
+            "get": {
+                "operationId": "v1.display-logo",
+                "summary": "The logo displays show when no jam is on. Displays don't sign in, so anyone may load it. An\nSVG can't run anything: it's sent with a policy that allows no scripts",
+                "tags": [
+                    "DisplayLogo"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Security-Policy": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "public, max-age=31536000, immutable"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
         "/home": {
             "get": {
                 "operationId": "v1.home",
@@ -9166,6 +9289,22 @@
                 ],
                 "title": "DirectoryPersonResource"
             },
+            "DisplayResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "title": "DisplayResource"
+            },
             "ForgotPasswordRequest": {
                 "type": "object",
                 "properties": {
@@ -9561,6 +9700,17 @@
                         "anyOf": [
                             {
                                 "$ref": "#/components/schemas/VenueResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "display": {
+                        "anyOf": [
+                            {
+                                "description": "Which display shows it (agreed 2026-12-26): only admins pick one, so only they see it.",
+                                "$ref": "#/components/schemas/DisplayResource"
                             },
                             {
                                 "type": "null"
@@ -9977,6 +10127,7 @@
                     "start_time",
                     "end_time",
                     "venue",
+                    "display",
                     "description",
                     "status",
                     "is_taking_names",
@@ -12234,6 +12385,12 @@
                             "null"
                         ]
                     },
+                    "display_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "host_person_id": {
                         "type": [
                             "integer",
@@ -12558,6 +12715,25 @@
                     }
                 }
             },
+            "ModelNotFoundException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
             "AuthenticationException": {
                 "description": "Unauthenticated",
                 "content": {
@@ -12579,25 +12755,6 @@
             },
             "AuthorizationException": {
                 "description": "Authorization error",
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string",
-                                    "description": "Error overview."
-                                }
-                            },
-                            "required": [
-                                "message"
-                            ]
-                        }
-                    }
-                }
-            },
-            "ModelNotFoundException": {
-                "description": "Not found",
                 "content": {
                     "application/json": {
                         "schema": {

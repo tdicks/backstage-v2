@@ -61,6 +61,16 @@ class Jam extends Model
         return $this->belongsTo(Venue::class);
     }
 
+    /**
+     * The screen by the stage that shows this jam on its day (agreed 2026-12-26).
+     *
+     * @return BelongsTo<Display, $this>
+     */
+    public function display(): BelongsTo
+    {
+        return $this->belongsTo(Display::class);
+    }
+
     /** The start time as people write it on a poster, e.g. "20:00". Null when not set. */
     public function startTimeForPeople(): ?string
     {
@@ -138,6 +148,7 @@ class Jam extends Model
         return $jam->load([
             'host',
             'venue',
+            'display',
             'attendances.person',
             'sets.owner',
             'sets.collaborators',

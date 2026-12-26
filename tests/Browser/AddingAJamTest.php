@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Display;
 use App\Models\Jam;
 use App\Models\User;
 use App\Models\Venue;
@@ -80,4 +81,21 @@ it("changes a jam's start time from its cog, offered 6pm, without opening the da
         ->assertNoJavaScriptErrors();
 
     expect($jam->fresh()->startTimeForPeople())->toBe('18:00');
+});
+
+it('points a jam at a display from its cog, for admins (agreed 2026-12-26)', function (): void {
+    Display::factory()->create(['name' => 'Stage laptop']);
+    $bar = Display::factory()->create(['name' => 'Bar TV']);
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('[aria-label="Jam options"]')
+        ->click('button:has-text("Live display")')
+        ->click('button:text-is("Bar TV")')
+        ->assertSee('Changed the live display')
+        ->assertNoJavaScriptErrors();
+
+    expect($jam->fresh()->display_id)->toBe($bar->id);
 });

@@ -64,6 +64,7 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         start_time: null,
         end_time: null,
         venue: null,
+        display: null,
         description: null,
         status: 'upcoming',
         is_taking_names: true,

@@ -4,6 +4,7 @@ namespace App\Actions\Jams;
 
 use App\Enums\JamStatus;
 use App\Enums\NoticeType;
+use App\Models\Display;
 use App\Models\Jam;
 use App\Models\User;
 use App\Support\Notices;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Adds a jam once it has a date. The name starts as the weekday ("Friday jam") and the admin adding
- * it hosts until someone else is picked. Members who've been to a jam (or joined) in the last six
+ * it hosts until someone else is picked. It shows on its venue's display, or the one for any jam
+ * without its own (agreed 2026-12-26). Members who've been to a jam (or joined) in the last six
  * months are told it's on the sheet.
  */
 class AddJam
@@ -35,6 +37,7 @@ class AddJam
             'start_time' => $details['start_time'] ?? null,
             'end_time' => $details['end_time'] ?? null,
             'venue_id' => $details['venue_id'] ?? null,
+            'display_id' => Display::forNewJam($details['venue_id'] ?? null)?->id,
             'description' => $details['description'] ?? null,
             'host_person_id' => $user->person->id,
             'status' => JamStatus::Upcoming,

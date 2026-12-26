@@ -28,6 +28,7 @@ class UpdateJamRequest extends FormRequest
             'start_time' => ['sometimes', 'nullable', 'date_format:H:i'],
             'end_time' => ['sometimes', 'nullable', 'date_format:H:i'],
             'venue_id' => ['sometimes', 'nullable', 'integer', 'exists:venues,id'],
+            'display_id' => ['sometimes', 'nullable', 'integer', 'exists:displays,id'],
             'host_person_id' => ['sometimes', 'nullable', 'integer', Rule::exists('people', 'id')->whereNotNull('user_id')],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'is_taking_names' => ['sometimes', 'boolean'],
@@ -40,11 +41,11 @@ class UpdateJamRequest extends FormRequest
     }
 
     /**
-     * @return array{name?: string, starts_on?: string, start_time?: string|null, end_time?: string|null, venue_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool}
+     * @return array{name?: string, starts_on?: string, start_time?: string|null, end_time?: string|null, venue_id?: int|null, display_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool}
      */
     public function changes(): array
     {
-        /** @var array{name?: string, starts_on?: string, start_time?: string|null, end_time?: string|null, venue_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool} */
+        /** @var array{name?: string, starts_on?: string, start_time?: string|null, end_time?: string|null, venue_id?: int|null, display_id?: int|null, host_person_id?: int|null, description?: string|null, is_taking_names?: bool} */
         return collect($this->validated())->except('version')->all();
     }
 }

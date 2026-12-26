@@ -10,6 +10,7 @@ export type SheetSong = components['schemas']['SetSongResource'];
 export type SheetSlot = components['schemas']['SlotResource'];
 export type Attendance = 'coming' | 'not_coming';
 export type Venue = components['schemas']['VenueResource'];
+export type Display = components['schemas']['DisplayResource'];
 export type JamsList = { jams: JamSummary[]; canAddJam: boolean };
 export type NewJam = components['schemas']['AddJamRequest'];
 export type JamChanges = Omit<components['schemas']['UpdateJamRequest'], 'version'>;
@@ -18,6 +19,7 @@ export const sheetKeys = {
     jams: () => ['jams'] as const,
     jam: (jamId: number) => ['jam', jamId] as const,
     venues: () => ['venues'] as const,
+    displays: () => ['displays'] as const,
 };
 
 export function jamsQueryOptions() {
@@ -36,6 +38,15 @@ export function venuesQueryOptions() {
     return queryOptions({
         queryKey: sheetKeys.venues(),
         queryFn: async (): Promise<Venue[]> => unwrap(await api.GET('/venues')).data,
+        staleTime: 60_000,
+    });
+}
+
+/** The screens a jam can be shown on, for admins (agreed 2026-12-26). */
+export function displaysQueryOptions() {
+    return queryOptions({
+        queryKey: sheetKeys.displays(),
+        queryFn: async (): Promise<Display[]> => unwrap(await api.GET('/displays')).data,
         staleTime: 60_000,
     });
 }

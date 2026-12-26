@@ -64,6 +64,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         start_time: '20:00',
         end_time: null,
         venue: null,
+        display: null,
         description: null,
         status: 'in_session',
         is_taking_names: true,

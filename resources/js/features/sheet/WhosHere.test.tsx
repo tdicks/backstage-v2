@@ -91,6 +91,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         start_time: '20:00',
         end_time: null,
         venue: null,
+        display: null,
         description: null,
         status: 'upcoming',
         is_taking_names: true,

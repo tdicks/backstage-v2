@@ -6,6 +6,7 @@ use Database\Factories\VenueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -17,6 +18,16 @@ class Venue extends Model
 {
     /** @use HasFactory<VenueFactory> */
     use HasFactory;
+
+    /**
+     * The display new jams here pick (agreed 2026-12-26).
+     *
+     * @return BelongsTo<Display, $this>
+     */
+    public function display(): BelongsTo
+    {
+        return $this->belongsTo(Display::class);
+    }
 
     /** @return HasMany<Jam, $this> */
     public function jams(): HasMany
