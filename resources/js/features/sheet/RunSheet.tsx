@@ -189,7 +189,8 @@ export function ToCallOut({ setName, needs, className }: { setName: string; need
 
     return (
         <div className={cn('rounded-[3px] bg-live-ink/8 px-3 py-2', className)}>
-            <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">To call out · {setName}</p>
+            {/* The set's name is right above it on the run sheet (agreed 2026-12-26). */}
+            <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">To call out</p>
             <NeedsList needs={needs} label={`To call out for ${setName}`} />
         </div>
     );

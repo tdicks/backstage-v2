@@ -285,6 +285,8 @@ it('moves a set in the running order from the arrows on its row, without unfoldi
         ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->click('button[aria-label="Move Late show up"]')
         ->assertSee('Late show moved to')
+        ->click('ol[aria-label="Running order"] button[aria-label="Heavy hour"]')
+        ->assertSee('To call out')
         ->screenshot(filename: 'run-sheet-arrows')
         ->assertNoJavaScriptErrors();
 

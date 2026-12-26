@@ -876,7 +876,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         // Plain words, not part notes: nothing here looks like it changes who plays.
         expect(within(view).queryByRole('list', { name: /^Parts on / })).not.toBeInTheDocument();
         // The same "To call out" box as the set on stage, for the host's mic between sets.
-        expect(within(view).getByText('To call out · Heavy hour')).toBeInTheDocument();
+        expect(within(view).getByText('To call out')).toBeInTheDocument();
         const callOut = within(view).getByRole('group', { name: 'To call out for Heavy hour' });
         expect(within(callOut).getByRole('list', { name: 'Parts needed' })).toHaveTextContent('Bass: Paranoid');
         expect(within(callOut).getByRole('list', { name: 'Not in yet' })).toHaveTextContent('Jodrums on Enter Sandman, Paranoid');

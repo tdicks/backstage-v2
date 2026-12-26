@@ -519,7 +519,12 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         ].filter(Boolean);
 
         return (
-            <li key={set.id} ref={slideRef(set.id)} className="flex flex-col">
+            <li
+                key={set.id}
+                ref={slideRef(set.id)}
+                // Unfolded, the outline goes round the whole set, its tools and songs too (agreed 2026-12-26).
+                className={cn('flex flex-col rounded-[3px]', isUnfolded && 'outline-[1.5px] outline-live-ink/60')}
+            >
                 <div
                     className={cn(
                         'flex items-center gap-2.5 rounded-[3px] pr-1.5 pl-2.5 text-body',
@@ -528,7 +533,6 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                             : isActive
                               ? 'bg-live-ink/8 py-2'
                               : 'py-1 opacity-60',
-                        isUnfolded && 'outline-[1.5px] outline-live-ink/60',
                     )}
                 >
                     {showsTimes ? <TimeCell timing={timing} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} /> : null}
