@@ -203,6 +203,68 @@ class Notices
     }
 
     /**
+     * "Sofie's set Alter Bridge is looking for drums: Blackbird and Rise Today" (agreed 2026-12-26,
+     * mock-up https://claude.ai/artifact/3o43wg2BSa7UwG8HRHc8oU), to active members who play one of
+     * its open parts and aren't on it, naming only the parts they play. Once per set per person: a
+     * notice already sent, seen or not, means nothing new. Undo (`stoppedLooking` straight after)
+     * takes it back before it reaches a phone.
+     */
+    public function lookingForPerformers(Set $set, Person $actor): void
+    {
+        if ($set->jam_id !== null || ! $set->is_looking_for_performers) {
+            return;
+        }
+
+        // A copy, so the set the caller sends back keeps the relations it loaded.
+        $set = Set::query()->whereKey($set->id)->with(['owner', 'collaborators', 'setSongs' => fn ($query) => $query->orderBy('position'), 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.asks'])->sole();
+        $key = NoticeType::LookingForPerformers->value.':set:'.$set->id;
+        $slots = $set->setSongs->flatMap(fn ($setSong) => $setSong->slots);
+        $open = $slots->filter(fn (Slot $slot): bool => $slot->isFree() && $slot->asks->isEmpty());
+        $onIt = [
+            ...$this->runners($set)->pluck('id')->all(),
+            ...$slots->pluck('person_id')->filter()->all(),
+            ...$slots->flatMap(fn (Slot $slot) => $slot->asks->pluck('person_id'))->all(),
+        ];
+        $alreadyTold = Notice::query()->where('key', $key)->pluck('person_id')->all();
+
+        $people = $this->activeMembers()
+            ->reject(fn (Person $person): bool => in_array($person->id, [...$onIt, ...$alreadyTold], true) || ! $this->canTell($person, $actor));
+        $people->load('parts');
+
+        foreach ($people as $person) {
+            $theirs = $open->filter(fn (Slot $slot): bool => $person->parts->contains('id', $slot->part_id));
+
+            if ($theirs->isEmpty()) {
+                continue;
+            }
+
+            $setName = $set->name;
+            $owner = $set->owner?->displayName() ?? 'Someone';
+            $data = [
+                'actor' => $actor->displayName(),
+                'owner' => $owner,
+                'set' => $setName,
+                'set_id' => $set->id,
+                'parts' => $theirs->map(fn (Slot $slot): string => mb_strtolower($slot->part->name))->unique()->values()->all(),
+                'songs' => $set->setSongs->filter(fn ($setSong): bool => $theirs->contains('set_song_id', $setSong->id))->map(fn ($setSong): string => $setSong->song->title)->values()->all(),
+            ];
+            $notice = Notice::query()->create(['person_id' => $person->id, 'type' => NoticeType::LookingForPerformers, 'key' => $key, 'data' => $data]);
+            $body = "{$owner}'s set · ".implode(', ', array_slice($data['songs'], 0, 2)).(count($data['songs']) > 2 ? ' and '.(count($data['songs']) - 2).' more' : '');
+            $this->toPhone($person, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $body, $notice->url()));
+        }
+    }
+
+    /** Stopping straight after starting (Undo, or a slip) takes back notices nobody has had yet. */
+    public function stoppedLooking(Set $set): void
+    {
+        Notice::query()
+            ->where('key', NoticeType::LookingForPerformers->value.':set:'.$set->id)
+            ->unread()
+            ->where('created_at', '>=', now()->subSeconds(PhoneNotice::UNDO_DELAY_SECONDS * 3))
+            ->delete();
+    }
+
+    /**
      * "Sam (admin) changed Pop set: added Valerie, put Jo on drums and 1 more", to the set's owner
      * when the jam's host or an admin changes a set they don't run. Grouped per editor while unseen
      * and recent. Does nothing for anyone else's changes, so actions call it for every change.

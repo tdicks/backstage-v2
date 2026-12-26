@@ -22,6 +22,7 @@ enum NoticeType: string
     case SetsAdded = 'set.added';
     case SignedUp = 'set.signed-up';
     case SetChanged = 'set.changed';
+    case LookingForPerformers = 'set.looking';
     case SetHandedOver = 'set.handed-over';
     case HelperAdded = 'helper.added';
     case HelperRemoved = 'helper.removed';
@@ -42,7 +43,8 @@ enum NoticeType: string
         return match ($this) {
             self::SwapLetHave, self::SwapKept, self::PutOn, self::Moved, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
             self::HelperAdded, self::HelperRemoved, self::GuestMatched => NoticeGroup::Parts,
-            self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::SetChanged, self::SetHandedOver, self::MemberLeft => NoticeGroup::Sets,
+            self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::SetChanged, self::SetHandedOver, self::MemberLeft,
+            self::LookingForPerformers => NoticeGroup::Sets,
             self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite, self::StandardAccepted => NoticeGroup::Jams,
         };
     }
@@ -74,6 +76,7 @@ enum NoticeType: string
             self::SignedUp => $this->signUps($data),
             self::SetChanged => "{$actor} ({$data['as']}) changed {$set}: ".self::listed(array_values($data['changes'] ?? [])),
             self::SetsAdded => $this->newSets($data, $jam),
+            self::LookingForPerformers => "{$data['owner']}'s set {$set} is looking for ".self::eitherOf($data['parts'] ?? []).': '.self::listed($data['songs'] ?? []),
             self::SetHandedOver => "{$actor} handed {$set} to you",
             self::HelperAdded => "{$actor} added you as a collaborator on {$set}",
             self::HelperRemoved => "{$actor} removed you as a collaborator on {$set}",
@@ -102,7 +105,7 @@ enum NoticeType: string
     {
         $words = [];
 
-        foreach (['actor', 'song', 'set', 'jam', 'from', 'to', 'name'] as $key) {
+        foreach (['actor', 'owner', 'song', 'set', 'jam', 'from', 'to', 'name'] as $key) {
             if (isset($data[$key]) && is_string($data[$key])) {
                 $words[] = $data[$key];
             }
@@ -110,6 +113,10 @@ enum NoticeType: string
 
         if (isset($data['part']) && is_string($data['part'])) {
             $words[] = mb_strtolower($data['part']);
+        }
+
+        foreach ((array) ($data['parts'] ?? []) as $part) {
+            $words[] = (string) $part;
         }
 
         foreach ((array) ($data['sets'] ?? []) as $set) {
@@ -150,6 +157,34 @@ enum NoticeType: string
      *
      * @param  list<string>  $items
      */
+    /**
+     * The notice's title on a phone, where the second line says where it is: usually the notice
+     * itself, but "Alter Bridge is looking for drums" for a set looking for performers.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function phoneTitle(array $data): string
+    {
+        return match ($this) {
+            self::LookingForPerformers => ($data['set'] ?? 'A set').' is looking for '.self::eitherOf($data['parts'] ?? []),
+            default => $this->text($data),
+        };
+    }
+
+    /**
+     * Parts someone could take: "drums", "bass or keys", "drums, bass or keys", "drums, bass or 2 more parts".
+     *
+     * @param  list<string>  $parts
+     */
+    private static function eitherOf(array $parts): string
+    {
+        return match (true) {
+            count($parts) <= 1 => $parts[0] ?? 'performers',
+            count($parts) <= 3 => implode(', ', array_slice($parts, 0, -1)).' or '.end($parts),
+            default => "{$parts[0]}, {$parts[1]} or ".(count($parts) - 2).' more parts',
+        };
+    }
+
     private static function listed(array $items): string
     {
         return match (true) {

@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\JamStatus;
+use App\Enums\NoticeType;
 use App\Models\Jam;
 use App\Models\Notice;
+use App\Models\Part;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
@@ -267,5 +269,68 @@ describe('looking for performers (agreed 2026-12-26)', function (): void {
             ->assertJsonPath('data.abilities.put_on_jam', true)
             ->assertJsonPath('data.abilities.look_for_performers', true);
         $this->actingAs($admin)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => Jam::factory()->create()->id])->assertOk();
+    });
+});
+
+describe('the notice when a set starts looking for performers (agreed 2026-12-26)', function (): void {
+    function lookingSet(User $owner): Set
+    {
+        $set = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id, 'name' => 'Alter Bridge']);
+        $drums = Part::query()->where('key', 'drums')->sole();
+        $bass = Part::query()->where('key', 'bass')->sole();
+
+        foreach (['Blackbird', 'Rise Today'] as $index => $title) {
+            $setSong = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => $title]))->create(['position' => $index + 1]);
+            Slot::factory()->for($setSong)->free()->create(['part_id' => $drums->id]);
+            Slot::factory()->for($setSong)->free()->create(['part_id' => $bass->id]);
+        }
+
+        return $set;
+    }
+
+    function look(User $user, Set $set, bool $isLooking): void
+    {
+        test()->actingAs($user)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->fresh()->version, 'is_looking_for_performers' => $isLooking])->assertOk();
+    }
+
+    it('tells members who play an open part, naming only their parts, once per set', function (): void {
+        $sofie = User::factory()->create(['name' => 'Sofie Lund']);
+        $set = lookingSet($sofie);
+        $drummer = User::factory()->create();
+        $drummer->person->parts()->attach(Part::query()->where('key', 'drums')->sole());
+        $singer = User::factory()->create();
+        $singer->person->parts()->attach(Part::query()->where('key', 'vocals')->sole());
+        $sofie->person->parts()->attach(Part::query()->where('key', 'drums')->sole());
+
+        look($sofie, $set, true);
+
+        $notice = Notice::query()->where('person_id', $drummer->person->id)->sole();
+        expect($notice->text())->toBe("Sofie Lund's set Alter Bridge is looking for drums: Blackbird and Rise Today")
+            ->and($notice->type->phoneTitle($notice->data))->toBe('Alter Bridge is looking for drums')
+            ->and($notice->url())->toBe("/sets/{$set->id}")
+            ->and(Notice::query()->where('type', NoticeType::LookingForPerformers)->count())->toBe(1);
+
+        // Stopping later keeps it; looking again doesn't send another.
+        $this->travel(5)->minutes();
+        look($sofie, $set, false);
+        look($sofie, $set, true);
+        expect(Notice::query()->where('type', NoticeType::LookingForPerformers)->count())->toBe(1);
+    });
+
+    it('takes the notice back on Undo, and leaves out anyone already on the set', function (): void {
+        $sofie = User::factory()->create();
+        $set = lookingSet($sofie);
+        $bassist = User::factory()->create();
+        $bassist->person->parts()->attach(Part::query()->where('key', 'bass')->sole());
+        $onIt = User::factory()->create();
+        $onIt->person->parts()->attach(Part::query()->where('key', 'bass')->sole());
+        $set->setSongs()->first()->slots()->whereHas('part', fn ($part) => $part->where('key', 'drums'))->update(['person_id' => $onIt->person->id]);
+
+        look($sofie, $set, true);
+        expect(Notice::query()->where('person_id', $bassist->person->id)->sole()->text())->toContain('is looking for bass')
+            ->and(Notice::query()->where('person_id', $onIt->person->id)->exists())->toBeFalse();
+
+        look($sofie, $set, false);
+        expect(Notice::query()->where('type', NoticeType::LookingForPerformers)->exists())->toBeFalse();
     });
 });

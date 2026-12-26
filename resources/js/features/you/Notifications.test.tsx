@@ -17,7 +17,7 @@ vi.mock('./phone', () => ({
 const settings: NotificationSettings = {
     groups: [
         { group: 'asks', label: 'Asks for you', description: 'Asked to play, or asked for your part', phone: true },
-        { group: 'sets', label: 'Your sets', description: 'Sign-ups, answers to your asks, swaps on sets you run', phone: false },
+        { group: 'sets', label: 'Sets', description: 'Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play', phone: false },
     ],
     pushPublicKey: 'BKey',
 };
@@ -35,7 +35,7 @@ describe('Notifications', () => {
         const calls = fakeApi(() => json(200, { data: settings.groups.map((group) => ({ ...group, phone: true })), meta: { push_public_key: 'BKey' } }));
         await renderWithProviders(<NotificationSettingsView settings={settings} />);
 
-        const sets = screen.getByRole('switch', { name: 'Your sets on your phone' });
+        const sets = screen.getByRole('switch', { name: 'Sets on your phone' });
         expect(sets).toHaveAttribute('aria-checked', 'false');
         await userEvent.click(sets);
 

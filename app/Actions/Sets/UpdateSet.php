@@ -65,6 +65,14 @@ class UpdateSet
 
         if (! $correcting) {
             $this->tellOwner($user, $set, $previousName, $previousDescription, $changes);
+
+            if (isset($changes['is_looking_for_performers']) && $user->person !== null) {
+                if ($changes['is_looking_for_performers']) {
+                    $this->notices->lookingForPerformers($set, $user->person);
+                } else {
+                    $this->notices->stoppedLooking($set);
+                }
+            }
         }
 
         return $set;

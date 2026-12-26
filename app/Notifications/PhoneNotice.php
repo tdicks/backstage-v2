@@ -42,7 +42,7 @@ class PhoneNotice extends Notification implements ShouldQueue
     /** For a notice: waits past the Undo, then sends only if the notice still stands. */
     public static function forNotice(Notice $notice, ?string $body, string $url): self
     {
-        return (new self($notice->text(), $body, $url, $notice->key, noticeId: $notice->id))->delay(now()->addSeconds(self::UNDO_DELAY_SECONDS));
+        return (new self($notice->type->phoneTitle($notice->data), $body, $url, $notice->key, noticeId: $notice->id))->delay(now()->addSeconds(self::UNDO_DELAY_SECONDS));
     }
 
     /**
@@ -73,7 +73,7 @@ class PhoneNotice extends Notification implements ShouldQueue
     public function toWebPush(User $notifiable, Notification $notification): WebPushMessage
     {
         $notice = $this->noticeId === null ? null : Notice::query()->find($this->noticeId);
-        $title = $notice === null ? $this->title : Notice::withCurrentNames(new Collection([$notice]))->first()->text();
+        $title = $notice === null ? $this->title : Notice::withCurrentNames(new Collection([$notice]))->first()->type->phoneTitle($notice->data);
 
         $message = (new WebPushMessage)
             ->title($title)

@@ -19,7 +19,7 @@ enum NoticeGroup: string
         return match ($this) {
             self::Asks => 'Asks for you',
             self::Parts => 'Your parts',
-            self::Sets => 'Your sets',
+            self::Sets => 'Sets',
             self::Jams => 'Jams',
         };
     }
@@ -29,7 +29,7 @@ enum NoticeGroup: string
         return match ($this) {
             self::Asks => 'Asked to play, or asked for your part',
             self::Parts => 'Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted',
-            self::Sets => 'Sign-ups, answers to your asks, swaps on sets you run',
+            self::Sets => 'Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play',
             self::Jams => 'New jams and sets, date changes, cancellations, people you invited',
         };
     }
