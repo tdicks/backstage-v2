@@ -51,6 +51,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   songs after the one on now missing one or two parts, singles first, up to four, parts and songs
   only (no names). Someone who said they're not coming counts as missing; someone not checked in
   yet doesn't. Only sets taking names count.
+- The display shows the laptop's own time top right on jam screens (not the resting logo), and
+  moves only when something changes (`features/display/motion.tsx`, `.display-in/out` in app.css):
+  the band's words lift away and the new rise in, rows that go collapse so the rest slide up, new
+  rows rise in. Nothing loops; the on-air dot stays still; reduced motion simply swaps.
 - Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
   matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

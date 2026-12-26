@@ -67,3 +67,24 @@ it('shows the song on now, who plays it, and a part to jump on while the jam is 
         ->assertSee('Scan to sign up,')
         ->assertNoJavaScriptErrors();
 });
+
+it('moves on to the next song on its own when the host ticks one, with the clock showing', function (): void {
+    $display = Display::factory()->create();
+    $jam = Jam::factory()->create(['display_id' => $display->id, 'starts_on' => today(), 'status' => JamStatus::InSession]);
+    $sabbath = Set::factory()->for($jam)->create(['name' => 'Black Sabbath']);
+    $paranoid = SetSong::factory()->for($sabbath)->for(Song::factory()->create(['title' => 'Paranoid']))->create(['position' => 1]);
+    SetSong::factory()->for($sabbath)->for(Song::factory()->create(['title' => 'Iron Man']))->create(['position' => 2]);
+    $jam->forceFill(['on_stage_set_id' => $sabbath->id, 'on_stage_at' => now()->subMinute()])->save();
+
+    $page = visit("/display/{$display->code}")
+        ->resize(1280, 720)
+        ->assertSee('Paranoid')
+        ->assertPresent('[aria-label="Time now"]');
+
+    $paranoid->forceFill(['played_at' => now()])->save();
+
+    $page->wait(12)
+        ->assertSee('Iron Man')
+        ->assertDontSee('Paranoid')
+        ->assertNoJavaScriptErrors();
+});

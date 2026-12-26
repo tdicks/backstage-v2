@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ApiError } from '@/lib/api/client';
+import { Swap, useClock, useMovingRows } from './motion';
 import { screenQueryOptions, type ScreenJam } from './queries';
 
 /**
@@ -73,6 +74,7 @@ function Resting({ logoUrl }: { logoUrl: string | null }) {
 /** Before the jam goes live: the running order from the top, with a large QR code to sign up. */
 function Tonight({ jam }: { jam: ScreenJam }) {
     const shown = jam.sets.slice(0, ROWS);
+    const rows = useMovingRows(shown, (set) => String(set.id));
     const more = jam.sets.length - shown.length;
 
     return (
@@ -82,6 +84,7 @@ function Tonight({ jam }: { jam: ScreenJam }) {
                 {jam.venue ? <span>· {jam.venue}</span> : null}
                 <span style={{ flex: 1 }} />
                 {jam.start_time ? <span>Starts {jam.start_time.slice(0, 5)}</span> : null}
+                <Clock />
             </div>
             <div
                 style={{
@@ -111,9 +114,10 @@ function Tonight({ jam }: { jam: ScreenJam }) {
                 <img src={jam.sign_up_qr} alt="QR code for this jam" style={{ width: 130, height: 130, borderRadius: 4, background: '#fff' }} />
             </div>
             <ol aria-label="Running order" style={{ marginTop: 14, flex: 1, minHeight: 0, listStyle: 'none', padding: 0 }}>
-                {shown.map((set) => (
+                {rows.map(({ key, item: set, motion }) => (
                     <li
-                        key={set.id}
+                        key={key}
+                        className={motionClass(motion)}
                         style={{
                             display: 'grid',
                             gridTemplateColumns: '44px 330px 1fr',
@@ -158,8 +162,11 @@ const LIVE_ROWS = 5;
 function Live({ jam }: { jam: ScreenJam }) {
     const stage = jam.stage;
     const shown = jam.sets.slice(0, LIVE_ROWS);
+    const rows = useMovingRows(shown, (set) => String(set.id));
+    const jumpOn = useMovingRows(jam.jump_on, (song) => `${song.song}|${song.set}|${song.parts}`);
     const more = jam.sets.length - shown.length;
     const highlightsNext = stage?.kind !== 'next';
+    const nextId = highlightsNext ? shown[0]?.id : undefined;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '40px 52px' }}>
@@ -172,17 +179,23 @@ function Live({ jam }: { jam: ScreenJam }) {
                 <span>· {jam.name}</span>
                 <span style={{ flex: 1 }} />
                 {stage?.progress ? <span>{stage.progress}</span> : null}
+                <Clock />
             </div>
-            <Band stage={stage} />
+            <div style={{ marginTop: 18, paddingBottom: 18, borderBottom: `2px solid ${colour.rule}` }}>
+                <Swap id={stage === null ? 'none' : `${stage.kind}:${stage.label}:${stage.title}`}>
+                    <Band stage={stage} />
+                </Swap>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 430px', gap: 36, flex: 1, minHeight: 0, marginTop: 14 }}>
                 <div style={{ minWidth: 0 }}>
                     <ol aria-label="Running order" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                        {shown.map((set, index) => {
-                            const isNext = highlightsNext && index === 0;
+                        {rows.map(({ key, item: set, motion }) => {
+                            const isNext = motion !== 'out' && set.id === nextId;
 
                             return (
                                 <li
-                                    key={set.id}
+                                    key={key}
+                                    className={motionClass(motion)}
                                     style={{
                                         display: 'grid',
                                         gridTemplateColumns: '34px 210px 1fr',
@@ -221,10 +234,11 @@ function Live({ jam }: { jam: ScreenJam }) {
                         Can you jump on?
                     </h2>
                     {jam.jump_on.length === 0 ? <p style={{ fontSize: 21, color: colour.muted, marginTop: 10 }}>Every song coming up has its parts.</p> : null}
-                    {jam.jump_on.map((song, index) => (
+                    {jumpOn.map(({ key, item: song, motion }, index) => (
                         <div
-                            key={`${song.song}-${index}`}
-                            style={{ padding: '6px 0', borderBottom: index < jam.jump_on.length - 1 ? `1px solid ${colour.rule}` : 0 }}
+                            key={key}
+                            className={motionClass(motion)}
+                            style={{ padding: '6px 0', borderBottom: index < jumpOn.length - 1 ? `1px solid ${colour.rule}` : 0 }}
                         >
                             <div style={{ ...display, fontSize: 25, color: colour.amber, lineHeight: 1.1 }}>{song.parts}</div>
                             <div style={{ fontSize: 19, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -247,13 +261,11 @@ function Live({ jam }: { jam: ScreenJam }) {
     );
 }
 
-/** The band across the top: the song on now with who's on each part, a free jam, or the set up next. */
+/** The band across the top (its rule drawn by Live, so only the words move): the song on now with who's on each part, a free jam, or the set up next. */
 function Band({ stage }: { stage: Stage | null }) {
-    const box: CSSProperties = { marginTop: 18, paddingBottom: 18, borderBottom: `2px solid ${colour.rule}` };
-
     if (stage === null) {
         return (
-            <div style={box}>
+            <div>
                 <div style={{ ...label, color: colour.muted }}>Tonight</div>
                 <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>Every set has played</h1>
             </div>
@@ -262,7 +274,7 @@ function Band({ stage }: { stage: Stage | null }) {
 
     if (stage.kind === 'song') {
         return (
-            <div style={{ ...box, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 40px', alignItems: 'end' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 40px', alignItems: 'end' }}>
                 <div style={{ minWidth: 0 }}>
                     <div style={{ ...label, color: colour.air }}>{stage.label}</div>
                     <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{stage.title}</h1>
@@ -292,12 +304,38 @@ function Band({ stage }: { stage: Stage | null }) {
     }
 
     return (
-        <div style={box}>
+        <div>
             <div style={{ ...label, color: stage.kind === 'next' ? colour.amber : colour.air }}>{stage.label}</div>
             <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{stage.title}</h1>
             {stage.people.length > 0 ? <div style={{ fontSize: 30, marginTop: 10 }}>{stage.people.join(' · ')}</div> : null}
         </div>
     );
+}
+
+/** The laptop's own time, top right on every jam screen, so the host can see the cut-off coming. */
+function Clock() {
+    const time = useClock();
+
+    return (
+        <span
+            aria-label="Time now"
+            style={{
+                color: colour.ink,
+                fontWeight: 600,
+                fontSize: 26,
+                fontVariantNumeric: 'tabular-nums',
+                paddingLeft: 18,
+                marginLeft: 4,
+                borderLeft: `2px solid ${colour.rule}`,
+            }}
+        >
+            {time}
+        </span>
+    );
+}
+
+function motionClass(motion: 'still' | 'in' | 'out'): string | undefined {
+    return motion === 'out' ? 'display-row-out' : motion === 'in' ? 'display-in' : undefined;
 }
 
 function setsInWords(count: number): string {

@@ -230,7 +230,6 @@ body {
     line-height: 1.6;
 }
 
-
 /*
  * The Tab link's icon turns from a guitar to drums and back. Anyone who'd rather
  * no motion just sees the guitar.
@@ -532,5 +531,52 @@ html:active-view-transition-type(across)::view-transition-old(root) {
     from {
         transform: translateY(24px);
         opacity: 0;
+    }
+}
+
+/* The display by the stage: a change lifts away and the new rises in; rows that go collapse (agreed 2026-12-26). */
+@keyframes display-out {
+    to {
+        opacity: 0;
+        transform: translateY(-14px);
+    }
+}
+
+@keyframes display-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes display-row-out {
+    to {
+        opacity: 0;
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-bottom-width: 0;
+    }
+}
+
+.display-out {
+    animation: display-out 0.35s ease-in forwards;
+}
+
+.display-in {
+    animation: display-in 0.5s ease-out both;
+}
+
+.display-row-out {
+    max-height: 120px;
+    overflow: hidden;
+    animation: display-row-out 0.5s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .display-out,
+    .display-in,
+    .display-row-out {
+        animation: none;
     }
 }
