@@ -901,7 +901,7 @@ function Unfolded({
                 {songs.map((song) => (
                     <li key={song.id} className="border-t border-live-ink/15 py-1.5 first:border-t-0">
                         <p className="text-body">
-                            <b className="font-semibold">{song.title}</b> <span className="opacity-75">{song.artist}</span>
+                            <b className="font-semibold">{song.title}</b>
                             {song.is_skipped && song.played_at === null ? <span className="ml-2 text-tag text-action-ink">Skipped</span> : null}
                         </p>
                         <WhoPlaysInWords song={song} isLive={isLive && isActive} />

@@ -264,7 +264,7 @@ titled "Run sheet"; everyone else sees the same place as "Running order", with n
 set on now with all its songs: a tick circle each for whoever can tick off, NOW on the song on now with
 its Lyrics · Tab · Play, who's on each song in plain words ("Dee drums · bass needed", "Bob lead guitar
 (not in yet)", "bass: Jane not coming" in red; words, not part notes, so nothing looks like it changes
-who plays), and "To call out · {set}" for what the rest of the set needs (the same box shows on a set still to come when it's unfolded, for the host's mic between sets); under it one big amber "✓ War Pigs
+who plays; gaps as amber tags after NEEDS, agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH), and "To call out · {set}" for what the rest of the set needs, laid out to read from the stage: the open parts by part, biggest gap first, "Every song" when it's all of them, then Not coming (red) and Not in yet (grey), each person's parts on their own lines (the same box shows on a set still to come when it's unfolded, for the host's mic between sets); under it one big amber "✓ War Pigs
 played" for the song on now, with Undo. It's headed "On stage" (agreed 2026-12-25, mock-up
 https://claude.ai/artifact/7kGF58kh2c7azCNBUEeEZg): a set stays on stage until the host says so, even with
 every song ticked; then the big button reads "Finished". Its ⌄ unfolds Finished · Off stage · Not tonight ·

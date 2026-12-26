@@ -78,6 +78,8 @@ export type SetNeeds = {
     notComing: { name: string; parts: PartOnSongs[] }[];
     notInYet: { name: string; parts: PartOnSongs[] }[];
     open: { song: string; parts: string[] }[];
+    /** How many songs were counted, so a part missing on all of them reads "Every song". */
+    songCount: number;
 };
 
 export function needsOf(set: SheetSet, isLive: boolean, songs: SheetSong[] = set.songs.filter(isStillToCome)): SetNeeds {
@@ -125,7 +127,26 @@ export function needsOf(set: SheetSet, isLive: boolean, songs: SheetSong[] = set
         notComing: all.filter((each) => each.isNotComing).map(({ name, parts }) => ({ name, parts })),
         notInYet: all.filter((each) => !each.isNotComing).map(({ name, parts }) => ({ name, parts })),
         open,
+        songCount: songs.length,
     };
+}
+
+/**
+ * The open parts by part, not by song (agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH):
+ * that's what goes on the mic ("We need a bassist for Muse!"). The biggest gap first.
+ */
+export function openByPart(needs: SetNeeds): { part: string; songs: string[]; isEverySong: boolean }[] {
+    const parts = new Map<string, string[]>();
+
+    for (const { song, parts: missing } of needs.open) {
+        for (const part of new Set(missing)) {
+            parts.set(part, [...(parts.get(part) ?? []), song]);
+        }
+    }
+
+    return [...parts.entries()]
+        .map(([part, songs]) => ({ part, songs, isEverySong: needs.songCount > 1 && songs.length === needs.songCount }))
+        .sort((a, b) => b.songs.length - a.songs.length);
 }
 
 /** "Jane not coming", "Bob not in yet", "2 needed", "All here": a folded set's summary for the host. */

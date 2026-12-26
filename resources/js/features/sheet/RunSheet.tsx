@@ -6,7 +6,7 @@ import { clockTime } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSlot, SheetSong } from './queries';
 import { useSetWrite } from './setQueries';
-import { isStillToCome, minutesInWords, needsOf, seesEstimates, timingsBySet, needsSummary, type PartOnSongs, type SetNeeds } from './tonight';
+import { isStillToCome, minutesInWords, needsOf, openByPart, seesEstimates, timingsBySet, needsSummary, type SetNeeds } from './tonight';
 
 /**
  * The run sheet (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA): the
@@ -37,33 +37,35 @@ export function useTickOff(jamId: number) {
     };
 }
 
-function Bold({ children }: { children: string }) {
-    return <b className="font-semibold text-live-ink">{children}</b>;
-}
+const capitalised = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
-/** "bass on Keelhauled, Hangover and Drink, lead guitar on Paranoid", with the parts and songs in bold. */
-function PartsOnSongs({ parts }: { parts: PartOnSongs[] }) {
+/** People missing from a set, each part on its own line: "lead vocals on Exo-Politics, Knights of Cydonia". */
+function PeopleMissing({ heading, people, className }: { heading: string; people: SetNeeds['notInYet']; className?: string }) {
     return (
-        <>
-            {parts.map(({ part, songs }, index) => (
-                <span key={part}>
-                    {index > 0 ? ', ' : null}
-                    <Bold>{part}</Bold> on{' '}
-                    {songs.map((song, songIndex) => (
-                        <span key={song}>
-                            {songIndex === 0 ? null : songIndex === songs.length - 1 ? ' and ' : ', '}
-                            <Bold>{song}</Bold>
+        <div className={cn('border-t border-live-ink/20 pt-2 first:border-t-0 first:pt-0', className)}>
+            <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase">{heading}</p>
+            <ul aria-label={heading} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1.5">
+                {people.map(({ name, parts }) => (
+                    <li key={name} className="col-span-2 grid grid-cols-subgrid">
+                        <b className="font-bold">{name}</b>
+                        <span className="text-detail leading-snug">
+                            {parts.map(({ part, songs }) => (
+                                <span key={part} className="block">
+                                    {part} on {songs.join(', ')}
+                                </span>
+                            ))}
                         </span>
-                    ))}
-                </span>
-            ))}
-        </>
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
 /**
- * What a set needs, by person and by song: who isn't coming (red, definite), who hasn't checked in yet
- * (grey, softer: they may have forgotten), then the open parts.
+ * What a set needs, laid out to read from the stage (agreed 2026-12-25, mock-up
+ * https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH): the open parts by part, biggest gap first, then
+ * who isn't coming (red, definite) and who hasn't checked in yet (grey: they may have forgotten).
  */
 export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) {
     const isEmpty = needs.notComing.length + needs.notInYet.length + needs.open.length === 0;
@@ -72,31 +74,26 @@ export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) 
         return null;
     }
 
+    const parts = openByPart(needs);
+
     return (
-        <ul aria-label={label} className="flex flex-col gap-1 text-detail leading-snug">
-            {needs.notComing.map(({ name, parts }) => (
-                <li key={`not-coming-${name}`} className="text-problem-ink">
-                    <Bold>{name}</Bold> {name === 'You' ? "aren't" : "isn't"} coming: <PartsOnSongs parts={parts} />
-                </li>
-            ))}
-            {needs.notInYet.map(({ name, parts }) => (
-                <li key={`not-in-${name}`} className="opacity-80">
-                    <Bold>{name}</Bold> {name === 'You' ? "haven't" : "hasn't"} checked in yet: <PartsOnSongs parts={parts} />
-                </li>
-            ))}
-            {needs.open.map(({ song, parts }) => (
-                <li key={`open-${song}`} className="text-action-ink">
-                    Needs{' '}
-                    {parts.map((part, index) => (
-                        <span key={`${part}-${index}`}>
-                            {index === 0 ? null : index === parts.length - 1 ? ' and ' : ', '}
-                            <Bold>{part}</Bold>
-                        </span>
-                    ))}{' '}
-                    on <Bold>{song}</Bold>
-                </li>
-            ))}
-        </ul>
+        <div role="group" aria-label={label} className="flex flex-col gap-2">
+            {parts.length > 0 ? (
+                <ul aria-label="Parts needed" className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1.5">
+                    {parts.map(({ part, songs, isEverySong }) => (
+                        <li key={part} className="col-span-2 grid grid-cols-subgrid">
+                            <b className="text-body font-extrabold text-action-ink">{capitalised(part)}</b>
+                            <span className={cn('text-detail leading-snug', isEverySong && 'font-bold')}>
+                                <span className="sr-only">: </span>
+                                {isEverySong ? 'Every song' : songs.join(' · ')}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            {needs.notComing.length > 0 ? <PeopleMissing heading="Not coming" people={needs.notComing} className="text-problem-ink" /> : null}
+            {needs.notInYet.length > 0 ? <PeopleMissing heading="Not in yet" people={needs.notInYet} className="opacity-75" /> : null}
+        </div>
     );
 }
 
@@ -122,15 +119,13 @@ export function NeedsTags({ needs, isLive }: { needs: SetNeeds; isLive: boolean 
     );
 }
 
-/** "Dee drums · Sam Reid bass · vocals needed", in plain words. */
+/**
+ * Who's on a song in plain words ("Dee drums · Sam Reid bass"), then the gaps as amber tags after
+ * NEEDS (agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH).
+ */
 export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boolean }) {
-    const who = (slot: SheetSlot) => {
+    const who = (slot: SheetSlot & { person: NonNullable<SheetSlot['person']> }) => {
         const part = slot.part.name.toLowerCase();
-
-        if (slot.person === null) {
-            return <span className="text-action-ink">{part} needed</span>;
-        }
-
         const name = slot.person.kind === 'you' ? 'You' : slot.person.name;
 
         if (slot.person.attendance === 'not_coming') {
@@ -150,16 +145,32 @@ export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boo
             </span>
         );
     };
+    const filled = song.slots.filter((slot): slot is SheetSlot & { person: NonNullable<SheetSlot['person']> } => slot.person !== null);
+    const open = song.slots.filter((slot) => slot.person === null);
 
-    return song.slots.length === 0 ? null : (
-        <p className="mt-0.5 text-detail leading-snug">
-            {song.slots.map((slot, index) => (
-                <span key={slot.id}>
-                    {index > 0 ? <span className="opacity-60"> · </span> : null}
-                    {who(slot)}
-                </span>
-            ))}
-        </p>
+    return (
+        <>
+            {filled.length > 0 ? (
+                <p className="mt-0.5 text-detail leading-snug">
+                    {filled.map((slot, index) => (
+                        <span key={slot.id}>
+                            {index > 0 ? <span className="opacity-60"> · </span> : null}
+                            {who(slot)}
+                        </span>
+                    ))}
+                </p>
+            ) : null}
+            {open.length > 0 ? (
+                <p className="mt-1 flex flex-wrap items-center gap-1">
+                    <span className="mr-0.5 text-tag font-extrabold tracking-[0.08em] text-action-ink uppercase">Needs</span>
+                    {open.map((slot) => (
+                        <span key={slot.id} className="rounded-[3px] bg-action-soft px-1.5 text-tag font-semibold text-action-ink">
+                            {slot.part.name.toLowerCase()}
+                        </span>
+                    ))}
+                </p>
+            ) : null}
+        </>
     );
 }
 

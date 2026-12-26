@@ -8,7 +8,7 @@ import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
 import { LiveBadge, LiveLayer, LivePill, useLiveJams } from './LiveView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
-import { aimInWords, finishInWords, liveInWords, minutesInWords, needsOf, needsSummary, placeInWords, readiness, setStatus, type SetTiming } from './tonight';
+import { aimInWords, finishInWords, liveInWords, minutesInWords, needsOf, needsSummary, openByPart, placeInWords, readiness, setStatus, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
@@ -221,7 +221,7 @@ describe('The Now strip', () => {
         const songs = within(onNow).getByRole('list', { name: 'Songs in Heavy hour' });
         expect(within(songs).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
             expect.stringContaining('Enter Sandman'),
-            expect.stringMatching(/ParanoidNOWJo drums \(not in yet\) · bass needed/),
+            expect.stringMatching(/ParanoidNOWJo drums \(not in yet\)Needsbass/),
             expect.stringContaining('Iron Man'),
         ]);
         expect(within(songs).getByRole('button', { name: 'Untick Enter Sandman' })).toHaveAttribute('aria-pressed', 'true');
@@ -232,7 +232,8 @@ describe('The Now strip', () => {
         await userEvent.click(within(songs).getByRole('button', { name: 'Tick off Iron Man' }));
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/set-songs/14/played']));
         // What to call out on the rest of the set.
-        expect(within(onNow).getByRole('list', { name: 'To call out for Heavy hour' })).toHaveTextContent('Needs bass on Paranoid');
+        // What to call out, by part (agreed 2026-12-25): what goes on the mic.
+        expect(within(onNow).getByRole('group', { name: 'To call out for Heavy hour' })).toHaveTextContent('Bass: Paranoid');
     });
 
     it('lets the host take the set on now off for tonight from its unfolded tools', async () => {
@@ -870,12 +871,14 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(heavy).toHaveAttribute('aria-expanded', 'true');
 
         const songs = within(view).getByRole('list', { name: 'Songs in Heavy hour' });
-        expect(songs).toHaveTextContent('Paranoid SomeoneJo drums (not in yet) · bass needed');
+        expect(songs).toHaveTextContent('ParanoidJo drums (not in yet)Needsbass');
         // Plain words, not part notes: nothing here looks like it changes who plays.
         expect(within(view).queryByRole('list', { name: /^Parts on / })).not.toBeInTheDocument();
         // The same "To call out" box as the set on stage, for the host's mic between sets.
         expect(within(view).getByText('To call out · Heavy hour')).toBeInTheDocument();
-        expect(within(view).getByRole('list', { name: 'To call out for Heavy hour' })).toHaveTextContent('Needs bass on Paranoid');
+        const callOut = within(view).getByRole('group', { name: 'To call out for Heavy hour' });
+        expect(within(callOut).getByRole('list', { name: 'Parts needed' })).toHaveTextContent('Bass: Paranoid');
+        expect(within(callOut).getByRole('list', { name: 'Not in yet' })).toHaveTextContent('Jodrums on Enter Sandman, Paranoid');
         // Members get no host tools, only the way to the sheet.
         const tools = within(view).getByRole('group', { name: 'Heavy hour: tools' });
         expect(within(tools).getAllByRole('button').map((button) => button.textContent)).toEqual(['Sheet']);
@@ -904,7 +907,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         const view = await screen.findByRole('dialog', { name: 'Running order' });
         await userEvent.click(within(within(view).getByRole('list', { name: 'Running order' })).getByRole('button', { name: 'Heavy hour' }));
-        expect(within(view).getByRole('list', { name: 'Songs in Heavy hour' })).toHaveTextContent('Enter Sandman SomeoneSkippedJo drums');
+        expect(within(view).getByRole('list', { name: 'Songs in Heavy hour' })).toHaveTextContent('Enter SandmanSkippedJo drums');
     });
 
     it('moves a set up or down from its unfolded tools, with no Reorder mode (agreed 2026-12-25)', async () => {
@@ -952,6 +955,20 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         const before = needsOf(alestorm, false);
         expect(before.notInYet).toEqual([]);
         expect(needsSummary(before, false).map((tag) => tag.words)).toEqual(['Jane not coming', '1 needed']);
+        // By part for the mic, biggest gap first; "Every song" when it's all of them.
+        const muse = needsOf(
+            set(7, 'Muse', [
+                song(71, 'Exo-Politics', [slot(71, 'Bass', null), slot(72, 'Drums', null)]),
+                song(72, 'Assassin', [slot(73, 'Bass', null), slot(74, 'Vocals', null)]),
+                song(73, 'Psycho', [slot(75, 'Bass', null), slot(76, 'Drums', null)]),
+            ]),
+            true,
+        );
+        expect(openByPart(muse)).toEqual([
+            { part: 'bass', songs: ['Exo-Politics', 'Assassin', 'Psycho'], isEverySong: true },
+            { part: 'drums', songs: ['Exo-Politics', 'Psycho'], isEverySong: false },
+            { part: 'vocals', songs: ['Assassin'], isEverySong: false },
+        ]);
         expect(needsSummary(needsOf(set(6, 'Motown', [song(61, 'Respect', [slot(61, 'Vocals', dee)])]), true), true)).toEqual([{ words: 'All here', tone: 'ready' }]);
     });
 
