@@ -56,7 +56,7 @@ puts it on a jam (`putOnJam`: same rule as starting a set there) and takes it ba
 Editing someone else's set (agreed 2026-12-21, mock-up https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM):
 the jam's host and admins can do everything the owner can on a set they don't run, until the jam
 finishes (`SetPolicy::overrides`, used by `manage`, `rename`, `manageHelpers`, `askToPlay` and
-`SlotPolicy::manage`/`takeNameOff`). The set's `edit_as` (`host`, `admin` or null) tells the app;
+`SlotPolicy::manage`/`takeNameOff`). On a planned set (no jam), admins can do the same if they can see it, because they're on it or asked to play (agreed 2026-12-26); planned sets they aren't on stay private, even to admins. The set's `edit_as` (`host`, `admin` or null) tells the app;
 it hides those controls (`features/sheet/editAs.ts`) until they tap Edit at the top right of the set's
 page, which shows "Editing {owner}'s set as admin" (amber, shield icon) until they tap Done. On the jam
 itself they only choose who plays (agreed 2026-12-24, mock-up https://claude.ai/artifact/MqXrzk8rcjPHW6GvFYuQyi):

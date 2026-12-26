@@ -252,11 +252,17 @@ class SetPolicy
 
     /**
      * The jam's host or an admin acting on a set they don't run, before the jam finishes: they can
-     * do everything its owner can, and the owner is told what changed.
+     * do everything its owner can, and the owner is told what changed. On a planned set (no jam),
+     * an admin who can see it, because they're on it or asked to play (agreed 2026-12-26). Planned
+     * sets they aren't on stay private, even to admins.
      */
     public function overrides(User $user, Set $set): bool
     {
         $jam = $set->jam;
+
+        if ($set->jam_id === null) {
+            return $user->is_admin && ! $this->runs($user->person, $set) && $this->involves($user->person, $set);
+        }
 
         return $jam !== null
             && $jam->status !== JamStatus::Finished

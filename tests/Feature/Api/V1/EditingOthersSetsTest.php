@@ -115,3 +115,27 @@ it("doesn't tell the owner about their own helpers' changes", function (): void 
 
     expect(Notice::query()->where('person_id', $priya->person->id)->where('type', 'set.changed')->exists())->toBeFalse();
 });
+
+it("lets an admin edit a planned set they're on, telling its owner, while planned sets they aren't on stay private (agreed 2026-12-26)", function (): void {
+    $priya = User::factory()->create();
+    $priya->person->update(['name' => 'Priya']);
+    $set = Set::factory()->planned()->create(['owner_person_id' => $priya->person->id, 'name' => 'Alter Bridge']);
+    $setSong = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Blackbird']))->create();
+    $admin = User::factory()->admin()->create();
+    $admin->person->update(['name' => 'Tom']);
+    Slot::factory()->for($setSong)->forPart('drums')->create(['person_id' => $admin->person->id]);
+    $bass = Slot::factory()->for($setSong)->forPart('bass')->free()->create();
+
+    $this->actingAs($admin)->getJson(route('api.v1.sets.show', $set))
+        ->assertOk()
+        ->assertJsonPath('data.edit_as', 'admin')
+        ->assertJsonPath('data.abilities.manage', true)
+        ->assertJsonPath('data.abilities.rename', true);
+    $this->actingAs($admin)->deleteJson(route('api.v1.slots.destroy', $bass))->assertSuccessful();
+    expect(ownerTold($priya))->toHaveCount(1);
+
+    // A planned set the admin isn't on is still theirs alone.
+    $other = Set::factory()->planned()->create();
+    $this->actingAs($admin)->getJson(route('api.v1.sets.show', $other))->assertNotFound();
+    $this->actingAs($admin)->patchJson(route('api.v1.sets.update', $other), ['name' => 'Mine now', 'version' => $other->version])->assertForbidden();
+});

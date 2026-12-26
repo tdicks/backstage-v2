@@ -69,3 +69,22 @@ it("lets the jam's host choose who plays on someone else's set from its cog on t
         ->and(Notice::query()->where('person_id', $owner->person->id)->sole()->text())
         ->toContain('Lee (host) changed Soul corner');
 });
+
+it("lets an admin tap Edit on a planned set they're on (agreed 2026-12-26)", function (): void {
+    $owner = User::factory()->create();
+    $owner->person->update(['name' => 'Sofie Walker']);
+    $admin = User::factory()->admin()->create();
+    $set = Set::factory()->planned()->create(['owner_person_id' => $owner->person->id, 'name' => 'Alter Bridge']);
+    $setSong = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Blackbird']))->create();
+    Slot::factory()->for($setSong)->forPart('drums')->create(['person_id' => $admin->person->id]);
+    $this->actingAs($admin);
+
+    visit("/sets/{$set->id}")
+        ->on()->mobile()
+        ->assertSee('Alter Bridge')
+        ->assertMissing('[aria-label="Set options"]')
+        ->click('button[aria-label="Edit Sofie Walker’s set as admin"]')
+        ->assertSee('Editing Sofie Walker’s set as admin')
+        ->assertPresent('[aria-label="Set options"]')
+        ->assertNoJavaScriptErrors();
+});
