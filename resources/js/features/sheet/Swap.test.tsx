@@ -9,12 +9,12 @@ import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
 
-const sam: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false };
+const sam: Person = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: null, is_here: false };
 const samToOthers: Person = { ...sam, kind: 'someone' };
-const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false };
-const priya: Person = { id: 9, name: 'Priya', kind: 'someone', attendance: null, is_here: false };
+const jo: Person = { id: 8, name: 'Jo', kind: 'someone', photo_url: null, attendance: null, is_here: false };
+const priya: Person = { id: 9, name: 'Priya', kind: 'someone', photo_url: null, attendance: null, is_here: false };
 const joToSelf: Person = { ...jo, kind: 'you' };
-const alex: Person = { id: 10, name: 'Alex', kind: 'someone', attendance: null, is_here: false };
+const alex: Person = { id: 10, name: 'Alex', kind: 'someone', photo_url: null, attendance: null, is_here: false };
 
 function slot(id: number, part: string, person: Person | null, changes: Partial<SheetSlot> = {}): SheetSlot {
     return {
@@ -163,6 +163,7 @@ describe('Asking for a part', () => {
         const line = screen.getByRole('group', { name: "Jo's on bass" });
         expect(within(line).getByText("You're on drums for this song, which doesn't go with bass.")).toBeInTheDocument();
         expect(within(line).queryByRole('button', { name: /Ask Jo/ })).not.toBeInTheDocument();
+        expect(within(line).getByRole('link', { name: "Jo's card" })).toHaveAttribute('href', `/people/${jo.id}`);
     });
 
     it("leaves someone's note alone when there's nothing to ask", async () => {

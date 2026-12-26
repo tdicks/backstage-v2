@@ -3,6 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { initialsOf, PersonChip } from './PersonChip';
 
 describe('PersonChip', () => {
+    it('shows a photo in place of initials, and yours in a blue ring, still saying "You" (agreed 2026-12-26)', () => {
+        const { container } = render(
+            <>
+                <PersonChip kind="someone" name="Priya Shah" photoUrl="/api/v1/people/2/photo?v=a" />
+                <PersonChip kind="you" name="Tom Dicks" photoUrl="/api/v1/people/1/photo?v=b" />
+                <PersonChip kind="guest" name="Big Steve" photoUrl="/ignored.webp" />
+            </>,
+        );
+
+        const photos = [...container.querySelectorAll('img')];
+        expect(photos.map((photo) => photo.getAttribute('src'))).toEqual(['/api/v1/people/2/photo?v=a', '/api/v1/people/1/photo?v=b']);
+        expect(screen.queryByText('PS')).not.toBeInTheDocument();
+        expect(screen.getByText('You')).toBeInTheDocument();
+        expect(photos[1]?.parentElement).toHaveClass('ring-you');
+        expect(screen.getByText('BS')).toBeInTheDocument();
+    });
+
     it('shows you as "You" with an icon, not your initials', () => {
         const { container } = render(<PersonChip kind="you" name="Tom Dicks" />);
 

@@ -13,8 +13,8 @@ import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
 
-const you: Person = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false };
-const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false };
+const you: Person = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: null, is_here: false };
+const jo: Person = { id: 8, name: 'Jo', kind: 'someone', photo_url: null, attendance: null, is_here: false };
 
 function slot(id: number, part: string, person: Person | null): SheetSlot {
     return {
@@ -955,9 +955,9 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
     });
 
     it("groups what a set needs by person and by song: not coming is definite, not in yet only once it's on (agreed 2026-12-25)", () => {
-        const jane: Person = { id: 9, name: 'Jane', kind: 'someone', attendance: 'not_coming', is_here: false };
-        const bob: Person = { id: 10, name: 'Bob', kind: 'someone', attendance: 'coming', is_here: false };
-        const dee: Person = { id: 11, name: 'Dee', kind: 'someone', attendance: 'coming', is_here: true };
+        const jane: Person = { id: 9, name: 'Jane', kind: 'someone', photo_url: null, attendance: 'not_coming', is_here: false };
+        const bob: Person = { id: 10, name: 'Bob', kind: 'someone', photo_url: null, attendance: 'coming', is_here: false };
+        const dee: Person = { id: 11, name: 'Dee', kind: 'someone', photo_url: null, attendance: 'coming', is_here: true };
         const alestorm = set(5, 'Alestorm', [
             song(51, 'Keelhauled', [slot(51, 'Lead guitar', bob), slot(52, 'Bass', jane), slot(53, 'Drums', dee)]),
             song(52, 'Hangover', [slot(54, 'Bass', jane), slot(55, 'Vocals', null)]),

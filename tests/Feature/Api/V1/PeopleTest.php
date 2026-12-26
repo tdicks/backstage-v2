@@ -78,3 +78,18 @@ it('is only for people signed in', function (): void {
     $this->getJson(route('api.v1.people.directory'))->assertUnauthorized();
     $this->getJson(route('api.v1.people.show', Person::factory()->create()))->assertUnauthorized();
 });
+
+it('puts photos on the sheet in place of initials, but never a former member\'s (agreed 2026-12-26)', function (): void {
+    $sam = player('Sam Okafor');
+    $priya = player('Priya Shah');
+    $priya->person->forceFill(['photo_path' => "photos/{$priya->person->id}/abc.webp"])->save();
+    $jam = Jam::factory()->create(['starts_on' => today()->addDays(2)]);
+    Set::factory()->for($jam)->create(['owner_person_id' => $priya->person->id]);
+
+    $this->actingAs($sam)->getJson(route('api.v1.jams.show', $jam))
+        ->assertOk()
+        ->assertJsonPath('data.sets.0.owner.photo_url', "/api/v1/people/{$priya->person->id}/photo?v=abc");
+
+    $priya->person->forceFill(['anonymised_at' => now()])->save();
+    $this->actingAs($sam)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.0.owner.photo_url', null);
+});

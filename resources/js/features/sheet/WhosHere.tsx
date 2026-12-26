@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon } from '@heroicons/react/20/solid';
 import { useId, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { cameFrom } from '@/components/BackLink';
 import { PersonChip } from '@/components/PersonChip';
 import { useUndo } from '@/components/UndoToast';
 import { homeKeys } from '@/features/home/queries';
@@ -13,6 +15,27 @@ import { filledButton, plainButton } from '@/components/buttons';
 import { peopleSearchOptions } from './setQueries';
 
 type Door = NonNullable<JamSheet['door']>;
+
+/** A chip that opens their card (agreed 2026-12-26); former members' chips stay plain. */
+function ChipToCard({ person, title }: { person: Door['going'][number]; title?: string }) {
+    const chip = <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} />;
+
+    if (person.kind === 'former') {
+        return <span title={title}>{chip}</span>;
+    }
+
+    return (
+        <Link
+            to="/people/$personId"
+            params={{ personId: person.id }}
+            state={cameFrom('Back')}
+            title={title}
+            className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+            {chip}
+        </Link>
+    );
+}
 
 export type CheckInWrite =
     { kind: 'you-in' } | { kind: 'you-out' } | { kind: 'in'; personId: number } | { kind: 'out'; personId: number } | { kind: 'guest'; name: string };
@@ -196,12 +219,10 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                                         onClick={() => (person.kind === 'you' ? void write({ kind: 'you-out' }) : checkOutPerson(person.id, person.name))}
                                         className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                                     >
-                                        <PersonChip kind={person.kind} name={person.name} />
+                                        <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} />
                                     </button>
                                 ) : (
-                                    <span title={`Here since ${at}`}>
-                                        <PersonChip kind={person.kind} name={person.name} />
-                                    </span>
+                                    <ChipToCard person={person} title={`Here since ${at}`} />
                                 )}
                             </li>
                         ))}
@@ -220,12 +241,12 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                                                 onClick={() => checkInPerson(person.id, person.name)}
                                                 className="rounded-full opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                                             >
-                                                <PersonChip kind={person.kind} name={person.name} />
+                                                <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} />
                                             </button>
                                         </li>
                                     ) : (
                                         <li key={person.id} className="opacity-70">
-                                            <PersonChip kind={person.kind} name={person.name} />
+                                            <ChipToCard person={person} />
                                         </li>
                                     ),
                                 )}

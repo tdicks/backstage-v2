@@ -9,7 +9,7 @@ import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSong } from './queries';
 import { moveSong } from './ReorderSongs';
 
-const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
+const you = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
 
 function song(id: number, title: string, overrides: Partial<SheetSong> = {}): SheetSong {
     return {
@@ -73,7 +73,7 @@ function sheetWith(set: SheetSet): JamSheet {
         description: null,
         status: 'upcoming',
         is_taking_names: true,
-        host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
+        host: { id: 9, name: 'Lee', kind: 'someone', photo_url: null, attendance: null, is_here: false },
         your_attendance: null,
         your_arriving_at: null,
         your_check_in: null,

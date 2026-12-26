@@ -10,8 +10,8 @@ import { renderSetPage } from '@/lib/test/renderSetPage';
 import { SetPageView } from './SetPageView';
 import { SetsView } from './SetsView';
 
-const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
-const jo = { id: 8, name: 'Jo Bloggs', kind: 'someone', attendance: null, is_here: false } as const;
+const you = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
+const jo = { id: 8, name: 'Jo Bloggs', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
 
 function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
     return {

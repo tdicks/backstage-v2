@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FilterPills } from '@/components/FilterPills';
-import { initialsOf } from '@/components/PersonChip';
+import { PersonFace } from '@/components/PersonFace';
 import { rowList, rowTap, RowSign, RowWords } from '@/components/Row';
 import { jamDate } from '@/lib/dates';
 import { cn } from '@/lib/cn';
@@ -85,9 +85,7 @@ function PersonRow({ person, typed, onGo }: { person: Person; typed: string; onG
     return (
         <li>
             <Link to="/people/$personId" params={{ personId: person.id }} replace onClick={onGo} className={cn(rowTap, 'px-3')}>
-                <span className="grid size-8 flex-none place-items-center rounded-full bg-others text-tag font-bold text-white" aria-hidden="true">
-                    {initialsOf(person.name)}
-                </span>
+                <PersonFace name={person.name} photoUrl={person.photo_url} isYou={person.is_you} className="size-8 text-tag" />
                 <RowWords
                     title={<Marked text={person.is_you ? `${person.name} (you)` : person.name} typed={typed} />}
                     detail={person.parts.join(', ') || undefined}

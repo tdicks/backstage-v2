@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class SearchPersonResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, is_you: bool, parts: list<string>}
+     * @return array{id: int, name: string, is_you: bool, photo_url: string|null, parts: list<string>}
      */
     public function toArray(Request $request): array
     {
@@ -23,6 +23,7 @@ class SearchPersonResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'is_you' => $this->id === $request->user()->person->id,
+            'photo_url' => $this->photoUrl(),
             'parts' => $this->parts->map(fn (Part $part): string => $part->name)->values()->all(),
         ];
     }

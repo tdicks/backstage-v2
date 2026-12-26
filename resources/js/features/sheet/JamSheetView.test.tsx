@@ -7,7 +7,7 @@ import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSlot } from './queries';
 import { authKeys } from '@/features/auth/queries';
 
-const you = { id: 7, name: 'You', kind: 'you', attendance: null, is_here: false } as const;
+const you = { id: 7, name: 'You', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
 
 function slot(id: number, part: string, person: SheetSlot['person'] = null, version = 1): SheetSlot {
     const isYours = person?.kind === 'you';
@@ -35,7 +35,7 @@ const sheet: JamSheet = {
     description: null,
     status: 'upcoming',
     is_taking_names: true,
-    host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
+    host: { id: 9, name: 'Lee', kind: 'someone', photo_url: null, attendance: null, is_here: false },
     your_attendance: null,
     your_arriving_at: null,
     your_check_in: null,
@@ -55,7 +55,7 @@ const sheet: JamSheet = {
             is_taking_names_on_set: true,
             is_looking_for_performers: false,
             description: null,
-            owner: { id: 2, name: 'Priya', kind: 'someone', attendance: null, is_here: false },
+            owner: { id: 2, name: 'Priya', kind: 'someone', photo_url: null, attendance: null, is_here: false },
             helpers: [],
             edit_as: null,
             is_planned: false,
@@ -74,7 +74,7 @@ const sheet: JamSheet = {
                     played_at: null,
                     is_skipped: false,
                     slots: [
-                        slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', attendance: 'not_coming', is_here: false }),
+                        slot(1, 'Vocals', { id: 2, name: 'Priya', kind: 'someone', photo_url: null, attendance: 'not_coming', is_here: false }),
                         slot(2, 'Backing vocals', you, 4),
                         slot(3, 'Bass', you, 2),
                         slot(4, 'Keys'),
@@ -149,7 +149,7 @@ const writes = () => calls.filter((call) => call.method !== 'GET');
 describe('JamSheetView', () => {
     it("filters the sets with pills: all, the ones you're on, and ones with open parts", async () => {
         const [early] = sheet.sets;
-        const full = { ...early!, id: 2, name: 'Full house', songs: early!.songs.map((song) => ({ ...song, id: 200 + song.id, slots: song.slots.map((one) => ({ ...one, id: 500 + one.id, person: { id: 9, name: 'Lee', kind: 'someone' as const, attendance: null, is_here: false } })) })) };
+        const full = { ...early!, id: 2, name: 'Full house', songs: early!.songs.map((song) => ({ ...song, id: 200 + song.id, slots: song.slots.map((one) => ({ ...one, id: 500 + one.id, person: { id: 9, name: 'Lee', kind: 'someone' as const, photo_url: null, attendance: null, is_here: false } })) })) };
         await renderSheet({ ...sheet, sets: [early!, full] });
 
         const pills = screen.getByRole('tablist', { name: 'Show' });
@@ -274,7 +274,7 @@ describe('JamSheetView', () => {
 
     it('says who got there first and shows their name', async () => {
         respond = () =>
-            json(409, { message: 'Sam got there first.', data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', attendance: null, is_here: false }, 2)) });
+            json(409, { message: 'Sam got there first.', data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', photo_url: null, attendance: null, is_here: false }, 2)) });
         await renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));

@@ -15,6 +15,7 @@ use App\Notifications\Account\ChooseNewPassword;
 use App\Notifications\Account\ConfirmEmail;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -125,4 +126,21 @@ it('frees parts a removed member held on sets still to play, telling whoever run
         ->and($history->fresh()->person_id)->toBe($sam->person->id)
         ->and(Notice::query()->where('person_id', $priya->person->id)->sole()->text())
         ->toBe('Sam Taylor left Backstage, so bass on Valerie is free');
+});
+
+it('removes a member\'s photo for good, back to their initials (agreed 2026-12-26)', function (): void {
+    Storage::fake(config('filesystems.photos_disk'));
+    $sam = adminMember(['name' => 'Sam Taylor']);
+    $plain = adminMember(['name' => 'No Photo Nell']);
+    $path = "photos/{$sam->person->id}/a.webp";
+    Storage::disk(config('filesystems.photos_disk'))->put($path, 'webp');
+    $sam->person->forceFill(['photo_path' => $path])->save();
+
+    Livewire::test(ListUsers::class)
+        ->assertActionHidden(TestAction::make('removePhoto')->table($plain))
+        ->callAction(TestAction::make('removePhoto')->table($sam))
+        ->assertNotified('Photo removed.');
+
+    expect($sam->person->fresh()->photo_path)->toBeNull();
+    Storage::disk(config('filesystems.photos_disk'))->assertMissing($path);
 });

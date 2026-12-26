@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Actions\People\PeoplePhotos;
 use App\Actions\People\RemoveMember;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -95,6 +96,16 @@ class UsersTable
                         ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->isNot(auth()->user()))
                         ->requiresConfirmation()
                         ->action(fn (User $record): bool => $record->forceFill(['is_admin' => ! $record->is_admin])->save()),
+                    Action::make('removePhoto')
+                        ->label('Remove their photo')
+                        ->icon('heroicon-o-photo')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->person?->photo_path !== null)
+                        ->requiresConfirmation()
+                        ->modalDescription('Their initials show instead. They can add a new one.')
+                        ->action(function (User $record): void {
+                            app(PeoplePhotos::class)->forget($record->person);
+                            Notification::make()->title('Photo removed.')->success()->send();
+                        }),
                     Action::make('remove')
                         ->label('Remove from Backstage…')
                         ->icon('heroicon-o-user-minus')

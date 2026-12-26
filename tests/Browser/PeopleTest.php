@@ -3,7 +3,11 @@
 use App\Models\Jam;
 use App\Models\Part;
 use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Slot;
+use App\Models\Song;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 it('finds who plays keys in People and opens their card, then one of their sets (agreed 2026-12-26)', function (): void {
     $sam = User::factory()->create();
@@ -47,5 +51,30 @@ it('opens your own card from About you, with prompts for what is missing', funct
         ->assertSee('Add a photo')
         ->assertSee('Say what you play')
         ->assertSee('About you')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens someone\'s card from their note on the sheet, with their photo on the way', function (): void {
+    Storage::fake(config('filesystems.photos_disk'));
+    $sam = User::factory()->create();
+    $priya = User::factory()->create();
+    $priya->person->update(['name' => 'Priya Shah']);
+    $image = imagecreatetruecolor(64, 64);
+    ob_start();
+    imagewebp($image);
+    Storage::disk(config('filesystems.photos_disk'))->put("photos/{$priya->person->id}/p.webp", (string) ob_get_clean());
+    $priya->person->forceFill(['photo_path' => "photos/{$priya->person->id}/p.webp"])->save();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addDays(4)]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $priya->person->id]);
+    Slot::factory()->for(SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Valerie'])))->forPart('bass')->create(['person_id' => $priya->person->id]);
+    $this->actingAs($sam);
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('[aria-label^="Priya Shah on bass, Valerie"]')
+        ->click('a:has-text("Priya Shah\'s card")')
+        ->assertPathIs("/people/{$priya->person->id}")
+        ->assertPresent("img[src=\"/api/v1/people/{$priya->person->id}/photo?v=p\"]")
+        ->assertSee('Soul corner')
         ->assertNoJavaScriptErrors();
 });

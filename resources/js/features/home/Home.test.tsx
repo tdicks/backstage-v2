@@ -135,7 +135,7 @@ describe('Requests', () => {
     });
 });
 
-const priya = { id: 8, name: 'Priya', kind: 'someone', attendance: 'coming', is_here: false } as const;
+const priya = { id: 8, name: 'Priya', kind: 'someone', photo_url: null, attendance: 'coming', is_here: false } as const;
 
 function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullable<Home['next_jam']> {
     return {

@@ -164,7 +164,7 @@ describe('JamList for admins', () => {
         description: null,
         status: 'upcoming',
         is_taking_names: true,
-        host: { id: 7, name: 'You', kind: 'you', attendance: null, is_here: false },
+        host: { id: 7, name: 'You', kind: 'you', photo_url: null, attendance: null, is_here: false },
         your_attendance: null,
         your_arriving_at: null,
         your_check_in: null,

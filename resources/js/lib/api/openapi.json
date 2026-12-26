@@ -10655,6 +10655,12 @@
                             "someone"
                         ]
                     },
+                    "photo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "attendance": {
                         "type": [
                             "string",
@@ -10675,6 +10681,7 @@
                     "id",
                     "name",
                     "kind",
+                    "photo_url",
                     "attendance",
                     "is_here"
                 ],
@@ -10991,6 +10998,12 @@
                     "is_you": {
                         "type": "boolean"
                     },
+                    "photo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "parts": {
                         "type": "array",
                         "items": {
@@ -11002,6 +11015,7 @@
                     "id",
                     "name",
                     "is_you",
+                    "photo_url",
                     "parts"
                 ],
                 "title": "SearchPersonResource"

@@ -9,9 +9,9 @@ import { sheetKeys, type JamSheet, type SheetSet } from './queries';
 
 type Person = NonNullable<JamSheet['host']>;
 
-const you: Person = { id: 7, name: 'Sam', kind: 'you', attendance: 'coming', is_here: false };
-const jo: Person = { id: 8, name: 'Jo', kind: 'someone', attendance: 'coming', is_here: true };
-const marcus: Person = { id: 9, name: 'Marcus', kind: 'someone', attendance: 'coming', is_here: false };
+const you: Person = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: 'coming', is_here: false };
+const jo: Person = { id: 8, name: 'Jo', kind: 'someone', photo_url: null, attendance: 'coming', is_here: true };
+const marcus: Person = { id: 9, name: 'Marcus', kind: 'someone', photo_url: null, attendance: 'coming', is_here: false };
 
 function priyasSet(): SheetSet {
     return {
@@ -24,7 +24,7 @@ function priyasSet(): SheetSet {
         is_taking_names_on_set: true,
         is_looking_for_performers: false,
         description: null,
-        owner: { id: 10, name: 'Priya', kind: 'someone', attendance: null, is_here: false },
+        owner: { id: 10, name: 'Priya', kind: 'someone', photo_url: null, attendance: null, is_here: false },
         helpers: [],
         edit_as: null,
         is_planned: false,

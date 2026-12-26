@@ -344,8 +344,8 @@ describe('Undo on a note someone has changed since', () => {
 
 describe('useTakenWhileOpen', () => {
     const drums = (person: SheetSlot['person']) => ({ id: 4, part: { id: 1, name: 'Drums', short_name: null }, person, asks: [] }) as unknown as SheetSlot;
-    const sam = { id: 9, name: 'Sam', kind: 'someone', attendance: null, is_here: false } as const;
-    const you = { id: 1, name: 'You', kind: 'you', attendance: null, is_here: false } as const;
+    const sam = { id: 9, name: 'Sam', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
+    const you = { id: 1, name: 'You', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
 
     it('says who took the part you had open, once the change is theirs', () => {
         const onTaken = vi.fn();

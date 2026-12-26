@@ -200,7 +200,7 @@ here" and don't move, nor can others pass them. Undo sends the earlier order bac
 mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh): "**Your set**, with **Jo** and **Sam**" or
 "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more", names bold, you first in `you-ink`; past
 three collaborators the rest fold into "N more", a button on the sheet and plain text on the Sets page
-(the card there is a link). Tapping a name does nothing yet (names on sheets link to person cards in the faces-everywhere step). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
+(the card there is a link). Tapping someone's note opens its tray, which starts with "Priya Shah's card ›"; Who's here chips open cards too (except at the door for check-in, and former members). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
 with Close; for the people running the set, small underlined tool words underneath (`ToolWord`):
 "✓ Played", "+ Add a part", "− Remove a part" (picks which part, with who's on it) and "Delete
 song" (moving songs is Song order in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
@@ -784,3 +784,8 @@ library.
   part by most players, A–Z rows with face, name, parts or "Not said yet", and "(you)" with a blue
   ring. Lists `Person::listed()`: members with a confirmed account who haven't turned off "Show me
   in People"; Search everything uses the same list.
+- Faces everywhere: `PersonResource` and search people carry `photo_url` (never for former members).
+  `PersonChip` shows the photo in place of initials; yours keeps "You" with your photo in a blue
+  ring (the person icon when you have none). Guests and former members never show a photo. The
+  Going line's faces and Search everything's people rows use `PersonFace`.
+- Admins: back office › Members › "Remove their photo" deletes it for good (no Undo); initials show.

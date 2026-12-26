@@ -2261,6 +2261,7 @@ export interface components {
             name: string;
             /** @enum {string} */
             kind: "former" | "you" | "guest" | "someone";
+            photo_url: string | null;
             /** @enum {string|null} */
             attendance: "coming" | "maybe" | "not_coming" | null;
             is_here: boolean;
@@ -2366,6 +2367,7 @@ export interface components {
             id: number;
             name: string;
             is_you: boolean;
+            photo_url: string | null;
             parts: string[];
         };
         /** SearchResource */

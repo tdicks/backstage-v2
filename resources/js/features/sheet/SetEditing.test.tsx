@@ -9,8 +9,8 @@ import { fakeApi, json, type Call } from './testServer';
 import { JamSheetView } from './JamSheetView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot } from './queries';
 
-const you = { id: 7, name: 'Sam', kind: 'you', attendance: null, is_here: false } as const;
-const jo = { id: 8, name: 'Jo', kind: 'someone', attendance: null, is_here: false } as const;
+const you = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
+const jo = { id: 8, name: 'Jo', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
 
 function slot(id: number, part: string, person: SheetSlot['person'] = null): SheetSlot {
     return {
@@ -86,7 +86,7 @@ function sheetWith(sets: SheetSet[], startSet = true): JamSheet {
         description: null,
         status: 'upcoming',
         is_taking_names: true,
-        host: { id: 9, name: 'Lee', kind: 'someone', attendance: null, is_here: false },
+        host: { id: 9, name: 'Lee', kind: 'someone', photo_url: null, attendance: null, is_here: false },
         your_attendance: null,
         your_arriving_at: null,
         your_check_in: null,
@@ -418,7 +418,7 @@ describe('Starting and running a set', () => {
 });
 
 describe('Collaborators', () => {
-    const priya = { id: 9, name: 'Priya', kind: 'someone', attendance: null, is_here: false } as const;
+    const priya = { id: 9, name: 'Priya', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
 
     it('says who runs the set in a sentence, with names that remove nobody when tapped', async () => {
         const calls = fakeApi(() => json(200, { data: null }));
@@ -433,7 +433,7 @@ describe('Collaborators', () => {
     });
 
     it('adds a collaborator from a tray under the word, one tool open at a time', async () => {
-        const lee = { id: 12, name: 'Lee', kind: 'someone', attendance: null, is_here: false } as const;
+        const lee = { id: 12, name: 'Lee', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
         const calls = fakeApi((call) => {
             if (new URL(call.url).pathname.endsWith('/people')) {
                 return json(200, { data: [you, lee] });
@@ -548,7 +548,7 @@ describe('Handing a set over', () => {
     });
 
     it('hands it to someone found by name, who goes again on Undo', async () => {
-        const lee = { id: 12, name: 'Lee', kind: 'someone', attendance: null, is_here: false } as const;
+        const lee = { id: 12, name: 'Lee', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
         const calls = fakeApi((call) => {
             if (new URL(call.url).pathname.endsWith('/people')) {
                 return json(200, { data: [you, lee] });
@@ -819,7 +819,7 @@ describe('Adding a song', () => {
 });
 
 describe("The jam's host or an admin editing someone else's set", () => {
-    const priya = { id: 12, name: 'Priya Shah', kind: 'someone', attendance: null, is_here: false } as const;
+    const priya = { id: 12, name: 'Priya Shah', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
     const priyasSet = () =>
         yourSet({
             name: "Priya's set",

@@ -3,7 +3,8 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 
 /**
- * - you: always a person icon and "You", never your own initials, so you spot yourself
+ * - you: always "You" and never your own initials, so you spot yourself: your photo in a blue
+ *   ring when you have one (agreed 2026-12-26), else a person icon
  * - someone: a person with an account
  * - guest: no account yet (dashed outline and a "guest" tag)
  * - former: someone who deleted their account, shown anonymised
@@ -52,20 +53,38 @@ export type PersonChipProps = {
     kind: PersonKind;
     /** Ignored for "you" and "former", which have fixed labels. */
     name?: string;
+    /** Their photo, shown in place of initials (agreed 2026-12-26). Never for guests or former members. */
+    photoUrl?: string | null;
     attendance?: Attendance;
     className?: string;
 };
 
 /** A person, wherever one appears: set headers, who's coming, the door view, Who's playing?. */
-export function PersonChip({ kind, name, attendance, className }: PersonChipProps) {
+export function PersonChip({ kind, name, photoUrl, attendance, className }: PersonChipProps) {
     const label = kind === 'you' ? 'You' : kind === 'former' ? 'Former member' : (name ?? 'Someone');
+    const photo = kind === 'you' || kind === 'someone' ? photoUrl : null;
     const attendanceTone = attendance === 'not-coming' ? 'text-problem-ink' : kind === 'you' ? 'text-you-ink' : 'text-others-ink';
 
     return (
         <span className="inline-flex max-w-full items-center gap-2">
             <span className={cn(chipStyles({ kind, notComing: attendance === 'not-coming' }), className)}>
-                <span className={cn('grid size-6.5 shrink-0 place-items-center rounded-full text-tag font-bold not-italic', avatarStyles[kind])} aria-hidden="true">
-                    {kind === 'you' ? <UserIcon className="size-4" /> : kind === 'former' ? '?' : initialsOf(label)}
+                <span
+                    className={cn(
+                        'grid size-6.5 shrink-0 place-items-center overflow-hidden rounded-full text-tag font-bold not-italic',
+                        avatarStyles[kind],
+                        photo && kind === 'you' && 'ring-2 ring-you',
+                    )}
+                    aria-hidden="true"
+                >
+                    {photo ? (
+                        <img src={photo} alt="" className="size-full object-cover" draggable={false} />
+                    ) : kind === 'you' ? (
+                        <UserIcon className="size-4" />
+                    ) : kind === 'former' ? (
+                        '?'
+                    ) : (
+                        initialsOf(label)
+                    )}
                 </span>
                 <span className="truncate">{label}</span>
                 {kind === 'guest' ? <span className="text-tag opacity-80">guest</span> : null}

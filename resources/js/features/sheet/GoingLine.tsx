@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { initialsOf } from '@/components/PersonChip';
+import { PersonFace } from '@/components/PersonFace';
 import { cn } from '@/lib/cn';
 import { startTime as timeWords } from '@/lib/dates';
 import type { Attendance, AttendanceAnswer, JamSheet } from './queries';
@@ -15,15 +15,12 @@ function Faces({ people }: { people: Going['faces'] }) {
     return (
         <span className="inline-flex" aria-hidden="true">
             {people.map((person, index) => (
-                <span
+                <PersonFace
                     key={person.id}
-                    className={cn(
-                        'grid size-5 place-items-center rounded-full bg-others text-tag font-bold text-white outline-2 outline-surface',
-                        index > 0 && '-ml-1.5',
-                    )}
-                >
-                    {initialsOf(person.name)}
-                </span>
+                    name={person.name}
+                    photoUrl={person.photo_url}
+                    className={cn('size-5 text-tag outline-2 outline-surface', index > 0 && '-ml-1.5')}
+                />
             ))}
         </span>
     );
