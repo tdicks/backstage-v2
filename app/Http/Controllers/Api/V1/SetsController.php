@@ -76,8 +76,15 @@ class SetsController extends Controller
             ? Set::query()->whereNull('jam_id')->where($involved)->count()
             : $plannedNewestFirst->count();
 
+        // Under Yours, how many current sets are other people's, for "3 more by others" (agreed 2026-12-26).
+        $othersCount = $filter === 'yours' && $search === ''
+            ? Set::query()->whereHas('jam', fn (Builder $jam) => $jam->where('status', '!=', JamStatus::Finished)->where('starts_on', '>=', today()->toDateString()))
+                ->whereNot($yours)->count()
+                + Set::query()->whereNull('jam_id')->where('is_looking_for_performers', true)->whereNot($involved)->count()
+            : 0;
+
         return MySetResource::collection($sets->values())
-            ->additional(['meta' => ['past_count' => $past->count(), 'planned_count' => $plannedCount]]);
+            ->additional(['meta' => ['past_count' => $past->count(), 'planned_count' => $plannedCount, 'others_count' => $othersCount]]);
     }
 
     /**

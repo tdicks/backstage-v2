@@ -18,13 +18,37 @@ import { byMonth, jamDate } from '@/lib/dates';
 import { DeskHeading } from '@/components/DeskHeading';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
-import { setsOptions, usePlanSet, type ListedSet, type SetsFilter } from './queries';
+import { setsOptions, usePlanSet, type ListedSet, type SetsFilter, type SetsOrder } from './queries';
+import { FilteredNote } from '@/components/FilteredNote';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
 import { FilterPills } from '@/components/FilterPills';
 import { SearchBox } from '@/components/SearchBox';
 import { SearchResults } from './SearchResults';
+
+const orders: { order: SetsOrder; label: string }[] = [
+    { order: 'jam', label: 'By jam' },
+    { order: 'newest', label: 'Newest' },
+    { order: 'az', label: 'A–Z' },
+    { order: 'open', label: 'Open parts' },
+];
+
+const openPartsOf = (set: ListedSet) => set.songs.reduce((count, song) => count + song.free_parts.length, 0);
+
+/** A section's sets in the chosen order; By jam keeps the order they came in (agreed 2026-12-26). */
+function sorted(sets: ListedSet[], order: SetsOrder): ListedSet[] {
+    switch (order) {
+        case 'newest':
+            return [...sets].sort((a, b) => b.created_at.localeCompare(a.created_at));
+        case 'az':
+            return [...sets].sort((a, b) => a.name.localeCompare(b.name));
+        case 'open':
+            return [...sets].sort((a, b) => openPartsOf(b) - openPartsOf(a));
+        default:
+            return sets;
+    }
+}
 
 const filters: { filter: SetsFilter; label: string }[] = [
     { filter: 'yours', label: 'Yours' },
@@ -74,11 +98,15 @@ function SetLink({ set, className, label, children }: { set: ListedSet; classNam
 export function SetsView({
     filter,
     onFilterChange,
+    order = 'jam',
+    onOrderChange,
     search: searchInAddress,
     onSearchChange,
 }: {
     filter: SetsFilter;
     onFilterChange: (filter: SetsFilter) => void;
+    order?: SetsOrder;
+    onOrderChange?: (order: SetsOrder) => void;
     search?: string;
     onSearchChange?: (search: string) => void;
 }) {
@@ -101,6 +129,8 @@ export function SetsView({
 
     // A blank set waiting for Plan set; nothing is saved until then (agreed 2026-12-21).
     const [isPlanning, setIsPlanning] = useState(false);
+    const [isChoosingOrder, setIsChoosingOrder] = useState(false);
+    const orderLabel = orders.find((each) => each.order === order)?.label ?? 'By jam';
     const { data: me } = useQuery(meQueryOptions());
 
     const plan = (name: string | null) =>
@@ -149,6 +179,7 @@ export function SetsView({
         const planned = data.sets.filter((set) => set.when === 'planned' && !set.is_looking_for_performers);
         const looking = data.sets.filter((set) => set.when === 'looking' || (set.when === 'planned' && set.is_looking_for_performers));
         const scheduledCount = tonight.length + comingUp.length;
+        const isByJam = order === 'jam';
         const sectionCount = [scheduledCount, looking.length, planned.length].filter((count) => count > 0).length;
         // Yours first, then the rest, keeping each group's order.
         const yoursFirst = (sets: ListedSet[]) => [
@@ -177,8 +208,15 @@ export function SetsView({
                         isTonight={tonight.length > 0}
                         peek={scheduledPeek(tonight, comingUp)}
                     >
-                        {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
-                        {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
+                        {isByJam ? (
+                            <>
+                                {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
+                                {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
+                            </>
+                        ) : (
+                            // No month headings, so each card says its jam and date.
+                            <SetList label="Scheduled sets" sets={sorted([...tonight, ...comingUp], order)} />
+                        )}
                     </Section>
                 ) : null}
                 {looking.length > 0 ? (
@@ -190,7 +228,7 @@ export function SetsView({
                         canFold={sectionCount > 1}
                         peek={listInWords(looking.map((set) => set.name))}
                     >
-                        <SetList label="Looking for performers" sets={looking} />
+                        <SetList label="Looking for performers" sets={sorted(looking, order)} />
                     </Section>
                 ) : null}
                 {planned.length > 0 ? (
@@ -202,7 +240,7 @@ export function SetsView({
                         canFold={sectionCount > 1}
                         peek={listInWords(planned.map((set) => set.name))}
                     >
-                        <SetList label="Planned" sets={planned} />
+                        <SetList label="Planned" sets={sorted(planned, order)} />
                     </Section>
                 ) : null}
                 {filter !== 'everyone'
@@ -216,6 +254,16 @@ export function SetsView({
                           </button>
                       ))
                     : null}
+                {filter === 'yours' && data.othersCount > 0 ? (
+                    <FilteredNote
+                        words={`Showing your sets. ${data.othersCount} more by others.`}
+                        action="See everyone's"
+                        onAction={() => onFilterChange('everyone')}
+                    />
+                ) : null}
+                {filter === 'planned' ? (
+                    <FilteredNote words="Showing your planned sets." action="See all your sets" onAction={() => onFilterChange('yours')} />
+                ) : null}
             </>
         );
     }
@@ -246,6 +294,47 @@ export function SetsView({
                 value={filter}
                 onChange={onFilterChange}
             />
+            {!isSearching && filter !== 'past' && data !== undefined && data.sets.length > 0 ? (
+                <>
+                    <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
+                        <span className="text-desk-muted">{data.sets.length === 1 ? '1 set' : `${data.sets.length} sets`}</span>
+                        <button
+                            type="button"
+                            aria-expanded={isChoosingOrder}
+                            aria-label={`Order: ${orderLabel}`}
+                            onClick={() => setIsChoosingOrder((open) => !open)}
+                            className={cn(
+                                'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                isChoosingOrder && 'no-underline',
+                            )}
+                        >
+                            {orderLabel}
+                            <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
+                        </button>
+                    </div>
+                    {isChoosingOrder ? (
+                        <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
+                            {orders.map((each) => (
+                                <button
+                                    key={each.order}
+                                    type="button"
+                                    aria-pressed={order === each.order}
+                                    onClick={() => {
+                                        setIsChoosingOrder(false);
+                                        onOrderChange?.(each.order);
+                                    }}
+                                    className={cn(
+                                        'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                        order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
+                                    )}
+                                >
+                                    {each.label}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                </>
+            ) : null}
             {body}
         </section>
     );
@@ -308,17 +397,17 @@ function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     return (
         <>
             <h3 className="mt-1 text-body font-bold text-desk-muted">{title}</h3>
-            <SetList label={title} sets={sets} />
+            <SetList label={title} sets={sets} isUnderJam />
         </>
     );
 }
 
-function SetList({ label, sets }: { label: string; sets: ListedSet[] }) {
+function SetList({ label, sets, isUnderJam = false }: { label: string; sets: ListedSet[]; isUnderJam?: boolean }) {
     return (
         <ul aria-label={label} className="flex flex-col gap-4">
             {sets.map((set) => (
                 <li key={set.id}>
-                    <SetCard set={set} />
+                    <SetCard set={set} isUnderJam={isUnderJam} />
                 </li>
             ))}
         </ul>
@@ -524,10 +613,10 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
             description={set.description ? <p className="mt-2 text-body whitespace-pre-line">{set.description}</p> : undefined}
             where={
                 // A planned set's section says it isn't on a jam yet (agreed 2026-12-26).
-                set.jam === null ? undefined : isUnderJam || set.when === 'tonight' ? undefined : (
+                set.jam === null ? undefined : isUnderJam ? undefined : (
                     <>
                         <Fact Icon={TicketIcon}>{set.jam.name}</Fact>
-                        <Fact Icon={CalendarIcon}>{jamDate(set.jam.starts_on)}</Fact>
+                        <Fact Icon={CalendarIcon}>{set.when === 'tonight' ? 'Tonight' : jamDate(set.jam.starts_on)}</Fact>
                     </>
                 )
             }

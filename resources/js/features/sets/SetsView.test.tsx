@@ -5,7 +5,8 @@ import { UndoProvider } from '@/components/UndoToast';
 import { fakeApi, json } from '@/features/sheet/testServer';
 import { renderWithProviders } from '@/lib/test/render';
 import { SetsView } from './SetsView';
-import type { ListedSet, SetsFilter } from './queries';
+import type { ListedSet, SetsFilter, SetsOrder } from './queries';
+import { useState } from 'react';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -20,6 +21,7 @@ function mySet(overrides: Partial<ListedSet> = {}): ListedSet {
         is_taking_names: true,
         when: 'tonight',
         is_looking_for_performers: false,
+        created_at: '2026-12-01T10:00:00+00:00',
         role: 'runs',
         jam: { id: 4, name: 'Friday jam', starts_on: '2026-12-20' },
         place: { state: 'to_come', place: 3 },
@@ -167,6 +169,65 @@ describe('Sets', () => {
         expect(within(planned).queryByRole('button', { name: /^Planned/ })).not.toBeInTheDocument();
         expect(within(planned).getByRole('link', { name: 'Funk ideas, planned' })).toBeInTheDocument();
         window.localStorage.clear();
+    });
+
+    it('sorts inside each section like the songbook, and lists scheduled sets with their jam when not by jam (agreed 2026-12-26)', async () => {
+        const sets = [
+            mySet({ id: 1, name: 'Funk hour', when: 'tonight', created_at: '2026-12-01T10:00:00+00:00' }),
+            mySet({
+                id: 5,
+                name: 'Soul corner',
+                when: 'coming_up',
+                place: null,
+                jam: { id: 6, name: 'Jazz night', starts_on: '2027-01-15' },
+                created_at: '2026-12-20T10:00:00+00:00',
+            }),
+        ];
+        fakeApi(() => json(200, { data: sets, meta: { past_count: 0, planned_count: 0, others_count: 0 } }));
+        function Sorted() {
+            const [order, setOrder] = useState<SetsOrder>('jam');
+
+            return <SetsView filter="everyone" onFilterChange={() => {}} order={order} onOrderChange={setOrder} />;
+        }
+        await renderWithProviders(
+            <UndoProvider>
+                <Sorted />
+            </UndoProvider>,
+            { path: '/sets' },
+        );
+
+        expect(await screen.findAllByText('2 sets')).toHaveLength(2);
+        await userEvent.click(screen.getByRole('button', { name: 'Order: By jam' }));
+        expect(
+            within(screen.getByRole('group', { name: 'Order' }))
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['By jam', 'Newest', 'A–Z', 'Open parts']);
+        await userEvent.click(screen.getByRole('button', { name: 'Newest' }));
+        expect(screen.getByRole('button', { name: 'Order: Newest' })).toBeInTheDocument();
+        const list = await screen.findByRole('list', { name: 'Scheduled sets' });
+        const cards = within(list).getAllByRole('listitem');
+        expect(cards.map((card) => within(card).getAllByRole('link')[0]?.getAttribute('aria-label'))).toEqual([
+            'Soul corner, Jazz night',
+            'Funk hour, Friday jam',
+        ]);
+        expect(cards[1]).toHaveTextContent('Tonight');
+        expect(screen.queryByRole('heading', { name: /^January/ })).not.toBeInTheDocument();
+    });
+
+    it("says under Yours what's hidden, and Everyone's is one tap away", async () => {
+        fakeApi(() => json(200, { data: [mySet()], meta: { past_count: 0, planned_count: 0, others_count: 3 } }));
+        const onFilterChange = vi.fn();
+        await renderWithProviders(
+            <UndoProvider>
+                <SetsView filter="yours" onFilterChange={onFilterChange} />
+            </UndoProvider>,
+            { path: '/sets' },
+        );
+
+        expect(await screen.findByText(/Showing your sets\. 3 more by others\./)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: "See everyone's" }));
+        expect(onFilterChange).toHaveBeenCalledWith('everyone');
     });
 
     it('lists past sets one to a line, with how many songs were played', async () => {

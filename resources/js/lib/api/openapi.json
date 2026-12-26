@@ -2449,11 +2449,15 @@
                                                 "planned_count": {
                                                     "type": "integer",
                                                     "minimum": 0
+                                                },
+                                                "others_count": {
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
                                                 "past_count",
-                                                "planned_count"
+                                                "planned_count",
+                                                "others_count"
                                             ]
                                         }
                                     },
@@ -9628,6 +9632,9 @@
                     "is_looking_for_performers": {
                         "type": "boolean"
                     },
+                    "created_at": {
+                        "type": "string"
+                    },
                     "role": {
                         "type": "string",
                         "enum": [
@@ -9757,6 +9764,7 @@
                     "is_taking_names",
                     "when",
                     "is_looking_for_performers",
+                    "created_at",
                     "role",
                     "jam",
                     "place",

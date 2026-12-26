@@ -5,6 +5,8 @@ import { messageOf, sheetKeys, type JamSheet, type SheetSet } from '@/features/s
 
 export type ListedSet = components['schemas']['MySetResource'];
 export type SetsFilter = 'yours' | 'planned' | 'everyone' | 'past';
+/** How sets are sorted inside each section (agreed 2026-12-26). */
+export type SetsOrder = 'jam' | 'newest' | 'az' | 'open';
 
 export const setsKeys = {
     all: () => ['sets'] as const,
@@ -15,11 +17,11 @@ export const setsKeys = {
 export function setsOptions(filter: SetsFilter, search = '') {
     return queryOptions({
         queryKey: setsKeys.list(filter, search),
-        queryFn: async (): Promise<{ sets: ListedSet[]; pastCount: number; plannedCount: number }> => {
+        queryFn: async (): Promise<{ sets: ListedSet[]; pastCount: number; plannedCount: number; othersCount: number }> => {
             const result = unwrap(await api.GET('/sets', { params: { query: { filter, ...(search === '' ? {} : { search }) } } }));
-            const meta = (result.meta ?? {}) as { past_count?: number; planned_count?: number };
+            const meta = (result.meta ?? {}) as { past_count?: number; planned_count?: number; others_count?: number };
 
-            return { sets: result.data, pastCount: meta.past_count ?? 0, plannedCount: meta.planned_count ?? 0 };
+            return { sets: result.data, pastCount: meta.past_count ?? 0, plannedCount: meta.planned_count ?? 0, othersCount: meta.others_count ?? 0 };
         },
         placeholderData: keepPreviousData,
         staleTime: 30_000,

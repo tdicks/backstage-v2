@@ -2004,6 +2004,7 @@ export interface components {
             /** @enum {string} */
             when: "tonight" | "coming_up" | "looking" | "planned" | "past";
             is_looking_for_performers: boolean;
+            created_at: string;
             /** @enum {string} */
             role: "runs" | "helps" | "plays" | "none";
             jam: {
@@ -4035,6 +4036,7 @@ export interface operations {
                         meta: {
                             past_count: number;
                             planned_count: number;
+                            others_count: number;
                         };
                     };
                 };

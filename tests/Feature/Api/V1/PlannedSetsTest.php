@@ -348,3 +348,19 @@ it("opens a planned set's own sign-ups when it starts looking, without telling t
     expect($set->fresh())->is_taking_names->toBeFalse()->is_looking_for_performers->toBeFalse()
         ->and(Notice::query()->count())->toBe(0);
 });
+
+it("counts other people's current sets under Yours, for the see-all line (agreed 2026-12-26)", function (): void {
+    $me = User::factory()->create();
+    $jam = Jam::factory()->create(['starts_on' => today()->addWeek()]);
+    Set::factory()->for($jam)->create(['owner_person_id' => $me->person->id]);
+    Set::factory()->for($jam)->count(2)->create();
+    Set::factory()->planned()->create(['is_looking_for_performers' => true]);
+    Set::factory()->planned()->create();
+    Set::factory()->for(Jam::factory()->create(['starts_on' => today()->subMonth(), 'status' => JamStatus::Finished]))->create();
+
+    $this->actingAs($me)->getJson(route('api.v1.sets.index'))
+        ->assertJsonPath('meta.others_count', 3)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonStructure(['data' => [['created_at']]]);
+    $this->actingAs($me)->getJson(route('api.v1.sets.index', ['filter' => 'everyone']))->assertJsonPath('meta.others_count', 0);
+});

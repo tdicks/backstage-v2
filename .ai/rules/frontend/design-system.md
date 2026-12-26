@@ -717,3 +717,15 @@ library.
   has no ⌄. Every section starts open.
 - Looking for performers also opens the set's own sign-ups, so it lands on a jam open; Undo puts
   both back (`UpdateSet`).
+
+## Sorting sets, and "see all" under a filter (agreed 2026-12-26, mock-up https://claude.ai/artifact/PtmjXikBJEqD2uoKVj83ci)
+
+- Sets (Yours, Planned, Everyone's) has the songbook's order control: the count left, the order
+  right ("By jam ⌄"), opening a strip of By jam (default, the page as before), Newest
+  (`created_at`), A–Z and Open parts (most first). It sorts inside each section; off By jam,
+  Scheduled is one list and each card says its jam and date ("Tonight" for tonight). The order is
+  in the address (`?order=`). Not on Past or search.
+- `FilteredNote` goes under a filtered list: Sets Yours "Showing your sets. 3 more by others. See
+  everyone's" (`meta.others_count`, only when above 0), Planned "Showing your planned sets. See all
+  your sets", a jam's page "Showing sets you're on: 2 of 7. See all sets" (also open parts, parts
+  you play). Nothing under Everyone's, Past or All sets.

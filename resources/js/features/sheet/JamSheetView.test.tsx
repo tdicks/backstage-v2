@@ -159,12 +159,18 @@ describe('JamSheetView', () => {
         expect(screen.getByRole('article', { name: 'Early doors' })).toBeInTheDocument();
         expect(screen.queryByRole('article', { name: 'Full house' })).not.toBeInTheDocument();
 
+        expect(screen.getByText('Showing open parts: 1 of 2.')).toBeInTheDocument();
+
         await userEvent.click(within(pills).getByRole('tab', { name: /^You’re on/ }));
         expect(screen.getByRole('article', { name: 'Early doors' })).toBeInTheDocument();
         expect(screen.queryByRole('article', { name: 'Full house' })).not.toBeInTheDocument();
 
-        await userEvent.click(within(pills).getByRole('tab', { name: /^All sets/ }));
+        // Under a filter, what's hidden and the way back (agreed 2026-12-26).
+        expect(screen.getByText('Showing sets you’re on: 1 of 2.')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'See all sets' }));
+        expect(within(pills).getByRole('tab', { name: /^All sets/ })).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByRole('article', { name: 'Full house' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'See all sets' })).not.toBeInTheDocument();
     });
 
     it('shows only the songs with an open part you play under Parts you play, every such set open', async () => {

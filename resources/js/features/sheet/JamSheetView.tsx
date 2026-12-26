@@ -25,6 +25,7 @@ import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPl
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip, TonightLine } from './NowStrip';
 import { FilterPills, type FilterPill } from '@/components/FilterPills';
+import { FilteredNote } from '@/components/FilteredNote';
 import { SearchBox } from '@/components/SearchBox';
 import { filledButton } from '@/components/buttons';
 import { otherSetsWith } from './sameSong';
@@ -889,6 +890,14 @@ export function JamSheetView({
                     </div>
                 );
             })}
+            {term === '' && filter !== 'all' && sheet.sets.length > 0 ? (
+                // What the filter hides, and the way back (agreed 2026-12-26).
+                <FilteredNote
+                    words={`Showing ${filter === 'yours' ? 'sets you’re on' : filter === 'mine' ? 'parts you play' : 'open parts'}: ${shown.length} of ${sheet.sets.length}.`}
+                    action="See all sets"
+                    onAction={() => changeFilter('all')}
+                />
+            ) : null}
 
             {sheet.abilities.start_set && sheet.status !== 'finished' ? (
                 isStartingSet ? (
