@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CardLink } from '@/components/PersonLink';
+import { PersonName } from '@/components/PersonLink';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { useId, useState } from 'react';
 import { useUndo } from '@/components/UndoToast';
@@ -324,8 +324,17 @@ export function SlotChoicesLine({ jamId, slot, onPick, onClose, canAsk = true }:
     const initial = (name: string) => name.trim().charAt(0).toUpperCase();
 
     return (
-        <Tray label={label}>
-            <CardLink person={holder} />
+        <Tray
+            label={label}
+            heading={
+                holder ? (
+                    <>
+                        <PersonName person={holder} />
+                        's on {part}
+                    </>
+                ) : undefined
+            }
+        >
             {holder && slot.asks.length > 0 ? <p className="mt-1 text-body text-muted">Asked {waitingOn} to swap in.</p> : null}
             {holder && slot.swap_asks.length > 0 ? (
                 <p className="mt-1 text-body text-muted">

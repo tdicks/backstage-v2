@@ -34,7 +34,20 @@ function pointFor(tray: HTMLElement, at: TrayPoint): number | null {
  * the question in bold at the top. A decision puts the button pair in it (`TrayPair`); a list puts rows.
  * It never looks like a note, so its choices can't pass for parts.
  */
-export function Tray({ label, children, className, pointAt = 'note' }: { label: string; children: ReactNode; className?: string; pointAt?: TrayPoint }) {
+export function Tray({
+    label,
+    heading,
+    children,
+    className,
+    pointAt = 'note',
+}: {
+    label: string;
+    /** What shows in place of `label`, e.g. with the name as a link to their card. `label` still names the group. */
+    heading?: ReactNode;
+    children: ReactNode;
+    className?: string;
+    pointAt?: TrayPoint;
+}) {
     const ref = useRef<HTMLDivElement>(null);
     const [point, setPoint] = useState<number | null>(null);
 
@@ -57,7 +70,7 @@ export function Tray({ label, children, className, pointAt = 'note' }: { label: 
             {point !== null ? (
                 <span aria-hidden="true" className="absolute -top-1.5 size-3.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-page" style={{ left: point }} />
             ) : null}
-            <p className="relative text-body font-bold">{label}</p>
+            <p className="relative text-body font-bold">{heading ?? label}</p>
             {children}
         </div>
     );

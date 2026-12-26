@@ -1,4 +1,3 @@
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { cameFrom } from './BackLink';
@@ -21,18 +20,21 @@ export function PersonLink({ personId, from, className, children }: { personId: 
 }
 
 /**
- * "Priya Shah's card ›" at the top of a note's tray: names on the sheet lead to cards (agreed
- * 2026-12-26). Nothing for former members, who have no card.
+ * Someone's name in a tray's heading ("Priya Shah's on drums"): it opens their card (agreed
+ * 2026-12-26). Former members stay plain; they have no card.
  */
-export function CardLink({ person }: { person: { id: number; name: string; kind: string } | null }) {
-    if (person === null || person.kind === 'former') {
-        return null;
+export function PersonName({ person, from = 'Back' }: { person: { id: number; name: string; kind: string } | null; from?: string }) {
+    if (person === null) {
+        return <>Someone</>;
+    }
+
+    if (person.kind === 'former') {
+        return <>{person.name}</>;
     }
 
     return (
-        <PersonLink personId={person.id} from="Back" className="relative -mt-1 inline-flex min-h-10 items-center gap-0.5 text-detail">
-            {person.name}'s card
-            <ChevronRightIcon className="size-4" aria-hidden="true" />
+        <PersonLink personId={person.id} from={from} className="font-bold">
+            {person.name}
         </PersonLink>
     );
 }

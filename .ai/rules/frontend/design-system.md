@@ -200,7 +200,7 @@ here" and don't move, nor can others pass them. Undo sends the earlier order bac
 mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh): "**Your set**, with **Jo** and **Sam**" or
 "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more", names bold, you first in `you-ink`; past
 three collaborators the rest fold into "N more", a button on the sheet and plain text on the Sets page
-(the card there is a link). Tapping someone's note opens its tray, which starts with "Priya Shah's card ›"; Who's here chips open cards too (except at the door for check-in, and former members). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
+(the card there is a link). Tapping someone's note opens its tray, whose heading names them as a link to their card; Who's here chips open cards too (except at the door for check-in, and former members). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
 with Close; for the people running the set, small underlined tool words underneath (`ToolWord`):
 "✓ Played", "+ Add a part", "− Remove a part" (picks which part, with who's on it) and "Delete
 song" (moving songs is Song order in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
@@ -792,6 +792,7 @@ library.
   ink words with a 2px dotted underline in link blue (`--color-link`, `PersonLink`). Not green
   (green on notes means "fine"), not blue text ("you" is the only blue word). In set headers
   ("Priya Shah's set, with Jo") only on the set page and an open card: a folded card unfolds
-  wherever it's tapped, so its names stay plain. "you" and former members never link. Every
-  note's tray starts with "Priya Shah's card ›" (`CardLink`), for runners and members alike.
+  wherever it's tapped, so its names stay plain. "you" and former members never link. In a
+  note's tray the name in its heading is the link ("**Priya Shah**'s on drums", `PersonName` via
+  `Tray`'s `heading`), for runners and members alike; no separate "card ›" line.
 - Admins: back office › Members › "Remove their photo" deletes it for good (no Undo); initials show.

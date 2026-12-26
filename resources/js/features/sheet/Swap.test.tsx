@@ -163,7 +163,7 @@ describe('Asking for a part', () => {
         const line = screen.getByRole('group', { name: "Jo's on bass" });
         expect(within(line).getByText("You're on drums for this song, which doesn't go with bass.")).toBeInTheDocument();
         expect(within(line).queryByRole('button', { name: /Ask Jo/ })).not.toBeInTheDocument();
-        expect(within(line).getByRole('link', { name: "Jo's card" })).toHaveAttribute('href', `/people/${jo.id}`);
+        expect(within(line).getByRole('link', { name: 'Jo' })).toHaveAttribute('href', `/people/${jo.id}`);
     });
 
     it("leaves someone's note alone when there's nothing to ask", async () => {

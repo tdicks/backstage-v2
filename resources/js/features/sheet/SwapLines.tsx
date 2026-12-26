@@ -1,4 +1,4 @@
-import { CardLink } from '@/components/PersonLink';
+import { PersonName } from '@/components/PersonLink';
 import { useUndo } from '@/components/UndoToast';
 import type { SlotChoice } from '@/components/Slot';
 import { listInWords } from '@/lib/words';
@@ -77,8 +77,21 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
         const isWaiting = yourAsk(only) !== undefined;
 
         return (
-            <Tray label={isWaiting ? `Waiting on ${holder} for ${part}` : `${holder}'s on ${part}`}>
-                <CardLink person={only.person} />
+            <Tray
+                label={isWaiting ? `Waiting on ${holder} for ${part}` : `${holder}'s on ${part}`}
+                heading={
+                    isWaiting ? (
+                        <>
+                            Waiting on <PersonName person={only.person} /> for {part}
+                        </>
+                    ) : (
+                        <>
+                            <PersonName person={only.person} />
+                            's on {part}
+                        </>
+                    )
+                }
+            >
                 {!isWaiting && only.ask_to_swap_refusal ? <p className="mt-1 text-body text-muted">{only.ask_to_swap_refusal}</p> : null}
                 {only.abilities.ask_to_swap && only.would_free.length > 0 ? (
                     <p className="mt-1 text-body text-muted">
@@ -107,8 +120,21 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
     }
 
     return (
-        <Tray label={askable.length > 0 ? `Ask ${holder} for a part` : `${holder}'s on these parts`}>
-            <CardLink person={slots[0]?.person ?? null} />
+        <Tray
+            label={askable.length > 0 ? `Ask ${holder} for a part` : `${holder}'s on these parts`}
+            heading={
+                askable.length > 0 ? (
+                    <>
+                        Ask <PersonName person={slots[0]?.person ?? null} /> for a part
+                    </>
+                ) : (
+                    <>
+                        <PersonName person={slots[0]?.person ?? null} />
+                        's on these parts
+                    </>
+                )
+            }
+        >
             <TrayRows>
                 {askable.map((slot) => (
                     <TrayRow

@@ -72,7 +72,7 @@ it('opens someone\'s card from their note on the sheet, with their photo on the 
     visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->click('[aria-label^="Priya Shah on bass, Valerie"]')
-        ->click('a:has-text("Priya Shah\'s card")')
+        ->click('[role="group"][aria-label="Priya Shah\'s on bass"] a:text-is("Priya Shah")')
         ->assertPathIs("/people/{$priya->person->id}")
         ->assertPresent("img[src=\"/api/v1/people/{$priya->person->id}/photo?v=p\"]")
         ->assertSee('Soul corner')
