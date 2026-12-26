@@ -13,6 +13,13 @@ export type SetCardProps = {
     heading?: ReactNode;
     /** Who put the set together. */
     organiser?: string;
+    /** Their person, so their name can open their card (not for former members). */
+    organiserId?: number;
+    /**
+     * The place you're on ("Friday jam"): names in the header open cards, coming back here. Only
+     * on the page and an open card; a folded card unfolds wherever it's tapped (agreed 2026-12-26).
+     */
+    linkFrom?: string;
     /** Featured by the jam's host or an admin: a gold edge and "★ Featured" above the name. */
     isFeatured?: boolean;
     /** Your own set says "Your set". */
@@ -69,6 +76,8 @@ export function SetCard({
     title,
     heading,
     organiser,
+    organiserId,
+    linkFrom,
     isYours = false,
     collaborators = [],
     isFeatured = false,
@@ -142,7 +151,11 @@ export function SetCard({
                     </div>
                     {runBy ? (
                         <div className="mt-1">
-                            <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} />
+                            <WhoRuns
+                                owner={{ id: 'owner', name: organiser ?? '', isYou: isYours, personId: organiserId }}
+                                collaborators={collaborators}
+                                linkFrom={linkFrom}
+                            />
                         </div>
                     ) : null}
                     {description}
@@ -218,7 +231,13 @@ export function SetCard({
                 {runBy || runByAction ? (
                     <div className="mt-1 flex items-start gap-3">
                         <div className="min-w-0 flex-1">
-                            {runBy ? <WhoRuns owner={{ id: 'owner', name: organiser ?? '', isYou: isYours }} collaborators={collaborators} /> : null}
+                            {runBy ? (
+                                <WhoRuns
+                                    owner={{ id: 'owner', name: organiser ?? '', isYou: isYours, personId: organiserId }}
+                                    collaborators={collaborators}
+                                    linkFrom={isOpen ? linkFrom : undefined}
+                                />
+                            ) : null}
                         </div>
                         {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                     </div>

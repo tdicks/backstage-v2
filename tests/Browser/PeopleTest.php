@@ -78,3 +78,22 @@ it('opens someone\'s card from their note on the sheet, with their photo on the 
         ->assertSee('Soul corner')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens a card from the name in an open set\'s header, and comes back to the jam', function (): void {
+    $sam = User::factory()->create();
+    $priya = User::factory()->create();
+    $priya->person->update(['name' => 'Priya Shah']);
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addDays(4)]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $priya->person->id]);
+    Slot::factory()->for(SetSong::factory()->for($set))->forPart('bass')->create(['person_id' => $sam->person->id]);
+    $this->actingAs($sam);
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertPresent("a[href=\"/people/{$priya->person->id}\"]")
+        ->click("a[href=\"/people/{$priya->person->id}\"]")
+        ->assertPresent("h1:text-is('Priya Shah')")
+        ->click('button:has-text("Friday jam")')
+        ->assertPathIs("/jams/{$jam->id}")
+        ->assertNoJavaScriptErrors();
+});

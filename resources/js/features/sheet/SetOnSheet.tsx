@@ -251,7 +251,12 @@ export function SetOnSheet({
 
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
 
-    const collaborators = set.helpers.map((helper) => ({ id: helper.id, name: helper.name, isYou: helper.kind === 'you' }));
+    const collaborators = set.helpers.map((helper) => ({
+        id: helper.id,
+        name: helper.name,
+        isYou: helper.kind === 'you',
+        personId: helper.kind === 'former' ? undefined : helper.id,
+    }));
 
     // On someone else's set the jam's host or an admin gets the cog once they tap Edit at the top of the
     // page (agreed 2026-12-24); it's the set's settings, not the way into editing.
@@ -646,6 +651,8 @@ export function SetOnSheet({
             yourSongCount={set.songs.filter((song) => song.slots.some((slot) => slot.person?.kind === 'you')).length}
             title={set.name}
             organiser={set.owner.name}
+            organiserId={set.owner.kind === 'former' ? undefined : set.owner.id}
+            linkFrom={layout === 'page' ? set.name : (sheet?.name ?? set.name)}
             isYours={set.owner.kind === 'you'}
             isFeatured={set.is_featured}
             collaborators={collaborators}

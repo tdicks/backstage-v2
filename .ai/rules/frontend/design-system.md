@@ -788,4 +788,10 @@ library.
   `PersonChip` shows the photo in place of initials; yours keeps "You" with your photo in a blue
   ring (the person icon when you have none). Guests and former members never show a photo. The
   Going line's faces and Search everything's people rows use `PersonFace`.
+- Names that open a card (agreed 2026-12-26, mock-up https://claude.ai/artifact/VZ6a1YxJEyQiruGVLYntVA):
+  ink words with a 2px dotted underline in link blue (`--color-link`, `PersonLink`). Not green
+  (green on notes means "fine"), not blue text ("you" is the only blue word). In set headers
+  ("Priya Shah's set, with Jo") only on the set page and an open card: a folded card unfolds
+  wherever it's tapped, so its names stay plain. "you" and former members never link. Every
+  note's tray starts with "Priya Shah's card ›" (`CardLink`), for runners and members alike.
 - Admins: back office › Members › "Remove their photo" deletes it for good (no Undo); initials show.

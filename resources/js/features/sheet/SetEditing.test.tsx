@@ -420,13 +420,14 @@ describe('Starting and running a set', () => {
 describe('Collaborators', () => {
     const priya = { id: 9, name: 'Priya', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;
 
-    it('says who runs the set in a sentence, with names that remove nobody when tapped', async () => {
+    it('says who runs the set in a sentence, with names that open cards and remove nobody when tapped', async () => {
         const calls = fakeApi(() => json(200, { data: null }));
         await renderSheet(sheetWith([yourSet({ helpers: [jo, priya] })]));
 
         const set = screen.getByRole('article', { name: "Sam's set" });
-        const jos = within(set).getByText((_, element) => element?.tagName === 'B' && element.textContent === 'Jo');
+        const jos = within(set).getByRole('link', { name: 'Jo' });
         expect(jos.parentElement).toHaveTextContent('Your set, with Jo and Priya');
+        expect(jos).toHaveAttribute('href', `/people/${jo.id}`);
         await userEvent.click(jos);
 
         expect(writes(calls)).toEqual([]);

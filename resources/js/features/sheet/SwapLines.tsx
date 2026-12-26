@@ -1,6 +1,4 @@
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
-import { Link } from '@tanstack/react-router';
-import { cameFrom } from '@/components/BackLink';
+import { CardLink } from '@/components/PersonLink';
 import { useUndo } from '@/components/UndoToast';
 import type { SlotChoice } from '@/components/Slot';
 import { listInWords } from '@/lib/words';
@@ -8,25 +6,6 @@ import type { SheetSlot } from './queries';
 import { useWhoPlays, type WhoPlaysWrite } from './whoPlays';
 import { filledButton, plainButton } from '@/components/buttons';
 import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
-
-/** "Priya's card ›" at the top of their note's tray: names on the sheet lead to cards (agreed 2026-12-26). */
-function CardLink({ person }: { person: SheetSlot['person'] }) {
-    if (person === null || person.kind === 'former') {
-        return null;
-    }
-
-    return (
-        <Link
-            to="/people/$personId"
-            params={{ personId: person.id }}
-            state={cameFrom('Back')}
-            className="relative -mt-1 inline-flex min-h-10 items-center gap-0.5 text-detail font-semibold text-muted underline decoration-muted/40 underline-offset-3 focus-visible:outline-2 focus-visible:outline-ink"
-        >
-            {person.name}'s card
-            <ChevronRightIcon className="size-4" aria-hidden="true" />
-        </Link>
-    );
-}
 
 /** Writes a change; failures (and "This part changed") are told by the hook. */
 function useSwapWrite(jamId: number) {

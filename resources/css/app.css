@@ -55,6 +55,9 @@
     --color-live-ink: #eef2f8;
     --color-on-air: #f05252;
 
+    /* A name that opens a person's card: ink words, a dotted underline in link blue (agreed 2026-12-26). */
+    --color-link: #1d4ed8;
+
     --color-hint: #7c3aed;
     --color-hint-soft: #f5f3ff;
     --color-hint-ink: #5b21b6;
@@ -145,6 +148,7 @@
 
 /* Live and door views opt in to the dark stage theme with data-theme="stage". */
 [data-theme='stage'] {
+    --color-link: #8fb0ff;
     --color-desk: #0c1018;
     --color-desk-deep: #0c1018;
     --color-desk-bar: #05070b;
@@ -177,6 +181,7 @@
  * data-theme="night": paper and notes take their dark versions, tuned to the navy.
  */
 [data-theme='night'] {
+    --color-link: #8fb0ff;
     --color-surface: #1c2a3f;
     --color-line: #2c3c55;
     --color-rule: #2c3c55;
