@@ -4,7 +4,7 @@ import { ConnectionMarker } from '@/components/ConnectionMarker';
 import { NewVersionMarker } from '@/components/NewVersionMarker';
 import { PlaceNav } from '@/components/PlaceNav';
 import { UndoProvider } from '@/components/UndoToast';
-import { LiveBadge, LiveLayer, LivePill, useLiveJams } from '@/features/sheet/LiveView';
+import { LiveCorner, LiveLayer, useLiveJams } from '@/features/sheet/LiveView';
 import { meQueryOptions, type Me } from '@/features/auth/queries';
 import { ApiError } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
@@ -63,7 +63,7 @@ function AppLayout() {
                         <ConnectionMarker />
                         {isLive ? (
                             <div inert={isStripShowing} className={cn(stepsAside, isStripShowing && 'invisible opacity-0')}>
-                                <LivePill jams={liveJams} className="max-w-72 shrink-0" />
+                                <LiveCorner jams={liveJams} />
                             </div>
                         ) : null}
                     </div>
@@ -81,9 +81,9 @@ function AppLayout() {
                     <div
                         ref={badgeRoom.ref}
                         inert={isStripShowing}
-                        className={cn('stays-put-live absolute top-7 right-4 z-30 md:hidden', stepsAside, isStripShowing && 'invisible opacity-0')}
+                        className={cn('stays-put-live absolute top-[1.4375rem] right-2 z-30 md:hidden', stepsAside, isStripShowing && 'invisible opacity-0')}
                     >
-                        <LiveBadge jams={liveJams} />
+                        <LiveCorner jams={liveJams} />
                     </div>
                 ) : null}
                 <div className="md:hidden">

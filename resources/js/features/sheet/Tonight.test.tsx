@@ -6,7 +6,7 @@ import { UndoProvider } from '@/components/UndoToast';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
-import { LiveBadge, LiveLayer, LivePill, useLiveJams } from './LiveView';
+import { LiveCorner, LiveLayer, useLiveJams } from './LiveView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
 import { aimInWords, finishInWords, liveInWords, minutesInWords, needsOf, needsSummary, openByPart, placeInWords, readiness, setStatus, type SetTiming } from './tonight';
 import { fakeApi, json, type Call } from './testServer';
@@ -170,7 +170,7 @@ describe('The Now strip', () => {
         await renderSheet(liveSheet());
 
         const line = screen.getByRole('region', { name: 'Now' });
-        expect(line).toHaveTextContent("Heavy hour1 of 2 · Priya's set next · You: nextRunning order");
+        expect(line).toHaveTextContent("Heavy hour1 of 2 · Priya's set next · You're up nextRunning order");
         // Members get the quieter word; the host gets the amber button (below).
         expect(within(line).getByRole('button', { name: 'Running order' })).not.toHaveAttribute('aria-expanded');
         expect(screen.getByRole('article', { name: 'Heavy hour' })).toHaveTextContent('On now');
@@ -191,7 +191,7 @@ describe('The Now strip', () => {
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
-        expect(screen.getByRole('region', { name: 'Now' })).toHaveTextContent('You: in 2');
+        expect(screen.getByRole('region', { name: 'Now' })).toHaveTextContent("You're on in 2 songs");
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
         expect(within(await screen.findByRole('dialog')).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
     });
@@ -716,7 +716,7 @@ function Layout() {
     return (
         <>
             <p>Songbook</p>
-            {jams.length > 0 ? <LivePill jams={jams} /> : null}
+            {jams.length > 0 ? <LiveCorner jams={jams} /> : null}
             <LiveLayer />
         </>
     );
@@ -727,7 +727,7 @@ function BadgeLayout() {
 
     return (
         <>
-            {jams.length > 0 ? <LiveBadge jams={jams} /> : null}
+            {jams.length > 0 ? <LiveCorner jams={jams} /> : null}
             <LiveLayer />
         </>
     );
@@ -769,7 +769,9 @@ describe('The Live pill', () => {
         await renderLayout(liveSheet());
 
         const pill = screen.getByRole('button', { name: /^Live: / });
-        expect(pill).toHaveTextContent('Live · Paranoid · Heavy hour');
+        // Just "Live" for everyone (agreed 2026-12-26); what's on is in its name for screen readers.
+        expect(pill).toHaveTextContent(/^Live/);
+        expect(pill).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Open the running order");
         await userEvent.click(pill);
 
         const view = await screen.findByRole('dialog', { name: 'Running order' });
@@ -813,7 +815,7 @@ describe('The Live pill', () => {
         expect(within(view).getByRole('button', { name: '✓ Paranoid played' })).toBeInTheDocument();
     });
 
-    it('shows a LIVE badge on phones that says when you are up and opens the running order', async () => {
+    it('says when you are up, as "up next", and opens the running order', async () => {
         fakeApi((call) =>
             call.url.endsWith('/jams')
                 ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
@@ -823,7 +825,7 @@ describe('The Live pill', () => {
 
         const circle = screen.getByRole('button', { name: /^Live: / });
         expect(circle).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Open the running order");
-        expect(circle).toHaveTextContent('Livenext');
+        expect(circle).toHaveTextContent('Liveup next');
         await userEvent.click(circle);
         expect(await screen.findByRole('dialog', { name: 'Running order' })).toBeInTheDocument();
     });
@@ -836,7 +838,7 @@ describe('The Live pill', () => {
         );
         await renderLayout(liveSheet({ move_on: false }));
 
-        expect(screen.getByText('You: next')).toBeInTheDocument();
+        expect(screen.getByText('up next')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
     });
 

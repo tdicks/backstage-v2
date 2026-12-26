@@ -1,11 +1,13 @@
-import { ChevronRightIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { meQueryOptions } from '@/features/auth/queries';
+import { cornerAction } from '@/components/CornerAction';
 import { cn } from '@/lib/cn';
 import { LiveSheetProvider } from './liveSheet';
-import { goToSetEvent, NowStrip, primary, RunningOrderList, useNight, yourTurnShort } from './NowStrip';
+import { goToSetEvent, NowStrip, primary, RunningOrderList, useNight } from './NowStrip';
+import { FinishJam } from './FinishJam';
 import { OnNowSet, useTickOff } from './RunSheet';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
 import { liveInWords, seesEstimates, songStartsAt, yourTurnInWords } from './tonight';
@@ -39,126 +41,28 @@ function Dot({ isOn }: { isOn: boolean }) {
     return isOn ? (
         <span className="size-2.5 flex-none rounded-full bg-on-air ring-3 ring-on-air/25" aria-hidden="true" />
     ) : (
-        <span className="size-2.5 flex-none rounded-full border-2 border-live-ink/60" aria-hidden="true" />
+        <span className="size-2.5 flex-none rounded-full border-2 border-desk-ink/60" aria-hidden="true" />
     );
 }
 
-/** The pill: "● Live · Black Dog · Opener ›". With two jams on at once (rare), it goes to the Jams list instead. */
-export function LivePill({ jams, className }: { jams: JamSummary[]; className?: string }) {
+/**
+ * The Live control (agreed 2026-12-26, mock-up https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
+ * the corner control's live kind, "● Live" for everyone, with a tag when you're up ("up next").
+ * The same on a phone and in the wide top bar. It opens the running order full screen (the run
+ * sheet for the host and admins). With two jams on at once (rare), it goes to the Jams list.
+ */
+export function LiveCorner({ jams, className }: { jams: JamSummary[]; className?: string }) {
     const only = jams.length === 1 ? jams[0] : undefined;
     const { data: sheet } = useQuery({ ...jamQueryOptions(only?.id ?? 0), enabled: only !== undefined });
     const open = useOpenRunningOrder();
-    const style = cn(
-        'flex min-h-11 items-center gap-2 rounded-full bg-live py-1.5 pr-1.5 pl-3.5 text-body text-live-ink shadow-[0_6px_18px_rgba(0,0,0,0.35)] ring-1 ring-live-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
-        className,
-    );
-    const chevron = (
-        <span className="inline-grid size-7 flex-none place-items-center rounded-full border border-live-ink/45" aria-hidden="true">
-            <ChevronRightIcon className="size-4" />
-        </span>
-    );
-
-    if (jams.length > 1) {
-        return (
-            <Link to="/jams" className={style}>
-                <Dot isOn />
-                <span className="min-w-0 flex-1 truncate">
-                    <b className="font-semibold">Live</b> · {jams.length} jams on
-                </span>
-                {chevron}
-            </Link>
-        );
-    }
-
-    if (!only) {
-        return null;
-    }
-
-    if (!sheet) {
-        return (
-            <button type="button" aria-label={`Live: ${only.name}. Open the running order`} onClick={() => open(only.id)} className={style}>
-                <Dot isOn />
-                <span className="min-w-0 flex-1 truncate text-left">
-                    <b className="font-semibold">Live</b> · {only.name}
-                </span>
-                {chevron}
-            </button>
-        );
-    }
-
-    return <SheetPill sheet={sheet} className={style} chevron={chevron} onOpen={() => open(only.id)} />;
-}
-
-/**
- * The pill once the sheet is in: what's on, and when you're up ("You: next"). No Next → here:
- * moving the jam on happens in the Now strip or the running order, on purpose (agreed 2026-12-24).
- */
-function SheetPill({ sheet, className, chevron, onOpen }: { sheet: JamSheet; className: string; chevron: ReactNode; onOpen: () => void }) {
-    const { turn } = useNight(sheet);
-    const live = liveInWords(sheet);
-
-    const { label, opens } = buttonWords(sheet);
-
-    return (
-        <button type="button" aria-label={`${label}: ${live.words}. ${opens}`} onClick={onOpen} className={className}>
-            <Dot isOn={live.isOn} />
-            <span className="min-w-0 flex-1 truncate text-left">
-                <b className="font-semibold">{label}</b> · {live.words}
-            </span>
-            {turn ? (
-                <span data-theme="night" className="shrink-0 rounded-full bg-you-soft px-2 py-0.5 text-tag text-you-ink">
-                    {yourTurnShort(turn.songsAway)}
-                </span>
-            ) : (
-                chevron
-            )}
-        </button>
-    );
-}
-
-/**
- * The host and admins' button says Run sheet, as the view it opens does (agreed 2026-12-25);
- * everyone else's says Live and opens the running order.
- */
-function buttonWords(sheet: JamSheet): { label: string; opens: string } {
-    return sheet.abilities.arrange ? { label: 'Run sheet', opens: 'Open the run sheet' } : { label: 'Live', opens: 'Open the running order' };
-}
-
-/** "next", "now", "2": the badge's tag when you're up. */
-function turnTag(songsAway: number): string {
-    return songsAway === 0 ? 'now' : songsAway === 1 ? 'next' : String(songsAway);
-}
-
-function BadgeTag({ children }: { children: ReactNode }) {
-    return (
-        <span data-theme="night" className="-mr-1 rounded-full bg-you-soft px-2 text-tag leading-5 font-bold tracking-normal text-you-ink normal-case">
-            {children}
-        </span>
-    );
-}
-
-/**
- * The Live badge on phones (agreed 2026-12-24, mock-up https://claude.ai/artifact/VG3YgRo1LxGTiYQUtQVkhT,
- * option B): "● LIVE", pinned to the top right so the bottom of the screen stays free for Undo; a
- * page's own corner controls move left of it (roomForLiveBadge). The dot pulses while something's on
- * (still for reduced motion) and is a hollow ring when nothing is; "next", "2" or "now" joins it when
- * you're up. It opens the running order full screen, which says what's playing.
- */
-export function LiveBadge({ jams, className }: { jams: JamSummary[]; className?: string }) {
-    const only = jams.length === 1 ? jams[0] : undefined;
-    const { data: sheet } = useQuery({ ...jamQueryOptions(only?.id ?? 0), enabled: only !== undefined });
-    const open = useOpenRunningOrder();
-    const style = cn(
-        'flex h-9 items-center gap-1.5 rounded-full bg-live px-3 text-tag font-extrabold tracking-[0.08em] text-live-ink uppercase shadow-[0_4px_14px_rgba(0,0,0,0.3)] ring-1 ring-live-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink',
-        className,
-    );
+    const style = cn(cornerAction, className);
 
     if (jams.length > 1) {
         return (
             <Link to="/jams" aria-label={`Live: ${jams.length} jams on`} className={style}>
                 <Dot isOn />
                 Live
-                <BadgeTag>{jams.length}</BadgeTag>
+                <TurnTag>{jams.length}</TurnTag>
             </Link>
         );
     }
@@ -168,7 +72,7 @@ export function LiveBadge({ jams, className }: { jams: JamSummary[]; className?:
     }
 
     return sheet ? (
-        <SheetBadge sheet={sheet} className={style} onOpen={() => open(only.id)} />
+        <SheetCorner sheet={sheet} className={style} onOpen={() => open(only.id)} />
     ) : (
         <button type="button" aria-label={`Live: ${only.name}. Open the running order`} onClick={() => open(only.id)} className={style}>
             <Dot isOn />
@@ -177,18 +81,34 @@ export function LiveBadge({ jams, className }: { jams: JamSummary[]; className?:
     );
 }
 
-function SheetBadge({ sheet, className, onOpen }: { sheet: JamSheet; className: string; onOpen: () => void }) {
+/** The view the control opens: the run sheet for the host and admins, the running order for everyone else. */
+function opensWords(sheet: JamSheet): string {
+    return sheet.abilities.arrange ? 'Open the run sheet' : 'Open the running order';
+}
+
+/** "you're on", "up next", "3 songs away": the tag when you're up ("next" alone was vague, 2026-12-26). */
+export function turnTag(songsAway: number): string {
+    return songsAway === 0 ? "you're on" : songsAway === 1 ? 'up next' : `${songsAway} songs away`;
+}
+
+function TurnTag({ children }: { children: ReactNode }) {
+    return (
+        <span data-theme="night" className="rounded-full bg-you-soft px-2 text-tag leading-5 font-bold text-you-ink">
+            {children}
+        </span>
+    );
+}
+
+function SheetCorner({ sheet, className, onOpen }: { sheet: JamSheet; className: string; onOpen: () => void }) {
     const { turn } = useNight(sheet);
     const live = liveInWords(sheet);
     const yours = turn ? `, you're on ${turn.songsAway === 0 ? 'now' : turn.songsAway === 1 ? 'next' : `in ${turn.songsAway} songs`}` : '';
 
-    const { label, opens } = buttonWords(sheet);
-
     return (
-        <button type="button" aria-label={`${label}: ${live.words}${yours}. ${opens}`} onClick={onOpen} className={className}>
+        <button type="button" aria-label={`Live: ${live.words}${yours}. ${opensWords(sheet)}`} onClick={onOpen} className={className}>
             <Dot isOn={live.isOn} />
-            {label}
-            {turn ? <BadgeTag>{turnTag(turn.songsAway)}</BadgeTag> : null}
+            Live
+            {turn ? <TurnTag>{turnTag(turn.songsAway)}</TurnTag> : null}
         </button>
     );
 }
@@ -287,13 +207,15 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            data-theme="night"
-            className="fixed inset-0 z-40 flex flex-col bg-live text-live-ink motion-safe:animate-[view-up_180ms_ease-out]"
+            // The desk, like every other page: a title, Close, desk headings and paper (agreed 2026-12-26, option A of
+            // https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV). Navy is only the band on the set on stage.
+            className="fixed inset-0 z-40 flex flex-col bg-desk text-desk-ink motion-safe:animate-[view-up_180ms_ease-out]"
         >
-            <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 lg:max-w-5xl pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
-                <div className="min-w-0 flex-1 leading-tight">
-                    <h2 className="text-heading">{title}</h2>
-                    <p className="truncate text-detail opacity-80">
+            <div className="mx-auto flex w-full max-w-2xl items-start gap-3 px-4 lg:max-w-5xl pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+                <div className="min-w-0 flex-1">
+                    <h2 className="text-title">{title}</h2>
+                    <p className="flex items-center gap-1.5 truncate text-detail font-semibold text-desk-muted">
+                        {sheet.status === 'in_session' ? <span className="size-2 flex-none rounded-full bg-on-air" aria-hidden="true" /> : null}
                         {sheet.name} · {status}
                     </p>
                 </div>
@@ -302,9 +224,9 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                     type="button"
                     aria-label={`Close the ${title.toLowerCase()}`}
                     onClick={onClose}
-                    className="inline-grid size-11 flex-none place-items-center rounded-[3px] border border-live-ink/45 focus-visible:outline-2 focus-visible:outline-live-ink"
+                    className="mt-1 -mr-1 min-h-11 flex-none rounded-[3px] px-1 text-body font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink"
                 >
-                    <XMarkIcon className="size-5" aria-hidden="true" />
+                    Close
                 </button>
             </div>
             <Scroller>
@@ -316,11 +238,10 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                         <div className="lg:sticky lg:top-0">
                             <OnStage sheet={sheet} onGoToSet={onGoToSet} />
                         </div>
-                        {sheet.sets.length > 0 ? (
-                            <div className="px-3 lg:px-0">
-                                <RunningOrderList sheet={sheet} onGoToSet={onGoToSet} />
-                            </div>
-                        ) : null}
+                        <div className="flex flex-col gap-4 px-3 lg:px-0">
+                            {sheet.sets.length > 0 ? <RunningOrderList sheet={sheet} onGoToSet={onGoToSet} /> : null}
+                            <FinishJam sheet={sheet} />
+                        </div>
                     </div>
                 )}
             </Scroller>
@@ -385,20 +306,21 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
 
     return (
         <div className="flex flex-col gap-2.5 px-3 lg:px-0">
-            <p className="-mb-1 text-tag tracking-wide uppercase opacity-70" aria-hidden="true">
+            <p className="-mb-1 flex min-h-9 items-end pb-0.5 text-body font-bold text-desk-muted" aria-hidden="true">
                 On stage
             </p>
-            <OnNowSet sheet={sheet} set={set} song={song} tools={tools} />
-            {song && set.abilities.tick_off ? (
-                <button type="button" className={cn(primary, 'min-h-12 w-full justify-center text-heading')} onClick={() => tickOff(song)}>
-                    ✓ {song.title} played
-                </button>
-            ) : null}
-            {!song && canMoveOn ? (
-                <button type="button" className={cn(primary, 'min-h-12 w-full justify-center text-heading')} onClick={finish}>
-                    Finished
-                </button>
-            ) : null}
+            <OnNowSet sheet={sheet} set={set} song={song} tools={tools}>
+                {song && set.abilities.tick_off ? (
+                    <button type="button" className={cn(primary, 'mt-2 min-h-12 w-full justify-center text-heading')} onClick={() => tickOff(song)}>
+                        ✓ {song.title} played
+                    </button>
+                ) : null}
+                {!song && canMoveOn ? (
+                    <button type="button" className={cn(primary, 'mt-2 min-h-12 w-full justify-center text-heading')} onClick={finish}>
+                        Finished
+                    </button>
+                ) : null}
+            </OnNowSet>
             {turn ? (
                 <p className="rounded-[3px] bg-you-soft px-2.5 py-2 text-body font-semibold text-you-ink">
                     {yourTurnInWords(turn, set.id)}
@@ -412,7 +334,7 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
 }
 
 const runSheetWord =
-    'inline-flex min-h-10 items-center px-1 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+    'inline-flex min-h-10 items-center px-1 text-body font-semibold text-ink underline decoration-ink/40 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 function Scroller({ children }: { children: ReactNode }) {
     return (

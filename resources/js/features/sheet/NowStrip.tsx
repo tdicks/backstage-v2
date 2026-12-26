@@ -39,6 +39,9 @@ import { NeedsTags, ToCallOut, WhoPlaysInWords } from './RunSheet';
 export const primary = cn(filledButton, 'gap-1.5');
 const ghost =
     'inline-flex min-h-11 items-center px-2 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink';
+/** A tool as a plain word on the run sheet's paper rows. */
+const paperWord =
+    'inline-flex min-h-10 items-center px-1 text-body font-semibold text-ink underline decoration-ink/40 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:no-underline disabled:opacity-45';
 const small =
     'inline-flex min-h-10 items-center px-1 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:no-underline disabled:opacity-45';
 
@@ -158,9 +161,9 @@ export function SheetWithNowStrip({ sheet, onGoToSet, children }: { sheet: JamSh
     return <>{children}</>;
 }
 
-/** "You: in 2" */
+/** "You're up next" (agreed 2026-12-26: "next" alone was vague). */
 export function yourTurnShort(songsAway: number): string {
-    return songsAway === 0 ? 'You: now' : songsAway === 1 ? 'You: next' : `You: in ${songsAway}`;
+    return songsAway === 0 ? "You're on" : songsAway === 1 ? "You're up next" : `You're on in ${songsAway} songs`;
 }
 
 /**
@@ -310,11 +313,11 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
                 type="button"
                 aria-label={viewName}
                 onClick={() => openRunningOrder(sheet.id)}
-                className={
-                    isHost
-                        ? cn(primary, 'shrink-0')
-                        : 'inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1.5 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-live-ink'
-                }
+                // Amber words, not a second filled button beside "I'm here" (agreed 2026-12-26).
+                className={cn(
+                    'inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1.5 text-body font-semibold focus-visible:outline-2 focus-visible:outline-live-ink',
+                    isHost ? 'text-desk-action' : 'text-live-ink underline decoration-live-ink/50 underline-offset-3',
+                )}
             >
                 {viewName}
                 <ChevronRightIcon className="size-4" aria-hidden="true" />
@@ -351,7 +354,7 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
  * when it all finishes against the jam's end. Never promised: they move as the night does.
  */
 const moveButton =
-    'grid h-9 w-11 place-items-center rounded-[3px] bg-live-ink/12 focus-visible:outline-2 focus-visible:outline-live-ink disabled:opacity-25 enabled:active:bg-live-ink/25';
+    'grid h-9 w-11 place-items-center rounded-[3px] bg-rule text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-35 enabled:active:bg-line';
 
 export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
     const { write, stage } = useNight(sheet);
@@ -448,6 +451,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     };
 
     const showsWho = canArrange || canAim;
+    const hasTimes = showsTimes && sheet.timings !== null && sheet.timings !== undefined && sheet.timings.sets.length > 0;
     const isOnAbove = stage !== null;
     const sections: { label: string; rows: typeof shown }[] = [
         { label: 'Now', rows: isOnAbove ? [] : active.filter(({ tonight }) => tonight.state === 'on_now') },
@@ -483,7 +487,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         const canMoveDown = isToCome && index < active.length - 1;
         const tools = [
             canArrange && isToCome && isLive && set.songs.some(isStillToCome) ? (
-                <button key="on-now" type="button" className={small} onClick={() => putOnNow(set)}>
+                <button key="on-now" type="button" className={paperWord} onClick={() => putOnNow(set)}>
                     Put on now
                 </button>
             ) : null,
@@ -491,7 +495,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                 <button
                     key="not-played"
                     type="button"
-                    className={small}
+                    className={paperWord}
                     onClick={() => {
                         setUnfoldedSetId(null);
                         notPlayedAfterAll(set);
@@ -501,17 +505,23 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                 </button>
             ) : null,
             canArrange && tonight.state === 'skipped' ? (
-                <button key="bring-back" type="button" className={small} onClick={() => bringBack(set)}>
+                <button key="bring-back" type="button" className={paperWord} onClick={() => bringBack(set)}>
                     Bring back
                 </button>
             ) : null,
             canArrange && isActive ? (
-                <button key="not-tonight" type="button" className={small} onClick={() => notTonight(set)}>
+                <button key="not-tonight" type="button" className={paperWord} onClick={() => notTonight(set)}>
                     Not tonight
                 </button>
             ) : null,
             onGoToSet ? (
-                <button key="sheet" type="button" aria-label={`${set.name} on the sheet`} className={cn(small, 'gap-0.5')} onClick={() => onGoToSet(set.id)}>
+                <button
+                    key="sheet"
+                    type="button"
+                    aria-label={`${set.name} on the sheet`}
+                    className={cn(paperWord, 'gap-0.5')}
+                    onClick={() => onGoToSet(set.id)}
+                >
                     Sheet
                     <ChevronRightIcon className="size-4" aria-hidden="true" />
                 </button>
@@ -523,16 +533,12 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                 key={set.id}
                 ref={slideRef(set.id)}
                 // Unfolded, the outline goes round the whole set, its tools and songs too (agreed 2026-12-26).
-                className={cn('flex flex-col rounded-[3px]', isUnfolded && 'outline-[1.5px] outline-live-ink/60')}
+                className={cn('paper flex flex-col rounded-[4px]', !isActive && 'opacity-75', isUnfolded && 'outline-2 outline-offset-1 outline-desk-ink/80')}
             >
                 <div
                     className={cn(
-                        'flex items-center gap-2.5 rounded-[3px] pr-1.5 pl-2.5 text-body',
-                        tonight.state === 'on_now'
-                            ? 'bg-live-ink/10 py-2 shadow-[inset_3px_0_0_var(--color-on-air)]'
-                            : isActive
-                              ? 'bg-live-ink/8 py-2'
-                              : 'py-1 opacity-60',
+                        'flex items-center gap-2.5 rounded-[4px] pr-1.5 pl-2.5 text-body',
+                        tonight.state === 'on_now' ? 'py-2 shadow-[inset_3px_0_0_var(--color-on-air)]' : isActive ? 'py-2' : 'py-1',
                     )}
                 >
                     {showsTimes ? <TimeCell timing={timing} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} /> : null}
@@ -542,7 +548,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         aria-expanded={isUnfolded}
                         aria-controls={`unfolded-${set.id}`}
                         onClick={() => setUnfoldedSetId(isUnfolded ? null : set.id)}
-                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-live-ink"
+                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-ink"
                     >
                         <b className="flex items-center gap-1 font-semibold">
                             {set.name}
@@ -555,14 +561,14 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         {detail ? <ChangingDetail detail={detail} /> : null}
                         {forYou ? (
                             <span className="text-detail font-semibold">
-                                {forYou.yours ? <span className="text-sky-300">{forYou.yours}</span> : null}
+                                {forYou.yours ? <span className="text-you-ink">{forYou.yours}</span> : null}
                                 {forYou.yours && forYou.open ? ' · ' : null}
-                                {forYou.open ? <span className="text-desk-action">{forYou.open}</span> : null}
+                                {forYou.open ? <span className="text-action-ink">{forYou.open}</span> : null}
                             </span>
                         ) : null}
                         {showsWho && needs ? <NeedsTags needs={needs} isLive={isLive && status === null} /> : null}
                         {status ? (
-                            <span className="mt-1 self-start rounded-[3px] bg-desk-action/15 px-1.5 text-tag font-bold text-desk-action">{status.words}</span>
+                            <span className="mt-1 self-start rounded-[3px] bg-action-soft px-1.5 text-tag font-bold text-action-ink">{status.words}</span>
                         ) : null}
                     </button>
                     {canArrange && isToCome ? (
@@ -607,15 +613,14 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
 
     return (
         <>
-            {showsTimes && sheet.timings && sheet.timings.sets.length > 0 ? <p className="mb-1 text-detail opacity-75">Times are estimates</p> : null}
             {/* One list, in running order; the section names are for the eye only. */}
             <ol aria-label="Running order" className="flex flex-col gap-1.5">
                 {freeJamOn ? (
                     <>
-                        <li role="presentation" aria-hidden="true" className="text-tag tracking-wide uppercase opacity-70">
+                        <li role="presentation" aria-hidden="true" className="flex min-h-9 items-end pb-0.5 text-body font-bold text-desk-muted">
                             Now
                         </li>
-                        <li className="flex min-h-15 items-center gap-2.5 rounded-[3px] bg-live-ink/10 py-2 pr-1.5 pl-2.5 text-body shadow-[inset_3px_0_0_var(--color-on-air)]">
+                        <li className="paper flex min-h-15 items-center gap-2.5 rounded-[4px] py-2 pr-1.5 pl-2.5 text-body">
                             {showsTimes ? (
                                 <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
                                     <b className="block font-semibold">Now</b>
@@ -633,18 +638,24 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                     rows.length === 0
                         ? []
                         : [
-                              <li key={label} role="presentation" aria-hidden="true" className="mt-2 text-tag tracking-wide uppercase opacity-70 first:mt-0">
-                                  {label}
+                              // Desk headings between paper rows, as on every other page (agreed 2026-12-26).
+                              <li
+                                  key={label}
+                                  role="presentation"
+                                  className="mt-2 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted first:mt-0"
+                              >
+                                  <span aria-hidden="true">{label}</span>
+                                  {label === 'Still to come' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
                               </li>,
                               ...rows.map(row),
                           ],
                 )}
             </ol>
             {finish ? (
-                <div className="mt-3 border-t border-live-ink/25 pt-2 text-detail">
+                <div className="mt-3 border-t border-desk-ink/25 pt-2 text-detail text-desk-muted">
                     <p className="flex justify-between gap-3 font-semibold">
                         <span>{finish.finishes}</span>
-                        {finish.spare ? <span className={finish.isOver ? 'text-desk-action' : 'opacity-85'}>{finish.spare}</span> : null}
+                        {finish.spare ? <span className={finish.isOver ? 'text-desk-action' : undefined}>{finish.spare}</span> : null}
                     </p>
                     {finish.isOver && canArrange ? (
                         <p className="mt-1 opacity-80">
@@ -716,7 +727,7 @@ function TimeCell({
                 <span className="block text-detail opacity-75">{minutesInWords(timing.minutes)}</span>
             ) : null}
             {timing.aimed_at !== null && !isOnNow ? (
-                <span className={cn('mt-0.5 block text-tag', isFarOff ? 'text-desk-action' : 'opacity-75')}>aim {timing.aimed_at}</span>
+                <span className={cn('mt-0.5 block text-tag', isFarOff ? 'font-bold text-action-ink' : 'opacity-75')}>aim {timing.aimed_at}</span>
             ) : null}
         </span>
     );
@@ -742,14 +753,14 @@ function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | n
                     label="Aim at"
                     value={time}
                     onChange={setTime}
-                    selectClassName="border border-live-ink/45 bg-live text-input text-live-ink [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-live-ink"
+                    selectClassName="border border-line bg-surface text-input text-ink focus-visible:outline-2 focus-visible:outline-ink"
                 />
             </span>
-            <button type="submit" className={small} disabled={time === '' || time === set.aimed_at}>
+            <button type="submit" className={paperWord} disabled={time === '' || time === set.aimed_at}>
                 Save
             </button>
             {set.aimed_at !== null ? (
-                <button type="button" className={small} onClick={() => onAim(null)}>
+                <button type="button" className={paperWord} onClick={() => onAim(null)}>
                     Stop aiming
                 </button>
             ) : null}
@@ -924,9 +935,9 @@ function Unfolded({
     const songs = isActive ? set.songs.filter((song) => song.played_at === null) : set.songs;
 
     return (
-        <div id={id} className={cn('-mt-0.5 rounded-b-[3px] bg-live-ink/8 pr-2.5 pb-2.5', isIndented ? 'pl-[4.25rem]' : 'pl-2.5')}>
+        <div id={id} className={cn('-mt-0.5 rounded-b-[3px] pr-2.5 pb-2.5', isIndented ? 'pl-[4.25rem]' : 'pl-2.5')}>
             {tools.length > 0 || aimAt ? (
-                <div role="group" aria-label={`${set.name}: tools`} className="flex flex-col gap-1 border-b border-live-ink/20 pt-1 pb-1.5">
+                <div role="group" aria-label={`${set.name}: tools`} className="flex flex-col gap-1 border-b border-ink/20 pt-1 pb-1.5">
                     {tools.length > 0 ? <div className="flex flex-wrap gap-x-3">{tools}</div> : null}
                     {aimAt}
                 </div>
@@ -934,7 +945,7 @@ function Unfolded({
             {songs.length === 0 ? <p className="py-2 text-detail opacity-75">No songs left</p> : null}
             <ul aria-label={`Songs in ${set.name}`}>
                 {songs.map((song) => (
-                    <li key={song.id} className="border-t border-live-ink/15 py-1.5 first:border-t-0">
+                    <li key={song.id} className="border-t border-ink/15 py-1.5 first:border-t-0">
                         <p className="text-body">
                             <b className="font-semibold">{song.title}</b>
                             {song.is_skipped && song.played_at === null ? <span className="ml-2 text-tag text-action-ink">Skipped</span> : null}

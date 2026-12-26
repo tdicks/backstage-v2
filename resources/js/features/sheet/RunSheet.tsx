@@ -42,7 +42,7 @@ const capitalised = (words: string) => words.charAt(0).toUpperCase() + words.sli
 /** People missing from a set, each part on its own line: "lead vocals on Exo-Politics, Knights of Cydonia". */
 function PeopleMissing({ heading, people, className }: { heading: string; people: SetNeeds['notInYet']; className?: string }) {
     return (
-        <div className={cn('border-t border-live-ink/20 pt-2 first:border-t-0 first:pt-0', className)}>
+        <div className={cn('border-t border-ink/20 pt-2 first:border-t-0 first:pt-0', className)}>
             <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase">{heading}</p>
             <ul aria-label={heading} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1.5">
                 {people.map(({ name, parts }) => (
@@ -99,7 +99,7 @@ export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) 
 
 const tagTones = {
     problem: 'bg-problem-soft text-problem-ink',
-    quiet: 'bg-live-ink/10 text-live-ink/80',
+    quiet: 'bg-ink/10 text-ink/80',
     open: 'bg-action-soft text-action-ink',
     ready: 'bg-others-soft text-others-ink',
 } as const;
@@ -188,7 +188,7 @@ export function ToCallOut({ setName, needs, className }: { setName: string; need
     }
 
     return (
-        <div className={cn('rounded-[3px] bg-live-ink/8 px-3 py-2', className)}>
+        <div className={cn('rounded-[3px] bg-page px-3 py-2', className)}>
             {/* The set's name is right above it on the run sheet (agreed 2026-12-26). */}
             <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">To call out</p>
             <NeedsList needs={needs} label={`To call out for ${setName}`} />
@@ -201,6 +201,7 @@ export function OnNowSet({
     set,
     song: songOnNow,
     tools,
+    children,
 }: {
     sheet: JamSheet;
     set: SheetSet;
@@ -208,6 +209,8 @@ export function OnNowSet({
     song: SheetSong | null;
     /** The set's tools as plain words: Finished, Off stage, Not tonight, Sheet ›. */
     tools: React.ReactNode[];
+    /** At the bottom of the card: the big "✓ War Pigs played". */
+    children?: React.ReactNode;
 }) {
     const tickOff = useTickOff(sheet.id);
     const [isUnfolded, setIsUnfolded] = useState(false);
@@ -218,16 +221,19 @@ export function OnNowSet({
     const timing = seesEstimates(sheet) ? timingsBySet(sheet).get(set.id) : undefined;
 
     return (
-        <section aria-label={`On stage: ${set.name}`} className="rounded-[4px] bg-live-ink/8 px-3 pt-2 pb-1 shadow-[inset_3px_0_0_var(--color-on-air)]">
+        // A paper card with navy only as a band on top: that's what's live (agreed 2026-12-26, option A).
+        <section aria-label={`On stage: ${set.name}`} className="paper overflow-hidden rounded-[4px] px-3 pb-3">
             <button
                 type="button"
                 aria-expanded={isUnfolded}
                 onClick={() => setIsUnfolded(!isUnfolded)}
-                className="flex min-h-11 w-full items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-live-ink"
+                data-theme="night"
+                className="-mx-3 flex min-h-12 w-[calc(100%+1.5rem)] items-center gap-2.5 bg-live px-3 py-1.5 text-left text-live-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-live-ink"
             >
-                <span className="min-w-0 flex-1">
-                    <b className="text-heading">{set.name}</b>{' '}
-                    <span className="text-detail opacity-75">
+                <span className="size-2.5 flex-none rounded-full bg-on-air ring-3 ring-on-air/25" aria-hidden="true" />
+                <span className="min-w-0 flex-1 leading-snug">
+                    <b className="font-display text-heading">{set.name}</b>{' '}
+                    <span className="text-detail opacity-80">
                         {set.owner.kind === 'you' ? 'You' : set.owner.name}
                         {played === set.songs.length ? ` · all ${played} ticked` : played > 0 ? ` · ${played} of ${set.songs.length} ticked` : ''}
                         {timing && timing.minutes > 0 ? ` · about ${minutesInWords(timing.minutes)} left` : ''}
@@ -239,7 +245,7 @@ export function OnNowSet({
                 />
             </button>
             {isUnfolded && tools.length > 0 ? (
-                <div role="group" aria-label={`${set.name}: tools`} className="flex flex-wrap gap-x-3 border-t border-live-ink/20 py-1">
+                <div role="group" aria-label={`${set.name}: tools`} className="flex flex-wrap gap-x-3 border-b border-rule py-1">
                     {tools}
                 </div>
             ) : null}
@@ -253,8 +259,8 @@ export function OnNowSet({
                             key={song.id}
                             aria-current={isNow ? 'step' : undefined}
                             className={cn(
-                                'flex items-start gap-2.5 border-t border-live-ink/15 py-2',
-                                isNow && '-mx-3 bg-live-ink/8 px-3 shadow-[inset_3px_0_0_var(--color-on-air)]',
+                                'flex items-start gap-2.5 border-t border-rule py-2 first:border-t-0',
+                                isNow && '-mx-3 bg-page px-3 shadow-[inset_3px_0_0_var(--color-on-air)]',
                             )}
                         >
                             {canTick ? (
@@ -263,12 +269,12 @@ export function OnNowSet({
                                     aria-label={isPlayed ? `Untick ${song.title}` : `Tick off ${song.title}`}
                                     aria-pressed={isPlayed}
                                     onClick={() => tickOff(song)}
-                                    className="-my-2 -ml-2 inline-grid size-11 flex-none place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-live-ink"
+                                    className="-my-2 -ml-2 inline-grid size-11 flex-none place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ink"
                                 >
                                     <span
                                         className={cn(
                                             'inline-grid size-[26px] place-items-center rounded-full border-2',
-                                            isPlayed ? 'border-others-ink bg-others-ink text-live' : 'border-live-ink/45',
+                                            isPlayed ? 'border-others bg-others text-white' : 'border-ink/40',
                                         )}
                                         aria-hidden="true"
                                     >
@@ -276,7 +282,7 @@ export function OnNowSet({
                                     </span>
                                 </button>
                             ) : (
-                                <span className="inline-grid w-5 flex-none place-items-center pt-0.5 text-others-ink" aria-hidden="true">
+                                <span className="inline-grid w-5 flex-none place-items-center pt-0.5 text-others" aria-hidden="true">
                                     {isPlayed ? tick : null}
                                 </span>
                             )}
@@ -293,7 +299,7 @@ export function OnNowSet({
                                 {isPlayed ? null : <WhoPlaysInWords song={song} isLive />}
                                 {isNow ? (
                                     <div className="mt-1.5">
-                                        <SongLinks song={song} tone="live" />
+                                        <SongLinks song={song} />
                                     </div>
                                 ) : null}
                             </div>
@@ -301,7 +307,8 @@ export function OnNowSet({
                     );
                 })}
             </ol>
-            <ToCallOut setName={set.name} needs={needs} className="mb-2" />
+            <ToCallOut setName={set.name} needs={needs} className="mt-1 mb-1" />
+            {children}
         </section>
     );
 }

@@ -217,8 +217,8 @@ slots fade a little. A round button pinned to each row was tried and dropped: it
 The live view is the sheet itself (agreed 2026-12-19, mock-up
 https://claude.ai/artifact/Pbw8L2V97nLwB9u63En5FA). On the day, one navy line sits under the jam's name (agreed 2026-12-25, mock-up
 https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA, `TonightLine`): the set on now in bold over "2 of 4 ·
-Priya's set next" (or "last set"), "You: next" in blue when you're up, and "Run sheet ›" as the amber
-button for the host and admins, a quieter underlined "Running order ›" for everyone else. Before it goes
+Priya's set next" (or "last set"), "You're up next" in blue when you're up, and "Run sheet ›" as amber
+words for the host and admins (not a filled button since 2026-12-26, so "I'm here" stays the one), a quieter underlined "Running order ›" for everyone else. Before it goes
 live it says "Tonight" over "Goes live at 19:00"; with nothing on, "Nothing on yet" over "Heavy hour up
 first"; a free jam shows its name over "since 21:40". It's the same on every width, with no column beside
 the sheet. Start now, Start a set, Free jam, who's on the song, Lyrics and Tab and the blue "You're on…"
@@ -287,20 +287,29 @@ yet: lead guitar on Keelhauled" (grey; softer, they may have forgotten, only onc
 coming", "Bob not in yet", "2 needed", or "All here" once it's on; a set whose owner isn't here says
 "Sam isn't here · won't be played" instead, for everyone. Your own parts still show in blue. There's no
 Reorder mode and no Mark as played (ticking does it).
+Dressed like every other page since 2026-12-26 (option A of https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
+the desk, a page title ("Run sheet" or "Running order") over "Friday jam · on now" with the red dot,
+"Close" as an underlined word at the top right (as in Search everything), desk headings ("On stage",
+"Still to come" with "Times are estimates" on the right, "Played", "Not tonight") and each set as a
+paper row. Navy is only the band on top of the set on stage, with its still red dot; the big amber
+tick sits inside that card and is the one filled button. The finish line and Finish the jam (an
+outlined button, the same as at the bottom of the jam page) close the list.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
-while a jam is on, phones get a navy "● LIVE" badge at the top right, scrolling with the page (option B of
-https://claude.ai/artifact/VG3YgRo1LxGTiYQUtQVkhT), in line with the page's top row, so the bottom of
-the screen stays free for Undo. A page's own corner controls (the +, Edit on a set) move left of it:
+while a jam is on, phones get the Live control at the top right, scrolling with the page, in line with
+the page's top row, so the bottom of the screen stays free for Undo. Since 2026-12-26 (mock-up
+https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV) it's the corner control's live kind (`LiveCorner`,
+`CornerAction` look): "● Live" in desk amber for everyone, no pill and no shadow, the same on phones and
+in the wide top bar. A page's own corner controls (the +, Edit on a set) move left of it:
 add `roomForLiveBadge` (or use --live-badge-room) to any new one. A still red on-air dot while
 something's on, a hollow ring when nothing is, and a small blue tag when
-you're up ("next", "2", "now"). Wider screens get a pill on the right of the top bar instead: "●
-Live · Black Dog · Opener ›", with "You: next" in place of the ›. For the host and admins both say
-"Run sheet" instead of Live (agreed 2026-12-25). Neither moves the jam on: ticking and Start live
+you're up ("up next", "you're on", "3 songs away"; "next" alone was vague). What's on is in its
+name for screen readers. It opens the run sheet for the host and admins and the running order for
+everyone else. It doesn't move the jam on: ticking and Start live
 only on the sheet, the strip and the run sheet, so they're pressed on purpose. Both
 open the running order (the run sheet) full screen, the one allowed full-screen view: the `live` search parameter,
-so ✕, Escape and the back gesture all close it and you land where you were. Inside, what's on
+so Close, Escape and the back gesture all close it and you land where you were. Inside, what's on
 and the running order; nothing pops up inside it, and Undo toasts show above it, at the bottom of the screen (it covers the nav; `data-live-view` on the page). The jam page's
 line opens the same view with its Run sheet › (or Running order ›). On the jam's own page the badge and
 the pill step aside while that line is on screen (it already says what's on). Two jams on at once: the button goes to the Jams list.
@@ -404,7 +413,7 @@ says how things are, never an action ("unschedule" is inside the row, not under 
   buttons.
 - The live jam is the desk at night (agreed 2026-12-24, mock-ups https://claude.ai/artifact/RsAVmAykcUQJtTamhnpDZ7
   option B and https://claude.ai/artifact/QiuRjSjJjKmm53WfLk4Tyz option A): the Now strip, the running
-  order and the LIVE badge/pill are navy (`bg-live`) with `data-theme="night"`, which gives paper and
+  order are navy (`bg-live`) with `data-theme="night"`, which gives paper and
   notes their dark versions (others green, you blue, open amber dashed). ✓ Played and Start are the
   amber filled button; the running order's tools are plain underlined words.
   Live is a red on-air dot (`bg-on-air`, holding still), also for "On now" everywhere; the set on
@@ -442,7 +451,11 @@ A tool inside an open row or under a song is a small underlined word (`component
 One action inside an open option row is its sentence, then a bold plain word at the right
 (`RowAction`: Unschedule, Not played after all); it acts at once, with Undo. A decision is the button
 pair. A dashed amber box always starts with "+": it adds something. `LineButton` is gone.
-The + shortcut (`components/NewSetPlus`): a thin desk-amber plus, no circle or outline, at the top
+Corner controls (agreed 2026-12-26, mock-up https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV): one
+`CornerAction` (`components/CornerAction`) for everything at the top right of a page: desk amber, no
+box, no shadow, 44px tall. A sign only (+, with a label for screen readers), a sign and word (Edit),
+pressed as a filled "Done" while a mode is on, and the live kind (`LiveCorner`), always last on the right.
+The + shortcut (`components/NewSetPlus`, a `CornerAction`): a thin desk-amber plus, no circle or outline, at the top
 right of the page (beside "Sets"; on a jam's page on the "‹ Jams" row). It opens "+ Plan a set" or
 "+ Start a new set" lower down and brings the card to the middle. Only for people who can start a set;
 none on a finished jam.

@@ -78,12 +78,12 @@ it('keeps the Run sheet badge at the top of the page, scrolling with it, ticking
     $this->actingAs(User::factory()->admin()->create());
 
     $page = visit('/songbook')->on()->mobile()
-        ->assertVisible('.stays-put-live button[aria-label^="Run sheet: Enter Sandman"]')
+        ->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman"]')
         ->assertNotPresent('.stays-put-live button:text-is("Next →")');
 
     expect($page->script('getComputedStyle(document.querySelector(".stays-put-live")).position'))->toBe('absolute');
 
-    $page->click('.stays-put-live button[aria-label^="Run sheet:"]')
+    $page->click('.stays-put-live button[aria-label^="Live:"]')
         ->click('[role="dialog"] button:text-is("✓ Enter Sandman played")')
         ->assertSee('Enter Sandman ticked off as played')
         ->assertNoJavaScriptErrors();
@@ -100,7 +100,7 @@ it('hides the Live badge on the jam page while the strip shows, and opens the vi
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->assertVisible('section[aria-label="Now"]:has-text("Heavy hour")')
-        ->assertMissing('.stays-put-live button[aria-label^="Run sheet:"]');
+        ->assertMissing('.stays-put-live button[aria-label^="Live:"]');
 
     $page->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
@@ -114,7 +114,7 @@ it('puts the Live badge at the top right of every place, with the page\'s own co
 
     foreach (['/' => 'home', '/jams' => 'jams', '/sets' => 'sets', '/songbook' => 'songbook', '/you' => 'you'] as $path => $name) {
         visit($path)->on()->mobile()
-            ->assertVisible('.stays-put-live button[aria-label^="Run sheet:"]')
+            ->assertVisible('.stays-put-live button[aria-label^="Live:"]')
             ->screenshot(filename: "live-badge-{$name}")
             ->assertNoJavaScriptErrors();
     }
@@ -171,9 +171,9 @@ it('shows the Run sheet pill on every page while a jam is on, opening the run sh
 
     visit('/songbook')
         ->on()->mobile()
-        ->assertVisible('.stays-put-live button[aria-label^="Run sheet: Enter Sandman · Heavy hour"]')
+        ->assertVisible('.stays-put-live button[aria-label^="Live: Enter Sandman · Heavy hour"]')
         ->screenshot(filename: 'live-pill')
-        ->click('.stays-put-live button[aria-label^="Run sheet:"]')
+        ->click('.stays-put-live button[aria-label^="Live:"]')
         ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
         ->assertSee('Friday jam · on now')
         ->assertSee('✓ Enter Sandman played')
