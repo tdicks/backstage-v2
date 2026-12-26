@@ -67,7 +67,7 @@ it('shows the jam on its day: the sets still to come, who is on them and the par
  *
  * @return array{jam: Jam, display: Display, sabbath: Set, motown: Set}
  */
-function liveJam(): array
+function liveJamOnDisplay(): array
 {
     $display = Display::factory()->create();
     $jam = Jam::factory()->create(['display_id' => $display->id, 'starts_on' => today(), 'status' => JamStatus::InSession]);
@@ -98,7 +98,7 @@ function liveJam(): array
 }
 
 it('puts the song on now at the top with who plays it, the sets after it, and songs to jump on', function (): void {
-    ['display' => $display] = liveJam();
+    ['display' => $display] = liveJamOnDisplay();
 
     $this->getJson(route('api.v1.screens.show', $display->code))
         ->assertOk()
@@ -117,7 +117,7 @@ it('puts the song on now at the top with who plays it, the sets after it, and so
 });
 
 it('shows the set up next between sets, and what follows it', function (): void {
-    ['jam' => $jam, 'display' => $display, 'sabbath' => $sabbath] = liveJam();
+    ['jam' => $jam, 'display' => $display, 'sabbath' => $sabbath] = liveJamOnDisplay();
     $sabbath->forceFill(['played_at' => now()])->save();
     $jam->forceFill(['on_stage_set_id' => null])->save();
 
