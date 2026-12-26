@@ -52,10 +52,16 @@ class UpdateSet
             $gate->authorize('lookForPerformers', $set);
         }
 
+        // Looking for performers also opens the set's own sign-ups, so it lands on a jam open
+        // (agreed 2026-12-26). It isn't a change of its own, so the owner isn't told about it.
+        $columns = ($changes['is_looking_for_performers'] ?? false) === true && $set->jam_id === null && ! array_key_exists('is_taking_names', $changes)
+            ? [...$changes, 'is_taking_names' => true]
+            : $changes;
+
         $updated = Set::query()
             ->whereKey($set->id)
             ->where('version', $version)
-            ->update([...$changes, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
+            ->update([...$columns, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
 
         $set = Set::loadForSheet($set->fresh() ?? $set, $user->person);
 

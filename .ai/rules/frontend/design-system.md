@@ -450,6 +450,7 @@ colour stays separate. Defined as `@utility` in `app.css`, registered with tailw
 | Class | Size | For |
 | --- | --- | --- |
 | `text-title` | 30, Space Grotesk, bold, 1.1 | The page's name on the desk |
+| `text-section` | 22, Space Grotesk, bold, 1.2 | A section of a page on the desk, between the title and a card's name: Sets' Scheduled, Looking for performers, Planned (2026-12-26) |
 | `text-heading` | 18, Space Grotesk, bold, 1.25 | A card's name: set, jam, section |
 | `text-body` | 14, 1.6 | Rows, sentences, buttons |
 | `text-detail` | 13, 1.6 | The grey line under a bold line |
@@ -700,3 +701,19 @@ library.
   Start the fetch as the press starts (`Slot`'s `onPressStart`), as the set runner's picks do.
 - Under reduced motion: no slides, growth, pops or arrivals; pages and the toast only fade, and
   the changed-note tint is static.
+
+## Sets page sections (agreed 2026-12-26, mock-up https://claude.ai/artifact/MUGQ9EnEvukSdDjqkqhrky)
+
+- Yours and Everyone's: **Scheduled** (Tonight, then by month and jam, as before), **Looking for
+  performers** (anyone's on Everyone's; your own looking sets go here too, not under Planned), then
+  **Planned**. Planned shows the last two. Past and search stay one list.
+- Section headings use `text-section` in desk ink with a faint rule between sections, a count
+  ("2 sets") and ⌃/⌄. Tapping folds the section in place; folded, it keeps the count and one muted
+  line naming what's in it ("Tonight: Funk hour · Fri 15 Jan: Soul corner"). Planned and Looking
+  have a one-line note under the heading; planned cards drop their "Not on a jam yet" line and
+  looking cards their status, since the heading says it.
+- Folds are remembered on the device (`localStorage` `backstage.sets.folded`, section → day folded).
+  On a jam night Scheduled opens again unless it was folded that day. A filter with one section
+  has no ⌄. Every section starts open.
+- Looking for performers also opens the set's own sign-ups, so it lands on a jam open; Undo puts
+  both back (`UpdateSet`).

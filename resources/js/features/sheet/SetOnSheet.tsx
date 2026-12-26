@@ -409,12 +409,19 @@ export function SetOnSheet({
     // Look for performers (agreed 2026-12-26, mock-up https://claude.ai/artifact/AbGjiiuRRwUAw3wVNxoMSw).
     const toggleLooking = () => {
         const wasLooking = set.is_looking_for_performers;
+        const wasTaking = set.is_taking_names_on_set;
 
         setOpenRow(null);
         void write({ kind: 'update', setId: set.id, changes: { is_looking_for_performers: !wasLooking } });
         offerUndo({
             message: wasLooking ? `${set.name} is just yours again` : `${set.name} is looking for performers`,
-            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_looking_for_performers: wasLooking } }),
+            // Starting to look also opens its sign-ups, so Undo puts those back too.
+            onUndo: () =>
+                void write({
+                    kind: 'update',
+                    setId: set.id,
+                    changes: wasLooking ? { is_looking_for_performers: true } : { is_looking_for_performers: false, is_taking_names: wasTaking },
+                }),
         });
     };
 

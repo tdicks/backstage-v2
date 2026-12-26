@@ -334,3 +334,17 @@ describe('the notice when a set starts looking for performers (agreed 2026-12-26
         expect(Notice::query()->where('type', NoticeType::LookingForPerformers)->exists())->toBeFalse();
     });
 });
+
+it("opens a planned set's own sign-ups when it starts looking, without telling the owner, so it lands on a jam open", function (): void {
+    $sofie = User::factory()->create();
+    $set = Set::factory()->planned()->create(['owner_person_id' => $sofie->person->id, 'is_taking_names' => false]);
+
+    $this->actingAs($sofie)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->version, 'is_looking_for_performers' => true])
+        ->assertOk()
+        ->assertJsonPath('data.is_taking_names_on_set', true);
+
+    // Undo sends both back.
+    $this->actingAs($sofie)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->fresh()->version, 'is_looking_for_performers' => false, 'is_taking_names' => false])->assertOk();
+    expect($set->fresh())->is_taking_names->toBeFalse()->is_looking_for_performers->toBeFalse()
+        ->and(Notice::query()->count())->toBe(0);
+});

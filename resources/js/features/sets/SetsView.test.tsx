@@ -120,12 +120,53 @@ describe('Sets', () => {
         expect(cardOf(within(onJam).getByRole('link', { name: 'Soul corner, January jam' }))).not.toHaveTextContent('January jam');
         expect(screen.queryByRole('list', { name: /Tonight/ })).not.toBeInTheDocument();
 
-        const planned = within(screen.getByRole('list', { name: 'Planned · not on a jam yet' })).getByRole('link', { name: 'Funk ideas, planned' });
+        const planned = within(screen.getByRole('list', { name: 'Planned' })).getByRole('link', { name: 'Funk ideas, planned' });
         expect(planned).toHaveAttribute('href', '/sets/8');
-        expect(cardOf(planned)).toHaveTextContent('Not on a jam yet');
+        expect(cardOf(planned)).not.toHaveTextContent('Not on a jam yet');
         expect(cardOf(planned)).toHaveTextContent('1 song');
         expect(screen.getByRole('tab', { name: /^Planned, ?1$/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Plan a set' })).toBeInTheDocument();
+    });
+
+    it("puts sets in sections that fold in place, remembering what was folded, with your own looking set beside everyone else's (agreed 2026-12-26)", async () => {
+        window.localStorage.clear();
+        const sets = [
+            mySet({ id: 5, name: 'Soul corner', when: 'coming_up', place: null, jam: { id: 6, name: 'January jam', starts_on: '2027-01-08' } }),
+            mySet({ id: 7, name: 'Alter Bridge', when: 'looking', role: 'none', run_by: 'Sofie', place: null, jam: null, is_looking_for_performers: true }),
+            mySet({ id: 9, name: 'Mine, looking', when: 'planned', place: null, jam: null, is_looking_for_performers: true }),
+            mySet({ id: 8, name: 'Funk ideas', when: 'planned', place: null, jam: null }),
+        ];
+        await renderSets(sets, { filter: 'everyone' });
+
+        const scheduled = await screen.findByRole('region', { name: 'Scheduled' });
+        expect(within(scheduled).getByRole('heading', { level: 2 })).toHaveTextContent('Scheduled1 set');
+        const looking = screen.getByRole('region', { name: 'Looking for performers' });
+        expect(
+            within(looking)
+                .getAllByRole('link')
+                .map((link) => link.getAttribute('aria-label')),
+        ).toEqual(['Alter Bridge, planned', 'Mine, looking, planned']);
+        expect(within(screen.getByRole('region', { name: 'Planned' })).getByRole('link', { name: 'Funk ideas, planned' })).toBeInTheDocument();
+        // The section says it's looking, so the card says what's open instead.
+        expect(cardOf(within(looking).getByRole('link', { name: 'Alter Bridge, planned' }))).toHaveTextContent('1 open part');
+        expect(cardOf(within(looking).getByRole('link', { name: 'Alter Bridge, planned' }))).not.toHaveTextContent('Looking for performers');
+
+        await userEvent.click(within(scheduled).getByRole('button', { name: /^Scheduled/ }));
+        expect(within(scheduled).getByRole('button', { name: /^Scheduled/ })).toHaveAttribute('aria-expanded', 'false');
+        expect(within(scheduled).queryByRole('link')).not.toBeInTheDocument();
+        expect(scheduled).toHaveTextContent('Fri 8 Jan: Soul corner');
+        expect(JSON.parse(window.localStorage.getItem('backstage.sets.folded') ?? '{}')).toHaveProperty('scheduled');
+        window.localStorage.clear();
+    });
+
+    it('has nothing to fold when there is only one section', async () => {
+        window.localStorage.setItem('backstage.sets.folded', JSON.stringify({ planned: '2026-01-01' }));
+        await renderSets([mySet({ id: 8, name: 'Funk ideas', when: 'planned', place: null, jam: null })], { filter: 'planned', plannedCount: 1 });
+
+        const planned = await screen.findByRole('region', { name: 'Planned' });
+        expect(within(planned).queryByRole('button', { name: /^Planned/ })).not.toBeInTheDocument();
+        expect(within(planned).getByRole('link', { name: 'Funk ideas, planned' })).toBeInTheDocument();
+        window.localStorage.clear();
     });
 
     it('lists past sets one to a line, with how many songs were played', async () => {
@@ -183,7 +224,11 @@ describe('Sets', () => {
 
         // Agreed 2026-12-24: a section for sets, then one for songs.
         const sets = await screen.findByRole('list', { name: 'Sets found' });
-        expect(within(sets).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['Valerie’s set']);
+        expect(
+            within(sets)
+                .getAllByRole('link')
+                .map((link) => link.getAttribute('aria-label')),
+        ).toEqual(['Valerie’s set']);
         expect(within(sets).getByRole('link')).toHaveTextContent('Jo’s set');
 
         const songs = await screen.findByRole('list', { name: 'Songs found' });
@@ -219,9 +264,7 @@ describe('Sets', () => {
 
     it('plans a set only once Plan set is pressed, with the name written', async () => {
         const calls = fakeApi((call) =>
-            call.method === 'POST'
-                ? json(201, { data: { id: 9, name: 'Soul corner' } })
-                : json(200, { data: [], meta: { past_count: 0, planned_count: 0 } }),
+            call.method === 'POST' ? json(201, { data: { id: 9, name: 'Soul corner' } }) : json(200, { data: [], meta: { past_count: 0, planned_count: 0 } }),
         );
         await renderSetsView('planned');
 

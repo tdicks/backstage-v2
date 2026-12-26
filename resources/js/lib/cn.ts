@@ -1,8 +1,8 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
-/** The six text styles from app.css, by job (design language, agreed 2026-12-23). */
-export const textStyles = ['title', 'heading', 'body', 'detail', 'tag', 'input'] as const;
+/** The text styles from app.css, by job (design language, agreed 2026-12-23; section added 2026-12-26). */
+export const textStyles = ['title', 'section', 'heading', 'body', 'detail', 'tag', 'input'] as const;
 
 /**
  * Told about the text styles, so `text-detail` counts as a size, not a colour: otherwise

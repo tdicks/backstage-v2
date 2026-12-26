@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { SetCard as SharedSetCard } from '@/components/SetCard';
 import { dots, StatusDot, type Status } from '@/lib/status';
 import { Placeholder } from '@/components/Placeholder';
@@ -13,6 +13,7 @@ import { NewSetCard } from '@/features/sheet/NewSetCard';
 import { messageOf } from '@/features/sheet/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
+import { listInWords } from '@/lib/words';
 import { byMonth, jamDate } from '@/lib/dates';
 import { DeskHeading } from '@/components/DeskHeading';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
@@ -144,8 +145,11 @@ export function SetsView({
     } else {
         const tonight = data.sets.filter((set) => set.when === 'tonight');
         const comingUp = data.sets.filter((set) => set.when === 'coming_up');
-        const planned = data.sets.filter((set) => set.when === 'planned');
-        const looking = data.sets.filter((set) => set.when === 'looking');
+        // Your own planned sets that are looking go with everyone else's (agreed 2026-12-26).
+        const planned = data.sets.filter((set) => set.when === 'planned' && !set.is_looking_for_performers);
+        const looking = data.sets.filter((set) => set.when === 'looking' || (set.when === 'planned' && set.is_looking_for_performers));
+        const scheduledCount = tonight.length + comingUp.length;
+        const sectionCount = [scheduledCount, looking.length, planned.length].filter((count) => count > 0).length;
         // Yours first, then the rest, keeping each group's order.
         const yoursFirst = (sets: ListedSet[]) => [
             ...sets.filter((set) => set.role === 'runs' || set.role === 'helps'),
@@ -164,10 +168,43 @@ export function SetsView({
                         </p>
                     </div>
                 ) : null}
-                {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
-                {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
-                {looking.length > 0 ? <Group title="Looking for performers" sets={looking} /> : null}
-                {planned.length > 0 ? <Group title={filter === 'planned' ? 'Not on a jam yet' : 'Planned · not on a jam yet'} sets={planned} /> : null}
+                {scheduledCount > 0 ? (
+                    <Section
+                        name="scheduled"
+                        title="Scheduled"
+                        count={scheduledCount}
+                        canFold={sectionCount > 1}
+                        isTonight={tonight.length > 0}
+                        peek={scheduledPeek(tonight, comingUp)}
+                    >
+                        {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
+                        {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
+                    </Section>
+                ) : null}
+                {looking.length > 0 ? (
+                    <Section
+                        name="looking"
+                        title="Looking for performers"
+                        note="Not on a jam yet. Anyone can put their name down."
+                        count={looking.length}
+                        canFold={sectionCount > 1}
+                        peek={listInWords(looking.map((set) => set.name))}
+                    >
+                        <SetList label="Looking for performers" sets={looking} />
+                    </Section>
+                ) : null}
+                {planned.length > 0 ? (
+                    <Section
+                        name="planned"
+                        title="Planned"
+                        note="Not on a jam yet. Only the people on them can see these."
+                        count={planned.length}
+                        canFold={sectionCount > 1}
+                        peek={listInWords(planned.map((set) => set.name))}
+                    >
+                        <SetList label="Planned" sets={planned} />
+                    </Section>
+                ) : null}
                 {filter !== 'everyone'
                     ? (planning ?? (
                           <button
@@ -238,7 +275,9 @@ function ComingUp({ sets }: { sets: ListedSet[] }) {
 
                 return (
                     <section key={month} aria-labelledby={`sets-${month}`}>
-                        <DeskHeading id={`sets-${month}`}>{heading}</DeskHeading>
+                        <DeskHeading id={`sets-${month}`} level={3}>
+                            {heading}
+                        </DeskHeading>
                         {jams.map(({ jam, sets: onJam }) => {
                             const label = `${jamDate(jam.starts_on, undefined, false)} · ${jam.name}`;
 
@@ -268,16 +307,145 @@ function ComingUp({ sets }: { sets: ListedSet[] }) {
 function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     return (
         <>
-            <h2 className="mt-3 text-body font-bold text-desk-muted">{title}</h2>
-            <ul aria-label={title} className="flex flex-col gap-4">
-                {sets.map((set) => (
-                    <li key={set.id}>
-                        <SetCard set={set} />
-                    </li>
-                ))}
-            </ul>
+            <h3 className="mt-1 text-body font-bold text-desk-muted">{title}</h3>
+            <SetList label={title} sets={sets} />
         </>
     );
+}
+
+function SetList({ label, sets }: { label: string; sets: ListedSet[] }) {
+    return (
+        <ul aria-label={label} className="flex flex-col gap-4">
+            {sets.map((set) => (
+                <li key={set.id}>
+                    <SetCard set={set} />
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+type SectionName = 'scheduled' | 'looking' | 'planned';
+
+const FOLDED_KEY = 'backstage.sets.folded';
+
+/** What's folded on this phone, and the day it was folded: `{ planned: '2026-12-26' }`. */
+function readFolded(): Partial<Record<SectionName, string>> {
+    try {
+        return JSON.parse(window.localStorage.getItem(FOLDED_KEY) ?? '{}') as Partial<Record<SectionName, string>>;
+    } catch {
+        return {};
+    }
+}
+
+function todayIso(): string {
+    const now = new Date();
+
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * A section of Sets: Scheduled, Looking for performers or Planned (agreed 2026-12-26, mock-up
+ * https://claude.ai/artifact/MUGQ9EnEvukSdDjqkqhrky). Its heading folds it in place; folded, it
+ * keeps its count and a line naming what's in it. This phone remembers what's folded, but on a
+ * jam night Scheduled opens again unless it was folded that day, so tonight's sets aren't hidden.
+ */
+function Section({
+    name,
+    title,
+    note,
+    count,
+    peek,
+    canFold,
+    isTonight = false,
+    children,
+}: {
+    name: SectionName;
+    title: string;
+    note?: string;
+    count: number;
+    peek: string;
+    canFold: boolean;
+    isTonight?: boolean;
+    children: ReactNode;
+}) {
+    const [folded, setFolded] = useState(readFolded);
+    const foldedOn = folded[name];
+    const isFolded = canFold && foldedOn !== undefined && (!isTonight || foldedOn === todayIso());
+    const counted = `${count} ${count === 1 ? 'set' : 'sets'}`;
+
+    const toggle = () => {
+        const next = { ...readFolded() };
+
+        if (isFolded) {
+            delete next[name];
+        } else {
+            next[name] = todayIso();
+        }
+
+        window.localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+        setFolded(next);
+    };
+
+    const words = (
+        <>
+            <span className="min-w-0 flex-1">{title}</span>
+            <span className="flex flex-none items-center gap-1 font-sans text-detail font-medium text-desk-muted">
+                {counted}
+                {canFold ? (
+                    <ChevronDownIcon
+                        className={cn('size-5 transition-transform motion-reduce:transition-none', !isFolded && 'rotate-180')}
+                        aria-hidden="true"
+                    />
+                ) : null}
+            </span>
+        </>
+    );
+
+    return (
+        <section aria-label={title} className="flex flex-col gap-3 border-t border-desk-ink/20 pt-4 first-of-type:border-t-0 first-of-type:pt-1">
+            <div>
+                <h2 className="text-section text-desk-ink">
+                    {canFold ? (
+                        <button
+                            type="button"
+                            aria-expanded={!isFolded}
+                            onClick={toggle}
+                            className="flex min-h-11 w-full items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+                        >
+                            {words}
+                        </button>
+                    ) : (
+                        <span className="flex min-h-11 items-center gap-3">{words}</span>
+                    )}
+                </h2>
+                {isFolded ? (
+                    <p className="truncate text-detail text-desk-muted">{peek}</p>
+                ) : note ? (
+                    <p className="text-detail text-desk-muted">{note}</p>
+                ) : null}
+            </div>
+            {isFolded ? null : children}
+        </section>
+    );
+}
+
+/** Folded Scheduled's line: "Tonight: Funk hour · Fri 15 Jan: Soul corner". */
+function scheduledPeek(tonight: ListedSet[], comingUp: ListedSet[]): string {
+    const byJam = new Map<number, { label: string; names: string[] }>();
+
+    for (const set of [...comingUp].sort((a, b) => (a.jam?.starts_on ?? '').localeCompare(b.jam?.starts_on ?? ''))) {
+        if (set.jam) {
+            const entry = byJam.get(set.jam.id) ?? { label: jamDate(set.jam.starts_on, undefined, false), names: [] };
+            entry.names.push(set.name);
+            byJam.set(set.jam.id, entry);
+        }
+    }
+
+    return [
+        ...(tonight.length > 0 ? [`Tonight: ${tonight.map((set) => set.name).join(', ')}`] : []),
+        ...[...byJam.values()].map(({ label, names }) => `${label}: ${names.join(', ')}`),
+    ].join(' · ');
 }
 
 /** One line per set, for the Past list. */
@@ -332,7 +500,7 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
         <SharedSetCard
             title={set.name}
             heading={
-                <h2 className="text-heading">
+                <h3 className="text-heading">
                     <SetLink
                         set={set}
                         label={set.jam === null ? `${set.name}, planned` : `${set.name}, ${set.jam.name}`}
@@ -341,7 +509,7 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
                         <span className="min-w-0 flex-1">{set.name}</span>
                         <ChevronRightIcon className="mt-1 size-5 flex-none text-muted" aria-hidden="true" />
                     </SetLink>
-                </h2>
+                </h3>
             }
             organiser={set.run_by ?? undefined}
             isYours={set.role === 'runs'}
@@ -352,20 +520,11 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
             isFeatured={set.is_featured}
             isTakingNames={set.jam === null || set.is_taking_names}
             freeParts={set.jam === null && !set.is_looking_for_performers ? undefined : freeParts}
-            badge={
-                set.when === 'tonight' ? (
-                    <TonightBadge set={set} />
-                ) : set.is_looking_for_performers ? (
-                    <StatusDot status={{ label: 'Looking for performers', dot: dots.open }} className="text-muted" />
-                ) : undefined
-            }
+            badge={set.when === 'tonight' ? <TonightBadge set={set} /> : undefined}
             description={set.description ? <p className="mt-2 text-body whitespace-pre-line">{set.description}</p> : undefined}
             where={
-                set.jam === null ? (
-                    <Fact Icon={TicketIcon} className="text-muted">
-                        Not on a jam yet
-                    </Fact>
-                ) : isUnderJam || set.when === 'tonight' ? undefined : (
+                // A planned set's section says it isn't on a jam yet (agreed 2026-12-26).
+                set.jam === null ? undefined : isUnderJam || set.when === 'tonight' ? undefined : (
                     <>
                         <Fact Icon={TicketIcon}>{set.jam.name}</Fact>
                         <Fact Icon={CalendarIcon}>{jamDate(set.jam.starts_on)}</Fact>
