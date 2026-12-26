@@ -36,6 +36,8 @@ export async function renderWithProviders(
         '/you/details',
         '/you/invite',
         '/you/about',
+        '/you/people',
+        '/people/$personId',
         '/login',
         '/join',
         '/forgot-password',

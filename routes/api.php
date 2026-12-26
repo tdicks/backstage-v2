@@ -158,6 +158,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('songs/deezer', [SongLookupController::class, 'songs'])->middleware('throttle:lookups')->name('songs.deezer');
         Route::get('artists', [SongLookupController::class, 'artists'])->middleware('throttle:lookups')->name('artists.index');
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');
+        Route::get('people/everyone', [PeopleController::class, 'directory'])->name('people.directory');
+        Route::get('people/{person}', [PeopleController::class, 'show'])->whereNumber('person')->name('people.show');
         Route::get('people/{person}/photo', PersonPhotoController::class)->name('people.photo');
 
         Route::get('venues', [VenueController::class, 'index'])->name('venues.index');

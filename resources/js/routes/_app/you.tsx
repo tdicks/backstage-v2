@@ -49,6 +49,12 @@ function YouPage() {
                         <RowSign kind="page" />
                     </Link>
                 </li>
+                <li>
+                    <Link to="/you/people" className={rowTap}>
+                        <RowWords title="People" detail="Everyone who plays, and what they play" />
+                        <RowSign kind="page" />
+                    </Link>
+                </li>
                 {me?.can_invite ? (
                     <li>
                         <Link to="/you/invite" className={rowTap}>

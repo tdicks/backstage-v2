@@ -21,7 +21,7 @@ const backClass =
  * names that place and goes back a step, so its filters, search and scroll come back too. Opened
  * any other way (a shared link, a notification), it opens the page's natural home instead.
  */
-export function BackLink({ to, label }: { to: '/jams' | '/sets' | '/songbook' | '/you'; label: string }) {
+export function BackLink({ to, label }: { to: '/jams' | '/sets' | '/songbook' | '/you' | '/you/people'; label: string }) {
     const router = useRouter();
     const canGoBack = useCanGoBack();
     const from = useRouterState({ select: (state) => state.location.state.from });

@@ -80,13 +80,11 @@ const joined = (words: (string | null | undefined | false)[]) => words.filter(Bo
 
 type Person = SearchResults['people'][number];
 
-/** A person unfolds in place (agreed 2026-12-26) until person cards come with the people directory. */
+/** A person opens their card (agreed 2026-12-26). */
 function PersonRow({ person, typed, onGo }: { person: Person; typed: string; onGo: () => void }) {
-    const [isOpen, setIsOpen] = useState(false);
-
     return (
         <li>
-            <button type="button" className={cn(rowTap, 'px-3')} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+            <Link to="/people/$personId" params={{ personId: person.id }} replace onClick={onGo} className={cn(rowTap, 'px-3')}>
                 <span className="grid size-8 flex-none place-items-center rounded-full bg-others text-tag font-bold text-white" aria-hidden="true">
                     {initialsOf(person.name)}
                 </span>
@@ -94,41 +92,8 @@ function PersonRow({ person, typed, onGo }: { person: Person; typed: string; onG
                     title={<Marked text={person.is_you ? `${person.name} (you)` : person.name} typed={typed} />}
                     detail={person.parts.join(', ') || undefined}
                 />
-                <RowSign kind="open" isOpen={isOpen} />
-            </button>
-            {isOpen ? (
-                <div className="border-t border-rule bg-page px-3 py-2.5 pl-14 text-detail">
-                    {person.sets.length === 0 ? (
-                        <p className="text-muted">Not on any sets coming up.</p>
-                    ) : (
-                        <ul className="flex flex-col gap-1.5">
-                            {person.sets.map((set) => (
-                                <li key={set.id}>
-                                    <Link
-                                        to="/sets/$setId"
-                                        params={{ setId: set.id }}
-                                        replace
-                                        onClick={onGo}
-                                        className="font-semibold underline underline-offset-3"
-                                    >
-                                        {set.name}
-                                    </Link>
-                                    <span className="text-muted">
-                                        {' · '}
-                                        {joined([
-                                            set.role === 'runs' ? 'runs it' : set.role === 'helps' ? 'helps run it' : null,
-                                            set.parts
-                                                .map((each) => `${each.part.toLowerCase()} on ${each.songs} ${each.songs === 1 ? 'song' : 'songs'}`)
-                                                .join(', '),
-                                            `${set.jam}, ${jamDate(set.starts_on)}`,
-                                        ])}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
-            ) : null}
+                <RowSign kind="page" />
+            </Link>
         </li>
     );
 }

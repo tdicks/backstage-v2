@@ -182,7 +182,7 @@ export function WhatYouPlayView({ me }: { me: Me }) {
                 ) : null}
             </form>
             <p className="border-t border-rule pt-3 text-body text-muted">
-                Shows as “Plays bass” when someone running a set picks who plays bass. It isn't shown anywhere else.
+                Shows on your card, and as “Plays bass” when someone running a set picks who plays bass.
             </p>
         </div>
     );

@@ -108,6 +108,16 @@ class Person extends Model
      *
      * @param  Builder<Person>  $query
      */
+    /**
+     * Members People lists (agreed 2026-12-26): with an account that isn't waiting on its email,
+     * not former members, and who haven't turned off "Show me in People".
+     */
+    #[Scope]
+    protected function listed(Builder $query): void
+    {
+        $query->whereHas('user', fn (Builder $users) => $users->notLockedOut())->whereNull('anonymised_at')->where('show_in_people', true);
+    }
+
     #[Scope]
     protected function guests(Builder $query): void
     {

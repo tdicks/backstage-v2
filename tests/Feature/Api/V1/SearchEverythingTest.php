@@ -32,9 +32,6 @@ it('finds songs, people, sets and jams, best group first (agreed 2026-12-26)', f
         ->assertJsonPath('data.songs.0.you_on', 'Friday jam')
         ->assertJsonPath('data.people.0.name', 'Val Okafor')
         ->assertJsonPath('data.people.0.parts', ['Vocals', 'Keys'])
-        ->assertJsonPath('data.people.0.sets.0.name', 'Soul corner')
-        ->assertJsonPath('data.people.0.sets.0.role', 'plays')
-        ->assertJsonPath('data.people.0.sets.0.parts', [['part' => 'Vocals', 'songs' => 1]])
         ->assertJsonPath('data.sets.0.name', 'Valhalla rising')
         ->assertJsonPath('data.sets.0.when', 'coming_up')
         ->assertJsonPath('data.jams.0.name', "Valentine's jam");
@@ -56,7 +53,7 @@ it('finds jams by venue, coming up first, then past ones latest first', function
         ->assertJsonPath('data.jams.0.venue', 'The Crown');
 });
 
-it('only finds what you could already see: no one else\'s private planned sets, no former or unconfirmed members', function (): void {
+it('only finds what you could already see: no one else\'s private planned sets, no former, unconfirmed or hidden members', function (): void {
     $sam = User::factory()->create();
     Set::factory()->planned()->create(['name' => 'Secret set']);
     Set::factory()->planned()->create(['name' => 'Secret set looking', 'is_looking_for_performers' => true]);
@@ -74,6 +71,8 @@ it('only finds what you could already see: no one else\'s private planned sets, 
     $waiting->person->update(['name' => 'Zed Waiting']);
     $here = User::factory()->create();
     $here->person->update(['name' => 'Zed Here']);
+    $hidden = User::factory()->create();
+    $hidden->person->forceFill(['name' => 'Zed Hidden', 'show_in_people' => false])->save();
 
     $this->actingAs($sam)->getJson(route('api.v1.search', ['search' => 'zed']))->assertJsonPath('data.people.*.name', ['Zed Here']);
 });

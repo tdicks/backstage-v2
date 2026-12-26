@@ -2285,6 +2285,125 @@
                 }
             }
         },
+        "/people/everyone": {
+            "get": {
+                "operationId": "v1.people.directory",
+                "summary": "People (You \u203a People): everyone listed, A\u2013Z, with what they play and their few words. The page\nfilters by part and searches on the phone",
+                "tags": [
+                    "People"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `DirectoryPersonResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/DirectoryPersonResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/people/{person}": {
+            "get": {
+                "operationId": "v1.people.show",
+                "summary": "A person's card. Anyone can be opened from a sheet, including people who turned off \"Show me\n     * in People\" and guests; former members and merged guests can't",
+                "tags": [
+                    "People"
+                ],
+                "parameters": [
+                    {
+                        "name": "person",
+                        "in": "path",
+                        "required": true,
+                        "description": "The person ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PersonCardResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PersonCardResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/people/{person}/photo": {
             "get": {
                 "operationId": "v1.people.photo",
@@ -9006,6 +9125,47 @@
                 ],
                 "title": "DeezerSongResource"
             },
+            "DirectoryPersonResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "is_you": {
+                        "type": "boolean"
+                    },
+                    "photo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "bio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "is_you",
+                    "photo_url",
+                    "bio",
+                    "parts"
+                ],
+                "title": "DirectoryPersonResource"
+            },
             "ForgotPasswordRequest": {
                 "type": "object",
                 "properties": {
@@ -9898,6 +10058,9 @@
                     "is_guest": {
                         "type": "boolean"
                     },
+                    "person_id": {
+                        "type": "integer"
+                    },
                     "bio": {
                         "type": [
                             "string",
@@ -9945,6 +10108,7 @@
                     "can_invite",
                     "is_admin",
                     "is_guest",
+                    "person_id",
                     "bio",
                     "photo_url",
                     "show_in_people",
@@ -10368,6 +10532,111 @@
                 ],
                 "title": "PartResource"
             },
+            "PersonCardResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "is_you": {
+                        "type": "boolean"
+                    },
+                    "is_guest": {
+                        "type": "boolean"
+                    },
+                    "photo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "bio": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "sets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "jam": {
+                                    "type": "string"
+                                },
+                                "starts_on": {
+                                    "type": "string"
+                                },
+                                "role": {
+                                    "type": "string",
+                                    "enum": [
+                                        "runs",
+                                        "helps",
+                                        "plays"
+                                    ]
+                                },
+                                "parts": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "part": {
+                                                "type": "string"
+                                            },
+                                            "songs": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "part",
+                                            "songs"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "jam",
+                                "starts_on",
+                                "role",
+                                "parts"
+                            ]
+                        }
+                    },
+                    "sets_played": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "is_you",
+                    "is_guest",
+                    "photo_url",
+                    "bio",
+                    "parts",
+                    "sets",
+                    "sets_played"
+                ],
+                "title": "PersonCardResource"
+            },
             "PersonResource": {
                 "type": "object",
                 "properties": {
@@ -10727,68 +10996,13 @@
                         "items": {
                             "type": "string"
                         }
-                    },
-                    "sets": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": {
-                                    "type": "integer"
-                                },
-                                "name": {
-                                    "type": "string"
-                                },
-                                "jam": {
-                                    "type": "string"
-                                },
-                                "starts_on": {
-                                    "type": "string"
-                                },
-                                "role": {
-                                    "type": "string",
-                                    "enum": [
-                                        "runs",
-                                        "helps",
-                                        "plays"
-                                    ]
-                                },
-                                "parts": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "part": {
-                                                "type": "string"
-                                            },
-                                            "songs": {
-                                                "type": "integer"
-                                            }
-                                        },
-                                        "required": [
-                                            "part",
-                                            "songs"
-                                        ]
-                                    }
-                                }
-                            },
-                            "required": [
-                                "id",
-                                "name",
-                                "jam",
-                                "starts_on",
-                                "role",
-                                "parts"
-                            ]
-                        }
                     }
                 },
                 "required": [
                     "id",
                     "name",
                     "is_you",
-                    "parts",
-                    "sets"
+                    "parts"
                 ],
                 "title": "SearchPersonResource"
             },

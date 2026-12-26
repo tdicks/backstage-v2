@@ -510,6 +510,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people/everyone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People (You › People): everyone listed, A–Z, with what they play and their few words. The page
+         *     filters by part and searches on the phone
+         */
+        get: operations["v1.people.directory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{person}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's card. Anyone can be opened from a sheet, including people who turned off "Show me
+         *          * in People" and guests; former members and merged guests can't
+         */
+        get: operations["v1.people.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people/{person}/photo": {
         parameters: {
             query?: never;
@@ -1866,6 +1906,15 @@ export interface components {
             album: string;
             duration_seconds: number | null;
         };
+        /** DirectoryPersonResource */
+        DirectoryPersonResource: {
+            id: number;
+            name: string;
+            is_you: boolean;
+            photo_url: string | null;
+            bio: string | null;
+            parts: string[];
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Format: email */
@@ -2065,6 +2114,7 @@ export interface components {
             can_invite: boolean;
             is_admin: boolean;
             is_guest: boolean;
+            person_id: number;
             bio: string | null;
             photo_url: string | null;
             show_in_people: boolean;
@@ -2182,6 +2232,29 @@ export interface components {
             is_standard: boolean;
             players?: number;
         };
+        /** PersonCardResource */
+        PersonCardResource: {
+            id: number;
+            name: string;
+            is_you: boolean;
+            is_guest: boolean;
+            photo_url: string | null;
+            bio: string | null;
+            parts: string[];
+            sets: {
+                id: number;
+                name: string;
+                jam: string;
+                starts_on: string;
+                /** @enum {string} */
+                role: "runs" | "helps" | "plays";
+                parts: {
+                    part: string;
+                    songs: number;
+                }[];
+            }[];
+            sets_played: number;
+        };
         /** PersonResource */
         PersonResource: {
             id: number;
@@ -2294,18 +2367,6 @@ export interface components {
             name: string;
             is_you: boolean;
             parts: string[];
-            sets: {
-                id: number;
-                name: string;
-                jam: string;
-                starts_on: string;
-                /** @enum {string} */
-                role: "runs" | "helps" | "plays";
-                parts: {
-                    part: string;
-                    songs: number;
-                }[];
-            }[];
         };
         /** SearchResource */
         SearchResource: {
@@ -4161,6 +4222,80 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.people.directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `DirectoryPersonResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DirectoryPersonResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.people.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The person ID */
+                person: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PersonCardResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonCardResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

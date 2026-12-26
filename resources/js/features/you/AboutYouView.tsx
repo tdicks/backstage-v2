@@ -1,4 +1,7 @@
+import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
+import { cameFrom } from '@/components/BackLink';
 import { PersonFace } from '@/components/PersonFace';
 import { SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
@@ -30,6 +33,15 @@ export function AboutYouView({ me }: { me: Me }) {
                 </div>
             </div>
             <WhatYouPlayView me={me} />
+            <Link
+                to="/people/$personId"
+                params={{ personId: me.person_id }}
+                state={cameFrom('About you')}
+                className="inline-flex min-h-11 items-center gap-0.5 self-start text-body font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-desk-ink"
+            >
+                See your card as others do
+                <ChevronRightIcon className="size-5" aria-hidden="true" />
+            </Link>
         </div>
     );
 }

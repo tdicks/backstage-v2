@@ -200,7 +200,7 @@ here" and don't move, nor can others pass them. Undo sends the earlier order bac
 mock-up https://claude.ai/artifact/1y4fD6Dp5hB5dHNt47wWzh): "**Your set**, with **Jo** and **Sam**" or
 "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more", names bold, you first in `you-ink`; past
 three collaborators the rest fold into "N more", a button on the sheet and plain text on the Sets page
-(the card there is a link). Tapping a name does nothing yet (a person card is planned). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
+(the card there is a link). Tapping a name does nothing yet (names on sheets link to person cards in the faces-everywhere step). Tapping a song's title opens its line: Lyrics ↗ and Tab ↗ for everyone as a plain first row
 with Close; for the people running the set, small underlined tool words underneath (`ToolWord`):
 "✓ Played", "+ Add a part", "− Remove a part" (picks which part, with who's on it) and "Delete
 song" (moving songs is Song order in Options). On a set you run, tapping a free slot opens "Who's playing {part}?" with only
@@ -753,7 +753,7 @@ library.
 - A paper field reading "Search everything" under Home's greeting. It's a button: tapping it opens a full-screen layer (`?find=1`, so back closes it). With the Run sheet, it's one of the two allowed exceptions to "no modals": it covers the whole screen, has one way out (Close, Escape, back) and asks nothing.
 - `GET /api/v1/search` (`SearchEverything`) finds songs, people, sets and jams, past and future, but only what you can see already: no one else's private planned sets, no former or unconfirmed members. Each kind is best first (starts-with, then coming up before past); `order` puts the kind with the best match first.
 - Under All, three of each kind with "All N ›"; pills with counts narrow to one kind. Each row's detail line is the one that thing shows elsewhere. Songs, sets and jams open their page in the layer's place (`replace`), so back from that page returns to Home.
-- People unfold in place (⌄) with what they play and their sets coming up, until person cards arrive with the people directory.
+- People open their person card (›). Only people listed in People are found.
 - Recent searches (5, on this phone only, `backstage.search.recent`) show before you type; a search is kept when you open a result or press Enter. Nothing found offers "Find it online and add it to the songbook ›" (the songbook with the words filled in).
 
 ## About you and faces (agreed 2026-12-26, mock-up https://claude.ai/artifact/KHCwie6bJ2bzaBzBHnXFWX)
@@ -774,3 +774,13 @@ library.
   changes with each photo). Leaving Backstage (`RemoveMember`) deletes the photo and bio.
 - `PersonFace` shows a photo or initials (green; yours blue) at any size. v1's bio and "Hide me
   from the directory" carry over in the import.
+- Person card (`/people/:id`, a page; back goes where you came from, else People): face, name,
+  "Plays vocals, keys" (or "Hasn't said what they play yet"), their few words on page colour,
+  Coming up (their sets on jams still to come: "Friday jam, Fri 9 Jan · runs it · vocals on 4
+  songs"; planned sets stay private) and "On N sets since joining" (sets at jams that have
+  happened; left out at 0). On your own card, what's missing is an amber "+" prompt to About you;
+  About you ends with "See your card as others do ›". Guests' cards open; former members' don't.
+- People (You › People): "Find someone" (names and bios, on the phone), pills Everyone then each
+  part by most players, A–Z rows with face, name, parts or "Not said yet", and "(you)" with a blue
+  ring. Lists `Person::listed()`: members with a confirmed account who haven't turned off "Show me
+  in People"; Search everything uses the same list.

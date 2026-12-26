@@ -20,6 +20,7 @@ import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
 import { Route as AppYouRouteImport } from './routes/_app/you'
 import { Route as AppJamsIndexRouteImport } from './routes/_app/jams/index'
 import { Route as AppJamsJamIdRouteImport } from './routes/_app/jams/$jamId'
+import { Route as AppPeoplePersonIdRouteImport } from './routes/_app/people/$personId'
 import { Route as AppSetsIndexRouteImport } from './routes/_app/sets/index'
 import { Route as AppSetsSetIdRouteImport } from './routes/_app/sets/$setId'
 import { Route as AppSongbookIndexRouteImport } from './routes/_app/songbook/index'
@@ -28,6 +29,7 @@ import { Route as AppYouAboutRouteImport } from './routes/_app/you_.about'
 import { Route as AppYouDetailsRouteImport } from './routes/_app/you_.details'
 import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
+import { Route as AppYouPeopleRouteImport } from './routes/_app/you_.people'
 import { Route as AppYouPlaysRouteImport } from './routes/_app/you_.plays'
 
 const AppRoute = AppRouteImport.update({
@@ -84,6 +86,11 @@ const AppJamsJamIdRoute = AppJamsJamIdRouteImport.update({
   path: '/jams/$jamId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPeoplePersonIdRoute = AppPeoplePersonIdRouteImport.update({
+  id: '/people/$personId',
+  path: '/people/$personId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSetsIndexRoute = AppSetsIndexRouteImport.update({
   id: '/sets/',
   path: '/sets/',
@@ -124,6 +131,11 @@ const AppYouNotificationsRoute = AppYouNotificationsRouteImport.update({
   path: '/you/notifications',
   getParentRoute: () => AppRoute,
 } as any)
+const AppYouPeopleRoute = AppYouPeopleRouteImport.update({
+  id: '/you_/people',
+  path: '/you/people',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppYouPlaysRoute = AppYouPlaysRouteImport.update({
   id: '/you_/plays',
   path: '/you/plays',
@@ -140,12 +152,14 @@ export interface FileRoutesByFullPath {
   '/my-sets': typeof AppMySetsRoute
   '/you': typeof AppYouRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/people/$personId': typeof AppPeoplePersonIdRoute
   '/sets/$setId': typeof AppSetsSetIdRoute
   '/songbook/$songId': typeof AppSongbookSongIdRoute
   '/you/about': typeof AppYouAboutRoute
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
+  '/you/people': typeof AppYouPeopleRoute
   '/you/plays': typeof AppYouPlaysRoute
   '/jams/': typeof AppJamsIndexRoute
   '/sets/': typeof AppSetsIndexRoute
@@ -161,12 +175,14 @@ export interface FileRoutesByTo {
   '/you': typeof AppYouRoute
   '/': typeof AppIndexRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
+  '/people/$personId': typeof AppPeoplePersonIdRoute
   '/sets/$setId': typeof AppSetsSetIdRoute
   '/songbook/$songId': typeof AppSongbookSongIdRoute
   '/you/about': typeof AppYouAboutRoute
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
+  '/you/people': typeof AppYouPeopleRoute
   '/you/plays': typeof AppYouPlaysRoute
   '/jams': typeof AppJamsIndexRoute
   '/sets': typeof AppSetsIndexRoute
@@ -184,12 +200,14 @@ export interface FileRoutesById {
   '/_app/you': typeof AppYouRoute
   '/_app/': typeof AppIndexRoute
   '/_app/jams/$jamId': typeof AppJamsJamIdRoute
+  '/_app/people/$personId': typeof AppPeoplePersonIdRoute
   '/_app/sets/$setId': typeof AppSetsSetIdRoute
   '/_app/songbook/$songId': typeof AppSongbookSongIdRoute
   '/_app/you_/about': typeof AppYouAboutRoute
   '/_app/you_/details': typeof AppYouDetailsRoute
   '/_app/you_/invite': typeof AppYouInviteRoute
   '/_app/you_/notifications': typeof AppYouNotificationsRoute
+  '/_app/you_/people': typeof AppYouPeopleRoute
   '/_app/you_/plays': typeof AppYouPlaysRoute
   '/_app/jams/': typeof AppJamsIndexRoute
   '/_app/sets/': typeof AppSetsIndexRoute
@@ -207,12 +225,14 @@ export interface FileRouteTypes {
     | '/my-sets'
     | '/you'
     | '/jams/$jamId'
+    | '/people/$personId'
     | '/sets/$setId'
     | '/songbook/$songId'
     | '/you/about'
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
+    | '/you/people'
     | '/you/plays'
     | '/jams/'
     | '/sets/'
@@ -228,12 +248,14 @@ export interface FileRouteTypes {
     | '/you'
     | '/'
     | '/jams/$jamId'
+    | '/people/$personId'
     | '/sets/$setId'
     | '/songbook/$songId'
     | '/you/about'
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
+    | '/you/people'
     | '/you/plays'
     | '/jams'
     | '/sets'
@@ -250,12 +272,14 @@ export interface FileRouteTypes {
     | '/_app/you'
     | '/_app/'
     | '/_app/jams/$jamId'
+    | '/_app/people/$personId'
     | '/_app/sets/$setId'
     | '/_app/songbook/$songId'
     | '/_app/you_/about'
     | '/_app/you_/details'
     | '/_app/you_/invite'
     | '/_app/you_/notifications'
+    | '/_app/you_/people'
     | '/_app/you_/plays'
     | '/_app/jams/'
     | '/_app/sets/'
@@ -350,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJamsJamIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/people/$personId': {
+      id: '/_app/people/$personId'
+      path: '/people/$personId'
+      fullPath: '/people/$personId'
+      preLoaderRoute: typeof AppPeoplePersonIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sets/': {
       id: '/_app/sets/'
       path: '/sets'
@@ -406,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppYouNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/you_/people': {
+      id: '/_app/you_/people'
+      path: '/you/people'
+      fullPath: '/you/people'
+      preLoaderRoute: typeof AppYouPeopleRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/you_/plays': {
       id: '/_app/you_/plays'
       path: '/you/plays'
@@ -421,12 +459,14 @@ interface AppRouteChildren {
   AppYouRoute: typeof AppYouRoute
   AppIndexRoute: typeof AppIndexRoute
   AppJamsJamIdRoute: typeof AppJamsJamIdRoute
+  AppPeoplePersonIdRoute: typeof AppPeoplePersonIdRoute
   AppSetsSetIdRoute: typeof AppSetsSetIdRoute
   AppSongbookSongIdRoute: typeof AppSongbookSongIdRoute
   AppYouAboutRoute: typeof AppYouAboutRoute
   AppYouDetailsRoute: typeof AppYouDetailsRoute
   AppYouInviteRoute: typeof AppYouInviteRoute
   AppYouNotificationsRoute: typeof AppYouNotificationsRoute
+  AppYouPeopleRoute: typeof AppYouPeopleRoute
   AppYouPlaysRoute: typeof AppYouPlaysRoute
   AppJamsIndexRoute: typeof AppJamsIndexRoute
   AppSetsIndexRoute: typeof AppSetsIndexRoute
@@ -438,12 +478,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppYouRoute: AppYouRoute,
   AppIndexRoute: AppIndexRoute,
   AppJamsJamIdRoute: AppJamsJamIdRoute,
+  AppPeoplePersonIdRoute: AppPeoplePersonIdRoute,
   AppSetsSetIdRoute: AppSetsSetIdRoute,
   AppSongbookSongIdRoute: AppSongbookSongIdRoute,
   AppYouAboutRoute: AppYouAboutRoute,
   AppYouDetailsRoute: AppYouDetailsRoute,
   AppYouInviteRoute: AppYouInviteRoute,
   AppYouNotificationsRoute: AppYouNotificationsRoute,
+  AppYouPeopleRoute: AppYouPeopleRoute,
   AppYouPlaysRoute: AppYouPlaysRoute,
   AppJamsIndexRoute: AppJamsIndexRoute,
   AppSetsIndexRoute: AppSetsIndexRoute,

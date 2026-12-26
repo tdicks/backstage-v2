@@ -8,7 +8,7 @@ use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
 
-it('searches everything from Home in a layer, unfolds people, opens a song and remembers the search (agreed 2026-12-26)', function (): void {
+it('searches everything from Home in a layer, opens a song and remembers the search (agreed 2026-12-26)', function (): void {
     $me = User::factory()->create();
     $val = User::factory()->create();
     $val->person->update(['name' => 'Val Okafor']);
@@ -27,9 +27,7 @@ it('searches everything from Home in a layer, unfolds people, opens a song and r
         ->assertSee('Find a song, a set, a jam or someone.')
         ->type('[aria-label="Search everything"] input', 'val')
         ->assertSeeIn('[aria-label="Songs"]', 'Valerie')
-        ->click('[aria-label="People"] button:has-text("Val Okafor")')
-        ->assertSeeIn('[aria-label="People"]', 'vocals on 1 song · Friday jam')
-        ->screenshot(filename: 'search-everything')
+        ->assertPresent('[aria-label="People"] a[href="/people/'.$val->person->id.'"]')
         ->click('[aria-label="Songs"] a:has-text("Valerie")')
         ->assertPathIs('/songbook/'.$valerie->id)
         ->navigate('/')
@@ -39,5 +37,23 @@ it('searches everything from Home in a layer, unfolds people, opens a song and r
         ->assertSee('Nothing called “bohemian” yet.')
         ->click('button:text-is("Close")')
         ->assertQueryStringMissing('find')
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens a person\'s card from the people it finds', function (): void {
+    $val = User::factory()->create();
+    $val->person->update(['name' => 'Val Okafor']);
+    $soul = Set::factory()->for(Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addDays(4)]))->create(['name' => 'Soul corner']);
+    Slot::factory()->for(SetSong::factory()->for($soul))->forPart('vocals')->create(['person_id' => $val->person->id]);
+    $this->actingAs(User::factory()->create());
+
+    visit('/')
+        ->on()->mobile()
+        ->click('button:text-is("Search everything")')
+        ->type('[aria-label="Search everything"] input', 'val')
+        ->click('[aria-label="People"] a:has-text("Val Okafor")')
+        ->assertPathIs('/people/'.$val->person->id)
+        ->assertPresent("h1:text-is('Val Okafor')")
+        ->assertSee('Soul corner')
         ->assertNoJavaScriptErrors();
 });

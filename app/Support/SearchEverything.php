@@ -6,7 +6,6 @@ use App\Enums\JamStatus;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
-use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\Song;
 use App\Support\Songbook\SongSearch;
@@ -62,42 +61,20 @@ class SearchEverything
     }
 
     /**
-     * Members whose name matches, with what they play and the sets they're on at jams still to come,
-     * for unfolding in place until person cards arrive.
+     * Members People lists whose name matches, with what they play. Each opens their person card.
      *
      * @return Collection<int, Person>
      */
     private function people(string $typed): Collection
     {
-        $like = $this->like($typed);
-
-        $people = Person::query()
-            ->whereHas('user', fn (Builder $users) => $users->notLockedOut())
-            ->whereNull('anonymised_at')
-            ->whereRaw('lower(name) like ?', [$like])
+        return Person::query()
+            ->listed()
+            ->whereRaw('lower(name) like ?', [$this->like($typed)])
             ->with(['parts' => fn ($parts) => $parts->orderBy('position')])
             ->orderByRaw('case when lower(name) like ? then 0 else 1 end', [$this->startsWith($typed)])
             ->orderBy('name')
             ->limit(self::LIMIT)
             ->get();
-
-        $comingUp = fn (Builder $jam) => $jam->where('status', '!=', JamStatus::Finished)->where('starts_on', '>=', today()->subDay()->toDateString());
-        $ids = $people->modelKeys();
-
-        $sets = Set::query()
-            ->whereHas('jam', $comingUp)
-            ->where(fn (Builder $query) => $query
-                ->whereIn('owner_person_id', $ids)
-                ->orWhereHas('collaborators', fn (Builder $helpers) => $helpers->whereIn('people.id', $ids))
-                ->orWhereHas('setSongs.slots', fn (Builder $slots) => $slots->whereIn('person_id', $ids)))
-            ->with(['jam', 'collaborators', 'setSongs.slots.part'])
-            ->get()
-            ->sortBy(fn (Set $set): array => [$set->jam->starts_on->timestamp, $set->position])
-            ->values();
-
-        return $people->each(fn (Person $person) => $person->setAttribute('search_sets', $sets->filter(fn (Set $set): bool => $set->owner_person_id === $person->id
-            || $set->collaborators->contains('id', $person->id)
-            || $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->slots->contains('person_id', $person->id)))->values()));
     }
 
     /**
