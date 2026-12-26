@@ -58,7 +58,12 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - Venues have an optional "Last orders" time (back office only). The screen data gives it as a
   moment (the next morning when it's earlier than the jam's start); from 15 minutes before, the
   display counts down by the laptop's clock in an amber strip along the bottom, then shows a quiet
-  "Bar closed" strip until the jam finishes. The lists above lose a row while a strip shows.
+  "Bar closed" strip until the jam finishes.
+- Display layout (fixed 2026-12-26 after a long title and a five-part crew broke it): the canvas is
+  at least 1280×720 and stretches to fill the window (no side bars). The band stacks label, title
+  (one line, smaller as it gets longer, a trailing "(…)"/"[…]" muted), artist, then the crew on its
+  own line. Lists use `Fit`, which shows only whole rows that fit and "+ N more sets"; never fixed
+  row counts.
 - Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
   matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ApiError } from '@/lib/api/client';
+import { Fit } from './Fit';
 import { barAt, clockTime, Swap, useMovingRows, useNow, type Bar } from './motion';
 import { screenQueryOptions, type ScreenJam } from './queries';
 
@@ -14,8 +15,6 @@ const HEIGHT = 720;
 const colour = { navy: '#13233a', rule: '#2c3c55', ink: '#eef2f8', muted: '#aab6c6', air: '#f05252', amber: '#ffe27a' };
 const display: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 600 };
 const label: CSSProperties = { fontSize: 20, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase' };
-/** Lines of the running order that fit under the band, before "+ N more sets". */
-const ROWS = 6;
 
 export function DisplayScreen({ code }: { code: string }) {
     const { data, error } = useQuery(screenQueryOptions(code));
@@ -92,9 +91,7 @@ function Resting({ logoUrl }: { logoUrl: string | null }) {
 
 /** Before the jam goes live: the running order from the top, with a large QR code to sign up. */
 function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boolean }) {
-    const shown = jam.sets.slice(0, isShort ? ROWS - 1 : ROWS);
-    const rows = useMovingRows(shown, (set) => String(set.id));
-    const more = jam.sets.length - shown.length;
+    const rows = useMovingRows(jam.sets, (set) => String(set.id));
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: isShort ? '40px 52px 20px' : '40px 52px' }}>
@@ -132,46 +129,45 @@ function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: bo
                 </div>
                 <img src={jam.sign_up_qr} alt="QR code for this jam" style={{ width: 130, height: 130, borderRadius: 4, background: '#fff' }} />
             </div>
-            <ol aria-label="Running order" style={{ marginTop: 14, flex: 1, minHeight: 0, listStyle: 'none', padding: 0 }}>
-                {rows.map(({ key, item: set, motion }) => (
-                    <li
-                        key={key}
-                        className={motionClass(motion)}
-                        style={{
-                            display: 'grid',
-                            gridTemplateColumns: '44px 330px 1fr',
-                            alignItems: 'baseline',
-                            gap: 18,
-                            padding: '7px 0',
-                            borderBottom: `1px solid ${colour.rule}`,
-                        }}
-                    >
-                        <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
-                        <b style={{ ...display, fontSize: 30, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{set.name}</b>
-                        <span style={{ fontSize: 22, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {set.people.join(' · ')}
-                            {set.open ? (
-                                <span style={{ color: colour.amber }}>
-                                    {set.people.length > 0 ? ' · ' : ''}
-                                    {set.open}
+            <div style={{ marginTop: 14, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                <Fit
+                    label="Running order"
+                    more={moreSets}
+                    rows={rows.map(({ key, item: set, motion }) => ({
+                        key,
+                        node: (
+                            <div
+                                className={motionClass(motion)}
+                                style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '44px 330px 1fr',
+                                    alignItems: 'baseline',
+                                    gap: 18,
+                                    padding: '7px 0',
+                                    borderBottom: `1px solid ${colour.rule}`,
+                                }}
+                            >
+                                <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
+                                <b style={{ ...display, fontSize: 30, ...oneLine }}>{set.name}</b>
+                                <span style={{ fontSize: 22, ...oneLine }}>
+                                    {set.people.join(' · ')}
+                                    {set.open ? (
+                                        <span style={{ color: colour.amber }}>
+                                            {set.people.length > 0 ? ' · ' : ''}
+                                            {set.open}
+                                        </span>
+                                    ) : null}
                                 </span>
-                            ) : null}
-                        </span>
-                    </li>
-                ))}
-            </ol>
-            {more > 0 ? (
-                <p style={{ fontSize: 20, color: colour.muted, marginTop: 8 }}>
-                    + {more} more {more === 1 ? 'set' : 'sets'}
-                </p>
-            ) : null}
+                            </div>
+                        ),
+                    }))}
+                />
+            </div>
         </div>
     );
 }
 
 type Stage = NonNullable<ScreenJam['stage']>;
-/** Lines of the running order beside Can you jump on?. */
-const LIVE_ROWS = 5;
 
 /**
  * While the jam is live: the song on now and who's playing it (or the set up next) across the top,
@@ -180,12 +176,9 @@ const LIVE_ROWS = 5;
  */
 function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boolean }) {
     const stage = jam.stage;
-    const shown = jam.sets.slice(0, isShort ? LIVE_ROWS - 1 : LIVE_ROWS);
-    const rows = useMovingRows(shown, (set) => String(set.id));
-    const jumpOn = useMovingRows(jam.jump_on.slice(0, isShort ? 3 : 4), (song) => `${song.song}|${song.set}|${song.parts}`);
-    const more = jam.sets.length - shown.length;
-    const highlightsNext = stage?.kind !== 'next';
-    const nextId = highlightsNext ? shown[0]?.id : undefined;
+    const rows = useMovingRows(jam.sets, (set) => String(set.id));
+    const jumpOn = useMovingRows(jam.jump_on, (song) => `${song.song}|${song.set}|${song.parts}`);
+    const nextId = stage?.kind !== 'next' ? jam.sets[0]?.id : undefined;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: isShort ? '40px 52px 20px' : '40px 52px' }}>
@@ -206,44 +199,40 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
                 </Swap>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 430px', gap: 36, flex: 1, minHeight: 0, marginTop: 14 }}>
-                <div style={{ minWidth: 0 }}>
-                    <ol aria-label="Running order" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                        {rows.map(({ key, item: set, motion }) => {
+                <div style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                    {jam.sets.length === 0 ? <p style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>No more sets after this.</p> : null}
+                    <Fit
+                        label="Running order"
+                        more={moreSets}
+                        bleed={16}
+                        rows={rows.map(({ key, item: set, motion }) => {
                             const isNext = motion !== 'out' && set.id === nextId;
 
-                            return (
-                                <li
-                                    key={key}
-                                    className={motionClass(motion)}
-                                    style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: '34px 210px 1fr',
-                                        alignItems: 'baseline',
-                                        gap: 18,
-                                        padding: isNext ? '12px 16px' : '7px 0',
-                                        margin: isNext ? '0 -16px' : 0,
-                                        borderRadius: isNext ? 4 : 0,
-                                        background: isNext ? 'rgba(255,226,122,.08)' : 'transparent',
-                                        borderBottom: isNext ? 0 : `1px solid ${colour.rule}`,
-                                    }}
-                                >
-                                    <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
-                                    <b style={{ ...display, fontSize: isNext ? 30 : 26, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                        {set.name}
-                                    </b>
-                                    <span style={{ fontSize: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                        {set.people.join(' · ')}
-                                    </span>
-                                </li>
-                            );
+                            return {
+                                key,
+                                node: (
+                                    <div
+                                        className={motionClass(motion)}
+                                        style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: '34px 210px 1fr',
+                                            alignItems: 'baseline',
+                                            gap: 18,
+                                            padding: isNext ? '12px 16px' : '7px 0',
+                                            margin: isNext ? '0 -16px' : 0,
+                                            borderRadius: isNext ? 4 : 0,
+                                            background: isNext ? 'rgba(255,226,122,.08)' : 'transparent',
+                                            borderBottom: isNext ? 0 : `1px solid ${colour.rule}`,
+                                        }}
+                                    >
+                                        <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
+                                        <b style={{ ...display, fontSize: isNext ? 30 : 26, ...oneLine }}>{set.name}</b>
+                                        <span style={{ fontSize: 19, ...oneLine }}>{set.people.join(' · ')}</span>
+                                    </div>
+                                ),
+                            };
                         })}
-                    </ol>
-                    {more > 0 ? (
-                        <p style={{ fontSize: 20, color: colour.muted, marginTop: 8 }}>
-                            + {more} more {more === 1 ? 'set' : 'sets'}
-                        </p>
-                    ) : null}
-                    {jam.sets.length === 0 ? <p style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>No more sets after this.</p> : null}
+                    />
                 </div>
                 <section
                     aria-label="Can you jump on?"
@@ -253,20 +242,26 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
                         Can you jump on?
                     </h2>
                     {jam.jump_on.length === 0 ? <p style={{ fontSize: 21, color: colour.muted, marginTop: 10 }}>Every song coming up has its parts.</p> : null}
-                    {jumpOn.map(({ key, item: song, motion }, index) => (
-                        <div
-                            key={key}
-                            className={motionClass(motion)}
-                            style={{ padding: '6px 0', borderBottom: index < jumpOn.length - 1 ? `1px solid ${colour.rule}` : 0 }}
-                        >
-                            <div style={{ ...display, fontSize: 25, color: colour.amber, lineHeight: 1.1 }}>{song.parts}</div>
-                            <div style={{ fontSize: 19, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {song.song}
-                                <span style={{ color: colour.muted, fontSize: 16, marginLeft: 8 }}>{[song.set, song.when].filter(Boolean).join(' · ')}</span>
-                            </div>
-                        </div>
-                    ))}
-                    <div style={{ marginTop: 'auto', paddingTop: 8, display: 'flex', alignItems: 'center', gap: 14, fontSize: 17, color: colour.muted }}>
+                    <Fit
+                        rows={jumpOn.map(({ key, item: song, motion }, index) => ({
+                            key,
+                            node: (
+                                <div
+                                    className={motionClass(motion)}
+                                    style={{ padding: '6px 0', borderBottom: index < jumpOn.length - 1 ? `1px solid ${colour.rule}` : 0 }}
+                                >
+                                    <div style={{ ...display, fontSize: 25, color: colour.amber, lineHeight: 1.1 }}>{song.parts}</div>
+                                    <div style={{ fontSize: 19, marginTop: 2, ...oneLine }}>
+                                        {song.song}
+                                        <span style={{ color: colour.muted, fontSize: 16, marginLeft: 8 }}>
+                                            {[song.set, song.when].filter(Boolean).join(' · ')}
+                                        </span>
+                                    </div>
+                                </div>
+                            ),
+                        }))}
+                    />
+                    <div style={{ flex: 'none', paddingTop: 8, display: 'flex', alignItems: 'center', gap: 14, fontSize: 17, color: colour.muted }}>
                         <img src={jam.sign_up_qr} alt="QR code for this jam" style={{ width: 72, height: 72, borderRadius: 4, background: '#fff' }} />
                         <span>
                             Scan to sign up,
@@ -293,18 +288,24 @@ function Band({ stage }: { stage: Stage | null }) {
 
     if (stage.kind === 'song') {
         return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 40px', alignItems: 'end' }}>
-                <div style={{ minWidth: 0 }}>
-                    <div style={{ ...label, color: colour.air }}>{stage.label}</div>
-                    <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{stage.title}</h1>
-                    {stage.artist ? <div style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>{stage.artist}</div> : null}
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 26px', fontSize: 26, justifyContent: 'flex-end', paddingBottom: 6 }}>
+            <div style={{ minWidth: 0 }}>
+                <div style={{ ...label, color: colour.air, ...oneLine }}>{stage.label}</div>
+                <Title text={stage.title} />
+                {stage.artist ? <div style={{ fontSize: 22, color: colour.muted, marginTop: 6, ...oneLine }}>{stage.artist}</div> : null}
+                <div
+                    style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: stage.crew.length > 5 ? '6px 22px' : '6px 30px',
+                        fontSize: stage.crew.length > 5 ? 21 : 24,
+                        marginTop: 14,
+                    }}
+                >
                     {stage.crew.map((member, index) => (
-                        <span key={`${member.part}-${index}`}>
+                        <span key={`${member.part}-${index}`} style={{ whiteSpace: 'nowrap' }}>
                             <small
                                 style={{
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     fontWeight: 700,
                                     letterSpacing: '0.08em',
                                     textTransform: 'uppercase',
@@ -325,10 +326,38 @@ function Band({ stage }: { stage: Stage | null }) {
     return (
         <div>
             <div style={{ ...label, color: stage.kind === 'next' ? colour.amber : colour.air }}>{stage.label}</div>
-            <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{stage.title}</h1>
-            {stage.people.length > 0 ? <div style={{ fontSize: 30, marginTop: 10 }}>{stage.people.join(' · ')}</div> : null}
+            <Title text={stage.title} />
+            {stage.people.length > 0 ? <div style={{ fontSize: 30, marginTop: 10, ...oneLine }}>{stage.people.join(' · ')}</div> : null}
         </div>
     );
+}
+
+const oneLine: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+
+/**
+ * A song or set name on one line, however long: smaller as it gets longer, with a trailing
+ * "(Main Version - Explicit)" or "[Live]" muted and smaller, so the name itself reads first.
+ */
+function Title({ text }: { text: string }) {
+    const { name, extra } = splitTitle(text);
+    const size = titleSize(name);
+
+    return (
+        <h1 title={text} style={{ ...display, fontSize: size, lineHeight: 1.1, marginTop: 8, ...oneLine }}>
+            {name}
+            {extra ? <span style={{ fontSize: Math.round(size * 0.55), color: colour.muted, marginLeft: 14, fontWeight: 500 }}>{extra}</span> : null}
+        </h1>
+    );
+}
+
+export function splitTitle(text: string): { name: string; extra: string | null } {
+    const match = /^(.+?)\s*([([][^)\]]*[)\]])\s*$/.exec(text);
+
+    return match?.[1] && match[2] ? { name: match[1], extra: match[2] } : { name: text, extra: null };
+}
+
+export function titleSize(name: string): number {
+    return name.length <= 24 ? 60 : name.length <= 34 ? 50 : name.length <= 46 ? 42 : 36;
 }
 
 /** The laptop's own time, top right on every jam screen, so the host can see the cut-off coming. */
@@ -407,6 +436,14 @@ function LastOrders({ bar }: { bar: Bar }) {
     );
 }
 
+function moreSets(hidden: number): ReactNode {
+    return (
+        <p style={{ fontSize: 20, color: colour.muted, marginTop: 8 }}>
+            + {hidden} more {hidden === 1 ? 'set' : 'sets'}
+        </p>
+    );
+}
+
 function motionClass(motion: 'still' | 'in' | 'out'): string | undefined {
     return motion === 'out' ? 'display-row-out' : motion === 'in' ? 'display-in' : undefined;
 }
@@ -423,12 +460,12 @@ function Middle({ children }: { children: ReactNode }) {
     );
 }
 
-/** The 1280×720 canvas, scaled to fit the window and centred on navy. */
+/** The canvas: at least 1280×720, scaled to the window and filling it. */
 function Canvas({ children }: { children: ReactNode }) {
-    const [scale, setScale] = useState(() => fit());
+    const [size, setSize] = useState(() => fit());
 
     useEffect(() => {
-        const onResize = () => setScale(fit());
+        const onResize = () => setSize(fit());
         window.addEventListener('resize', onResize);
 
         return () => window.removeEventListener('resize', onResize);
@@ -441,9 +478,9 @@ function Canvas({ children }: { children: ReactNode }) {
                     position: 'absolute',
                     left: '50%',
                     top: '50%',
-                    width: WIDTH,
-                    height: HEIGHT,
-                    transform: `translate(-50%, -50%) scale(${scale})`,
+                    width: size.width,
+                    height: size.height,
+                    transform: `translate(-50%, -50%) scale(${size.scale})`,
                     fontFamily: 'var(--font-sans)',
                 }}
             >
@@ -453,6 +490,12 @@ function Canvas({ children }: { children: ReactNode }) {
     );
 }
 
-function fit(): number {
-    return Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+/**
+ * Scaled so 1280×720 always fits, then stretched to fill the rest of the window, so a wide or tall
+ * screen has no bars at the sides and the last orders strip runs edge to edge.
+ */
+function fit(): { scale: number; width: number; height: number } {
+    const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+
+    return { scale, width: window.innerWidth / scale, height: window.innerHeight / scale };
 }
