@@ -13,6 +13,7 @@ import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonigh
 import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useClearSince, useHomeWrite, type Gap, type Home, type NeedsYou } from './queries';
 import { filledButton as primaryButton, plainButton } from '@/components/buttons';
+import { SearchEverythingField } from './SearchEverything';
 
 const lower = (text: string) => text.toLowerCase();
 const keyOf = (item: NeedsYou) => `${item.kind}:${item.id}`;
@@ -432,7 +433,7 @@ function GapsCard({ gaps, nextJamId }: { gaps: Home['gaps']; nextJamId: number |
 }
 
 /** Home: requests waiting on you first, then what changed, your next jam, and gaps you could fill. Empty parts aren't shown. */
-export function HomeView({ home }: { home: Home }) {
+export function HomeView({ home, onSearch }: { home: Home; onSearch?: () => void }) {
     // The app shell has already loaded who you are; Home only reads it.
     const { data: me } = useQuery({ ...meQueryOptions(), enabled: false });
     const firstName = me?.name.trim().split(/\s+/)[0];
@@ -442,6 +443,7 @@ export function HomeView({ home }: { home: Home }) {
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
             {/* A greeting as the page's header, like the other places' titles (agreed 2026-12-21). */}
             <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
+            {onSearch ? <SearchEverythingField onOpen={onSearch} /> : null}
             <NeedsYouCard items={home.needs_you} />
             <SinceCard since={home.since} />
             {home.next_jam ? <NextJamCard jam={home.next_jam} /> : null}

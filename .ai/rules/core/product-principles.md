@@ -5,7 +5,7 @@ like using the paper sheet at a jam, made smarter. These principles override con
 
 ## The principles
 1. **Things simply happen.** Tapping a gap puts your name down. Typing a set name names the set.
-   No modals, pop-ups, forms or Submit buttons for everyday actions. Changes save as you go.
+   No modals, pop-ups, forms or Submit buttons for everyday actions. Changes save as you go. The only full-screen layers are the Run sheet and Search everything (agreed 2026-12-26).
 2. **Pencil and eraser.** All editing happens in place on the sheet. Adding a set, song or part is
    writing on a blank line; removing one is rubbing it out.
 3. **Undo instead of "Are you sure?"** Anything that can be put back offers Undo for a few seconds.

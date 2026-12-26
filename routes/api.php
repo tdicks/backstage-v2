@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PeopleController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\RegisteredUserController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SetController;
 use App\Http\Controllers\Api\V1\SetHelperController;
 use App\Http\Controllers\Api\V1\SetsController;
@@ -68,6 +69,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('me/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('me.push-subscriptions.store');
         Route::delete('me/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('me.push-subscriptions.destroy');
 
+        Route::get('search', SearchController::class)->name('search');
         Route::get('sets', SetsController::class)->name('sets.index');
         Route::get('jams', [JamController::class, 'index'])->name('jams.index');
         Route::post('jams', [JamController::class, 'store'])->name('jams.store');

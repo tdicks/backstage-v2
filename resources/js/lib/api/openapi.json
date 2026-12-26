@@ -2254,6 +2254,78 @@
                 }
             }
         },
+        "/search": {
+            "get": {
+                "operationId": "v1.search",
+                "summary": "Search everything: songs, people, sets and jams matching `search`, past and future, limited\nto what you can already see. `order` lists the kinds found, best match first",
+                "tags": [
+                    "Search"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "jam",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SearchResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SearchResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/jams/{jam}/sets": {
             "post": {
                 "operationId": "v1.sets.store",
@@ -10288,6 +10360,267 @@
                     "set_ids"
                 ],
                 "title": "RunningOrderRequest"
+            },
+            "SearchJamResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "starts_on": {
+                        "type": "string"
+                    },
+                    "venue": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "upcoming",
+                            "in_session",
+                            "finished"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "starts_on",
+                    "venue",
+                    "status"
+                ],
+                "title": "SearchJamResource"
+            },
+            "SearchPersonResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "is_you": {
+                        "type": "boolean"
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "sets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "jam": {
+                                    "type": "string"
+                                },
+                                "starts_on": {
+                                    "type": "string"
+                                },
+                                "role": {
+                                    "type": "string",
+                                    "enum": [
+                                        "runs",
+                                        "helps",
+                                        "plays"
+                                    ]
+                                },
+                                "parts": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "part": {
+                                                "type": "string"
+                                            },
+                                            "songs": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "part",
+                                            "songs"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "jam",
+                                "starts_on",
+                                "role",
+                                "parts"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "is_you",
+                    "parts",
+                    "sets"
+                ],
+                "title": "SearchPersonResource"
+            },
+            "SearchResource": {
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "type": "array",
+                        "description": "Spelled out so the generated types know the four kinds.",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "songs",
+                                "people",
+                                "sets",
+                                "jams"
+                            ]
+                        }
+                    },
+                    "songs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchSongResource"
+                        }
+                    },
+                    "people": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchPersonResource"
+                        }
+                    },
+                    "sets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchSetResource"
+                        }
+                    },
+                    "jams": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchJamResource"
+                        }
+                    }
+                },
+                "required": [
+                    "order",
+                    "songs",
+                    "people",
+                    "sets",
+                    "jams"
+                ],
+                "title": "SearchResource"
+            },
+            "SearchSetResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "run_by": {
+                        "type": "string"
+                    },
+                    "is_yours": {
+                        "type": "boolean"
+                    },
+                    "jam": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "starts_on": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "starts_on"
+                        ]
+                    },
+                    "when": {
+                        "type": "string",
+                        "enum": [
+                            "looking",
+                            "planned",
+                            "tonight",
+                            "past",
+                            "coming_up"
+                        ]
+                    },
+                    "open_parts": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "run_by",
+                    "is_yours",
+                    "jam",
+                    "when",
+                    "open_parts"
+                ],
+                "title": "SearchSetResource"
+            },
+            "SearchSongResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "artist": {
+                        "type": "string"
+                    },
+                    "is_standard": {
+                        "type": "boolean"
+                    },
+                    "you_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "artist",
+                    "is_standard",
+                    "you_on"
+                ],
+                "title": "SearchSongResource"
             },
             "SetAttendanceRequest": {
                 "type": "object",

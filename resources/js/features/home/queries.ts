@@ -90,3 +90,15 @@ export function useClearSince() {
         onSettled: () => void queryClient.invalidateQueries({ queryKey: homeKeys.home() }),
     });
 }
+
+export type SearchResults = components['schemas']['SearchResource'];
+export type SearchKind = SearchResults['order'][number];
+
+/** Search everything (agreed 2026-12-26): songs, people, sets and jams, best group first. */
+export function searchQueryOptions(typed: string) {
+    return queryOptions({
+        queryKey: ['search', typed] as const,
+        queryFn: async (): Promise<SearchResults> => unwrap(await api.GET('/search', { params: { query: { search: typed } } })).data,
+        staleTime: 30_000,
+    });
+}

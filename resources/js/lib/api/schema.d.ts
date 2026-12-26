@@ -500,6 +500,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search everything: songs, people, sets and jams matching `search`, past and future, limited
+         *     to what you can already see. `order` lists the kinds found, best match first
+         */
+        get: operations["v1.search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jams/{jam}/sets": {
         parameters: {
             query?: never;
@@ -2183,6 +2203,66 @@ export interface components {
          */
         RunningOrderRequest: {
             set_ids: number[];
+        };
+        /** SearchJamResource */
+        SearchJamResource: {
+            id: number;
+            name: string;
+            starts_on: string;
+            venue: string | null;
+            /** @enum {string} */
+            status: "upcoming" | "in_session" | "finished";
+        };
+        /** SearchPersonResource */
+        SearchPersonResource: {
+            id: number;
+            name: string;
+            is_you: boolean;
+            parts: string[];
+            sets: {
+                id: number;
+                name: string;
+                jam: string;
+                starts_on: string;
+                /** @enum {string} */
+                role: "runs" | "helps" | "plays";
+                parts: {
+                    part: string;
+                    songs: number;
+                }[];
+            }[];
+        };
+        /** SearchResource */
+        SearchResource: {
+            /** @description Spelled out so the generated types know the four kinds. */
+            order: ("songs" | "people" | "sets" | "jams")[];
+            songs: components["schemas"]["SearchSongResource"][];
+            people: components["schemas"]["SearchPersonResource"][];
+            sets: components["schemas"]["SearchSetResource"][];
+            jams: components["schemas"]["SearchJamResource"][];
+        };
+        /** SearchSetResource */
+        SearchSetResource: {
+            id: number;
+            name: string;
+            run_by: string;
+            is_yours: boolean;
+            jam: {
+                id: number;
+                name: string;
+                starts_on: string;
+            } | null;
+            /** @enum {string} */
+            when: "looking" | "planned" | "tonight" | "past" | "coming_up";
+            open_parts: number;
+        };
+        /** SearchSongResource */
+        SearchSongResource: {
+            id: number;
+            title: string;
+            artist: string;
+            is_standard: boolean;
+            you_on: string | null;
         };
         /**
          * SetAttendanceRequest
@@ -3954,6 +4034,45 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.search": {
+        parameters: {
+            query: {
+                search: string;
+                jam?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SearchResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SearchResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

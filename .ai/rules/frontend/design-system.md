@@ -734,3 +734,11 @@ library.
   everyone's" (`meta.others_count`, only when above 0), Planned "Showing your planned sets. See all
   your sets", a jam's page "Showing sets you're on: 2 of 7. See all sets" (also open parts, parts
   you play). Nothing under Everyone's, Past or All sets.
+
+## Search everything (agreed 2026-12-26, mock-up https://claude.ai/artifact/B7v99jeczkwrtcT3T7dKTH)
+
+- A paper field reading "Search everything" under Home's greeting. It's a button: tapping it opens a full-screen layer (`?find=1`, so back closes it). With the Run sheet, it's one of the two allowed exceptions to "no modals": it covers the whole screen, has one way out (Close, Escape, back) and asks nothing.
+- `GET /api/v1/search` (`SearchEverything`) finds songs, people, sets and jams, past and future, but only what you can see already: no one else's private planned sets, no former or unconfirmed members. Each kind is best first (starts-with, then coming up before past); `order` puts the kind with the best match first.
+- Under All, three of each kind with "All N ›"; pills with counts narrow to one kind. Each row's detail line is the one that thing shows elsewhere. Songs, sets and jams open their page in the layer's place (`replace`), so back from that page returns to Home.
+- People unfold in place (⌄) with what they play and their sets coming up, until person cards arrive with the people directory.
+- Recent searches (5, on this phone only, `backstage.search.recent`) show before you type; a search is kept when you open a result or press Enter. Nothing found offers "Find it online and add it to the songbook ›" (the songbook with the words filled in).
