@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * "Remove from Backstage" (back office). Anonymises rather than deletes, so every row that points
  * at the member keeps working: their name becomes "Former member" on every sheet, their contact
- * details, password, devices and notices go, and the account is locked out for good. Parts they
+ * details, password, devices, notices, bio and photo go, and the account is locked out for good. Parts they
  * held on sets still to be played are freed, and whoever runs those sets is told.
  */
 class RemoveMember
 {
-    public function __construct(private Notices $notices) {}
+    public function __construct(private Notices $notices, private PeoplePhotos $photos) {}
 
     public function handle(User $user): void
     {
@@ -46,7 +46,8 @@ class RemoveMember
             ])->save();
 
             $person = $user->person;
-            $person->forceFill(['name' => Person::FORMER_MEMBER_NAME, 'anonymised_at' => now()])->save();
+            $person->forceFill(['name' => Person::FORMER_MEMBER_NAME, 'bio' => null, 'anonymised_at' => now()])->save();
+            $this->photos->forget($person);
             $person->parts()->detach();
 
             Notice::query()->where('person_id', $person->id)->delete();

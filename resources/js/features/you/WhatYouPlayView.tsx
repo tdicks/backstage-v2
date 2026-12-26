@@ -111,7 +111,8 @@ export function WhatYouPlayView({ me }: { me: Me }) {
     return (
         <div className="paper flex flex-col gap-4 rounded-[4px] p-4">
             <div>
-                <p className="text-body text-muted">Helps people running sets think of you.</p>
+                <h2 className="text-body font-bold">What you play</h2>
+                <p className="text-detail text-muted">Helps people running sets think of you.</p>
             </div>
             <div>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="What you play">

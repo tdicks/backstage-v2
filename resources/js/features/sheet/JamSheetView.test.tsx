@@ -228,7 +228,7 @@ describe('JamSheetView', () => {
 
         await userEvent.click(within(screen.getByRole('tablist', { name: 'Show' })).getByRole('tab', { name: /^Parts you play/ }));
         expect(screen.getByRole('heading', { name: 'What do you play?' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Choose your parts' })).toHaveAttribute('href', '/you/plays');
+        expect(screen.getByRole('link', { name: 'Choose your parts' })).toHaveAttribute('href', '/you/about');
     });
 
     it('shows the jam, its sets and who is down, with problems in words', async () => {

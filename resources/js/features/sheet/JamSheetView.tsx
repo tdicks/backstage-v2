@@ -610,7 +610,7 @@ function YourPartsNote({ parts }: { parts: { id: number; name: string }[] }) {
                 <h2 className="text-body font-bold">What do you play?</h2>
                 <p className="text-detail text-muted">Pick your parts and this shows the open ones on every set.</p>
                 <div className="mt-3 flex justify-end">
-                    <Link to="/you/plays" className={filledButton}>
+                    <Link to="/you/about" className={filledButton}>
                         Choose your parts
                     </Link>
                 </div>
@@ -622,7 +622,7 @@ function YourPartsNote({ parts }: { parts: { id: number; name: string }[] }) {
         <p className="-mt-2 text-detail text-desk-muted">
             Showing {listInWords(parts.map((part) => part.name.toLowerCase()))}, the parts you play.{' '}
             <Link
-                to="/you/plays"
+                to="/you/about"
                 className="font-semibold text-desk-ink underline underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-desk-ink"
             >
                 Change

@@ -219,7 +219,14 @@ class LegacyImporter
         $person = $user->person ?? new Person;
 
         if (! $person->exists) {
-            $person->forceFill(['user_id' => $user->id, 'name' => $row->name, 'created_at' => $row->created_at])->save();
+            $person->forceFill([
+                'user_id' => $user->id,
+                'name' => $row->name,
+                // v1's bio and "Hide me from the directory" carry over (agreed 2026-12-26).
+                'bio' => filled($row->bio ?? null) ? trim($row->bio) : null,
+                'show_in_people' => ! (bool) ($row->hide_from_directory ?? false),
+                'created_at' => $row->created_at,
+            ])->save();
         }
 
         return $person;

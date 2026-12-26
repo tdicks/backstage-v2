@@ -45,7 +45,7 @@ and admins.
   guest's person when they sign up. Factories do the same (`Person::factory()->account()`).
 - Parts (vocals, bass, …) are a table. **Standard** parts (seeded by migration; the importer adds
   v1's list, matched by `key`) are the common set: shown first, used by song templates and "parts
-  you play" highlighting. Set owners, and any member on You › What you play, can **write in** a
+  you play" highlighting. Set owners, and any member on You › About you (What you play), can **write in** a
   part ("Sax"); it joins the shared list at once, with who added it (crowdsourced like the
   songbook, user decision 2026-12-19). Writing in a name that already exists (ignoring case and spacing)
   reuses that part. Admins (back office › Parts) merge near-duplicates (`App\Actions\Parts\MergeParts`:
@@ -55,7 +55,7 @@ and admins.
   (`is_default`). Clashes are per pair (arms, voice, where you stand); a written-in part has none
   until reviewed: "No clashes set" lists those (`Part::clashesToCheck`, cleared by saving, via
   `clashes_reviewed_at`), and "Copy clashes from…" starts from a part that plays alike. `person_parts` holds what someone plays
-  (You › What you play: saved on each tap, Undo on taking one off, no main instrument; it feeds
+  (You › About you, What you play: saved on each tap, Undo on taking one off, no main instrument; it feeds
   "Plays bass" quick picks and isn't shown anywhere else); `part_conflicts` pairs that one person
   can't cover on the same song.
 

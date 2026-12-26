@@ -24,6 +24,7 @@ import { Route as AppSetsIndexRouteImport } from './routes/_app/sets/index'
 import { Route as AppSetsSetIdRouteImport } from './routes/_app/sets/$setId'
 import { Route as AppSongbookIndexRouteImport } from './routes/_app/songbook/index'
 import { Route as AppSongbookSongIdRouteImport } from './routes/_app/songbook/$songId'
+import { Route as AppYouAboutRouteImport } from './routes/_app/you_.about'
 import { Route as AppYouDetailsRouteImport } from './routes/_app/you_.details'
 import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
@@ -103,6 +104,11 @@ const AppSongbookSongIdRoute = AppSongbookSongIdRouteImport.update({
   path: '/songbook/$songId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppYouAboutRoute = AppYouAboutRouteImport.update({
+  id: '/you_/about',
+  path: '/you/about',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppYouDetailsRoute = AppYouDetailsRouteImport.update({
   id: '/you_/details',
   path: '/you/details',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/jams/$jamId': typeof AppJamsJamIdRoute
   '/sets/$setId': typeof AppSetsSetIdRoute
   '/songbook/$songId': typeof AppSongbookSongIdRoute
+  '/you/about': typeof AppYouAboutRoute
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/jams/$jamId': typeof AppJamsJamIdRoute
   '/sets/$setId': typeof AppSetsSetIdRoute
   '/songbook/$songId': typeof AppSongbookSongIdRoute
+  '/you/about': typeof AppYouAboutRoute
   '/you/details': typeof AppYouDetailsRoute
   '/you/invite': typeof AppYouInviteRoute
   '/you/notifications': typeof AppYouNotificationsRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/_app/jams/$jamId': typeof AppJamsJamIdRoute
   '/_app/sets/$setId': typeof AppSetsSetIdRoute
   '/_app/songbook/$songId': typeof AppSongbookSongIdRoute
+  '/_app/you_/about': typeof AppYouAboutRoute
   '/_app/you_/details': typeof AppYouDetailsRoute
   '/_app/you_/invite': typeof AppYouInviteRoute
   '/_app/you_/notifications': typeof AppYouNotificationsRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/jams/$jamId'
     | '/sets/$setId'
     | '/songbook/$songId'
+    | '/you/about'
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/jams/$jamId'
     | '/sets/$setId'
     | '/songbook/$songId'
+    | '/you/about'
     | '/you/details'
     | '/you/invite'
     | '/you/notifications'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/_app/jams/$jamId'
     | '/_app/sets/$setId'
     | '/_app/songbook/$songId'
+    | '/_app/you_/about'
     | '/_app/you_/details'
     | '/_app/you_/invite'
     | '/_app/you_/notifications'
@@ -366,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSongbookSongIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/you_/about': {
+      id: '/_app/you_/about'
+      path: '/you/about'
+      fullPath: '/you/about'
+      preLoaderRoute: typeof AppYouAboutRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/you_/details': {
       id: '/_app/you_/details'
       path: '/you/details'
@@ -404,6 +423,7 @@ interface AppRouteChildren {
   AppJamsJamIdRoute: typeof AppJamsJamIdRoute
   AppSetsSetIdRoute: typeof AppSetsSetIdRoute
   AppSongbookSongIdRoute: typeof AppSongbookSongIdRoute
+  AppYouAboutRoute: typeof AppYouAboutRoute
   AppYouDetailsRoute: typeof AppYouDetailsRoute
   AppYouInviteRoute: typeof AppYouInviteRoute
   AppYouNotificationsRoute: typeof AppYouNotificationsRoute
@@ -420,6 +440,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppJamsJamIdRoute: AppJamsJamIdRoute,
   AppSetsSetIdRoute: AppSetsSetIdRoute,
   AppSongbookSongIdRoute: AppSongbookSongIdRoute,
+  AppYouAboutRoute: AppYouAboutRoute,
   AppYouDetailsRoute: AppYouDetailsRoute,
   AppYouInviteRoute: AppYouInviteRoute,
   AppYouNotificationsRoute: AppYouNotificationsRoute,

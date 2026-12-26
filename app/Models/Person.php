@@ -33,6 +33,7 @@ class Person extends Model
     {
         return [
             'anonymised_at' => 'datetime',
+            'show_in_people' => 'boolean',
         ];
     }
 
@@ -84,6 +85,16 @@ class Person extends Model
     public function displayName(): string
     {
         return $this->isAnonymised() ? self::FORMER_MEMBER_NAME : $this->name;
+    }
+
+    /** Where their photo is served, to members only; null shows their initials. */
+    public function photoUrl(): ?string
+    {
+        if ($this->photo_path === null || $this->isAnonymised()) {
+            return null;
+        }
+
+        return route('api.v1.people.photo', ['person' => $this->id, 'v' => pathinfo($this->photo_path, PATHINFO_FILENAME)], absolute: false);
     }
 
     public function isGuest(): bool

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { meQueryOptions, useLogout } from '@/features/auth/queries';
+import { meQueryOptions, useLogout, type Me } from '@/features/auth/queries';
+import { PersonFace } from '@/components/PersonFace';
 import { ConfirmEmailNote } from '@/features/you/ConfirmEmailNote';
 import { RowSign, RowWords, rowList, rowTap } from '@/components/Row';
 import { cn } from '@/lib/cn';
@@ -8,6 +9,13 @@ import { cn } from '@/lib/cn';
 export const Route = createFileRoute('/_app/you')({
     component: YouPage,
 });
+
+/** "Bass, vocals · photo · bio", or what's still to do. */
+function aboutYouInWords(me: Me): string {
+    const plays = me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : 'What you play not said yet';
+
+    return [plays, me.photo_url ? 'photo' : null, me.bio ? 'bio' : null].filter(Boolean).join(' · ');
+}
 
 function YouPage() {
     const { data: me } = useQuery(meQueryOptions());
@@ -18,9 +26,14 @@ function YouPage() {
         <section className="flex flex-col gap-4">
             <h1 className="text-title">You</h1>
             {me && (
-                <p className="text-body">
-                    <span className="font-semibold">{me.name}</span> <span className="text-desk-muted">· {me.email}</span>
-                </p>
+                // Your face and name as others see them (agreed 2026-12-26).
+                <div className="flex items-center gap-3.5">
+                    <PersonFace name={me.name} photoUrl={me.photo_url} isYou className="size-14 text-heading" />
+                    <p className="flex min-w-0 flex-col leading-snug">
+                        <b className="truncate font-display text-heading">{me.name}</b>
+                        <span className="truncate text-detail text-desk-muted">{me.email}</span>
+                    </p>
+                </div>
             )}
             {me ? <ConfirmEmailNote me={me} /> : null}
             <ul aria-label="Your account" className={cn('paper rounded-[4px] px-4', rowList)}>
@@ -31,8 +44,8 @@ function YouPage() {
                     </Link>
                 </li>
                 <li>
-                    <Link to="/you/plays" className={rowTap}>
-                        <RowWords title="What you play" detail={me && me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : 'Not said yet'} />
+                    <Link to="/you/about" className={rowTap}>
+                        <RowWords title="About you" detail={me ? aboutYouInWords(me) : undefined} />
                         <RowSign kind="page" />
                     </Link>
                 </li>

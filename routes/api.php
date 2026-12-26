@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AboutYouController;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
 use App\Http\Controllers\Api\V1\CheckInController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\V1\NotificationSettingsController;
 use App\Http\Controllers\Api\V1\PartController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PeopleController;
+use App\Http\Controllers\Api\V1\PersonPhotoController;
 use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\RegisteredUserController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -53,6 +55,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::put('me/email', [AccountController::class, 'email'])->middleware('throttle:emails')->name('me.email.update');
         Route::delete('me/email/pending', [AccountController::class, 'cancelEmail'])->name('me.email.cancel');
         Route::put('me/parts', [MyPartsController::class, 'update'])->name('me.parts.update');
+        Route::patch('me/about', [AboutYouController::class, 'update'])->name('me.about.update');
+        Route::post('me/photo', [AboutYouController::class, 'storePhoto'])->middleware('throttle:10,1')->name('me.photo.store');
+        Route::delete('me/photo', [AboutYouController::class, 'destroyPhoto'])->name('me.photo.destroy');
+        Route::post('me/photo/back', [AboutYouController::class, 'restorePhoto'])->name('me.photo.restore');
         Route::post('me/parts', [MyPartsController::class, 'store'])->name('me.parts.store');
         Route::get('parts', [PartController::class, 'index'])->name('parts.index');
         Route::post('me/email/confirmation', [AccountController::class, 'resendConfirmation'])->middleware('throttle:emails')->name('me.email.confirmation');
@@ -152,6 +158,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('songs/deezer', [SongLookupController::class, 'songs'])->middleware('throttle:lookups')->name('songs.deezer');
         Route::get('artists', [SongLookupController::class, 'artists'])->middleware('throttle:lookups')->name('artists.index');
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');
+        Route::get('people/{person}/photo', PersonPhotoController::class)->name('people.photo');
 
         Route::get('venues', [VenueController::class, 'index'])->name('venues.index');
         Route::post('venues', [VenueController::class, 'store'])->name('venues.store');

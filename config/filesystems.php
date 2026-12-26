@@ -28,6 +28,18 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | People's photos
+    |--------------------------------------------------------------------------
+    |
+    | Where photos go: the bucket attached on Laravel Cloud (its disk), or the
+    | default disk. Photos are only ever served through the app, to members.
+    |
+    */
+
+    'photos_disk' => env('PHOTOS_DISK', env('FILESYSTEM_DISK', 'local')),
+
     'disks' => [
 
         'local' => [

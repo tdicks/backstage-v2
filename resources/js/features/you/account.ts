@@ -72,3 +72,28 @@ export function useWriteInMyPart() {
         },
     });
 }
+
+/** About you: your bio and whether you show in People. */
+export function useUpdateAboutYou() {
+    return useMeWrite(async (about: { bio?: string; show_in_people?: boolean }) => unwrap(await api.PATCH('/me/about', { body: about })).data);
+}
+
+/** Your photo: the server cuts a square from the middle. */
+export function useUploadPhoto() {
+    return useMeWrite(async (photo: File) => {
+        const form = new FormData();
+        form.append('photo', photo);
+
+        // FormData as it is, so the browser sets the multipart boundary.
+        return unwrap(await api.POST('/me/photo', { body: form as never, bodySerializer: (body: unknown) => body as FormData })).data;
+    });
+}
+
+export function useRemovePhoto() {
+    return useMeWrite(async (_: void) => unwrap(await api.DELETE('/me/photo')).data);
+}
+
+/** Undo for removing your photo. */
+export function usePutPhotoBack() {
+    return useMeWrite(async (_: void) => unwrap(await api.POST('/me/photo/back')).data);
+}

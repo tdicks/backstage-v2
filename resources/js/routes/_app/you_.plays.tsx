@@ -1,21 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
-import { BackLink } from '@/components/BackLink';
-import { meQueryOptions } from '@/features/auth/queries';
-import { WhatYouPlayView } from '@/features/you/WhatYouPlayView';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+/** What you play became part of About you (agreed 2026-12-26). */
 export const Route = createFileRoute('/_app/you_/plays')({
-    component: PlaysPage,
+    beforeLoad: () => {
+        throw redirect({ to: '/you/about', replace: true });
+    },
 });
-
-function PlaysPage() {
-    const { data: me } = useQuery(meQueryOptions());
-
-    return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
-            <BackLink to="/you" label="You" />
-            <h1 className="text-title text-desk-ink">What you play</h1>
-            {me ? <WhatYouPlayView me={me} /> : null}
-        </div>
-    );
-}

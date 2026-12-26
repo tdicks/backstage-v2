@@ -162,7 +162,7 @@ here?". Filter pills on the desk, the same `FilterPills` as Sets (agreed 2026-12
 on · Parts you play · Open parts" with counts (the last two only while taking names), live in the
 address as `?show=` (`yours`, `mine`, `open`). A filter opens every set it keeps and shows only the
 songs it keeps: You're on your songs (all of them on a set you run with none of yours), Parts you
-play songs with an open part you play (from You › What you play, with "Showing drums and keys, the
+play songs with an open part you play (from You › About you (What you play), with "Showing drums and keys, the
 parts you play. Change" under the pills, or a "What do you play?" box with Choose your parts if you
 haven't said), Open parts songs with any open part. The facts line still counts all the set's songs.
 Pill rows are `relative` so the screen-reader text in their counts can't widen a phone's page.
@@ -755,3 +755,21 @@ library.
 - Under All, three of each kind with "All N ›"; pills with counts narrow to one kind. Each row's detail line is the one that thing shows elsewhere. Songs, sets and jams open their page in the layer's place (`replace`), so back from that page returns to Home.
 - People unfold in place (⌄) with what they play and their sets coming up, until person cards arrive with the people directory.
 - Recent searches (5, on this phone only, `backstage.search.recent`) show before you type; a search is kept when you open a result or press Enter. Nothing found offers "Find it online and add it to the songbook ›" (the songbook with the words filled in).
+
+## About you and faces (agreed 2026-12-26, mock-up https://claude.ai/artifact/KHCwie6bJ2bzaBzBHnXFWX)
+
+- You › About you (`/you/about`; `/you/plays` redirects) has your photo, "A few words about you"
+  (300 characters, saved when you leave the box, "✓ Saved"), "Show me in People" (a switch; your
+  name still shows on sheets and sets) and What you play. No Save buttons. The You page shows your
+  face and name at the top.
+- Photos: "Add a photo" opens the phone's photos or camera. It shows at once while it saves. The
+  server cuts a 512px WebP square from the middle (`PeoplePhotos`, GD, upright from EXIF, which
+  it then drops). No crop screen. Remove photo goes back to initials with Undo (`me/photo/back`
+  restores the file kept in the person's folder until their next upload). No photo yet: a dashed
+  amber circle with +.
+- Photos live on the photos disk (`filesystems.photos_disk`: `PHOTOS_DISK`, else the default
+  disk; on Laravel Cloud, the attached bucket) under `photos/{person id}/`, and are only served
+  through `GET /api/v1/people/{person}/photo?v=…` to signed-in members (long cache: the address
+  changes with each photo). Leaving Backstage (`RemoveMember`) deletes the photo and bio.
+- `PersonFace` shows a photo or initials (green; yours blue) at any size. v1's bio and "Hide me
+  from the directory" carry over in the import.

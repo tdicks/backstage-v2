@@ -26,6 +26,8 @@ class LegacyDatabase
             $table->string('remember_token')->nullable();
             $table->boolean('is_admin')->default(false);
             $table->text('slot_coverage')->nullable();
+            $table->text('bio')->nullable();
+            $table->boolean('hide_from_directory')->default(false);
             $table->boolean('is_deleted_account')->default(false);
             $table->timestamp('deleted_account_at')->nullable();
             $table->timestamps();

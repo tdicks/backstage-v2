@@ -85,6 +85,20 @@ describe('people', function (): void {
             ->toBe(['bass', 'lead_guitar']);
     });
 
+    it('brings over bios and "Hide me from the directory" (agreed 2026-12-26)', function (): void {
+        $shown = LegacyDatabase::user(['bio' => " Keys and vocals. \n"]);
+        $hidden = LegacyDatabase::user(['hide_from_directory' => true]);
+
+        importV1();
+
+        expect(Person::query()->findOrFail(importedId('users', $shown)))
+            ->bio->toBe('Keys and vocals.')
+            ->show_in_people->toBeTrue()
+            ->and(Person::query()->findOrFail(importedId('users', $hidden)))
+            ->bio->toBeNull()
+            ->show_in_people->toBeFalse();
+    });
+
     it('reports social logins, which v2 does not have yet', function (): void {
         $userId = LegacyDatabase::user();
         LegacyDatabase::insert('social_accounts', ['user_id' => $userId, 'provider' => 'google', 'provider_id' => '123']);

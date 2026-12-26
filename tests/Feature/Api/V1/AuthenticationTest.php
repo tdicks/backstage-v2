@@ -23,6 +23,9 @@ it('logs in with a valid email and password', function (): void {
             'can_invite' => true,
             'is_admin' => false,
             'is_guest' => false,
+            'bio' => null,
+            'photo_url' => null,
+            'show_in_people' => true,
             'parts' => [],
         ]]);
 
