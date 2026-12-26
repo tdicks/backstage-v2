@@ -911,21 +911,26 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(within(view).getByRole('list', { name: 'Songs in Heavy hour' })).toHaveTextContent('Enter SandmanSkippedJo drums');
     });
 
-    it('moves a set up or down from its unfolded tools, with no Reorder mode (agreed 2026-12-25)', async () => {
+    it('moves a set up or down from arrows on its row, without unfolding it (agreed 2026-12-26)', async () => {
         const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true }) }));
         await renderSheet(emptyStage({ arrange: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         expect(within(view).queryByRole('button', { name: 'Reorder' })).not.toBeInTheDocument();
-        expect(within(view).queryByRole('button', { name: "Move Priya's set up" })).not.toBeInTheDocument();
 
-        await userEvent.click(within(within(view).getByRole('list', { name: 'Running order' })).getByRole('button', { name: "Priya's set" }));
-        const tools = within(view).getByRole('group', { name: "Priya's set: tools" });
+        const order = within(view).getByRole('list', { name: 'Running order' });
         // The last set can't go down; the first can't go up.
-        expect(within(tools).queryByRole('button', { name: "Move Priya's set down" })).not.toBeInTheDocument();
-        await userEvent.click(within(tools).getByRole('button', { name: "Move Priya's set up" }));
+        expect(within(order).getByRole('button', { name: "Move Priya's set down" })).toBeDisabled();
+        expect(within(order).getByRole('button', { name: "Priya's set" })).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(within(order).getByRole('button', { name: "Move Priya's set up" }));
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/running-order']));
+
+        // Unfolded, the other tools are still there, without a second pair of arrows.
+        await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
+        const tools = within(view).getByRole('group', { name: "Priya's set: tools" });
+        expect(within(tools).getByRole('button', { name: 'Not tonight' })).toBeInTheDocument();
+        expect(within(tools).queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument();
     });
 
     it("groups what a set needs by person and by song: not coming is definite, not in yet only once it's on (agreed 2026-12-25)", () => {

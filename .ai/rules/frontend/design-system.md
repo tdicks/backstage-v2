@@ -271,8 +271,10 @@ every song ticked; then the big button reads "Finished". Its ⌄ unfolds Finishe
 Sheet ›. Finished: the set counts as played, unticked songs not played. Off stage: it'll be back later, in
 line with its ticks kept. Not tonight: it isn't happening. Finished and Off stage have Undo, which puts it
 back on stage as it was. Below it the running order
-without the set on now. Tapping a set unfolds it in place (⌄, one at a time): its tools as plain words
-for the host and admins (Put on now · ↑ Up · ↓ Down · Not tonight, or Not played after all / Bring back,
+without the set on now. Each set still to come has ↑/↓ arrows on its row for the host and admins, so
+moving one never means unfolding it (back on the row 2026-12-26; the end that can't move is greyed out).
+Tapping a set unfolds it in place (⌄, one at a time): its tools as plain words
+for the host and admins (Put on now · Not tonight, or Not played after all / Bring back,
 then the Aim at form) and Sheet › for everyone (closes the view and shows the set on the sheet); then
 its songs with who's on them in plain words, and what it needs. What a set needs (`needsOf`) is grouped
 by person and by song, with parts and songs in bold: "Jane isn't coming: bass on Keelhauled, Hangover

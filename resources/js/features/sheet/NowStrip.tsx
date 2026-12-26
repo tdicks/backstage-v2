@@ -1,4 +1,4 @@
-import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { filledButton } from '@/components/buttons';
 import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
@@ -350,6 +350,9 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
  * Each set still to come shows its estimated start and length for the host and admins, and the foot says
  * when it all finishes against the jam's end. Never promised: they move as the night does.
  */
+const moveButton =
+    'grid h-9 w-11 place-items-center rounded-[3px] bg-live-ink/12 focus-visible:outline-2 focus-visible:outline-live-ink disabled:opacity-25 enabled:active:bg-live-ink/25';
+
 export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
     const { write, stage } = useNight(sheet);
     const { offerUndo } = useUndo();
@@ -484,16 +487,6 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                     Put on now
                 </button>
             ) : null,
-            canArrange && canMoveUp ? (
-                <button key="up" type="button" aria-label={`Move ${set.name} up`} className={small} onClick={() => move(index, -1)}>
-                    ↑ Up
-                </button>
-            ) : null,
-            canArrange && canMoveDown ? (
-                <button key="down" type="button" aria-label={`Move ${set.name} down`} className={small} onClick={() => move(index, 1)}>
-                    ↓ Down
-                </button>
-            ) : null,
             canArrange && tonight.state === 'played' && set.abilities.reset_played ? (
                 <button
                     key="not-played"
@@ -568,6 +561,29 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                             <span className="mt-1 self-start rounded-[3px] bg-desk-action/15 px-1.5 text-tag font-bold text-desk-action">{status.words}</span>
                         ) : null}
                     </button>
+                    {canArrange && isToCome ? (
+                        // On the row, so moving a set doesn't mean unfolding it (agreed 2026-12-26).
+                        <span className="flex flex-none flex-col gap-1 self-center">
+                            <button
+                                type="button"
+                                aria-label={`Move ${set.name} up`}
+                                disabled={!canMoveUp}
+                                onClick={() => move(index, -1)}
+                                className={moveButton}
+                            >
+                                <ArrowUpIcon className="size-5" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={`Move ${set.name} down`}
+                                disabled={!canMoveDown}
+                                onClick={() => move(index, 1)}
+                                className={moveButton}
+                            >
+                                <ArrowDownIcon className="size-5" aria-hidden="true" />
+                            </button>
+                        </span>
+                    ) : null}
                 </div>
                 {isUnfolded ? (
                     <Unfolded

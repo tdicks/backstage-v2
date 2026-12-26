@@ -272,3 +272,21 @@ it('shows the run sheet in two columns on a wide screen', function (): void {
         ->screenshot(filename: 'running-order-wide')
         ->assertNoJavaScriptErrors();
 });
+
+it('moves a set in the running order from the arrows on its row, without unfolding it (agreed 2026-12-26)', function (): void {
+    ['jam' => $jam, 'heavy' => $heavy] = liveJam();
+    $third = Set::factory()->for($jam)->create(['name' => 'Late show', 'position' => 3]);
+    SetSong::factory()->for($third)->create(['position' => 1]);
+    $jam->forceFill(['on_stage_set_id' => null])->save();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
+        ->click('button[aria-label="Move Late show up"]')
+        ->assertSee('Late show moved to')
+        ->screenshot(filename: 'run-sheet-arrows')
+        ->assertNoJavaScriptErrors();
+
+    expect($third->fresh()->running_order)->toBe(2);
+});
