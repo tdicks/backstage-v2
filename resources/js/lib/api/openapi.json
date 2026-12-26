@@ -9410,6 +9410,76 @@
                             "sign_up_qr": {
                                 "type": "string"
                             },
+                            "stage": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "song",
+                                            "free_jam",
+                                            "next"
+                                        ]
+                                    },
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "artist": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "crew": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "part": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "part",
+                                                "name"
+                                            ]
+                                        }
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "progress": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "kind",
+                                    "label",
+                                    "title",
+                                    "artist",
+                                    "crew",
+                                    "people",
+                                    "progress"
+                                ]
+                            },
                             "sets": {
                                 "type": "array",
                                 "items": {
@@ -9445,6 +9515,40 @@
                                         "open"
                                     ]
                                 }
+                            },
+                            "jump_on": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "parts": {
+                                            "type": "string"
+                                        },
+                                        "song": {
+                                            "type": "string"
+                                        },
+                                        "set": {
+                                            "type": "string"
+                                        },
+                                        "when": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "this set",
+                                                "next",
+                                                null
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "parts",
+                                        "song",
+                                        "set",
+                                        "when"
+                                    ]
+                                }
                             }
                         },
                         "required": [
@@ -9455,7 +9559,9 @@
                             "status",
                             "open_parts",
                             "sign_up_qr",
-                            "sets"
+                            "stage",
+                            "sets",
+                            "jump_on"
                         ]
                     }
                 },

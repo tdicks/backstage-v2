@@ -54,11 +54,7 @@ export function DisplayScreen({ code }: { code: string }) {
         );
     }
 
-    return (
-        <Canvas>
-            <Tonight jam={data.jam} />
-        </Canvas>
-    );
+    return <Canvas>{data.jam.status === 'in_session' ? <Live jam={data.jam} /> : <Tonight jam={data.jam} />}</Canvas>;
 }
 
 /** Just the logo, large, or "Backstage" when there isn't one (agreed 2026-12-26). */
@@ -74,26 +70,18 @@ function Resting({ logoUrl }: { logoUrl: string | null }) {
     );
 }
 
-/** Before the first set: the running order from the top, with a large QR code to sign up. */
+/** Before the jam goes live: the running order from the top, with a large QR code to sign up. */
 function Tonight({ jam }: { jam: ScreenJam }) {
     const shown = jam.sets.slice(0, ROWS);
     const more = jam.sets.length - shown.length;
-    const isLive = jam.status === 'in_session';
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '40px 52px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: colour.muted }}>
-                {isLive ? (
-                    <span
-                        aria-hidden="true"
-                        style={{ width: 16, height: 16, borderRadius: '50%', background: colour.air, boxShadow: '0 0 0 6px rgba(240,82,82,.25)' }}
-                    />
-                ) : null}
-                {isLive ? <b style={{ color: colour.ink, fontWeight: 600 }}>On now</b> : null}
-                <span style={isLive ? undefined : { color: colour.ink, fontWeight: 600 }}>{isLive ? `· ${jam.name}` : jam.name}</span>
+                <span style={{ color: colour.ink, fontWeight: 600 }}>{jam.name}</span>
                 {jam.venue ? <span>· {jam.venue}</span> : null}
                 <span style={{ flex: 1 }} />
-                {!isLive && jam.start_time ? <span>Starts {jam.start_time.slice(0, 5)}</span> : null}
+                {jam.start_time ? <span>Starts {jam.start_time.slice(0, 5)}</span> : null}
             </div>
             <div
                 style={{
@@ -154,6 +142,160 @@ function Tonight({ jam }: { jam: ScreenJam }) {
                     + {more} more {more === 1 ? 'set' : 'sets'}
                 </p>
             ) : null}
+        </div>
+    );
+}
+
+type Stage = NonNullable<ScreenJam['stage']>;
+/** Lines of the running order beside Can you jump on?. */
+const LIVE_ROWS = 5;
+
+/**
+ * While the jam is live: the song on now and who's playing it (or the set up next) across the top,
+ * then the running order after it on the left and Can you jump on? on the right, so the screen
+ * reads the same way all night (agreed 2026-12-26).
+ */
+function Live({ jam }: { jam: ScreenJam }) {
+    const stage = jam.stage;
+    const shown = jam.sets.slice(0, LIVE_ROWS);
+    const more = jam.sets.length - shown.length;
+    const highlightsNext = stage?.kind !== 'next';
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '40px 52px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: colour.muted }}>
+                <span
+                    aria-hidden="true"
+                    style={{ width: 16, height: 16, borderRadius: '50%', background: colour.air, boxShadow: '0 0 0 6px rgba(240,82,82,.25)' }}
+                />
+                <b style={{ color: colour.ink, fontWeight: 600 }}>On now</b>
+                <span>· {jam.name}</span>
+                <span style={{ flex: 1 }} />
+                {stage?.progress ? <span>{stage.progress}</span> : null}
+            </div>
+            <Band stage={stage} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 430px', gap: 36, flex: 1, minHeight: 0, marginTop: 14 }}>
+                <div style={{ minWidth: 0 }}>
+                    <ol aria-label="Running order" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                        {shown.map((set, index) => {
+                            const isNext = highlightsNext && index === 0;
+
+                            return (
+                                <li
+                                    key={set.id}
+                                    style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: '34px 210px 1fr',
+                                        alignItems: 'baseline',
+                                        gap: 18,
+                                        padding: isNext ? '12px 16px' : '7px 0',
+                                        margin: isNext ? '0 -16px' : 0,
+                                        borderRadius: isNext ? 4 : 0,
+                                        background: isNext ? 'rgba(255,226,122,.08)' : 'transparent',
+                                        borderBottom: isNext ? 0 : `1px solid ${colour.rule}`,
+                                    }}
+                                >
+                                    <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
+                                    <b style={{ ...display, fontSize: isNext ? 30 : 26, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {set.name}
+                                    </b>
+                                    <span style={{ fontSize: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {set.people.join(' · ')}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                    {more > 0 ? (
+                        <p style={{ fontSize: 20, color: colour.muted, marginTop: 8 }}>
+                            + {more} more {more === 1 ? 'set' : 'sets'}
+                        </p>
+                    ) : null}
+                    {jam.sets.length === 0 ? <p style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>No more sets after this.</p> : null}
+                </div>
+                <section
+                    aria-label="Can you jump on?"
+                    style={{ borderLeft: `2px solid ${colour.rule}`, paddingLeft: 30, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+                >
+                    <h2 style={{ fontSize: 18, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: colour.amber }}>
+                        Can you jump on?
+                    </h2>
+                    {jam.jump_on.length === 0 ? <p style={{ fontSize: 21, color: colour.muted, marginTop: 10 }}>Every song coming up has its parts.</p> : null}
+                    {jam.jump_on.map((song, index) => (
+                        <div
+                            key={`${song.song}-${index}`}
+                            style={{ padding: '6px 0', borderBottom: index < jam.jump_on.length - 1 ? `1px solid ${colour.rule}` : 0 }}
+                        >
+                            <div style={{ ...display, fontSize: 25, color: colour.amber, lineHeight: 1.1 }}>{song.parts}</div>
+                            <div style={{ fontSize: 19, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {song.song}
+                                <span style={{ color: colour.muted, fontSize: 16, marginLeft: 8 }}>{[song.set, song.when].filter(Boolean).join(' · ')}</span>
+                            </div>
+                        </div>
+                    ))}
+                    <div style={{ marginTop: 'auto', paddingTop: 8, display: 'flex', alignItems: 'center', gap: 14, fontSize: 17, color: colour.muted }}>
+                        <img src={jam.sign_up_qr} alt="QR code for this jam" style={{ width: 72, height: 72, borderRadius: 4, background: '#fff' }} />
+                        <span>
+                            Scan to sign up,
+                            <br />
+                            or tell the host
+                        </span>
+                    </div>
+                </section>
+            </div>
+        </div>
+    );
+}
+
+/** The band across the top: the song on now with who's on each part, a free jam, or the set up next. */
+function Band({ stage }: { stage: Stage | null }) {
+    const box: CSSProperties = { marginTop: 18, paddingBottom: 18, borderBottom: `2px solid ${colour.rule}` };
+
+    if (stage === null) {
+        return (
+            <div style={box}>
+                <div style={{ ...label, color: colour.muted }}>Tonight</div>
+                <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>Every set has played</h1>
+            </div>
+        );
+    }
+
+    if (stage.kind === 'song') {
+        return (
+            <div style={{ ...box, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0 40px', alignItems: 'end' }}>
+                <div style={{ minWidth: 0 }}>
+                    <div style={{ ...label, color: colour.air }}>{stage.label}</div>
+                    <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{stage.title}</h1>
+                    {stage.artist ? <div style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>{stage.artist}</div> : null}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 26px', fontSize: 26, justifyContent: 'flex-end', paddingBottom: 6 }}>
+                    {stage.crew.map((member, index) => (
+                        <span key={`${member.part}-${index}`}>
+                            <small
+                                style={{
+                                    fontSize: 15,
+                                    fontWeight: 700,
+                                    letterSpacing: '0.08em',
+                                    textTransform: 'uppercase',
+                                    color: colour.muted,
+                                    marginRight: 8,
+                                }}
+                            >
+                                {member.part}
+                            </small>
+                            {member.name ?? <span style={{ color: colour.amber }}>open</span>}
+                        </span>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div style={box}>
+            <div style={{ ...label, color: stage.kind === 'next' ? colour.amber : colour.air }}>{stage.label}</div>
+            <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{stage.title}</h1>
+            {stage.people.length > 0 ? <div style={{ fontSize: 30, marginTop: 10 }}>{stage.people.join(' · ')}</div> : null}
         </div>
     );
 }

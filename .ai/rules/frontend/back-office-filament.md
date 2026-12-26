@@ -46,6 +46,11 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   styles, outside the app's six text styles). States: the logo (or "Backstage") on other days;
   on the jam's day the running order still to come with who's on each set, open parts and a QR
   code to the jam; "Thanks for playing" once it's finished, until midnight.
+- While the jam is live the display shows the song on now with who's on each part (or a free jam,
+  or "Next on stage" with its people between sets), the sets after it, and "Can you jump on?":
+  songs after the one on now missing one or two parts, singles first, up to four, parts and songs
+  only (no names). Someone who said they're not coming counts as missing; someone not checked in
+  yet doesn't. Only sets taking names count.
 - Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
   matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

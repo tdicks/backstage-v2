@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\JamStatus;
 use App\Models\Display;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
+use App\Models\Song;
 use App\Models\Venue;
 
 it('shows a jam on its day to a display that never signs in, and Backstage on other days', function (): void {
@@ -39,4 +41,29 @@ it('says a display whose address was reset has moved', function (): void {
         ->resize(1280, 720)
         ->assertSee('This display has moved')
         ->assertSee('Ask an admin for the new link.');
+});
+
+it('shows the song on now, who plays it, and a part to jump on while the jam is live', function (): void {
+    $display = Display::factory()->create();
+    $jam = Jam::factory()->create(['display_id' => $display->id, 'name' => 'Friday jam', 'starts_on' => today(), 'status' => JamStatus::InSession]);
+    $dee = Person::factory()->create(['name' => 'Dee Kaur']);
+    $sabbath = Set::factory()->for($jam)->create(['name' => 'Black Sabbath', 'position' => 1, 'owner_person_id' => $dee->id]);
+    $paranoid = SetSong::factory()->for($sabbath)->for(Song::factory()->create(['title' => 'Paranoid', 'artist' => 'Black Sabbath']))->create(['position' => 1]);
+    Slot::factory()->for($paranoid)->forPart('drums')->takenBy($dee)->create();
+    $ironMan = SetSong::factory()->for($sabbath)->for(Song::factory()->create(['title' => 'Iron Man']))->create(['position' => 2]);
+    Slot::factory()->for($ironMan)->forPart('vocals')->free()->create();
+    SetSong::factory()->for(Set::factory()->for($jam)->state(['name' => 'Motown', 'position' => 2, 'owner_person_id' => $dee->id]))->create();
+    $jam->forceFill(['on_stage_set_id' => $sabbath->id, 'on_stage_at' => now()->subMinute()])->save();
+
+    visit("/display/{$display->code}")
+        ->resize(1280, 720)
+        ->assertSee('On now')
+        ->assertSee('Paranoid')
+        ->assertSee('1 of 2 in Black Sabbath')
+        ->assertSee('Dee Kaur')
+        ->assertSeeIn('[aria-label="Running order"]', 'Motown')
+        ->assertSeeIn('[aria-label="Can you jump on?"]', 'Vocals')
+        ->assertSeeIn('[aria-label="Can you jump on?"]', 'Iron Man')
+        ->assertSee('Scan to sign up,')
+        ->assertNoJavaScriptErrors();
 });

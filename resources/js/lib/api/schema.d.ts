@@ -1989,12 +1989,32 @@ export interface components {
                 status: "upcoming" | "in_session" | "finished";
                 open_parts: number;
                 sign_up_qr: string;
+                stage: {
+                    /** @enum {string} */
+                    kind: "song" | "free_jam" | "next";
+                    label: string;
+                    title: string;
+                    artist: string | null;
+                    crew: {
+                        part: string;
+                        name: string | null;
+                    }[];
+                    people: string[];
+                    progress: string | null;
+                } | null;
                 sets: {
                     id: number;
                     place: number;
                     name: string;
                     people: string[];
                     open: string | null;
+                }[];
+                jump_on: {
+                    parts: string;
+                    song: string;
+                    set: string;
+                    /** @enum {string|null} */
+                    when: "this set" | "next" | null;
                 }[];
             } | null;
         };
