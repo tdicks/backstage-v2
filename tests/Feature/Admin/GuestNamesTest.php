@@ -35,16 +35,17 @@ function memberCalled(string $name): User
 }
 
 it('lists each written-in name once, with its slots and the member it looks like', function (): void {
-    memberCalled('Sam Taylor');
+    // A name no made-up member will share, so the match can't pick someone else (flaky in CI, 2026-12-26).
+    memberCalled('Zebedee Taylor');
     $first = writtenIn('Big Dave');
     $again = writtenIn('big dave');
-    $sam = writtenIn('Sam');
+    $sam = writtenIn('Zebedee');
 
     Livewire::test(ManageGuestNames::class)
         ->assertCanSeeTableRecords([$first, $sam])
         ->assertCanNotSeeTableRecords([$again])
         ->assertTableColumnStateSet('slots', 2, $first)
-        ->assertSee('Looks like Sam Taylor');
+        ->assertSee('Looks like Zebedee Taylor');
 });
 
 it('moves every slot written in under a name to the member it really was, and tells them', function (): void {
