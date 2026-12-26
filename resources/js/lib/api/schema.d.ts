@@ -275,6 +275,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/screens/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a display by the stage shows now. Displays don't sign in: the hard-to-guess code in
+         *     their address is the key, and a reset code answers 404
+         */
+        get: operations["v1.screens.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home": {
         parameters: {
             query?: never;
@@ -1957,6 +1977,27 @@ export interface components {
             id: number;
             name: string;
         };
+        /** DisplayScreenResource */
+        DisplayScreenResource: {
+            logo_url: string;
+            jam: {
+                id: number;
+                name: string;
+                venue: string | null;
+                start_time: string | null;
+                /** @enum {string} */
+                status: "upcoming" | "in_session" | "finished";
+                open_parts: number;
+                sign_up_qr: string;
+                sets: {
+                    id: number;
+                    place: number;
+                    name: string;
+                    people: string[];
+                    open: string | null;
+                }[];
+            } | null;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Format: email */
@@ -3585,6 +3626,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": string | null;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.screens.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DisplayScreenResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DisplayScreenResource"];
+                    };
                 };
             };
             404: components["responses"]["ModelNotFoundException"];

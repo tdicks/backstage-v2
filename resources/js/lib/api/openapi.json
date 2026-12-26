@@ -1165,6 +1165,67 @@
                 }
             }
         },
+        "/screens/{code}": {
+            "get": {
+                "operationId": "v1.screens.show",
+                "summary": "What a display by the stage shows now. Displays don't sign in: the hard-to-guess code in\ntheir address is the key, and a reset code answers 404",
+                "tags": [
+                    "DisplayScreen"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`DisplayScreenResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DisplayScreenResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
         "/home": {
             "get": {
                 "operationId": "v1.home",
@@ -9304,6 +9365,105 @@
                     "name"
                 ],
                 "title": "DisplayResource"
+            },
+            "DisplayScreenResource": {
+                "type": "object",
+                "properties": {
+                    "logo_url": {
+                        "type": "string"
+                    },
+                    "jam": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "venue": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "start_time": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "status": {
+                                "type": "string",
+                                "enum": [
+                                    "upcoming",
+                                    "in_session",
+                                    "finished"
+                                ]
+                            },
+                            "open_parts": {
+                                "type": "integer"
+                            },
+                            "sign_up_qr": {
+                                "type": "string"
+                            },
+                            "sets": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "place": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "people": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "open": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "place",
+                                        "name",
+                                        "people",
+                                        "open"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "venue",
+                            "start_time",
+                            "status",
+                            "open_parts",
+                            "sign_up_qr",
+                            "sets"
+                        ]
+                    }
+                },
+                "required": [
+                    "logo_url",
+                    "jam"
+                ],
+                "title": "DisplayScreenResource"
             },
             "ForgotPasswordRequest": {
                 "type": "object",

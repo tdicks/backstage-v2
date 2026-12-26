@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\JamStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\DisplayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,13 +68,15 @@ class Display extends Model
     }
 
     /**
-     * The jam it shows today, if any: two on one day, the one that's live wins, otherwise the one
+     * The jam it shows today (the jam's day, in the jams' time zone), if any: two on one day, the one that's live wins, otherwise the one
      * starting next.
      */
     public function jamToday(): ?Jam
     {
+        $today = CarbonImmutable::now((string) config('app.jam_timezone'))->toDateString();
+
         return $this->jams()
-            ->whereDate('starts_on', today())
+            ->whereDate('starts_on', $today)
             ->orderByRaw('case when status = ? then 0 else 1 end', [JamStatus::InSession->value])
             ->orderByRaw('start_time is null')
             ->orderBy('start_time')

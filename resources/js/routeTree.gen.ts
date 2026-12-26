@@ -18,6 +18,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
 import { Route as AppYouRouteImport } from './routes/_app/you'
+import { Route as DisplayCodeRouteImport } from './routes/display.$code'
 import { Route as AppJamsIndexRouteImport } from './routes/_app/jams/index'
 import { Route as AppJamsJamIdRouteImport } from './routes/_app/jams/$jamId'
 import { Route as AppPeoplePersonIdRouteImport } from './routes/_app/people/$personId'
@@ -75,6 +76,11 @@ const AppYouRoute = AppYouRouteImport.update({
   id: '/you',
   path: '/you',
   getParentRoute: () => AppRoute,
+} as any)
+const DisplayCodeRoute = DisplayCodeRouteImport.update({
+  id: '/display/$code',
+  path: '/display/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppJamsIndexRoute = AppJamsIndexRouteImport.update({
   id: '/jams/',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
   '/you': typeof AppYouRoute
+  '/display/$code': typeof DisplayCodeRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
   '/people/$personId': typeof AppPeoplePersonIdRoute
   '/sets/$setId': typeof AppSetsSetIdRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
   '/you': typeof AppYouRoute
+  '/display/$code': typeof DisplayCodeRoute
   '/': typeof AppIndexRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
   '/people/$personId': typeof AppPeoplePersonIdRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_app/my-sets': typeof AppMySetsRoute
   '/_app/you': typeof AppYouRoute
+  '/display/$code': typeof DisplayCodeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/jams/$jamId': typeof AppJamsJamIdRoute
   '/_app/people/$personId': typeof AppPeoplePersonIdRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/my-sets'
     | '/you'
+    | '/display/$code'
     | '/jams/$jamId'
     | '/people/$personId'
     | '/sets/$setId'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/my-sets'
     | '/you'
+    | '/display/$code'
     | '/'
     | '/jams/$jamId'
     | '/people/$personId'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_app/my-sets'
     | '/_app/you'
+    | '/display/$code'
     | '/_app/'
     | '/_app/jams/$jamId'
     | '/_app/people/$personId'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  DisplayCodeRoute: typeof DisplayCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -359,6 +372,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/you'
       preLoaderRoute: typeof AppYouRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/display/$code': {
+      id: '/display/$code'
+      path: '/display/$code'
+      fullPath: '/display/$code'
+      preLoaderRoute: typeof DisplayCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/jams/': {
       id: '/_app/jams/'
@@ -501,6 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  DisplayCodeRoute: DisplayCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

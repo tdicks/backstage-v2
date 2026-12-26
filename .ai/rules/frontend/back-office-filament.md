@@ -40,6 +40,12 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   Displays (`DisplayLogo`, served without sign-in from `/api/v1/display-logo` with a no-scripts
   policy, as SVGs are allowed). Anyone with an address sees the running order and names: fine,
   agreed 2026-12-26.
+- The display page (`/display/$code`, `features/display`) reads `GET /api/v1/screens/{code}`
+  without signing in and checks every 10 seconds; a reset code answers 404 ("This display has
+  moved"). It's a fixed 1280×720 canvas scaled to the screen, with its own large sizes (inline
+  styles, outside the app's six text styles). States: the logo (or "Backstage") on other days;
+  on the jam's day the running order still to come with who's on each set, open parts and a QR
+  code to the jam; "Thanks for playing" once it's finished, until midnight.
 - Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
   matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

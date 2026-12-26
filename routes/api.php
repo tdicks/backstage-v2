@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthenticatedSessionController;
 use App\Http\Controllers\Api\V1\CheckInController;
 use App\Http\Controllers\Api\V1\DisplayController;
 use App\Http\Controllers\Api\V1\DisplayLogoController;
+use App\Http\Controllers\Api\V1\DisplayScreenController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InviteController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
@@ -50,6 +51,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:login')->name('password.reset');
     Route::get('invites/{token}', [InviteController::class, 'inviter'])->middleware('throttle:login')->name('invites.show');
     Route::get('display-logo', DisplayLogoController::class)->name('display-logo');
+    Route::get('screens/{code}', DisplayScreenController::class)->where('code', '[A-Za-z0-9]{16,64}')->name('screens.show');
 
     /* What an account that still has to confirm its email can do. */
     Route::middleware('auth:sanctum')->group(function (): void {
