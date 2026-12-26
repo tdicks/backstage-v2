@@ -293,6 +293,8 @@ describe('Sets', () => {
         expect(within(sets).getByRole('link')).toHaveTextContent('Jo’s set');
 
         const songs = await screen.findByRole('list', { name: 'Songs found' });
+        // Both songs, not just the first to arrive (this was flaky in CI, 2026-12-26).
+        await waitFor(() => expect(within(songs).getAllByRole('link')).toHaveLength(2));
         const [funk, amy] = within(songs).getAllByRole('link');
         expect(funk).toHaveAccessibleName('Valerie on Funk hour');
         expect(funk).toHaveTextContent('Valerie · The Zutons');
