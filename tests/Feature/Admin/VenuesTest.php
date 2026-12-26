@@ -51,3 +51,16 @@ it('fixes a name and address', function (): void {
 
     expect($venue->fresh())->name->toBe('The Fox')->address->toBe('1 High St');
 });
+
+it('sets last orders at the bar on a venue, and on a new one', function (): void {
+    $venue = Venue::factory()->create(['name' => 'Fox']);
+
+    Livewire::test(ManageVenues::class)
+        ->callAction(TestAction::make('edit')->table($venue), data: ['name' => 'Fox', 'last_orders_at' => '23:00'])
+        ->assertHasNoActionErrors()
+        ->callAction('create', data: ['name' => 'The Crown', 'last_orders_at' => '22:45'])
+        ->assertHasNoActionErrors();
+
+    expect($venue->fresh()->lastOrdersForPeople())->toBe('23:00')
+        ->and(Venue::query()->where('name', 'The Crown')->sole()->lastOrdersForPeople())->toBe('22:45');
+});

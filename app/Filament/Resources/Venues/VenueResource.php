@@ -16,6 +16,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -49,6 +50,10 @@ class VenueResource extends Resource
                 SavedSince::field(),
                 TextInput::make('name')->required()->maxLength(80),
                 TextInput::make('address')->label('Address, for the map')->maxLength(200),
+                TimePicker::make('last_orders_at')
+                    ->label('Last orders')
+                    ->seconds(false)
+                    ->helperText("Leave empty if the bar doesn't call last orders. Displays show a reminder 15 minutes before."),
             ])
             ->columns(1);
     }
@@ -63,7 +68,7 @@ class VenueResource extends Resource
                     ->searchable(['name', 'address'])
                     ->sortable()
                     ->weight('semibold')
-                    ->description(fn (Venue $record): ?string => $record->address),
+                    ->description(fn (Venue $record): ?string => collect([$record->address, $record->lastOrdersForPeople() === null ? null : 'Last orders '.$record->lastOrdersForPeople()])->filter()->implode(' · ') ?: null),
                 TextColumn::make('jams_count')->label('Jams')->sortable(),
             ])
             ->recordActions([
@@ -73,6 +78,7 @@ class VenueResource extends Resource
                         ->using(fn (Venue $record, array $data): Venue => app(UpdateVenue::class)->handle(auth()->user(), $record, [
                             'name' => trim((string) $data['name']),
                             'address' => $data['address'] ?? null,
+                            'last_orders_at' => $data['last_orders_at'] ?? null,
                         ])),
                     Action::make('mergeInto')
                         ->label('Same venue as…')

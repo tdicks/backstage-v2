@@ -88,3 +88,23 @@ it('moves on to the next song on its own when the host ticks one, with the clock
         ->assertDontSee('Paranoid')
         ->assertNoJavaScriptErrors();
 });
+
+it('counts down to last orders at the bar from 15 minutes before, then says the bar is closed', function (): void {
+    $zone = (string) config('app.jam_timezone');
+    $venue = Venue::factory()->create(['last_orders_at' => now($zone)->addMinutes(10)->format('H:i')]);
+    $display = Display::factory()->create();
+    Jam::factory()->create(['display_id' => $display->id, 'starts_on' => now($zone)->toDateString(), 'start_time' => '00:00', 'venue_id' => $venue->id]);
+
+    visit("/display/{$display->code}")
+        ->resize(1280, 720)
+        ->assertSee('Last orders at the bar')
+        ->assertSeeIn('[role="status"]', 'minutes')
+        ->assertNoJavaScriptErrors();
+
+    $venue->update(['last_orders_at' => now($zone)->subMinute()->format('H:i')]);
+
+    visit("/display/{$display->code}")
+        ->resize(1280, 720)
+        ->assertSee('Bar closed')
+        ->assertDontSee('Last orders at the bar');
+})->skip(fn (): bool => now((string) config('app.jam_timezone'))->format('H') === '23', 'last orders would fall after midnight');

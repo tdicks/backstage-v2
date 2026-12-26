@@ -9410,6 +9410,24 @@
                             "sign_up_qr": {
                                 "type": "string"
                             },
+                            "last_orders": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "time": {
+                                        "type": "string"
+                                    },
+                                    "at": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "time",
+                                    "at"
+                                ]
+                            },
                             "stage": {
                                 "type": [
                                     "object",
@@ -9559,6 +9577,7 @@
                             "status",
                             "open_parts",
                             "sign_up_qr",
+                            "last_orders",
                             "stage",
                             "sets",
                             "jump_on"

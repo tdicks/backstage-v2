@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clockTime, ENTER_MS, LEAVE_MS, Swap, useMovingRows } from './motion';
+import { barAt, clockTime, ENTER_MS, LEAVE_MS, Swap, useMovingRows } from './motion';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -54,5 +54,21 @@ describe('useMovingRows', () => {
             ['Alestorm', 'still'],
             ['Late one', 'still'],
         ]);
+    });
+});
+
+describe('the last orders strip', () => {
+    const lastOrders = { time: '23:00', at: '2026-12-26T23:00:00+00:00' };
+    const at = (time: string) => new Date(`2026-12-26T${time}:00+00:00`);
+
+    it('counts down from 15 minutes before, then says the bar is closed', () => {
+        expect(barAt(lastOrders, at('22:44'))).toBeNull();
+        expect(barAt(lastOrders, at('22:45'))).toEqual({ kind: 'soon', time: '23:00', minutes: 15 });
+        expect(barAt(lastOrders, at('22:59'))).toEqual({ kind: 'soon', time: '23:00', minutes: 1 });
+        expect(barAt(lastOrders, at('23:00'))).toEqual({ kind: 'closed' });
+    });
+
+    it('never shows at a venue without last orders', () => {
+        expect(barAt(null, at('23:30'))).toBeNull();
     });
 });

@@ -1989,6 +1989,10 @@ export interface components {
                 status: "upcoming" | "in_session" | "finished";
                 open_parts: number;
                 sign_up_qr: string;
+                last_orders: {
+                    time: string;
+                    at: string;
+                } | null;
                 stage: {
                     /** @enum {string} */
                     kind: "song" | "free_jam" | "next";

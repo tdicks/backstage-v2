@@ -12,6 +12,7 @@ use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\Song;
 use App\Models\Venue;
+use Carbon\CarbonImmutable;
 
 it('shows the logo on a day with no jam, to a screen that never signs in', function (): void {
     $display = Display::factory()->create();
@@ -127,4 +128,29 @@ it('shows the set up next between sets, and what follows it', function (): void 
         ->assertJsonPath('data.jam.stage.title', 'Motown')
         ->assertJsonPath('data.jam.sets.0.name', 'Alestorm')
         ->assertJsonPath('data.jam.jump_on.0.when', 'next');
+});
+
+it("gives the venue's last orders as a moment to count down to, the next morning when it's after midnight", function (): void {
+    $display = Display::factory()->create();
+    $jam = Jam::factory()->create([
+        'display_id' => $display->id,
+        'starts_on' => today(),
+        'start_time' => '19:30',
+        'venue_id' => Venue::factory()->create(['last_orders_at' => '23:00'])->id,
+    ]);
+    $day = $jam->starts_on->toDateString();
+    $zone = (string) config('app.jam_timezone');
+
+    $this->getJson(route('api.v1.screens.show', $display->code))
+        ->assertJsonPath('data.jam.last_orders.time', '23:00')
+        ->assertJsonPath('data.jam.last_orders.at', CarbonImmutable::parse("{$day} 23:00", $zone)->toIso8601String());
+
+    $jam->venue->update(['last_orders_at' => '00:30']);
+
+    $this->getJson(route('api.v1.screens.show', $display->code))
+        ->assertJsonPath('data.jam.last_orders.at', CarbonImmutable::parse("{$day} 00:30", $zone)->addDay()->toIso8601String());
+
+    $jam->venue->update(['last_orders_at' => null]);
+
+    $this->getJson(route('api.v1.screens.show', $display->code))->assertJsonPath('data.jam.last_orders', null);
 });

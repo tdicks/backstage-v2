@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Where jams happen. Saved once with its address and picked again for every jam there, so fixing an
  * address fixes it everywhere.
  */
-#[Fillable(['name', 'address'])]
+#[Fillable(['name', 'address', 'last_orders_at'])]
 class Venue extends Model
 {
     /** @use HasFactory<VenueFactory> */
@@ -27,6 +27,12 @@ class Venue extends Model
     public function display(): BelongsTo
     {
         return $this->belongsTo(Display::class);
+    }
+
+    /** Last orders at the bar as people write it, e.g. "23:00". Null when the bar doesn't call them. */
+    public function lastOrdersForPeople(): ?string
+    {
+        return $this->last_orders_at === null ? null : substr((string) $this->last_orders_at, 0, 5);
     }
 
     /** @return HasMany<Jam, $this> */

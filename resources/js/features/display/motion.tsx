@@ -122,8 +122,8 @@ export function useMovingRows<T>(items: T[], keyOf: (item: T) => string): Moving
     return rows;
 }
 
-/** The laptop's own time, as on a wall clock: 22:41. Ticks every few seconds so it never lags a minute. */
-export function useClock(): string {
+/** The laptop's own time, checked every few seconds so the clock never lags a minute. */
+export function useNow(): Date {
     const [now, setNow] = useState(() => new Date());
 
     useEffect(() => {
@@ -132,9 +132,32 @@ export function useClock(): string {
         return () => window.clearInterval(timer);
     }, []);
 
-    return clockTime(now);
+    return now;
 }
 
+/** As on a wall clock: 22:41. */
 export function clockTime(date: Date): string {
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+export type Bar = { kind: 'soon'; time: string; minutes: number } | { kind: 'closed' };
+
+/** Minutes before last orders when the strip shows (agreed 2026-12-26). */
+export const LAST_ORDERS_WARNING_MINUTES = 15;
+
+/** The strip along the bottom: counting down to last orders from 15 minutes before, then "Bar closed". */
+export function barAt(lastOrders: { time: string; at: string } | null, now: Date): Bar | null {
+    if (lastOrders === null) {
+        return null;
+    }
+
+    const msLeft = new Date(lastOrders.at).getTime() - now.getTime();
+
+    if (msLeft <= 0) {
+        return { kind: 'closed' };
+    }
+
+    const minutes = Math.ceil(msLeft / 60_000);
+
+    return minutes <= LAST_ORDERS_WARNING_MINUTES ? { kind: 'soon', time: lastOrders.time, minutes } : null;
 }

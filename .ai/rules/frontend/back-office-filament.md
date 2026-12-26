@@ -55,6 +55,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   moves only when something changes (`features/display/motion.tsx`, `.display-in/out` in app.css):
   the band's words lift away and the new rise in, rows that go collapse so the rest slide up, new
   rows rise in. Nothing loops; the on-air dot stays still; reduced motion simply swaps.
+- Venues have an optional "Last orders" time (back office only). The screen data gives it as a
+  moment (the next morning when it's earlier than the jam's start); from 15 minutes before, the
+  display counts down by the laptop's clock in an amber strip along the bottom, then shows a quiet
+  "Bar closed" strip until the jam finishes. The lists above lose a row while a strip shows.
 - Import from v1 (2026-12-21) is a back office page under App: upload, check, review near
   matches, import; the file is deleted afterwards (`domain/data-import.md`).
 - Announcements (v1's app notices) are kept; how they work is still to be discussed.

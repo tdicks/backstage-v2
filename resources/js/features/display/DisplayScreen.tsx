@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ApiError } from '@/lib/api/client';
-import { Swap, useClock, useMovingRows } from './motion';
+import { barAt, clockTime, Swap, useMovingRows, useNow, type Bar } from './motion';
 import { screenQueryOptions, type ScreenJam } from './queries';
 
 /**
@@ -55,7 +55,26 @@ export function DisplayScreen({ code }: { code: string }) {
         );
     }
 
-    return <Canvas>{data.jam.status === 'in_session' ? <Live jam={data.jam} /> : <Tonight jam={data.jam} />}</Canvas>;
+    return (
+        <Canvas>
+            <JamScreen jam={data.jam} />
+        </Canvas>
+    );
+}
+
+/** A jam's day, before or during: the screen, with the last orders strip along the bottom when it's due. */
+function JamScreen({ jam }: { jam: ScreenJam }) {
+    const now = useNow();
+    const bar = barAt(jam.last_orders, now);
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
+                {jam.status === 'in_session' ? <Live jam={jam} now={now} isShort={bar !== null} /> : <Tonight jam={jam} now={now} isShort={bar !== null} />}
+            </div>
+            {bar ? <LastOrders bar={bar} /> : null}
+        </div>
+    );
 }
 
 /** Just the logo, large, or "Backstage" when there isn't one (agreed 2026-12-26). */
@@ -72,19 +91,19 @@ function Resting({ logoUrl }: { logoUrl: string | null }) {
 }
 
 /** Before the jam goes live: the running order from the top, with a large QR code to sign up. */
-function Tonight({ jam }: { jam: ScreenJam }) {
-    const shown = jam.sets.slice(0, ROWS);
+function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boolean }) {
+    const shown = jam.sets.slice(0, isShort ? ROWS - 1 : ROWS);
     const rows = useMovingRows(shown, (set) => String(set.id));
     const more = jam.sets.length - shown.length;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '40px 52px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: isShort ? '40px 52px 20px' : '40px 52px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: colour.muted }}>
                 <span style={{ color: colour.ink, fontWeight: 600 }}>{jam.name}</span>
                 {jam.venue ? <span>· {jam.venue}</span> : null}
                 <span style={{ flex: 1 }} />
                 {jam.start_time ? <span>Starts {jam.start_time.slice(0, 5)}</span> : null}
-                <Clock />
+                <Clock now={now} />
             </div>
             <div
                 style={{
@@ -159,17 +178,17 @@ const LIVE_ROWS = 5;
  * then the running order after it on the left and Can you jump on? on the right, so the screen
  * reads the same way all night (agreed 2026-12-26).
  */
-function Live({ jam }: { jam: ScreenJam }) {
+function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boolean }) {
     const stage = jam.stage;
-    const shown = jam.sets.slice(0, LIVE_ROWS);
+    const shown = jam.sets.slice(0, isShort ? LIVE_ROWS - 1 : LIVE_ROWS);
     const rows = useMovingRows(shown, (set) => String(set.id));
-    const jumpOn = useMovingRows(jam.jump_on, (song) => `${song.song}|${song.set}|${song.parts}`);
+    const jumpOn = useMovingRows(jam.jump_on.slice(0, isShort ? 3 : 4), (song) => `${song.song}|${song.set}|${song.parts}`);
     const more = jam.sets.length - shown.length;
     const highlightsNext = stage?.kind !== 'next';
     const nextId = highlightsNext ? shown[0]?.id : undefined;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '40px 52px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: isShort ? '40px 52px 20px' : '40px 52px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: colour.muted }}>
                 <span
                     aria-hidden="true"
@@ -179,7 +198,7 @@ function Live({ jam }: { jam: ScreenJam }) {
                 <span>· {jam.name}</span>
                 <span style={{ flex: 1 }} />
                 {stage?.progress ? <span>{stage.progress}</span> : null}
-                <Clock />
+                <Clock now={now} />
             </div>
             <div style={{ marginTop: 18, paddingBottom: 18, borderBottom: `2px solid ${colour.rule}` }}>
                 <Swap id={stage === null ? 'none' : `${stage.kind}:${stage.label}:${stage.title}`}>
@@ -313,8 +332,8 @@ function Band({ stage }: { stage: Stage | null }) {
 }
 
 /** The laptop's own time, top right on every jam screen, so the host can see the cut-off coming. */
-function Clock() {
-    const time = useClock();
+function Clock({ now }: { now: Date }) {
+    const time = clockTime(now);
 
     return (
         <span
@@ -331,6 +350,60 @@ function Clock() {
         >
             {time}
         </span>
+    );
+}
+
+/**
+ * Along the bottom: amber, counting down, from 15 minutes before last orders; then a quiet
+ * "Bar closed" until the jam ends (agreed 2026-12-26). It slides up when it arrives.
+ */
+function LastOrders({ bar }: { bar: Bar }) {
+    if (bar.kind === 'closed') {
+        return (
+            <div
+                key="closed"
+                role="status"
+                className="display-bar-in"
+                style={{
+                    height: 64,
+                    flex: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '0 52px',
+                    background: '#1c2a3f',
+                    color: colour.muted,
+                    fontSize: 24,
+                }}
+            >
+                <b style={{ ...display, fontSize: 30, color: colour.ink }}>Bar closed</b>
+            </div>
+        );
+    }
+
+    return (
+        <div
+            key="soon"
+            role="status"
+            className="display-bar-in"
+            style={{
+                height: 72,
+                flex: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 22,
+                padding: '0 52px',
+                background: colour.amber,
+                color: '#1f2937',
+                fontSize: 28,
+            }}
+        >
+            <b style={{ ...display, fontSize: 34 }}>Last orders at the bar</b>
+            <span>at {bar.time}</span>
+            <span style={{ flex: 1 }} />
+            <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                {bar.minutes} {bar.minutes === 1 ? 'minute' : 'minutes'}
+            </span>
+        </div>
     );
 }
 

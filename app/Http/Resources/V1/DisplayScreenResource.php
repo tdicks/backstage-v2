@@ -12,6 +12,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Support\RunningOrder;
+use Carbon\CarbonImmutable;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ use Illuminate\Support\Collection;
 class DisplayScreenResource extends JsonResource
 {
     /**
-     * @return array{logo_url: string|null, jam: array{id: int, name: string, venue: string|null, start_time: string|null, status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}|null}
+     * @return array{logo_url: string|null, jam: array{id: int, name: string, venue: string|null, start_time: string|null, status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}|null}
      */
     public function toArray(Request $request): array
     {
@@ -42,7 +43,7 @@ class DisplayScreenResource extends JsonResource
     }
 
     /**
-     * @return array{id: int, name: string, venue: string|null, start_time: string|null, status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}
+     * @return array{id: int, name: string, venue: string|null, start_time: string|null, status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}
      */
     private function jam(Jam $jam): array
     {
@@ -67,6 +68,7 @@ class DisplayScreenResource extends JsonResource
             'status' => $jam->status->value,
             'open_parts' => (int) $toCome->sum(fn (Set $set): int => $this->openSlots($set)->count()),
             'sign_up_qr' => $this->qr(url("/jams/{$jam->id}")),
+            'last_orders' => $this->lastOrders($jam),
             'stage' => ! $isLive ? null : $this->stage($jam, $onStage, $now, $freeJam, $upNext),
             'sets' => $queue->map(fn (Set $set, int $index): array => [
                 'id' => $set->id,
@@ -169,6 +171,29 @@ class DisplayScreenResource extends JsonResource
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Last orders at the venue's bar tonight, as a moment the laptop can count down to: on the jam's
+     * day, or the next morning when it's earlier than the start (agreed 2026-12-26).
+     *
+     * @return array{time: string, at: string}|null
+     */
+    private function lastOrders(Jam $jam): ?array
+    {
+        $time = $jam->venue?->lastOrdersForPeople();
+
+        if ($time === null) {
+            return null;
+        }
+
+        $at = CarbonImmutable::parse($jam->starts_on->toDateString().' '.$time, (string) config('app.jam_timezone'));
+
+        if ($at->lessThan(RunningOrder::goesLiveAt($jam))) {
+            $at = $at->addDay();
+        }
+
+        return ['time' => $time, 'at' => $at->toIso8601String()];
     }
 
     /** A QR code for the jam's page, as an SVG data address the screen can show as an image. */

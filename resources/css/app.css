@@ -580,3 +580,20 @@ html:active-view-transition-type(across)::view-transition-old(root) {
         animation: none;
     }
 }
+
+/* The last orders strip slides up into place on the display. */
+@keyframes display-bar-in {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+.display-bar-in {
+    animation: display-bar-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .display-bar-in {
+        animation: none;
+    }
+}
