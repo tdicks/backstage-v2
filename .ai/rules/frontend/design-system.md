@@ -762,7 +762,8 @@ library.
   (300 characters, saved when you leave the box, "✓ Saved"), "Show me in People" (a switch; your
   name still shows on sheets and sets) and What you play. No Save buttons. The You page shows your
   face and name at the top.
-- Photos: "Add a photo" opens the phone's photos or camera. It shows at once while it saves. The
+- Photos: "Add a photo" opens the phone's photos or camera. It shows at once while it saves. The phone
+  shrinks it first (`shrinkPhoto`: about 1024px JPEG, a few hundred KB; sent as it is if it can't). The
   server cuts a 512px WebP square from the middle (`PeoplePhotos`, GD, upright from EXIF, which
   it then drops). No crop screen. Remove photo goes back to initials with Undo (`me/photo/back`
   restores the file kept in the person's folder until their next upload). No photo yet: a dashed

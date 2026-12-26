@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { authKeys, myPartsScope, type Me } from '@/features/auth/queries';
 import { songbookKeys } from '@/features/sheet/setQueries';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
+import { shrinkPhoto } from '@/lib/shrinkPhoto';
 
 /** Each of these returns you as you are now; the cached "me" is replaced with it. */
 function useMeWrite<Input>(write: (input: Input) => Promise<Me>) {
@@ -78,11 +79,11 @@ export function useUpdateAboutYou() {
     return useMeWrite(async (about: { bio?: string; show_in_people?: boolean }) => unwrap(await api.PATCH('/me/about', { body: about })).data);
 }
 
-/** Your photo: the server cuts a square from the middle. */
+/** Your photo: shrunk on the phone first, then the server cuts a square from the middle. */
 export function useUploadPhoto() {
     return useMeWrite(async (photo: File) => {
         const form = new FormData();
-        form.append('photo', photo);
+        form.append('photo', await shrinkPhoto(photo));
 
         // FormData as it is, so the browser sets the multipart boundary.
         return unwrap(await api.POST('/me/photo', { body: form as never, bodySerializer: (body: unknown) => body as FormData })).data;
