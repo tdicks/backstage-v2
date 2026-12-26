@@ -273,6 +273,9 @@ line with its ticks kept. Not tonight: it isn't happening. Finished and Off stag
 back on stage as it was. Below it the running order
 without the set on now. Each set still to come has ↑/↓ arrows on its row for the host and admins, so
 moving one never means unfolding it (back on the row 2026-12-26; the end that can't move is greyed out).
+A move shows at once (`useTonight` `onMutate`, `inNewOrder`) and goes back if the save fails; the
+estimated times follow with the server's answer, and changed times and detail lines fade up from
+amber (`useFlashOnChange`).
 Tapping a set unfolds it in place (⌄, one at a time): its tools as plain words
 for the host and admins (Put on now · Not tonight, or Not played after all / Bring back,
 then the Aim at form) and Sheet › for everyone (closes the view and shows the set on the sheet); then

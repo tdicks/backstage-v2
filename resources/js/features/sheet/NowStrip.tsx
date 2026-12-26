@@ -29,7 +29,7 @@ import {
     type SetNeeds,
 } from './tonight';
 import { setStripShowing } from '@/lib/liveCorner';
-import { useSlideIntoPlace } from '@/lib/motion';
+import { useFlashOnChange, useSlideIntoPlace } from '@/lib/motion';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 import { NeedsTags, ToCallOut, WhoPlaysInWords } from './RunSheet';
@@ -548,7 +548,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                             />
                         </b>
                         <span className="text-detail opacity-75">{isActive ? set.owner.name : rowNote(set, tonight)}</span>
-                        {detail ? <span className="text-detail opacity-85">{detail}</span> : null}
+                        {detail ? <ChangingDetail detail={detail} /> : null}
                         {forYou ? (
                             <span className="text-detail font-semibold">
                                 {forYou.yours ? <span className="text-sky-300">{forYou.yours}</span> : null}
@@ -658,6 +658,17 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
  * off); "Now" over what's left on the set on now; its place, with any aim, when there are no times; "–" when it
  * won't be played.
  */
+/** A set's detail line ("2 songs · 25 min"), which catches the eye when the night's sums change it. */
+function ChangingDetail({ detail }: { detail: string }) {
+    const flash = useFlashOnChange<HTMLSpanElement>(detail);
+
+    return (
+        <span ref={flash} className="text-detail opacity-85">
+            {detail}
+        </span>
+    );
+}
+
 function TimeCell({
     timing,
     state,
@@ -669,9 +680,13 @@ function TimeCell({
     place: number | null;
     aimedAt: string | null;
 }) {
+    const flash = useFlashOnChange<HTMLSpanElement>(
+        timing ? `${timing.starts_at}|${timing.minutes}|${timing.aimed_at}|${timing.minutes_off_aim}` : `${state}|${place}|${aimedAt}`,
+    );
+
     if (!timing) {
         return (
-            <span className="w-12 shrink-0 self-start pt-0.5 leading-tight">
+            <span ref={flash} className="w-12 shrink-0 self-start pt-0.5 leading-tight">
                 <span className="block font-display text-detail font-bold opacity-70" aria-hidden="true">
                     {state === 'on_now' ? 'Now' : state === 'played' ? '✓' : state === 'skipped' ? '–' : place}
                 </span>
@@ -686,7 +701,7 @@ function TimeCell({
     const isFarOff = timing.minutes_off_aim !== null && Math.abs(timing.minutes_off_aim) >= 10;
 
     return (
-        <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
+        <span ref={flash} className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
             <b className="block font-semibold">{isOnNow ? 'Now' : (timing.starts_at ?? '–')}</b>
             {isOnNow ? (
                 // Running over: say nothing rather than "0 min left".

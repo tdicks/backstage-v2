@@ -933,6 +933,25 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(within(tools).queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument();
     });
 
+    it('moves the set the moment the arrow is tapped, before the answer, and puts it back if the save fails (agreed 2026-12-26)', async () => {
+        let answer: (response: Response) => void = () => {};
+        fakeApi((call) => (call.method === 'PUT' ? new Promise<Response>((resolve) => (answer = resolve)) : json(200, { data: emptyStage({ arrange: true }) })));
+        await renderSheet(emptyStage({ arrange: true }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
+        const order = within(view).getByRole('list', { name: 'Running order' });
+        const names = () => within(order).getAllByRole('button', { name: /^(Heavy hour|Priya's set)$/ }).map((button) => button.getAttribute('aria-label'));
+        expect(names()).toEqual(['Heavy hour', "Priya's set"]);
+
+        await userEvent.click(within(order).getByRole('button', { name: "Move Priya's set up" }));
+        // Still waiting on the server, and already moved.
+        expect(names()).toEqual(["Priya's set", 'Heavy hour']);
+
+        answer(json(500, { message: 'Something went wrong.' }));
+        await waitFor(() => expect(names()).toEqual(['Heavy hour', "Priya's set"]));
+    });
+
     it("groups what a set needs by person and by song: not coming is definite, not in yet only once it's on (agreed 2026-12-25)", () => {
         const jane: Person = { id: 9, name: 'Jane', kind: 'someone', attendance: 'not_coming', is_here: false };
         const bob: Person = { id: 10, name: 'Bob', kind: 'someone', attendance: 'coming', is_here: false };

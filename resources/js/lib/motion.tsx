@@ -87,6 +87,38 @@ function noop(): void {}
  * (`movedKey`) also glows briefly. Register each row with `rowRef(key)`; pass the order's keys.
  * Nothing moves for people who ask for reduced motion, or where the browser can't animate.
  */
+/**
+ * Draws the eye to words that just changed, like a set's estimated time once the server has worked
+ * it out again (agreed 2026-12-26): they fade up from the amber of a change. Not on first showing,
+ * and not for anyone who asked for less motion.
+ */
+export function useFlashOnChange<Element extends HTMLElement>(value: string) {
+    const ref = useRef<Element>(null);
+    const was = useRef(value);
+
+    useLayoutEffect(() => {
+        const element = ref.current;
+        const hasChanged = was.current !== value;
+        was.current = value;
+        const isStill = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (!hasChanged || isStill || element === null || typeof element.animate !== 'function') {
+            return;
+        }
+
+        const { color, opacity } = getComputedStyle(element);
+        element.animate(
+            [
+                { color: 'var(--color-desk-action)', opacity: 0.35 },
+                { color, opacity },
+            ],
+            { duration: 650, easing: 'ease-out' },
+        );
+    }, [value]);
+
+    return ref;
+}
+
 export function useSlideIntoPlace<Key>(order: Key[], movedKey?: Key | null) {
     const rows = useRef(new Map<Key, HTMLElement>());
     const wasAt = useRef(new Map<Key, number>());

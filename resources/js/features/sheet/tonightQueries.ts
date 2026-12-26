@@ -105,6 +105,26 @@ async function send(jamId: number, write: TonightWrite): Promise<Answer> {
     }
 }
 
+/** The sheet with tonight's sets in a new order, their places handed out again in that order. */
+export function inNewOrder(sheet: JamSheet, setIds: number[]): JamSheet {
+    if (!sheet.tonight) {
+        return sheet;
+    }
+
+    const byId = new Map(sheet.tonight.sets.map((set) => [set.set_id, set]));
+    const reordered = [...setIds.flatMap((id) => byId.get(id) ?? []), ...sheet.tonight.sets.filter((set) => !setIds.includes(set.set_id))];
+    const places = sheet.tonight.sets
+        .map((set) => set.place)
+        .filter((place): place is number => place !== null)
+        .sort((a, b) => a - b);
+    let next = 0;
+
+    return {
+        ...sheet,
+        tonight: { ...sheet.tonight, sets: reordered.map((set) => (set.place === null ? set : { ...set, place: places[next++] ?? set.place })) },
+    };
+}
+
 function isNightConflict(error: unknown): error is ApiError & { body: { message: string; data: JamSheet } } {
     return error instanceof ApiError && error.status === 409 && typeof error.body === 'object' && error.body !== null && 'data' in error.body;
 }
@@ -120,10 +140,27 @@ export function useTonight(jamId: number, onProblem: (message: string) => void) 
         mutationKey: ['tonight', jamId],
         scope: { id: `tonight-${jamId}` },
         mutationFn: (write: TonightWrite) => send(jamId, write),
+        // A move in the running order shows at once; the answer brings the new times (agreed 2026-12-26).
+        onMutate: async (write: TonightWrite) => {
+            if (write.kind !== 'order') {
+                return { before: undefined };
+            }
+
+            await queryClient.cancelQueries({ queryKey: sheetKeys.jam(jamId) });
+            const before = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
+
+            if (before) {
+                queryClient.setQueryData(sheetKeys.jam(jamId), inNewOrder(before, write.setIds));
+            }
+
+            return { before };
+        },
         onSuccess: ({ sheet }) => queryClient.setQueryData(sheetKeys.jam(jamId), sheet),
-        onError: (error) => {
+        onError: (error, _write, context) => {
             if (isNightConflict(error)) {
                 queryClient.setQueryData(sheetKeys.jam(jamId), error.body.data);
+            } else if (context?.before) {
+                queryClient.setQueryData(sheetKeys.jam(jamId), context.before);
             }
             onProblem(messageOf(error, "Couldn't save that."));
         },
