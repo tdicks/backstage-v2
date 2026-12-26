@@ -39,7 +39,7 @@ describe('starting a set', function (): void {
             ->assertJsonPath('data.owner.kind', 'you')
             ->assertJsonPath('data.helpers', [])
             ->assertJsonPath('data.songs', [])
-            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'hand_over' => true, 'leave' => false, 'tick_off' => false, 'ask_to_play' => true, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false]);
+            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => true, 'hand_over' => true, 'leave' => false, 'tick_off' => false, 'ask_to_play' => true, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false, 'look_for_performers' => false]);
 
         expect(Set::query()->latest('id')->first())->position->toBe(4)->jam_id->toBe($jam->id);
     });
@@ -88,7 +88,7 @@ describe('the set itself', function (): void {
             ->assertOk()
             ->assertJsonPath('data.is_taking_names', false)
             ->assertJsonPath('data.is_taking_names_on_set', false)
-            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => false, 'manage_helpers' => false, 'hand_over' => false, 'leave' => true, 'tick_off' => false, 'ask_to_play' => true, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false]);
+            ->assertJsonPath('data.abilities', ['manage' => true, 'rename' => false, 'manage_helpers' => false, 'hand_over' => false, 'leave' => true, 'tick_off' => false, 'ask_to_play' => true, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false, 'look_for_performers' => false]);
     });
 
     it('answers 409 with the set as it is now when someone else changed it first', function (): void {
@@ -120,7 +120,7 @@ describe('the set itself', function (): void {
             ->assertForbidden()
             ->assertJsonPath('message', 'Only the people running this set can change this set.');
         $this->actingAs($stranger)->getJson(route('api.v1.jams.show', $set->jam_id))
-            ->assertJsonPath('data.sets.0.abilities', ['manage' => false, 'rename' => false, 'manage_helpers' => false, 'hand_over' => false, 'leave' => false, 'tick_off' => false, 'ask_to_play' => false, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => false, 'feature' => false, 'aim' => false]);
+            ->assertJsonPath('data.sets.0.abilities', ['manage' => false, 'rename' => false, 'manage_helpers' => false, 'hand_over' => false, 'leave' => false, 'tick_off' => false, 'ask_to_play' => false, 'reset_played' => false, 'put_on_jam' => false, 'take_off_jam' => false, 'feature' => false, 'aim' => false, 'look_for_performers' => false]);
     });
 });
 
@@ -403,7 +403,7 @@ describe('after the jam has finished', function (): void {
             ->assertJsonPath('message', 'This jam has finished.');
 
         $this->actingAs($admin)->getJson(route('api.v1.jams.show', $set->jam_id))
-            ->assertJsonPath('data.sets.0.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => false, 'hand_over' => false, 'leave' => false, 'tick_off' => true, 'ask_to_play' => false, 'reset_played' => true, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false]);
+            ->assertJsonPath('data.sets.0.abilities', ['manage' => true, 'rename' => true, 'manage_helpers' => false, 'hand_over' => false, 'leave' => false, 'tick_off' => true, 'ask_to_play' => false, 'reset_played' => true, 'put_on_jam' => false, 'take_off_jam' => true, 'feature' => false, 'aim' => false, 'look_for_performers' => false]);
         $this->actingAs($admin)->postJson(route('api.v1.set-songs.store', $set), ['song_id' => Song::factory()->create()->id])->assertOk();
         $this->actingAs($admin)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->fresh()->version, 'name' => 'Heavy hour'])->assertOk();
 

@@ -19,7 +19,7 @@ import { sameSongNote } from './sameSong';
 import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, HandOverLine } from './SetLines';
 import { ToolWord } from '@/components/ToolWord';
-import { plainButton } from '@/components/buttons';
+import { filledButton, plainButton } from '@/components/buttons';
 import { ordinal, placeInWords, seesEstimates, timingsBySet, type SetTiming, type SetTonight } from './tonight';
 import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll, useTonight } from './tonightQueries';
@@ -268,6 +268,7 @@ export function SetOnSheet({
             abilities.take_off_jam ||
             abilities.feature ||
             abilities.aim ||
+            abilities.look_for_performers ||
             canResetPlayed ||
             scheduleChoices !== undefined);
 
@@ -404,6 +405,18 @@ export function SetOnSheet({
                 }
             })
             .catch(() => null);
+
+    // Look for performers (agreed 2026-12-26, mock-up https://claude.ai/artifact/AbGjiiuRRwUAw3wVNxoMSw).
+    const toggleLooking = () => {
+        const wasLooking = set.is_looking_for_performers;
+
+        setOpenRow(null);
+        void write({ kind: 'update', setId: set.id, changes: { is_looking_for_performers: !wasLooking } });
+        offerUndo({
+            message: wasLooking ? `${set.name} is just yours again` : `${set.name} is looking for performers`,
+            onUndo: () => void write({ kind: 'update', setId: set.id, changes: { is_looking_for_performers: wasLooking } }),
+        });
+    };
 
     const toggleFeatured = () => {
         const wasFeatured = set.is_featured;
@@ -551,6 +564,27 @@ export function SetOnSheet({
             {set.is_planned && scheduleChoices ? (
                 <OptionRow label="Not on a jam yet" detail="Schedule it on a jam" isOpen={openRow === 'place'} onClick={() => toggleRow('place')}>
                     {scheduleChoices}
+                </OptionRow>
+            ) : null}
+            {set.is_planned && abilities.look_for_performers ? (
+                <OptionRow
+                    label={set.is_looking_for_performers ? 'Everyone' : 'Only the people on it'}
+                    detail={set.is_looking_for_performers ? 'can see this set and sign up' : 'can see this set'}
+                    isOpen={openRow === 'looking'}
+                    onClick={() => toggleRow('looking')}
+                >
+                    {set.is_looking_for_performers ? (
+                        <RowAction words="It’s on the Sets page for everyone. Names already on it stay if you stop." onClick={toggleLooking}>
+                            Stop looking
+                        </RowAction>
+                    ) : (
+                        <div className="-mt-1 pb-2">
+                            <p className="text-body">Pin it up so everyone can see it on the Sets page and put their name on its open parts.</p>
+                            <button type="button" onClick={toggleLooking} className={cn(filledButton, 'mt-2')}>
+                                Look for performers
+                            </button>
+                        </div>
+                    )}
                 </OptionRow>
             ) : null}
             {!set.is_planned && abilities.take_off_jam ? (
@@ -746,7 +780,7 @@ function AimForm({ aimedAt, onSave, onCancel }: { aimedAt: string | null; onSave
     );
 }
 
-export type OptionRowName = 'text' | 'place' | 'order' | 'runby' | 'played' | 'aim';
+export type OptionRowName = 'text' | 'place' | 'looking' | 'order' | 'runby' | 'played' | 'aim';
 
 /** Whether a set's Options is open and which row, when the page keeps them. */
 export type SetOptionsState = {

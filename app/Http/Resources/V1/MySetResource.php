@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class MySetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'planned'|'past', role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
+     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
      */
     public function toArray(Request $request): array
     {
@@ -42,9 +42,11 @@ class MySetResource extends JsonResource
             'when' => match ($this->my_sets_when) {
                 'tonight' => 'tonight',
                 'coming_up' => 'coming_up',
+                'looking' => 'looking',
                 'planned' => 'planned',
                 default => 'past',
             },
+            'is_looking_for_performers' => $this->jam_id === null && $this->is_looking_for_performers,
             'role' => $role,
             'jam' => $this->jam === null ? null : ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString()],
             'place' => $place === null ? null : [

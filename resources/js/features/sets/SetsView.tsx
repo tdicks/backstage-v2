@@ -145,6 +145,7 @@ export function SetsView({
         const tonight = data.sets.filter((set) => set.when === 'tonight');
         const comingUp = data.sets.filter((set) => set.when === 'coming_up');
         const planned = data.sets.filter((set) => set.when === 'planned');
+        const looking = data.sets.filter((set) => set.when === 'looking');
         // Yours first, then the rest, keeping each group's order.
         const yoursFirst = (sets: ListedSet[]) => [
             ...sets.filter((set) => set.role === 'runs' || set.role === 'helps'),
@@ -158,13 +159,14 @@ export function SetsView({
                         <p className="font-semibold">{filter === 'planned' ? 'No planned sets' : 'No sets yet'}</p>
                         <p className="mt-1 text-body text-muted">
                             {filter === 'planned'
-                                ? "Plan a set before there's a jam for it. Only you and the people on it see it until it's on one."
+                                ? "Plan a set before there's a jam for it. Only you and the people on it see it until it's on one, or you look for performers."
                                 : "Sets you run, help with or play in show here. Start one on a jam's sheet, or plan one for later."}
                         </p>
                     </div>
                 ) : null}
                 {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
                 {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
+                {looking.length > 0 ? <Group title="Looking for performers" sets={looking} /> : null}
                 {planned.length > 0 ? <Group title={filter === 'planned' ? 'Not on a jam yet' : 'Planned · not on a jam yet'} sets={planned} /> : null}
                 {filter !== 'everyone'
                     ? (planning ?? (
@@ -349,8 +351,14 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
             ]}
             isFeatured={set.is_featured}
             isTakingNames={set.jam === null || set.is_taking_names}
-            freeParts={set.jam === null ? undefined : freeParts}
-            badge={set.when === 'tonight' ? <TonightBadge set={set} /> : undefined}
+            freeParts={set.jam === null && !set.is_looking_for_performers ? undefined : freeParts}
+            badge={
+                set.when === 'tonight' ? (
+                    <TonightBadge set={set} />
+                ) : set.is_looking_for_performers ? (
+                    <StatusDot status={{ label: 'Looking for performers', dot: dots.open }} className="text-muted" />
+                ) : undefined
+            }
             description={set.description ? <p className="mt-2 text-body whitespace-pre-line">{set.description}</p> : undefined}
             where={
                 set.jam === null ? (

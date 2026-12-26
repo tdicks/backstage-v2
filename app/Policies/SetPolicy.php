@@ -35,13 +35,29 @@ class SetPolicy
 
     /**
      * A set on a jam is on its sheet for everyone. A planned one (no jam yet) only for whoever runs
-     * it and anyone they've put on a part (agreed 2026-12-21).
+     * it and anyone they've put on a part (agreed 2026-12-21), unless it's looking for performers
+     * (agreed 2026-12-26): then everyone. Admins see private planned sets only in the back office.
      */
     public function view(User $user, Set $set): Response
     {
         $person = $user->person;
 
-        return $set->jam_id !== null || $this->involves($person, $set) ? Response::allow() : Response::denyAsNotFound();
+        return $set->jam_id !== null || $set->is_looking_for_performers || $this->involves($person, $set) ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /**
+     * Look for performers, and Stop looking (agreed 2026-12-26): the people running a planned set,
+     * or an admin editing it. A set on a jam is on its sheet for everyone already.
+     */
+    public function lookForPerformers(User $user, Set $set): Response
+    {
+        if ($set->jam_id !== null) {
+            return Response::deny('Everyone can already see sets on a jam.');
+        }
+
+        return $this->runs($user->person, $set) || $this->overrides($user, $set)
+            ? Response::allow()
+            : Response::deny('Only the people running this set can look for performers.');
     }
 
     /**

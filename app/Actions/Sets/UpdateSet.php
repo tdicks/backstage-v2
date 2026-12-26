@@ -23,7 +23,7 @@ class UpdateSet
     public function __construct(private Notices $notices) {}
 
     /**
-     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, owner_person_id?: int}  $changes
+     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, is_looking_for_performers?: bool, owner_person_id?: int}  $changes
      */
     public function handle(User $user, Set $set, int $version, array $changes, bool $correcting = false): Set
     {
@@ -48,6 +48,10 @@ class UpdateSet
             $gate->authorize('feature', $set);
         }
 
+        if (! $correcting && array_key_exists('is_looking_for_performers', $changes)) {
+            $gate->authorize('lookForPerformers', $set);
+        }
+
         $updated = Set::query()
             ->whereKey($set->id)
             ->where('version', $version)
@@ -67,7 +71,7 @@ class UpdateSet
     }
 
     /**
-     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, owner_person_id?: int}  $changes
+     * @param  array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, is_looking_for_performers?: bool, owner_person_id?: int}  $changes
      */
     private function tellOwner(User $user, Set $set, string $previousName, ?string $previousDescription, array $changes): void
     {
@@ -85,6 +89,15 @@ class UpdateSet
                 $set,
                 $changes['is_featured'] ? 'featured this set' : 'stopped featuring this set',
                 $changes['is_featured'] ? 'stopped featuring this set' : 'featured this set',
+            );
+        }
+
+        if (isset($changes['is_looking_for_performers'])) {
+            $this->notices->setChanged(
+                $user,
+                $set,
+                $changes['is_looking_for_performers'] ? 'started looking for performers' : 'stopped looking for performers',
+                $changes['is_looking_for_performers'] ? 'stopped looking for performers' : 'started looking for performers',
             );
         }
 

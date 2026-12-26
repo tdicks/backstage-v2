@@ -2395,7 +2395,7 @@
             },
             "get": {
                 "operationId": "v1.sets.index",
-                "summary": "The Sets page (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP).\n`yours`: sets you run, help with or play in tonight and coming up, then your planned sets.\n`planned`: your planned sets (no jam yet), which only the people on them see. `everyone`: every\nset tonight and coming up, then your planned sets. `past`: every set at an earlier jam, latest\nfirst. `search` matches the set's name, its songs and who runs it. Each set says `when` it is:\n`tonight`, `coming_up`, `planned` or `past`",
+                "summary": "The Sets page (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP).\n`yours`: sets you run, help with or play in tonight and coming up, then your planned sets.\n`planned`: your planned sets (no jam yet), which only the people on them see. `everyone`: every\nset tonight and coming up, then planned sets looking for performers (anyone's, agreed\n2026-12-26, `when` is `looking`), then your other planned sets. `past`: every set at an earlier jam, latest\nfirst. `search` matches the set's name, its songs and who runs it. Each set says `when` it is:\n`tonight`, `coming_up`, `looking`, `planned` or `past`",
                 "tags": [
                     "Sets"
                 ],
@@ -9620,9 +9620,13 @@
                         "enum": [
                             "tonight",
                             "coming_up",
+                            "looking",
                             "planned",
                             "past"
                         ]
+                    },
+                    "is_looking_for_performers": {
+                        "type": "boolean"
                     },
                     "role": {
                         "type": "string",
@@ -9752,6 +9756,7 @@
                     "is_featured",
                     "is_taking_names",
                     "when",
+                    "is_looking_for_performers",
                     "role",
                     "jam",
                     "place",
@@ -10411,6 +10416,9 @@
                     "is_taking_names_on_set": {
                         "type": "boolean"
                     },
+                    "is_looking_for_performers": {
+                        "type": "boolean"
+                    },
                     "owner": {
                         "$ref": "#/components/schemas/PersonResource"
                     },
@@ -10458,6 +10466,9 @@
                             },
                             "aim": {
                                 "type": "boolean"
+                            },
+                            "look_for_performers": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -10472,7 +10483,8 @@
                             "put_on_jam",
                             "take_off_jam",
                             "feature",
-                            "aim"
+                            "aim",
+                            "look_for_performers"
                         ]
                     },
                     "is_planned": {
@@ -10511,6 +10523,7 @@
                     "aimed_at",
                     "is_taking_names",
                     "is_taking_names_on_set",
+                    "is_looking_for_performers",
                     "owner",
                     "helpers",
                     "abilities",
@@ -11434,6 +11447,9 @@
                         "type": "boolean"
                     },
                     "is_featured": {
+                        "type": "boolean"
+                    },
+                    "is_looking_for_performers": {
                         "type": "boolean"
                     }
                 },

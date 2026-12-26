@@ -528,9 +528,10 @@ export interface paths {
          * The Sets page (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP).
          *     `yours`: sets you run, help with or play in tonight and coming up, then your planned sets.
          *     `planned`: your planned sets (no jam yet), which only the people on them see. `everyone`: every
-         *     set tonight and coming up, then your planned sets. `past`: every set at an earlier jam, latest
+         *     set tonight and coming up, then planned sets looking for performers (anyone's, agreed
+         *     2026-12-26, `when` is `looking`), then your other planned sets. `past`: every set at an earlier jam, latest
          *     first. `search` matches the set's name, its songs and who runs it. Each set says `when` it is:
-         *     `tonight`, `coming_up`, `planned` or `past`
+         *     `tonight`, `coming_up`, `looking`, `planned` or `past`
          */
         get: operations["v1.sets.index"];
         put?: never;
@@ -2001,7 +2002,8 @@ export interface components {
             /** @description Names go down only while both the set and its jam take them; a planned set has no jam yet. */
             is_taking_names: boolean;
             /** @enum {string} */
-            when: "tonight" | "coming_up" | "planned" | "past";
+            when: "tonight" | "coming_up" | "looking" | "planned" | "past";
+            is_looking_for_performers: boolean;
             /** @enum {string} */
             role: "runs" | "helps" | "plays" | "none";
             jam: {
@@ -2224,6 +2226,7 @@ export interface components {
             aimed_at: string | null;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;
+            is_looking_for_performers: boolean;
             owner: components["schemas"]["PersonResource"];
             helpers: components["schemas"]["PersonResource"][];
             abilities: {
@@ -2239,6 +2242,7 @@ export interface components {
                 take_off_jam: boolean;
                 feature: boolean;
                 aim: boolean;
+                look_for_performers: boolean;
             };
             is_planned: boolean;
             jam_id: number | null;
@@ -2473,6 +2477,7 @@ export interface components {
             description?: string | null;
             is_taking_names?: boolean;
             is_featured?: boolean;
+            is_looking_for_performers?: boolean;
         };
         /**
          * UpdateSetSongRequest

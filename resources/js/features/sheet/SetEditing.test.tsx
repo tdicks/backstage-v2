@@ -34,13 +34,14 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
+        is_looking_for_performers: false,
         description: null,
         owner: you,
         helpers: [],
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: true, rename: true, manage_helpers: true, hand_over: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
+        abilities: { manage: true, rename: true, manage_helpers: true, hand_over: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
         songs: [
             {
                 id: 11,
@@ -255,7 +256,7 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
         });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
@@ -399,7 +400,7 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: true, rename: false, manage_helpers: false, hand_over: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
+            abilities: { manage: true, rename: false, manage_helpers: false, hand_over: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSetPage(sheetWith([helped]));
@@ -594,7 +595,7 @@ describe('Adding a song', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
+            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
             songs: [
                 { ...yourSet().songs[0]!, id: 21 },
                 {

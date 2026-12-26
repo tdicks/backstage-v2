@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * A group of songs run by one person. On a jam's sheet, or on no jam yet (planned in advance).
  * Collaborators are deputies: songs, parts, slots and asks, but not the set's name or settings.
  */
-#[Fillable(['name', 'description', 'position', 'is_featured', 'is_taking_names', 'anyone_can_take', 'takes_song_asks', 'played_at'])]
+#[Fillable(['name', 'description', 'position', 'is_featured', 'is_taking_names', 'is_looking_for_performers', 'anyone_can_take', 'takes_song_asks', 'played_at'])]
 class Set extends Model
 {
     /** @use HasFactory<SetFactory> */
@@ -46,6 +46,7 @@ class Set extends Model
             'skipped_at' => 'datetime',
             'is_featured' => 'boolean',
             'is_taking_names' => 'boolean',
+            'is_looking_for_performers' => 'boolean',
             'anyone_can_take' => 'boolean',
             'takes_song_asks' => 'boolean',
             'played_at' => 'datetime',

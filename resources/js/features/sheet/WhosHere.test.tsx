@@ -22,6 +22,7 @@ function priyasSet(): SheetSet {
         is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
+        is_looking_for_performers: false,
         description: null,
         owner: { id: 10, name: 'Priya', kind: 'someone', attendance: null, is_here: false },
         helpers: [],
@@ -38,7 +39,7 @@ function priyasSet(): SheetSet {
             reset_played: false,
             put_on_jam: false,
             take_off_jam: false,
-            feature: false, aim: false,
+            feature: false, aim: false, look_for_performers: false,
         },
         songs: [
             {

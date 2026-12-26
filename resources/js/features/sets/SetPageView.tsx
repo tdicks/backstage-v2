@@ -1,4 +1,4 @@
-import { LockClosedIcon } from '@heroicons/react/20/solid';
+import { LockClosedIcon, LockOpenIcon } from '@heroicons/react/20/solid';
 import { useKeepTappedInPlace } from '@/lib/useKeepTappedInPlace';
 import { Placeholder } from '@/components/Placeholder';
 import { BackLink, cameFrom } from '@/components/BackLink';
@@ -39,6 +39,10 @@ import { plannedSetOptions, useMoveSet } from './queries';
 
 /** "Only you and Jo can see this set until scheduled": whoever runs the set, collaborates, is on a part or is asked to play one. */
 function whoSees(set: SheetSet): string {
+    if (set.is_looking_for_performers) {
+        return 'Everyone can see this set and put their name down';
+    }
+
     const names = new Map<number, string>();
 
     const onParts = set.songs.flatMap((song) => song.slots.flatMap((slot) => [slot.person, ...slot.asks.map((ask) => ask.person)]));
@@ -256,7 +260,7 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
                 status={
                     <StatusDot
                         status={setStatus(
-                            { is_planned: isPlanned, is_taking_names: set.is_taking_names_on_set },
+                            { is_planned: isPlanned, is_taking_names: set.is_taking_names_on_set, is_looking_for_performers: set.is_looking_for_performers },
                             isPlanned ? null : { status: sheet.status, is_taking_names: sheet.is_taking_names },
                         )}
                         className="text-desk-ink"
@@ -270,7 +274,11 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
                 note={
                     isPlanned ? (
                         <p className="mt-2 flex items-center gap-1 text-detail text-muted">
-                            <LockClosedIcon className="size-3.5 flex-none" aria-hidden="true" />
+                            {set.is_looking_for_performers ? (
+                                <LockOpenIcon className="size-3.5 flex-none" aria-hidden="true" />
+                            ) : (
+                                <LockClosedIcon className="size-3.5 flex-none" aria-hidden="true" />
+                            )}
                             {whoSees(set)}
                         </p>
                     ) : undefined

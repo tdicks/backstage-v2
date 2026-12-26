@@ -42,13 +42,14 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         is_featured: false,
         is_taking_names: true,
         is_taking_names_on_set: true,
+        is_looking_for_performers: false,
         description: null,
         owner: jo,
         helpers: [],
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false },
+        abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
         songs,
     };
 }

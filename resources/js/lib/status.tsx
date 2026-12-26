@@ -35,9 +35,13 @@ export function jamStatus(jam: { status: string; is_taking_names: boolean }): St
  * A set on its own page: planned, or how its jam stands, with sign-ups closed when either the jam
  * or the set itself has closed them.
  */
-export function setStatus(set: { is_planned: boolean; is_taking_names: boolean }, jam: { status: string; is_taking_names: boolean } | null): Status {
+export function setStatus(
+    set: { is_planned: boolean; is_taking_names: boolean; is_looking_for_performers?: boolean },
+    jam: { status: string; is_taking_names: boolean } | null,
+): Status {
     if (set.is_planned || jam === null) {
-        return { label: 'Planned', dot: dots.quiet };
+        // Pinned up for everyone (agreed 2026-12-26): the same dot as sign-ups open.
+        return set.is_looking_for_performers ? { label: 'Looking for performers', dot: dots.open } : { label: 'Planned', dot: dots.quiet };
     }
 
     return jamStatus({ status: jam.status, is_taking_names: jam.is_taking_names && set.is_taking_names });

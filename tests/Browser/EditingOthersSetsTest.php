@@ -85,6 +85,8 @@ it("lets an admin tap Edit on a planned set they're on (agreed 2026-12-26)", fun
         ->assertMissing('[aria-label="Set options"]')
         ->click('button[aria-label="Edit Sofie Walker’s set as admin"]')
         ->assertSee('Editing Sofie Walker’s set as admin')
-        ->assertPresent('[aria-label="Set options"]')
+        ->click('[aria-label="Set options"]')
+        // An admin editing it can put it on a jam, as its owner can.
+        ->assertSee('Schedule it on a jam')
         ->assertNoJavaScriptErrors();
 });

@@ -219,3 +219,53 @@ it('lets the host send an unplayed set back to planned after the jam has finishe
     expect($set->fresh()->jam_id)->toBe($jam->id)
         ->and(Notice::query()->where('person_id', $owner->person->id)->count())->toBe(0);
 });
+
+describe('looking for performers (agreed 2026-12-26)', function (): void {
+    it('pins a planned set up for everyone to see and sign up to, and Stop looking keeps the names on it', function (): void {
+        $sofie = User::factory()->create();
+        $set = Set::factory()->planned()->create(['owner_person_id' => $sofie->person->id, 'name' => 'Alter Bridge']);
+        $setSong = SetSong::factory()->for($set)->create();
+        $drums = Slot::factory()->for($setSong)->forPart('drums')->free()->create();
+        $jo = User::factory()->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.sets.show', $set))->assertNotFound();
+        $this->actingAs($jo)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->version, 'is_looking_for_performers' => true])->assertForbidden();
+
+        $this->actingAs($sofie)->getJson(route('api.v1.sets.show', $set))->assertJsonPath('data.abilities.look_for_performers', true);
+        $this->actingAs($sofie)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->version, 'is_looking_for_performers' => true])
+            ->assertOk()
+            ->assertJsonPath('data.is_looking_for_performers', true);
+
+        $this->actingAs($jo)->getJson(route('api.v1.sets.show', $set))
+            ->assertOk()
+            ->assertJsonPath('data.abilities.look_for_performers', false)
+            ->assertJsonPath('data.abilities.manage', false);
+        $this->actingAs($jo)->getJson(route('api.v1.sets.index', ['filter' => 'everyone']))
+            ->assertJsonPath('data.0.id', $set->id)
+            ->assertJsonPath('data.0.when', 'looking')
+            ->assertJsonPath('data.0.is_looking_for_performers', true);
+        $this->actingAs($jo)->getJson(route('api.v1.sets.index', ['filter' => 'yours']))->assertJsonCount(0, 'data');
+        $this->actingAs($jo)->postJson(route('api.v1.slots.sign-up', $drums), ['version' => $drums->version])->assertOk();
+
+        $this->actingAs($sofie)->patchJson(route('api.v1.sets.update', $set), ['version' => $set->fresh()->version, 'is_looking_for_performers' => false])->assertOk();
+
+        // Jo is on it now, so still sees it; anyone else doesn't.
+        $this->actingAs($jo)->getJson(route('api.v1.sets.show', $set))->assertOk();
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.sets.show', $set))->assertNotFound();
+        expect($drums->fresh()->person_id)->toBe($jo->person->id);
+    });
+
+    it("keeps private planned sets out of admins' view in the app, and lets an admin editing one they're on schedule it", function (): void {
+        $set = Set::factory()->planned()->create();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->getJson(route('api.v1.sets.show', $set))->assertNotFound();
+        $this->actingAs($admin)->getJson(route('api.v1.sets.index', ['filter' => 'everyone']))->assertJsonCount(0, 'data');
+
+        Slot::factory()->for(SetSong::factory()->for($set)->create())->forPart('drums')->create(['person_id' => $admin->person->id]);
+        $this->actingAs($admin)->getJson(route('api.v1.sets.show', $set))
+            ->assertJsonPath('data.abilities.put_on_jam', true)
+            ->assertJsonPath('data.abilities.look_for_performers', true);
+        $this->actingAs($admin)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => Jam::factory()->create()->id])->assertOk();
+    });
+});

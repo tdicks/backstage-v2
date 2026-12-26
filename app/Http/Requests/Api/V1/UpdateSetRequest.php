@@ -26,6 +26,7 @@ class UpdateSetRequest extends FormRequest
             'description' => ['sometimes', 'nullable', 'string', 'max:200'],
             'is_taking_names' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
+            'is_looking_for_performers' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -35,11 +36,11 @@ class UpdateSetRequest extends FormRequest
     }
 
     /**
-     * @return array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool}
+     * @return array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, is_looking_for_performers?: bool}
      */
     public function changes(): array
     {
-        /** @var array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool} */
+        /** @var array{name?: string, description?: string|null, is_taking_names?: bool, is_featured?: bool, is_looking_for_performers?: bool} */
         return collect($this->validated())->except('version')->all();
     }
 }

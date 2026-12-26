@@ -36,8 +36,9 @@ class SlotPolicy
         $runsTheSet = app(SetPolicy::class)->runs($person, $set);
 
         if ($jam === null) {
-            // A planned set is between the people on it until it's on a jam (agreed 2026-12-21).
-            if (! app(SetPolicy::class)->involves($person, $set)) {
+            // A planned set is between the people on it until it's on a jam (agreed 2026-12-21),
+            // unless it's looking for performers (agreed 2026-12-26).
+            if (! $set->is_looking_for_performers && ! app(SetPolicy::class)->involves($person, $set)) {
                 return Response::deny("This set isn't on a jam yet.");
             }
         } elseif ($jam->status === JamStatus::Finished) {

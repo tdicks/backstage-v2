@@ -22,6 +22,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
         is_featured: false,
         is_taking_names: false,
         is_taking_names_on_set: true,
+        is_looking_for_performers: false,
         description: null,
         owner: you,
         helpers: [jo],
@@ -38,7 +39,7 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
             reset_played: false,
             put_on_jam: true,
             take_off_jam: false,
-            feature: false, aim: false,
+            feature: false, aim: false, look_for_performers: false,
         },
         songs: [
             {
@@ -181,6 +182,37 @@ describe('A planned set', () => {
         expect(await screen.findByRole('link', { name: 'Friday jam' })).toBeInTheDocument();
         expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
         expect(screen.queryByText(/can see this set until scheduled/)).not.toBeInTheDocument();
+    });
+});
+
+describe('Look for performers (agreed 2026-12-26)', () => {
+    it('pins a planned set up for everyone from its options, with Undo, and says so beside its name', async () => {
+        const set = { ...plannedSet(), abilities: { ...plannedSet().abilities, look_for_performers: true } };
+        let isLooking = false;
+        const calls = fakeApi((call) => {
+            if (call.method === 'PATCH') {
+                isLooking = (call.body as { is_looking_for_performers: boolean }).is_looking_for_performers;
+            }
+
+            return json(200, { data: { ...set, is_looking_for_performers: isLooking } });
+        });
+        await renderWithProviders(
+            <UndoProvider>
+                <SetPageView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Only the people on itcan see this set' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Look for performers' }));
+
+        expect(await screen.findByText('Soul corner is looking for performers')).toBeInTheDocument();
+        expect(await screen.findByText('Looking for performers', { selector: 'span' })).toBeInTheDocument();
+        expect(screen.getByText('Everyone can see this set and put their name down')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as Record<string, unknown>).is_looking_for_performers)).toEqual([true, false]));
     });
 });
 
@@ -340,7 +372,7 @@ describe('Taking a set off its jam', () => {
             is_planned: false,
             jam_id: 3,
             is_taking_names: true,
-            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true, feature: false, aim: false },
+            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true, feature: false, aim: false, look_for_performers: false },
         });
         const sheet: JamSheet = {
             id: 3,
