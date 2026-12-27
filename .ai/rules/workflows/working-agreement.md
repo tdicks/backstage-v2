@@ -15,6 +15,8 @@ session; this replaces re-explaining it in chat.
   app's compiled CSS (copy `public/build/assets/app-*.css` as `app.css`), shared as an Artifact.
   Build once the owner agrees. Record the agreed design and mock-up link in
   `frontend/design-system.md`.
+- Before sharing a mock-up, go through the Design check at the top of `frontend/design-system.md`
+  and fix or point out anything that doesn't match.
 - The back office (Filament) does not need mock-ups.
 - Fewer words: prefer a button or icon to a sentence, and drop words the screen already shows.
 
@@ -27,6 +29,9 @@ session; this replaces re-explaining it in chat.
 - Use they/them for people in copy, mock-ups and notes.
 
 ## Checks before a push
+- Any change people see: screenshot the built screen in the app (phone size, and wide where the
+  layout changes) and go through the Design check at the top of `frontend/design-system.md`, item
+  by item. Mention any miss when reporting the change.
 - PHP: `timeout 250 php artisan test --compact --testsuite=Feature,Unit [--filter=X]`. Always pass
   `--testsuite`: without it the browser suite is picked up and the run hangs.
 - PHP style: `vendor/bin/pint --dirty --format agent`.

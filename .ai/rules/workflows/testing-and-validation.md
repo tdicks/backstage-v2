@@ -30,4 +30,5 @@ Feature and browser tests send a `Referer` of the app's own URL so Sanctum treat
 ## Definition of done
 - Tests for the change pass, plus the checks above for the file types touched.
 - New screens pass the feature-fit test and use the shared building blocks.
+- Screens people see pass the Design check at the top of `frontend/design-system.md` (mock-up and built screen).
 - No new dependency, top-level folder or documentation file without approval.

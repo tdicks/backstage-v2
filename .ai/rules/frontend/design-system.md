@@ -1,5 +1,30 @@
 # Design System
 
+## Design check (agreed 2026-12-27)
+This file is long; these are the rules most often missed. Go through every item, naming each
+element on the screen by its job and the style it uses, at two points: the mock-up, and a
+screenshot of the built screen in the app before pushing. Report anything that doesn't match
+rather than letting it through quietly.
+
+1. **Text styles by job** (Text styles): a card's name (set, jam, section) is `text-heading`; rows,
+   sentences and buttons `text-body`; the grey line under a bold line `text-detail`; badges `text-tag`.
+   A card's name in body text is a miss, even if it's bold.
+2. **One filled button per card, always amber** (Filled buttons and spacing); the rest are plain words.
+3. **Colours mean things**: green okay or someone else's, amber act on it, blue you, red a problem,
+   purple a hint, navy live with a still red on-air dot. Never a colour for decoration.
+4. **Arrows** (Arrows): ⌄ unfolds in place and turns up when open; › opens another page; ↗ leaves
+   Backstage.
+5. **Names are links** to the person's card (ink, 2px dotted link-blue underline); tapping a name
+   never does anything else (check in, remove, pick).
+6. **No modals**; Undo instead of "Are you sure?". Full-screen layers are only the Run sheet and
+   Search everything.
+7. **Spacing** in 8px steps for layout, 4px for small pieces; tap targets 44px or more.
+8. **Shared building blocks**: reuse the component for the concept (song row, person chip, tray,
+   option row) rather than drawing it again.
+9. **Copy** (`copy-and-language.md`): a setting's heading never changes, only its value; values are a
+   word or two; controls are declarative ("Not played"); "Delete" for sets and songs, "Remove" for
+   parts and names; "Collaborator", never "helper"; leave out what someone hasn't filled in.
+
 ## Colours mean things
 Use the tokens, never raw colours, so meaning stays consistent.
 
