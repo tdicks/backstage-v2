@@ -315,9 +315,12 @@ the pill step aside while that line is on screen (it already says what's on). Tw
 
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
-"Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here". Under it, "You and 11 others · Who's here ▾" ("Just you so far" when you're alone, "12 here" when you're not in) opens chips for who's here and, faded, who's
-"Going, not here yet". The host and admins tap a chip to check someone in or out (Undo) and get "+
-Check someone in" (member search) and "+ Write in a guest". Home's next-jam card gets the same "I'm
+"Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here". Under it, "You and 11 others · Who's here ⌄" ("Just you so far" when you're alone, "12 here" when you're not in) opens chips for who's here and, outlined, who's
+"Going, not here yet". Every chip opens the person's card; tapping a name never checks anyone in or
+out (agreed 2026-12-27, mock-up https://claude.ai/artifact/PMuHLtARnsRb2xpC7PmzUV). The host and
+admins get "+ Check someone in" (who's going first, then member search), "− Check someone out" (who's
+here, not you, with when they arrived; hidden when nobody else is here) and "+ Write in a guest", all
+with Undo. Home's next-jam card gets the same "I'm
 here" on the day. Once the jam is on, a member's name on a song still to come gets a small amber "Not
 here yet" (`Slot` `note`) until they check in, and "Who's playing?" puts people who are here first,
 tagged "Here" (`QuickPicks`; checked-in guests are offered as "Here tonight"). Being here counts as

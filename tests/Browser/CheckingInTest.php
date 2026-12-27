@@ -49,3 +49,32 @@ it('checks you in from Home on the day', function (): void {
         ->assertSee('✓ You’re here')
         ->assertNoJavaScriptErrors();
 });
+
+it('lets the host check people in and out with the buttons, while names open cards (agreed 2026-12-27)', function (): void {
+    $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam', 'start_time' => '20:00']);
+    $host = User::factory()->admin()->create();
+    $marcus = User::factory()->create();
+    $marcus->person->update(['name' => 'Marcus']);
+    Attendance::factory()->create(['jam_id' => $jam->id, 'person_id' => $marcus->person->id]);
+    $this->actingAs($host);
+
+    $page = visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('button:has-text("Nobody")')
+        ->assertSee('Going, not here yet · 1')
+        ->assertPresent("a[href='/people/{$marcus->person->id}']")
+        ->click('button:text-is("+ Check someone in")')
+        ->click('[aria-label="Check Marcus in"]')
+        ->assertSee('Checked Marcus in')
+        ->assertSee('Here · 1');
+
+    expect(Attendance::query()->where('person_id', $marcus->person->id)->sole()->checked_in_at)->not->toBeNull();
+
+    $page->click('button:text-is("− Check someone out")')
+        ->click('[aria-label="Check Marcus out"]')
+        ->assertSee('Took Marcus off')
+        ->assertSee('Going, not here yet · 1')
+        ->assertNoJavaScriptErrors();
+
+    expect(Attendance::query()->where('person_id', $marcus->person->id)->sole()->checked_in_at)->toBeNull();
+});

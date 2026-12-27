@@ -56,22 +56,25 @@ export type PersonChipProps = {
     /** Their photo, shown in place of initials (agreed 2026-12-26). Never for guests or former members. */
     photoUrl?: string | null;
     attendance?: Attendance;
+    /** Going but not here yet: outlined, on the paper, rather than filled (agreed 2026-12-27). Not for "you". */
+    isNotHere?: boolean;
     className?: string;
 };
 
 /** A person, wherever one appears: set headers, who's coming, the door view, Who's playing?. */
-export function PersonChip({ kind, name, photoUrl, attendance, className }: PersonChipProps) {
+export function PersonChip({ kind, name, photoUrl, attendance, isNotHere = false, className }: PersonChipProps) {
     const label = kind === 'you' ? 'You' : kind === 'former' ? 'Former member' : (name ?? 'Someone');
     const photo = kind === 'you' || kind === 'someone' ? photoUrl : null;
+    const isOutlined = isNotHere && kind !== 'you';
     const attendanceTone = attendance === 'not-coming' ? 'text-problem-ink' : kind === 'you' ? 'text-you-ink' : 'text-others-ink';
 
     return (
         <span className="inline-flex max-w-full items-center gap-2">
-            <span className={cn(chipStyles({ kind, notComing: attendance === 'not-coming' }), className)}>
+            <span className={cn(chipStyles({ kind, notComing: attendance === 'not-coming' }), isOutlined && 'border-line bg-transparent text-ink', className)}>
                 <span
                     className={cn(
                         'grid size-6.5 shrink-0 place-items-center overflow-hidden rounded-full text-tag font-bold not-italic',
-                        avatarStyles[kind],
+                        isOutlined ? 'bg-line text-ink' : avatarStyles[kind],
                         photo && kind === 'you' && 'ring-2 ring-you',
                     )}
                     aria-hidden="true"

@@ -191,22 +191,36 @@ describe('Checking in on the night', () => {
         expect(within(list).queryByRole('button', { name: '+ Check someone in' })).not.toBeInTheDocument();
     });
 
-    it('lets the host check people in from the list, and write in a guest', async () => {
+    it('lets the host check people in and out with the buttons, and write in a guest; names open cards (agreed 2026-12-27)', async () => {
         const host = checkedIn();
         host.abilities = { ...host.abilities, check_in_others: true };
         const calls = fakeApi((call) => json(200, { data: host, ...(call.url.endsWith('/guests') ? { meta: { person_id: 40 } } : {}) }));
         await renderSheet(host);
 
         await userEvent.click(screen.getByRole('button', { name: /You and 1 other/ }));
-        await userEvent.click(screen.getByRole('button', { name: 'Check Marcus in' }));
+        const here = screen.getByRole('list', { name: 'Here' });
+        const going = screen.getByRole('list', { name: 'Going, not here yet' });
+        expect(within(here).queryByRole('button')).not.toBeInTheDocument();
+        expect(within(going).queryByRole('button')).not.toBeInTheDocument();
+        expect(within(going).getByRole('link', { name: /Marcus/ })).toHaveAttribute('href', `/people/${marcus.id}`);
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Check someone in' }));
+        await userEvent.click(await screen.findByRole('button', { name: /^Check Marcus in/ }));
         expect(await screen.findByText('Checked Marcus in')).toBeInTheDocument();
+
+        const other = host.door!.here.find((entry) => entry.person.kind !== 'you')!.person;
+        await userEvent.click(screen.getByRole('button', { name: '− Check someone out' }));
+        const tray = screen.getByRole('group', { name: 'Check someone out' });
+        expect(within(tray).queryByRole('button', { name: /Check You out/ })).not.toBeInTheDocument();
+        await userEvent.click(within(tray).getByRole('button', { name: new RegExp(`^Check ${other.name} out`) }));
+        expect(await screen.findByText(`Took ${other.name} off who's here`)).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: '+ Write in a guest' }));
         await userEvent.type(screen.getByRole('textbox', { name: "Guest's name" }), 'Big Steve');
         await userEvent.click(screen.getByRole('button', { name: 'Check Big Steve in' }));
         expect(await screen.findByText('Wrote Big Steve in')).toBeInTheDocument();
 
-        expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/here/9', 'POST /api/v1/jams/3/here/guests']);
+        expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/here/9', `DELETE /api/v1/jams/3/here/${other.id}`, 'POST /api/v1/jams/3/here/guests']);
         expect(calls.find((call) => call.url.endsWith('/guests'))?.body).toEqual({ name: 'Big Steve' });
     });
 

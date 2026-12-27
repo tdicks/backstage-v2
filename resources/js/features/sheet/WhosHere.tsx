@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon } from '@heroicons/react/20/solid';
+import { CheckIcon, ChevronDownIcon } from '@heroicons/react/20/solid';
 import { useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { cameFrom } from '@/components/BackLink';
@@ -17,8 +17,8 @@ import { peopleSearchOptions } from './setQueries';
 type Door = NonNullable<JamSheet['door']>;
 
 /** A chip that opens their card (agreed 2026-12-26); former members' chips stay plain. */
-function ChipToCard({ person, title }: { person: Door['going'][number]; title?: string }) {
-    const chip = <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} />;
+function ChipToCard({ person, title, isNotHere = false }: { person: Door['going'][number]; title?: string; isNotHere?: boolean }) {
+    const chip = <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} isNotHere={isNotHere} />;
 
     if (person.kind === 'former') {
         return <span title={title}>{chip}</span>;
@@ -167,15 +167,16 @@ function hereInWords(door: Door): string {
 
 /**
  * Who's here, on the night: a line with a count that opens to who's checked in and who said
- * they're going but hasn't yet. The host and admins can check people in and out from it, check
- * in someone by name, and write a guest in.
+ * they're going but hasn't yet. Every chip opens the person's card; tapping a name never checks
+ * anyone in or out (agreed 2026-12-27). The host and admins check people in and out with the
+ * buttons under the chips, and write a guest in.
  */
 export function WhosHere({ sheet }: { sheet: JamSheet }) {
     const { offerUndo, tell } = useUndo();
     const checkIn = useCheckIn(sheet.id, tell);
     const write = (change: CheckInWrite) => checkIn.mutateAsync(change).catch(() => null);
     const [isOpen, setIsOpen] = useState(false);
-    const [adding, setAdding] = useState<'member' | 'guest' | null>(null);
+    const [adding, setAdding] = useState<'member' | 'out' | 'guest' | null>(null);
     const door = sheet.door;
     const canCheckIn = sheet.abilities.check_in_others;
 
@@ -187,6 +188,8 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
         void write({ kind: 'in', personId });
         offerUndo({ message: `Checked ${name} in`, onUndo: () => void write({ kind: 'out', personId }) });
     };
+
+    const othersHere = door.here.filter((entry) => entry.person.kind !== 'you');
 
     const checkOutPerson = (personId: number, name: string) => {
         void write({ kind: 'out', personId });
@@ -203,7 +206,11 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
             >
                 {hereInWords(door)}
                 <span className="ml-auto font-normal text-muted">
-                    Who's here <span aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
+                    Who's here
+                    <ChevronDownIcon
+                        className={cn('ml-0.5 inline size-5 align-[-4px] transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
+                        aria-hidden="true"
+                    />
                 </span>
             </button>
             {isOpen ? (
@@ -212,18 +219,7 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                     <ul className="flex flex-wrap gap-1.5" aria-label="Here">
                         {door.here.map(({ person, at }) => (
                             <li key={person.id}>
-                                {canCheckIn ? (
-                                    <button
-                                        type="button"
-                                        aria-label={`Take ${person.kind === 'you' ? 'yourself' : person.name} off who's here`}
-                                        onClick={() => (person.kind === 'you' ? void write({ kind: 'you-out' }) : checkOutPerson(person.id, person.name))}
-                                        className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                                    >
-                                        <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} />
-                                    </button>
-                                ) : (
-                                    <ChipToCard person={person} title={`Here since ${at}`} />
-                                )}
+                                <ChipToCard person={person} title={`Here since ${at}`} />
                             </li>
                         ))}
                         {door.here.length === 0 ? <li className="text-body text-muted">Nobody yet.</li> : null}
@@ -232,24 +228,11 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                         <>
                             <h3 className="mt-1 text-tag tracking-wide text-muted uppercase">Going, not here yet · {door.going.length}</h3>
                             <ul className="flex flex-wrap gap-1.5" aria-label="Going, not here yet">
-                                {door.going.map((person) =>
-                                    canCheckIn && person.kind !== 'you' ? (
-                                        <li key={person.id}>
-                                            <button
-                                                type="button"
-                                                aria-label={`Check ${person.name} in`}
-                                                onClick={() => checkInPerson(person.id, person.name)}
-                                                className="rounded-full opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                                            >
-                                                <PersonChip kind={person.kind} name={person.name} photoUrl={person.photo_url} />
-                                            </button>
-                                        </li>
-                                    ) : (
-                                        <li key={person.id} className="opacity-70">
-                                            <ChipToCard person={person} />
-                                        </li>
-                                    ),
-                                )}
+                                {door.going.map((person) => (
+                                    <li key={person.id}>
+                                        <ChipToCard person={person} isNotHere />
+                                    </li>
+                                ))}
                             </ul>
                         </>
                     ) : null}
@@ -264,6 +247,17 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                             >
                                 + Check someone in
                             </button>
+                            {othersHere.length > 0 || adding === 'out' ? (
+                                <button
+                                    type="button"
+                                    aria-expanded={adding === 'out'}
+                                    data-tray-opener=""
+                                    className={cn(addButton)}
+                                    onClick={() => setAdding(adding === 'out' ? null : 'out')}
+                                >
+                                    − Check someone out
+                                </button>
+                            ) : null}
                             <button
                                 type="button"
                                 aria-expanded={adding === 'guest'}
@@ -279,8 +273,29 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
                         <CheckSomeoneInLine
                             jamId={sheet.id}
                             exclude={door.here.map((entry) => entry.person.id)}
+                            going={door.going.filter((person) => person.kind !== 'you' && person.kind !== 'former')}
                             onPick={(person) => checkInPerson(person.id, person.name)}
                         />
+                    ) : null}
+                    {adding === 'out' ? (
+                        <Tray label="Check someone out" pointAt="opener">
+                            <TrayRows>
+                                {othersHere.map(({ person, at }) => (
+                                    <TrayRow
+                                        key={person.id}
+                                        mark="−"
+                                        label={`Check ${person.name} out`}
+                                        title={`Check ${person.name} out`}
+                                        detail={`Here since ${at}`}
+                                        onClick={() => {
+                                            setAdding(null);
+                                            checkOutPerson(person.id, person.name);
+                                        }}
+                                    />
+                                ))}
+                                {othersHere.length === 0 ? <li className="py-3 text-body text-muted">Nobody else is here.</li> : null}
+                            </TrayRows>
+                        </Tray>
                     ) : null}
                     {adding === 'guest' ? (
                         <WriteInGuestLine
@@ -306,7 +321,18 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
 const addButton =
     'inline-flex min-h-10 items-center rounded-[3px] border-[1.5px] border-dashed border-action-quiet px-3 text-detail font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
-function CheckSomeoneInLine({ jamId, exclude, onPick }: { jamId: number; exclude: number[]; onPick: (person: { id: number; name: string }) => void }) {
+/** Who's going but not here yet comes first, with no typing; any other member is found by name. */
+function CheckSomeoneInLine({
+    jamId,
+    exclude,
+    going,
+    onPick,
+}: {
+    jamId: number;
+    exclude: number[];
+    going: Door['going'];
+    onPick: (person: { id: number; name: string }) => void;
+}) {
     const [search, setSearch] = useState('');
     const { data: people = [] } = useQuery(peopleSearchOptions(search, jamId));
     const inputId = useId();
@@ -330,6 +356,21 @@ function CheckSomeoneInLine({ jamId, exclude, onPick }: { jamId: number; exclude
                 onChange={(event) => setSearch(event.target.value)}
                 className={cn(field, 'my-2')}
             />
+            {search.trim().length < 2 && going.length > 0 ? (
+                <TrayRows label="Going">
+                    {going.map((person) => (
+                        <TrayRow
+                            key={person.id}
+                            mark={person.name.trim().charAt(0).toUpperCase()}
+                            tone="others"
+                            label={`Check ${person.name} in`}
+                            title={person.name}
+                            detail="Going"
+                            onClick={() => onPick(person)}
+                        />
+                    ))}
+                </TrayRows>
+            ) : null}
             {search.trim().length >= 2 ? (
                 <TrayRows label="Members">
                     {sorted.map((person) => (
