@@ -2,21 +2,25 @@
 
 namespace App\Support\Sheet;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
 use App\Models\Attendance;
 use App\Models\Person;
 use App\Models\Slot;
+use App\Support\RunningOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * The few members "Who's playing?" suggests for a part, each with a few words on why, in this
- * order: people who've played the song before (latest first), people on this part in your other
- * sets (latest first), then people who play the part. While the jam is on, anyone checked in
- * (guests too) is offered as "Here tonight", and people who are here come first. Someone not going
- * to this jam goes last. An experiment: tune the order here, nowhere else.
+ * The few people "Who's playing?" suggests for a part, each with a few words on why, in this
+ * order: on the jam's day, people already on this part on another song of the jam ("Lead guitar
+ * on Paranoid tonight", agreed 2026-12-27); people who've played the song before (latest first);
+ * people on this part in your other sets (latest first); then people who play the part. While the
+ * jam is on, anyone checked in is offered as "Here tonight", and people who are here come first.
+ * Guests are offered when they're going to or here at this jam. Someone not going goes last.
+ * An experiment: tune the order here, nowhere else.
  */
 class QuickPicks
 {
@@ -34,6 +38,20 @@ class QuickPicks
         $partName = Str::lower($slot->part->name);
         /** @var array<int, string> $reasons */
         $reasons = [];
+
+        if ($set->jam !== null && RunningOrder::isTheDay($set->jam)) {
+            $tonight = $this->otherSlots($slot)
+                ->where('sets.jam_id', $set->jam_id)
+                ->where('slots.part_id', $slot->part_id)
+                ->join('songs', 'songs.id', '=', 'set_songs.song_id')
+                ->orderBy('sets.position')
+                ->orderBy('set_songs.position')
+                ->get(['slots.person_id', 'songs.title']);
+
+            foreach ($tonight as $row) {
+                $reasons[$row->person_id] ??= Str::ucfirst($partName).' on '.$row->getAttribute('title').' tonight';
+            }
+        }
 
         $played = $this->otherSlots($slot)
             ->where('set_songs.song_id', $slot->setSong->song_id)
@@ -87,9 +105,11 @@ class QuickPicks
 
         $people = Person::query()
             ->whereKey(array_keys($reasons))
-            ->where(fn (Builder $query) => $isOn
-                ? $query->whereNotNull('user_id')->orWhereHas('attendances', fn (Builder $here) => $here->where('jam_id', $set->jam_id)->whereNotNull('checked_in_at'))
-                : $query->whereNotNull('user_id'))
+            ->where(fn (Builder $query) => $set->jam_id === null
+                ? $query->whereNotNull('user_id')
+                : $query->whereNotNull('user_id')->orWhereHas('attendances', fn (Builder $at) => $at
+                    ->where('jam_id', $set->jam_id)
+                    ->where(fn (Builder $going) => $going->whereNotNull('checked_in_at')->orWhere('status', AttendanceStatus::Coming->value))))
             ->whereNull('anonymised_at')
             ->whereNull('merged_into_person_id')
             ->with(['attendances' => fn ($query) => $query->where('jam_id', $set->jam_id)])

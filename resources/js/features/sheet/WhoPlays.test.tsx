@@ -162,6 +162,25 @@ describe("Who's playing?", () => {
         expect(calls.filter((call) => call.url.endsWith('/slots/2/picks'))).toHaveLength(1);
     });
 
+    it("offers a guest from tonight with the guest tag and only Put on, as they can't be asked (agreed 2026-12-27)", async () => {
+        const steve: Person = { id: 40, name: 'Big Steve', kind: 'guest', photo_url: null, attendance: 'coming', is_here: true };
+        fakeApi((call) =>
+            new URL(call.url).pathname.endsWith('/picks')
+                ? json(200, { data: [{ person: steve, reason: 'Bass on Paranoid tonight', frees: null }] })
+                : json(200, { data: sheetWith([set([slot(2, 'Bass')])]) }),
+        );
+        await renderSheet(sheetWith([set([slot(2, 'Bass')])]));
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        const line = screen.getByRole('group', { name: "Who's playing bass?" });
+        const row = await within(line).findByRole('button', { name: 'Big Steve, guest, here, Bass on Paranoid tonight' });
+        expect(row).toHaveTextContent('guest');
+        await userEvent.click(row);
+
+        expect(within(line).getByRole('button', { name: 'Put Big Steve on' })).toBeInTheDocument();
+        expect(within(line).queryByRole('button', { name: 'Ask Big Steve' })).not.toBeInTheDocument();
+    });
+
     it('suggests people with why, and asks the one you pick, with Undo', async () => {
         const asked = slot(2, 'Bass', null, [{ id: 40, person: jo, asked_by: sam }]);
         const calls = serve(sheetWith([set([slot(2, 'Bass')])]), (call) => (call.method === 'POST' ? asked : slot(2, 'Bass')));

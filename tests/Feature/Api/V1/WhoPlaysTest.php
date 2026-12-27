@@ -10,6 +10,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\Song;
 use App\Models\User;
 
 /**
@@ -63,6 +64,42 @@ describe('putting someone straight on', function (): void {
 
         expect(Person::query()->whereNull('user_id')->where('name', 'Dave')->count())->toBe(1)
             ->and($drums->fresh()->person_id)->toBeNull();
+    });
+
+    it('checks a written-in guest in while the jam is on, so they can be picked again (agreed 2026-12-27)', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $jam = $slot->setSong->set->jam;
+        $jam->forceFill(['status' => JamStatus::InSession, 'starts_on' => now()->toDateString()])->save();
+
+        $this->actingAs($sam)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'guest_name' => 'Big Steve'])->assertOk();
+
+        $steve = Person::query()->guests()->where('name', 'Big Steve')->sole();
+        $attendance = Attendance::query()->where('jam_id', $jam->id)->where('person_id', $steve->id)->sole();
+        expect($attendance->checked_in_at)->not->toBeNull()
+            ->and($attendance->status->value)->toBe('coming');
+    });
+
+    it('counts a guest written in before check-in opens as going, not here', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $jam = $slot->setSong->set->jam;
+
+        $this->actingAs($sam)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'guest_name' => 'Big Steve'])->assertOk();
+
+        $attendance = Attendance::query()->where('jam_id', $jam->id)->sole();
+        expect($attendance->checked_in_at)->toBeNull()
+            ->and($attendance->status->value)->toBe('coming');
+    });
+
+    it('reuses a guest written in at the door when they are written in on a part', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $jam = $slot->setSong->set->jam;
+        $jam->forceFill(['status' => JamStatus::InSession, 'starts_on' => now()->toDateString()])->save();
+        $steve = Person::factory()->guest()->create(['name' => 'Big Steve']);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $steve->id]);
+
+        $this->actingAs($sam)->postJson(route('api.v1.slots.put-on', $slot), ['version' => 1, 'guest_name' => 'big steve'])
+            ->assertOk()
+            ->assertJsonPath('data.person.id', $steve->id);
     });
 
     it("won't put someone on a part that clashes with theirs on the song", function (): void {
@@ -246,6 +283,41 @@ describe('quick picks', function (): void {
             ->assertJsonPath('data.*.person.name', ['Jo', 'Big Steve', 'Alex'])
             ->assertJsonPath('data.*.reason', ['Plays bass', 'Here tonight', 'Plays bass'])
             ->assertJsonPath('data.*.person.is_here', [true, true, false]);
+    });
+
+    it('puts people on this part elsewhere tonight first, guests too (agreed 2026-12-27)', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $set = $slot->setSong->set;
+        $set->jam->forceFill(['status' => JamStatus::InSession, 'starts_on' => now()->toDateString()])->save();
+        $bass = Part::query()->where('key', 'bass')->sole();
+        $alex = member('Alex');
+        $alex->person->parts()->attach($bass);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $set->jam_id, 'person_id' => $alex->person->id]);
+        $steve = Person::factory()->guest()->create(['name' => 'Big Steve']);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $set->jam_id, 'person_id' => $steve->id]);
+        $paranoid = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => 'Paranoid'])->id]);
+        Slot::factory()->for($paranoid)->forPart('bass')->create(['person_id' => $steve->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.slots.picks', $slot))
+            ->assertJsonPath('data.*.person.name', ['Big Steve', 'Alex'])
+            ->assertJsonPath('data.*.reason', ['Bass on Paranoid tonight', 'Plays bass']);
+    });
+
+    it('offers a guest who is going to this jam, but not guests from elsewhere', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $set = $slot->setSong->set;
+        $set->jam->forceFill(['starts_on' => now()->toDateString()])->save();
+        $steve = Person::factory()->guest()->create(['name' => 'Big Steve']);
+        Attendance::factory()->create(['jam_id' => $set->jam_id, 'person_id' => $steve->id]);
+        $dave = Person::factory()->guest()->create(['name' => 'Dave']);
+        foreach ([$steve, $dave] as $guest) {
+            $other = SetSong::factory()->for($set)->create();
+            Slot::factory()->for($other)->forPart('bass')->create(['person_id' => $guest->id]);
+        }
+        $elsewhere = Set::factory()->create();
+        Attendance::factory()->create(['jam_id' => $elsewhere->jam_id, 'person_id' => $dave->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.slots.picks', $slot))->assertJsonPath('data.*.person.name', ['Big Steve']);
     });
 
     it("doesn't change the order before the night", function (): void {

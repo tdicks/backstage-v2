@@ -2,14 +2,18 @@
 
 namespace App\Actions\Sheet;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\NoticeType;
 use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
+use App\Models\Attendance;
+use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\User;
 use App\Support\Notices;
+use App\Support\RunningOrder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -94,23 +98,47 @@ class ChooseWhoPlays
     }
 
     /**
-     * Writes in someone without an account. A guest already written in on this jam with the same
-     * name (ignoring case) is the same guest; otherwise a new guest is made.
+     * Writes in someone without an account. A guest already on this jam with the same name
+     * (ignoring case), on the sheet or checked in, is the same guest; otherwise a new guest is made.
+     * On a jam, being written in also checks them in once check-in is open, or counts them as going
+     * before that, so they're offered for other parts tonight (agreed 2026-12-27).
      */
     public function writeInGuest(User $user, Slot $slot, int $version, string $name): Slot
     {
         Slot::loadForSheet($slot);
         Gate::forUser($user)->authorize('manage', $slot);
-        $jamId = $slot->setSong->set->jam_id;
+        $jam = $slot->setSong->set->jam;
 
         $guest = Person::query()
-            ->whereNull('user_id')
-            ->whereNull('anonymised_at')
+            ->guests()
             ->whereRaw('lower(name) = ?', [mb_strtolower($name)])
-            ->whereHas('slots.setSong.set', fn ($query) => $query->where('jam_id', $jamId))
+            ->when($jam !== null, fn ($query) => $query->where(fn ($onJam) => $onJam
+                ->whereHas('slots.setSong.set', fn ($sets) => $sets->where('jam_id', $jam?->id))
+                ->orWhereHas('attendances', fn ($attendances) => $attendances->where('jam_id', $jam?->id))))
+            ->when($jam === null, fn ($query) => $query->whereRaw('1 = 0'))
             ->first() ?? Person::query()->create(['name' => $name]);
 
-        return $this->putOn($user, $slot, $version, $guest);
+        $slot = $this->putOn($user, $slot, $version, $guest);
+
+        if ($jam !== null) {
+            $this->markGuestAtJam($jam, $guest);
+        }
+
+        return $slot;
+    }
+
+    /** A written-in guest is here once check-in is open, and going before that. */
+    private function markGuestAtJam(Jam $jam, Person $guest): void
+    {
+        $attendance = Attendance::query()->where('jam_id', $jam->id)->where('person_id', $guest->id)->first()
+            ?? (new Attendance)->forceFill(['jam_id' => $jam->id, 'person_id' => $guest->id]);
+        $attendance->status = AttendanceStatus::Coming;
+
+        if (RunningOrder::isCheckInOpen($jam)) {
+            $attendance->checked_in_at ??= now();
+        }
+
+        $attendance->save();
     }
 
     /**

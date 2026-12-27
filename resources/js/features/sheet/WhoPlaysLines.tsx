@@ -76,7 +76,7 @@ function PickRow({
             tone="others"
             title={person.name}
             detail={reason}
-            label={`${person.name}, ${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
+            label={`${person.name}, ${person.kind === 'guest' ? 'guest, ' : ''}${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
             isExpanded={isSelected}
             isDim={person.attendance === 'not_coming'}
             onClick={onSelect}
@@ -85,6 +85,11 @@ function PickRow({
                     {frees ? (
                         <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-2 text-tag text-action-ink">
                             Frees {frees}
+                        </span>
+                    ) : null}
+                    {person.kind === 'guest' ? (
+                        <span aria-hidden="true" className="rounded-[3px] border border-dashed border-others px-2 text-tag text-others-ink">
+                            guest
                         </span>
                     ) : null}
                     {person.is_here ? (
@@ -218,7 +223,7 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
                   choice={choice}
                   isSelected={selectedId === choice.person.id}
                   onSelect={() => setSelectedId(selectedId === choice.person.id ? null : choice.person.id)}
-                  onAsk={canAsk ? () => ask(choice) : undefined}
+                  onAsk={canAsk && choice.person.kind !== 'guest' ? () => ask(choice) : undefined}
                   onPutOn={() => putOn(choice)}
               />
           ));

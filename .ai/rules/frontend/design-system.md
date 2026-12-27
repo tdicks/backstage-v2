@@ -328,7 +328,13 @@ here, not you, with when they arrived; hidden when nobody else is here) and "+ W
 with Undo. Home's next-jam card gets the same "I'm
 here" on the day. Once the jam is on, a member's name on a song still to come gets a small amber "Not
 here yet" (`Slot` `note`) until they check in, and "Who's playing?" puts people who are here first,
-tagged "Here" (`QuickPicks`; checked-in guests are offered as "Here tonight"). Being here counts as
+tagged "Here" (`QuickPicks`; checked-in guests are offered as "Here tonight"). Guests (agreed
+2026-12-27, mock-up https://claude.ai/artifact/X1JFq9Jcicfq2dA4Tm3vg6): writing a guest in on a part
+checks them in once check-in is open (going before that), so they're offered for other parts without
+retyping; on the jam's day anyone already on the same part on another song comes first, "Lead guitar
+on Paranoid tonight" (members too, worked out from tonight's songs, nothing stored). Guest rows carry
+a dashed "guest" tag and offer only "Put Big Steve on" (guests can't be asked). Undo of a write-in
+takes the name off the part; the guest stays checked in (the host has "− Check someone out"). Being here counts as
 going. Location-based check-in was considered and left for later: a web app can't see location in
 the background, so check-out on leaving isn't possible.
 

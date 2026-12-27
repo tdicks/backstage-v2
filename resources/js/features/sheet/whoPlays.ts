@@ -146,9 +146,10 @@ export function useWhoPlays(jamId: number, onProblem: (message: string) => void)
             }
             onProblem(messageOf(error, "Couldn't save that."));
         },
-        onSettled: async (_slot, _error, write) => {
+        onSettled: async () => {
             void queryClient.invalidateQueries({ queryKey: sheetKeys.jams() });
-            void queryClient.invalidateQueries({ queryKey: ['slots', write.slotId, 'picks'] });
+            // Every part's suggestions: someone put on one part can be the reason on another (agreed 2026-12-27).
+            void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'slots' && query.queryKey[2] === 'picks' });
             void queryClient.invalidateQueries({ queryKey: ['home'] });
             void queryClient.invalidateQueries({ queryKey: ['sets'] });
             await queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId) });
