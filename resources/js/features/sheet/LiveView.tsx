@@ -9,6 +9,7 @@ import { LiveSheetProvider } from './liveSheet';
 import { goToSetEvent, NowStrip, primary, RunningOrderList, useNight } from './NowStrip';
 import { FinishJam } from './FinishJam';
 import { OnNowSet, useTickOff } from './RunSheet';
+import { RunSheetNewSet } from './RunSheetNewSet';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
 import { liveInWords, seesEstimates, songStartsAt, yourTurnInWords } from './tonight';
 
@@ -240,6 +241,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                         </div>
                         <div className="flex flex-col gap-4 px-3 lg:px-0">
                             {sheet.sets.length > 0 ? <RunningOrderList sheet={sheet} onGoToSet={onGoToSet} /> : null}
+                            <RunSheetNewSet sheet={sheet} />
                             <FinishJam sheet={sheet} />
                         </div>
                     </div>

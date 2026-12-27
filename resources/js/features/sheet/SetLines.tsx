@@ -159,13 +159,19 @@ export function AddSongLine({
     onAdd,
     noteFor,
     isPrimary = false,
+    startsOpen = false,
+    onDone,
 }: {
     onAdd: (song: SongbookSong) => void;
     noteFor?: (song: SongbookSong) => SameSongNote | null;
     /** The page's one filled button (a set's page, agreed 2026-12-23). */
     isPrimary?: boolean;
+    /** Opens with the search ready, as for a set just started on the run sheet. */
+    startsOpen?: boolean;
+    /** Done also finishes whatever the line is part of. */
+    onDone?: () => void;
 }) {
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(startsOpen);
     const [search, setSearch] = useState('');
     const [isWritingIn, setIsWritingIn] = useState(false);
     const { data, isFetching, isPlaceholderData } = useQuery(songSearchOptions(search));
@@ -279,7 +285,14 @@ export function AddSongLine({
                 </ul>
             ) : null}
             <span className="flex w-full justify-end">
-                <button type="button" onClick={() => setIsOpen(false)} className={plainButton}>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setIsOpen(false);
+                        onDone?.();
+                    }}
+                    className={plainButton}
+                >
                     Done
                 </button>
             </span>

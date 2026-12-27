@@ -197,6 +197,57 @@ describe('The Now strip', () => {
         expect(within(await screen.findByRole('dialog')).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
     });
 
+    it('starts a set from the run sheet, stays on it, and adds songs there (agreed 2026-12-27)', async () => {
+        const sheet = liveSheetWithMoreToCome({ arrange: true, start_set: true });
+        const started = set(5, 'Soul corner', []);
+        const ace = { id: 1050, title: 'Ace of Spades', artist: 'Motörhead', is_standard: false, parts: ['Vocals', 'Bass', 'Drums'] };
+        const calls = fakeApi((call) => {
+            const path = new URL(call.url).pathname;
+
+            if (path.endsWith('/songs') && call.method === 'GET') {
+                return json(200, { data: [ace], meta: { written_as: null } });
+            }
+
+            if (path.endsWith('/songs/deezer') || path.endsWith('/artists')) {
+                return json(200, { data: [], meta: { reachable: true } });
+            }
+
+            if (call.method === 'POST' && path.endsWith('/jams/3/sets')) {
+                sheet.sets.push(started);
+                sheet.tonight!.sets.push({ set_id: 5, state: 'to_come', place: 3 });
+
+                return json(201, { data: started });
+            }
+
+            if (call.method === 'POST' && path.endsWith('/sets/5/songs')) {
+                started.songs.push(song(30, 'Ace of Spades', []));
+
+                return json(200, { data: started });
+            }
+
+            return json(200, { data: sheet });
+        });
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
+        await userEvent.click(within(view).getByRole('button', { name: '+ Start a new set' }));
+        await userEvent.type(within(view).getByRole('textbox', { name: 'Set name' }), 'Soul corner{Enter}');
+
+        expect(await screen.findByText('Started Soul corner')).toBeInTheDocument();
+        const songs = await within(view).findByRole('region', { name: 'Songs in Soul corner' });
+        expect(screen.getByRole('dialog', { name: 'Run sheet' })).toBeInTheDocument();
+        expect(songs).toHaveTextContent('No songs yet.');
+
+        await userEvent.type(within(songs).getByLabelText('Add a song'), 'Ace of');
+        await userEvent.click(await within(songs).findByRole('button', { name: 'Add Ace of Spades by Motörhead' }));
+        expect(await screen.findByText('Added Ace of Spades')).toBeInTheDocument();
+
+        await userEvent.click(within(songs).getByRole('button', { name: 'Done' }));
+        expect(within(view).getByRole('button', { name: '+ Start a new set' })).toBeInTheDocument();
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/sets', 'POST /api/v1/sets/5/songs']);
+    });
+
     it('ticks off the song on now with the big button in the run sheet, and Undo takes the tick off (agreed 2026-12-25)', async () => {
         const sheet = liveSheetWithMoreToCome({ arrange: true });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheet : sheet.sets[0] }));

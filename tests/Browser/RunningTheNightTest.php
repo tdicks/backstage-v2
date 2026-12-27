@@ -292,3 +292,29 @@ it('moves a set in the running order from the arrows on its row, without unfoldi
 
     expect($third->fresh()->running_order)->toBe(2);
 });
+
+it('starts a set from the run sheet and adds its songs there, without leaving it (agreed 2026-12-27)', function (): void {
+    ['jam' => $jam] = liveJam();
+    Song::factory()->create(['title' => 'Ace of Spades', 'artist' => 'Motörhead']);
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
+        ->click('[role="dialog"] button:text-is("+ Start a new set")')
+        ->type('[role="dialog"] input[aria-label="Set name"]', 'Soul corner')
+        ->click('[role="dialog"] button:text-is("Start set")')
+        ->assertSee('Started Soul corner')
+        ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
+        ->type('[role="dialog"] section[aria-label="Songs in Soul corner"] input', 'Ace of')
+        ->click('[aria-label="Add Ace of Spades by Motörhead"]')
+        ->assertSee('Added Ace of Spades')
+        ->screenshot(filename: 'run-sheet-new-set')
+        ->click('[role="dialog"] section[aria-label="Songs in Soul corner"] button:text-is("Done")')
+        ->assertVisible('[role="dialog"] button:text-is("+ Start a new set")')
+        ->assertNoJavaScriptErrors();
+
+    $set = Set::query()->where('name', 'Soul corner')->sole();
+    expect($set->jam_id)->toBe($jam->id)
+        ->and($set->setSongs()->count())->toBe(1);
+});

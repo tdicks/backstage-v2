@@ -293,6 +293,11 @@ the desk, a page title ("Run sheet" or "Running order") over "Friday jam · on n
 paper row. Navy is only the band on top of the set on stage, with its still red dot; the big amber
 tick sits inside that card and is the one filled button. The finish line and Finish the jam (an
 outlined button, the same as at the bottom of the jam page) close the list.
+Above Finish the jam, "+ Start a new set" (agreed 2026-12-27, mock-up
+https://claude.ai/artifact/P9iSxGce1kR6jwpq6UmsRA), for whoever can start a set on the sheet: the same
+dashed button and card as on the jam page. Start set keeps the view open: the set joins the end of
+the order (Undo) and a paper card with its name, its songs and the song search open (`AddSongLine`
+`startsOpen`) takes the button's place; the search's Done finishes it.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
