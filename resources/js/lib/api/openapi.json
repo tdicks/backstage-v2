@@ -10065,6 +10065,9 @@
                             "check_in_others": {
                                 "type": "boolean"
                             },
+                            "write_in_guest": {
+                                "type": "boolean"
+                            },
                             "update": {
                                 "type": "boolean"
                             },
@@ -10097,6 +10100,7 @@
                             "set_attendance",
                             "check_in",
                             "check_in_others",
+                            "write_in_guest",
                             "update",
                             "delete",
                             "start_set",
@@ -11058,6 +11062,31 @@
                     "sets_played": {
                         "type": "integer",
                         "minimum": 0
+                    },
+                    "tonight": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "jam": {
+                                "type": "string"
+                            },
+                            "since": {
+                                "type": "string"
+                            },
+                            "written_in_by": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "jam",
+                            "since",
+                            "written_in_by"
+                        ]
                     }
                 },
                 "required": [
@@ -11069,7 +11098,8 @@
                     "bio",
                     "parts",
                     "sets",
-                    "sets_played"
+                    "sets_played",
+                    "tonight"
                 ],
                 "title": "PersonCardResource"
             },

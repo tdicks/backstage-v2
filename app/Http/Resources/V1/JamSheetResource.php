@@ -54,6 +54,7 @@ class JamSheetResource extends JsonResource
                 'set_attendance' => Gate::forUser($request->user())->allows('setAttendance', $this->resource),
                 'check_in' => $request->user()?->person !== null && $gate->allows('checkIn', [$this->resource, $request->user()->person]),
                 'check_in_others' => $gate->allows('checkInOthers', $this->resource),
+                'write_in_guest' => $gate->allows('writeInGuest', $this->resource),
                 'update' => Gate::forUser($request->user())->allows('update', $this->resource),
                 'delete' => Gate::forUser($request->user())->allows('delete', $this->resource),
                 'start_set' => Gate::forUser($request->user())->allows('start', [Set::class, $this->resource]),

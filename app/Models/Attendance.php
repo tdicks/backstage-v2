@@ -44,4 +44,10 @@ class Attendance extends Model
     {
         return $this->belongsTo(Person::class);
     }
+
+    /** @return BelongsTo<Person, $this> */
+    public function writtenInBy(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'written_in_by_person_id');
+    }
 }

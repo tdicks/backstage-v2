@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "I'm here": checking in on the night, yourself or (for the host and admins) someone else or a
- * written-in guest. Being here also counts as going. Checking out ("Not here", or Undo)
+ * "I'm here": checking in on the night, yourself or (for the host and admins) someone else; and
+ * writing in a guest, which anyone can (agreed 2026-12-27), remembering who did. Being here also counts as going. Checking out ("Not here", or Undo)
  * only clears the check-in.
  */
 class CheckIn
@@ -46,7 +46,7 @@ class CheckIn
      */
     public function writeInGuest(User $user, Jam $jam, string $name): Person
     {
-        Gate::forUser($user)->authorize('checkInOthers', $jam);
+        Gate::forUser($user)->authorize('writeInGuest', $jam);
 
         $guest = Person::query()
             ->guests()
@@ -56,7 +56,11 @@ class CheckIn
                 ->orWhereHas('attendances', fn ($attendances) => $attendances->where('jam_id', $jam->id)))
             ->first() ?? Person::query()->create(['name' => $name]);
 
-        $this->handle($user, $jam, $guest);
+        $attendance = $this->attendance($jam, $guest);
+        $attendance->status = AttendanceStatus::Coming;
+        $attendance->checked_in_at ??= now();
+        $attendance->written_in_by_person_id ??= $user->person?->id;
+        $attendance->save();
 
         return $guest;
     }

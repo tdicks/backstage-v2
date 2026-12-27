@@ -62,6 +62,7 @@ function standInSheet(set: SheetSet): JamSheet {
             set_attendance: false,
             check_in: false,
             check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: false,

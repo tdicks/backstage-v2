@@ -29,6 +29,7 @@ const priya: PersonCard = {
     parts: ['Vocals', 'Keys'],
     sets: [{ id: 9, name: 'Soul corner', jam: 'Friday jam', starts_on: '2027-01-08', role: 'runs', parts: [{ part: 'Vocals', songs: 4 }] }],
     sets_played: 23,
+    tonight: null,
 };
 
 async function renderPeople() {
@@ -86,6 +87,23 @@ describe('PersonCardView', () => {
         expect(screen.getByText(/runs it · vocals on 4 songs/)).toBeInTheDocument();
         expect(screen.getByText('On 23 sets since joining')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: /Add a photo/ })).not.toBeInTheDocument();
+    });
+
+    it('tells the host who wrote a guest in, while the jam is on (agreed 2026-12-27)', async () => {
+        await renderCard({
+            ...priya,
+            id: 41,
+            name: 'Alex Rivera',
+            is_guest: true,
+            bio: null,
+            parts: [],
+            sets: [],
+            sets_played: 0,
+            tonight: { jam: 'Friday jam', since: '20:15', written_in_by: 'Sam' },
+        });
+
+        expect(screen.getByText('Here at Friday jam')).toBeInTheDocument();
+        expect(screen.getByText('Since 20:15 · written in by Sam')).toBeInTheDocument();
     });
 
     it('leaves out what they have not filled in, rather than saying so', async () => {

@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\JamStatus;
+use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\User;
@@ -148,10 +149,17 @@ class JamPolicy
             : Response::deny('The running order can be changed on the day.');
     }
 
-    /** Checking yourself in ("I'm here"), or someone else in for the host and admins, while check-in is open. */
+    /**
+     * Checking yourself in ("I'm here"), or someone else in for the host and admins, while check-in
+     * is open. Whoever wrote a guest in can also take that back (Undo) or put it right again.
+     */
     public function checkIn(User $user, Jam $jam, Person $person): Response
     {
         if ($person->id !== $user->person?->id) {
+            if ($this->wroteInGuest($user, $jam, $person) && ! $this->hosts($user, $jam)) {
+                return $this->writeInGuest($user, $jam);
+            }
+
             return $this->checkInOthers($user, $jam);
         }
 
@@ -173,6 +181,33 @@ class JamPolicy
         }
 
         return RunningOrder::isCheckInOpen($jam) ? Response::allow() : Response::deny('Checking in opens an hour before the jam starts.');
+    }
+
+    /**
+     * Writing in a guest at the door (agreed 2026-12-27, mock-up https://claude.ai/artifact/A5Dqc3XdBumvL53hK9pYGd):
+     * anyone with an account while check-in is open, say for friends new to the jam. Members check
+     * themselves in; checking other members in and out stays with the host and admins.
+     */
+    public function writeInGuest(User $user, Jam $jam): Response
+    {
+        if ($this->hosts($user, $jam)) {
+            return $this->checkInOthers($user, $jam);
+        }
+
+        if ($user->person === null) {
+            return Response::deny('Only members can write in a guest.');
+        }
+
+        return RunningOrder::isCheckInOpen($jam) ? Response::allow() : Response::deny('Checking in opens an hour before the jam starts.');
+    }
+
+    private function wroteInGuest(User $user, Jam $jam, Person $person): bool
+    {
+        return $user->person !== null && $person->isGuest() && Attendance::query()
+            ->where('jam_id', $jam->id)
+            ->where('person_id', $person->id)
+            ->where('written_in_by_person_id', $user->person->id)
+            ->exists();
     }
 
     /** Bringing back a deleted jam: admins, from the back office. */

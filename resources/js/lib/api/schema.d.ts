@@ -2133,6 +2133,7 @@ export interface components {
                 set_attendance: boolean;
                 check_in: boolean;
                 check_in_others: boolean;
+                write_in_guest: boolean;
                 update: boolean;
                 delete: boolean;
                 start_set: boolean;
@@ -2362,6 +2363,11 @@ export interface components {
                 }[];
             }[];
             sets_played: number;
+            tonight: {
+                jam: string;
+                since: string;
+                written_in_by: string | null;
+            } | null;
         };
         /** PersonResource */
         PersonResource: {

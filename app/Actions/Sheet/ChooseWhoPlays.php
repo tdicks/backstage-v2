@@ -121,18 +121,19 @@ class ChooseWhoPlays
         $slot = $this->putOn($user, $slot, $version, $guest);
 
         if ($jam !== null) {
-            $this->markGuestAtJam($jam, $guest);
+            $this->markGuestAtJam($jam, $guest, $user);
         }
 
         return $slot;
     }
 
     /** A written-in guest is here once check-in is open, and going before that. */
-    private function markGuestAtJam(Jam $jam, Person $guest): void
+    private function markGuestAtJam(Jam $jam, Person $guest, User $user): void
     {
         $attendance = Attendance::query()->where('jam_id', $jam->id)->where('person_id', $guest->id)->first()
             ?? (new Attendance)->forceFill(['jam_id' => $jam->id, 'person_id' => $guest->id]);
         $attendance->status = AttendanceStatus::Coming;
+        $attendance->written_in_by_person_id ??= $user->person?->id;
 
         if (RunningOrder::isCheckInOpen($jam)) {
             $attendance->checked_in_at ??= now();

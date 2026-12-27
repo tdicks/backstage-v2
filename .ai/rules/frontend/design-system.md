@@ -352,7 +352,9 @@ name for screen readers. It opens the run sheet for whoever can do something the
 whoever is on stage while their set is on, as they tick songs off there); everyone else goes to the
 live jam's page, at the top (agreed 2026-12-27, mock-up https://claude.ai/artifact/XNVL9gKpKXubzX99QX6zLy).
 The jam page's Now line has "Run sheet ›" for the same people and no link for anyone else, and there's
-no members' running order overlay. It doesn't move the jam on: ticking and Start live
+no members' running order overlay. On the jam page's Who's here, members get "+ Write in a guest" only (agreed
+2026-12-27, mock-up https://claude.ai/artifact/A5Dqc3XdBumvL53hK9pYGd); a guest's card shows the host
+and admins "Here at {jam} · Since 20:15 · written in by Sam" while the jam is on. It doesn't move the jam on: ticking and Start live
 only on the sheet, the strip and the run sheet, so they're pressed on purpose. Both
 open the running order (the run sheet) full screen, the one allowed full-screen view: the `live` search parameter,
 so Close, Escape and the back gesture all close it and you land where you were. Inside, what's on

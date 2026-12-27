@@ -169,7 +169,7 @@ function hereInWords(door: Door): string {
  * Who's here, on the night: a line with a count that opens to who's checked in and who said
  * they're going but hasn't yet. Every chip opens the person's card; tapping a name never checks
  * anyone in or out (agreed 2026-12-27). The host and admins check people in and out with the
- * buttons under the chips, and write a guest in.
+ * buttons under the chips; anyone can write a guest in.
  */
 export function WhosHere({ sheet, isAlwaysOpen = false }: { sheet: JamSheet; isAlwaysOpen?: boolean }) {
     const { offerUndo, tell } = useUndo();
@@ -181,6 +181,9 @@ export function WhosHere({ sheet, isAlwaysOpen = false }: { sheet: JamSheet; isA
     const [adding, setAdding] = useState<'member' | 'out' | 'guest' | null>(null);
     const door = sheet.door;
     const canCheckIn = sheet.abilities.check_in_others;
+    // Anyone can write in a guest (agreed 2026-12-27, mock-up https://claude.ai/artifact/A5Dqc3XdBumvL53hK9pYGd);
+    // members check themselves in, so checking members in and out stays with the host and admins.
+    const canWriteInGuest = canCheckIn || sheet.abilities.write_in_guest;
 
     if (door === null) {
         return null;
@@ -240,18 +243,20 @@ export function WhosHere({ sheet, isAlwaysOpen = false }: { sheet: JamSheet; isA
                             </ul>
                         </>
                     ) : null}
-                    {canCheckIn ? (
+                    {canWriteInGuest ? (
                         <div className="mt-1 flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                aria-expanded={adding === 'member'}
-                                data-tray-opener=""
-                                className={cn(addButton)}
-                                onClick={() => setAdding(adding === 'member' ? null : 'member')}
-                            >
-                                + Check someone in
-                            </button>
-                            {othersHere.length > 0 || adding === 'out' ? (
+                            {canCheckIn ? (
+                                <button
+                                    type="button"
+                                    aria-expanded={adding === 'member'}
+                                    data-tray-opener=""
+                                    className={cn(addButton)}
+                                    onClick={() => setAdding(adding === 'member' ? null : 'member')}
+                                >
+                                    + Check someone in
+                                </button>
+                            ) : null}
+                            {canCheckIn && (othersHere.length > 0 || adding === 'out') ? (
                                 <button
                                     type="button"
                                     aria-expanded={adding === 'out'}

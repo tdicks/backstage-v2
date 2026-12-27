@@ -118,6 +118,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
             set_attendance: true,
             check_in: false,
             check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: false,
@@ -304,7 +305,7 @@ describe('The Now strip', () => {
     });
 
     it('lays the run sheet out as Stage, Order and People, with who is on songs to come and not here first (agreed 2026-12-27)', async () => {
-        const sheet = liveSheetWithMoreToCome({ arrange: true, check_in_others: true, finish_jam: true });
+        const sheet = liveSheetWithMoreToCome({ arrange: true, check_in_others: true, write_in_guest: false, finish_jam: true });
         sheet.door = { here: [{ person: { ...you, is_here: true }, at: '19:40' }], going: [jo] };
         sheet.sets
             .flatMap((each) => each.songs)

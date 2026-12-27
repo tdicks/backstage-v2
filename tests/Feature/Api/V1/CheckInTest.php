@@ -163,7 +163,59 @@ describe('checking someone else in', function (): void {
         $this->actingAs($host)->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'big steve'])->assertJsonPath('meta.person_id', $first);
 
         expect(Person::query()->guests()->count())->toBe(1);
-        $this->actingAs(hereMember('Sam'))->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'Someone'])->assertForbidden();
+    });
+
+    it('lets any member write in a guest once check-in opens, and remembers who did (agreed 2026-12-27)', function (): void {
+        $sam = hereMember('Sam');
+        $jam = fridayAt('18:50');
+
+        $this->actingAs($sam)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.abilities.write_in_guest', false);
+        $this->actingAs($sam)->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'Alex Rivera'])->assertForbidden();
+
+        $this->travelTo(CarbonImmutable::parse('2027-01-08 20:15', 'Europe/London'));
+        $this->actingAs($sam)->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.abilities.write_in_guest', true)
+            ->assertJsonPath('data.abilities.check_in_others', false);
+        $alex = $this->actingAs($sam)->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'Alex Rivera'])
+            ->assertOk()
+            ->assertJsonPath('data.door.here.0.person.name', 'Alex Rivera')
+            ->json('meta.person_id');
+
+        expect(Attendance::query()->where('person_id', $alex)->value('written_in_by_person_id'))->toBe($sam->person->id);
+    });
+
+    it('lets whoever wrote a guest in take it back, but not check other members or guests in or out', function (): void {
+        $sam = hereMember('Sam');
+        $kim = hereMember('Kim');
+        $jam = fridayAt('20:15');
+        $alex = $this->actingAs($sam)->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'Alex Rivera'])->json('meta.person_id');
+        $dee = $this->actingAs($kim)->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'Dee'])->json('meta.person_id');
+
+        // Undo: Sam takes Alex back off who's here, and can put them back.
+        $this->actingAs($sam)->deleteJson(route('api.v1.jams.here.destroy', [$jam, $alex]))->assertOk();
+        $this->actingAs($sam)->putJson(route('api.v1.jams.here.store', [$jam, $alex]))->assertOk();
+        // Not someone else's guest, and not another member.
+        $this->actingAs($sam)->deleteJson(route('api.v1.jams.here.destroy', [$jam, $dee]))->assertForbidden();
+        $this->actingAs($sam)->putJson(route('api.v1.jams.here.store', [$jam, $kim->person]))->assertForbidden();
+    });
+
+    it('shows the host who wrote a guest in on the guest\'s card, while the jam is on', function (): void {
+        $host = hereMember('Lee');
+        $sam = hereMember('Sam');
+        $jam = fridayAt('20:15', ['host_person_id' => $host->person->id, 'status' => JamStatus::InSession]);
+        $alex = $this->actingAs($sam)->postJson(route('api.v1.jams.here.guest', $jam), ['name' => 'Alex Rivera'])->json('meta.person_id');
+
+        $this->actingAs($host)->getJson(route('api.v1.people.show', $alex))
+            ->assertJsonPath('data.tonight', ['jam' => $jam->name, 'since' => '20:15', 'written_in_by' => 'Sam']);
+        $this->actingAs($sam)->getJson(route('api.v1.people.show', $alex))->assertJsonPath('data.tonight', null);
+
+        // Someone who checked themselves in has no "written in by".
+        $this->actingAs($sam)->putJson(route('api.v1.jams.here.you.store', $jam))->assertOk();
+        $this->actingAs($host)->getJson(route('api.v1.people.show', $sam->person))
+            ->assertJsonPath('data.tonight.written_in_by', null);
+
+        $jam->update(['status' => JamStatus::Finished]);
+        $this->actingAs($host)->getJson(route('api.v1.people.show', $alex))->assertJsonPath('data.tonight', null);
     });
 
     it("won't check in a former member", function (): void {

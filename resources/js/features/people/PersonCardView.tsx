@@ -61,6 +61,17 @@ export function PersonCardView({ personId }: { personId: number }) {
                         <p className={cn('text-body', isEmpty ? 'text-muted' : 'font-semibold')}>{isEmpty ? 'A guest' : playsInWords(person.parts)}</p>
                     )}
                 </div>
+                {person.tonight ? (
+                    // For the host and admins while the jam is on: who wrote a guest in (agreed 2026-12-27).
+                    <p className="flex w-full flex-col rounded-[4px] bg-page px-3.5 py-2.5 text-left">
+                        <b className="text-body font-semibold">Here at {person.tonight.jam}</b>
+                        <span className="text-detail text-muted">
+                            {['Since ' + person.tonight.since, person.tonight.written_in_by ? `written in by ${person.tonight.written_in_by}` : null]
+                                .filter(Boolean)
+                                .join(' · ')}
+                        </span>
+                    </p>
+                ) : null}
                 {person.bio ? <p className="w-full rounded-[4px] bg-page px-3.5 py-3 text-left text-body whitespace-pre-line">{person.bio}</p> : null}
                 {person.is_you && (!person.photo_url || !person.bio || isEmpty) ? (
                     <div className="flex flex-col items-center">

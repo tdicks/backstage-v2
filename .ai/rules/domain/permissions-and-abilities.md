@@ -103,6 +103,12 @@ the start (18:00 with no start time) or once the jam has been started, until it 
 (`RunningOrder::isCheckInOpen`). There's no QR or door code: people turning up and tapping is
 trusted. The host and admins can also check anyone in or out and write a guest in at the door.
 Admins can still do that after the jam finishes (the back office's Who was there).
+Writing in a guest (agreed 2026-12-27, `JamPolicy::writeInGuest`, ability `write_in_guest`): any
+member while check-in is open, say for friends new to the jam; members check themselves in, so
+checking other members in or out stays with the host and admins. Who wrote a guest in is kept on
+that night's attendance (`written_in_by_person_id`, also set when a guest is written onto a part),
+lets them Undo it (`checkIn` allows the writer for that guest), and shows to the host and admins
+on the guest's card while the jam is on (`PersonCardResource` `tonight`).
 
 Back office (agreed 2026-12-20): `JamPolicy::restore` (bring back a deleted jam) and
 `VenuePolicy::delete` are admins only. `SetPolicy::restore` (bringing back a rubbed-out set or song,

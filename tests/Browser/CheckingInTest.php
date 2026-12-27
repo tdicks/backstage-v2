@@ -78,3 +78,33 @@ it('lets the host check people in and out with the buttons, while names open car
 
     expect(Attendance::query()->where('person_id', $marcus->person->id)->sole()->checked_in_at)->toBeNull();
 });
+
+it('lets a member write in a guest, and shows the host who did on the guest card (agreed 2026-12-27)', function (): void {
+    $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam', 'start_time' => '20:00']);
+    $sam = User::factory()->create();
+    $sam->person->update(['name' => 'Sam']);
+    Attendance::factory()->create(['jam_id' => $jam->id, 'person_id' => $sam->person->id, 'checked_in_at' => now()]);
+    $this->actingAs($sam);
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('button:has-text("Just you so far")')
+        ->assertDontSee('+ Check someone in')
+        ->click('button:text-is("+ Write in a guest")')
+        ->type('input[placeholder="Their name"]', 'Alex Rivera')
+        ->click('button:text-is("Check Alex Rivera in")')
+        ->assertSee('Wrote Alex Rivera in')
+        ->screenshot(filename: 'member-writes-in-guest')
+        ->assertNoJavaScriptErrors();
+
+    $alex = Attendance::query()->where('jam_id', $jam->id)->whereNot('person_id', $sam->person->id)->sole();
+    expect($alex->written_in_by_person_id)->toBe($sam->person->id);
+
+    $this->actingAs(User::factory()->admin()->create());
+    visit("/people/{$alex->person_id}")
+        ->on()->mobile()
+        ->assertSee('Here at Friday jam')
+        ->assertSee('written in by Sam')
+        ->screenshot(filename: 'guest-card-written-in-by')
+        ->assertNoJavaScriptErrors();
+});

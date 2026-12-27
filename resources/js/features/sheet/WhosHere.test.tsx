@@ -32,14 +32,17 @@ function priyasSet(): SheetSet {
         abilities: {
             manage: false,
             rename: false,
-            manage_helpers: false,hand_over: false,
+            manage_helpers: false,
+            hand_over: false,
             leave: false,
             tick_off: false,
             ask_to_play: false,
             reset_played: false,
             put_on_jam: false,
             take_off_jam: false,
-            feature: false, aim: false, look_for_performers: false,
+            feature: false,
+            aim: false,
+            look_for_performers: false,
         },
         songs: [
             {
@@ -103,6 +106,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
             set_attendance: true,
             check_in: true,
             check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: false,
@@ -110,7 +114,8 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
             finish_jam: false,
             reopen_jam: false,
             move_on: false,
-            arrange: false, aim: false,
+            arrange: false,
+            aim: false,
         },
         timings: null,
         tonight: null,
@@ -189,6 +194,25 @@ describe('Checking in on the night', () => {
         expect(here[1]).toHaveTextContent('Jo');
         expect(within(list).getByRole('list', { name: 'Going, not here yet' })).toHaveTextContent('Marcus');
         expect(within(list).queryByRole('button', { name: '+ Check someone in' })).not.toBeInTheDocument();
+    });
+
+    it('lets any member write in a guest, but not check members in or out (agreed 2026-12-27)', async () => {
+        const member = checkedIn();
+        member.abilities = { ...member.abilities, write_in_guest: true };
+        const calls = fakeApi((call) => json(200, { data: member, ...(call.url.endsWith('/guests') ? { meta: { person_id: 41 } } : {}) }));
+        await renderSheet(member);
+
+        await userEvent.click(screen.getByRole('button', { name: /You and 1 other/ }));
+        expect(screen.queryByRole('button', { name: '+ Check someone in' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '− Check someone out' })).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: '+ Write in a guest' }));
+        await userEvent.type(screen.getByRole('textbox', { name: "Guest's name" }), 'Alex Rivera');
+        await userEvent.click(screen.getByRole('button', { name: 'Check Alex Rivera in' }));
+        expect(await screen.findByText('Wrote Alex Rivera in')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/jams/3/here/guests', 'DELETE /api/v1/jams/3/here/41']));
     });
 
     it('lets the host check people in and out with the buttons, and write in a guest; names open cards (agreed 2026-12-27)', async () => {

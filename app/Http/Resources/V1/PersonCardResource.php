@@ -2,9 +2,12 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Enums\JamStatus;
+use App\Models\Attendance;
 use App\Models\Part;
 use App\Models\Person;
 use App\Models\Set;
+use App\Policies\JamPolicy;
 use App\Support\PeopleSets;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,7 +22,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PersonCardResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, is_you: bool, is_guest: bool, photo_url: string|null, bio: string|null, parts: list<string>, sets: list<array{id: int, name: string, jam: string, starts_on: string, role: 'runs'|'helps'|'plays', parts: list<array{part: string, songs: int}>}>, sets_played: int}
+     * @return array{id: int, name: string, is_you: bool, is_guest: bool, photo_url: string|null, bio: string|null, parts: list<string>, sets: list<array{id: int, name: string, jam: string, starts_on: string, role: 'runs'|'helps'|'plays', parts: list<array{part: string, songs: int}>}>, sets_played: int, tonight: array{jam: string, since: string, written_in_by: string|null}|null}
      */
     public function toArray(Request $request): array
     {
@@ -42,6 +45,36 @@ class PersonCardResource extends JsonResource
                 'parts' => $sets->parts($set, $this->resource),
             ])->values()->all(),
             'sets_played' => $sets->playedCount($this->resource),
+            'tonight' => $this->tonight($request),
+        ];
+    }
+
+    /**
+     * Here at a jam on now, and who wrote them in, for the host and admins of that jam (agreed
+     * 2026-12-27, mock-up https://claude.ai/artifact/A5Dqc3XdBumvL53hK9pYGd).
+     *
+     * @return array{jam: string, since: string, written_in_by: string|null}|null
+     */
+    private function tonight(Request $request): ?array
+    {
+        $policy = app(JamPolicy::class);
+        $attendance = Attendance::query()
+            ->with(['jam', 'writtenInBy'])
+            ->where('person_id', $this->id)
+            ->whereNotNull('checked_in_at')
+            ->whereHas('jam', fn ($jams) => $jams->where('status', JamStatus::InSession))
+            ->latest('checked_in_at')
+            ->get()
+            ->first(fn (Attendance $attendance): bool => $policy->hosts($request->user(), $attendance->jam));
+
+        if ($attendance === null || $attendance->checked_in_at === null) {
+            return null;
+        }
+
+        return [
+            'jam' => $attendance->jam->name,
+            'since' => $attendance->checked_in_at->timezone((string) config('app.jam_timezone'))->format('H:i'),
+            'written_in_by' => $attendance->writtenInBy?->name,
         ];
     }
 }
