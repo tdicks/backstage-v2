@@ -149,10 +149,15 @@ export function openByPart(needs: SetNeeds): { part: string; songs: string[]; is
         .sort((a, b) => b.songs.length - a.songs.length);
 }
 
-/** "Jane not coming", "Bob not in yet", "2 needed", "All here": a folded set's summary for the host. */
+/** How many parts are open across a set's songs still to come. */
+export function openPartsCount(needs: SetNeeds): number {
+    return needs.open.reduce((count, song) => count + song.parts.length, 0);
+}
+
+/** "Jane not coming", "Bob not in yet", "2 open parts", "All here": a folded set's summary for the host. */
 export function needsSummary(needs: SetNeeds, isLive: boolean): { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] {
     const names = (people: { name: string }[]) => people.map((person) => person.name).join(', ');
-    const needed = needs.open.reduce((count, song) => count + song.parts.length, 0);
+    const needed = openPartsCount(needs);
     const tags: { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] = [];
 
     if (needs.notComing.length > 0) {
@@ -164,7 +169,7 @@ export function needsSummary(needs: SetNeeds, isLive: boolean): { words: string;
     }
 
     if (needed > 0) {
-        tags.push({ words: `${needed} needed`, tone: 'open' });
+        tags.push({ words: `${needed} open ${needed === 1 ? 'part' : 'parts'}`, tone: 'open' });
     }
 
     return tags.length === 0 && isLive ? [{ words: 'All here', tone: 'ready' }] : tags;

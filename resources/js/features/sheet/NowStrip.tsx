@@ -592,13 +592,7 @@ export function RunningOrderList({
                         onClick={() => setUnfoldedSetId(isUnfolded ? null : set.id)}
                         className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-ink"
                     >
-                        <b className="flex items-center gap-1 text-heading">
-                            {set.name}
-                            <ChevronDownIcon
-                                className={cn('size-5 flex-none opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
-                                aria-hidden="true"
-                            />
-                        </b>
+                        <b className="text-heading">{set.name}</b>
                         {isActive ? (
                             // Each fact under the name says what it is (Icons: one meaning each, agreed 2026-12-27).
                             <span className="flex items-center gap-1 text-detail opacity-75">
@@ -616,35 +610,50 @@ export function RunningOrderList({
                                 {forYou.open ? <span className="text-action-ink">{forYou.open}</span> : null}
                             </span>
                         ) : null}
-                        {/* Unfolded, the tags give way to To call out in their place (agreed 2026-12-27). */}
+                        {/* Unfolded, the tags give way to the open parts box in their place (agreed 2026-12-27). */}
                         {showsWho && needs && !(isUnfolded && hasNeeds(needs)) ? <NeedsTags needs={needs} isLive={isLive && status === null} /> : null}
                         {status ? (
                             <span className="mt-1 self-start rounded-[3px] bg-action-soft px-1.5 text-tag font-bold text-action-ink">{status.words}</span>
                         ) : null}
                     </button>
-                    {canArrange && isToCome ? (
-                        // On the row, so moving a set doesn't mean unfolding it (agreed 2026-12-26).
-                        <span className="flex flex-none flex-col gap-1 self-center">
-                            <button
-                                type="button"
-                                aria-label={`Move ${set.name} up`}
-                                disabled={!canMoveUp}
-                                onClick={() => move(index, -1)}
-                                className={moveButton}
-                            >
-                                <ArrowUpIcon className="size-5" aria-hidden="true" />
-                            </button>
-                            <button
-                                type="button"
-                                aria-label={`Move ${set.name} down`}
-                                disabled={!canMoveDown}
-                                onClick={() => move(index, 1)}
-                                className={moveButton}
-                            >
-                                <ArrowDownIcon className="size-5" aria-hidden="true" />
-                            </button>
-                        </span>
-                    ) : null}
+                    {/* The ⌄ in the top right corner, as on every drawer, with the arrows under it
+                        (agreed 2026-12-27, mock-up https://claude.ai/artifact/DLzpjRNnBkX2LgpTP8CihZ). */}
+                    <span className="flex flex-none flex-col items-center gap-1 self-start pt-2">
+                        <button
+                            type="button"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            onClick={() => setUnfoldedSetId(isUnfolded ? null : set.id)}
+                            className="grid h-6 w-11 place-items-center text-ink"
+                        >
+                            <ChevronDownIcon
+                                className={cn('size-5 opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
+                            />
+                        </button>
+                        {canArrange && isToCome ? (
+                            // On the row, so moving a set doesn't mean unfolding it (agreed 2026-12-26).
+                            <>
+                                <button
+                                    type="button"
+                                    aria-label={`Move ${set.name} up`}
+                                    disabled={!canMoveUp}
+                                    onClick={() => move(index, -1)}
+                                    className={moveButton}
+                                >
+                                    <ArrowUpIcon className="size-5" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label={`Move ${set.name} down`}
+                                    disabled={!canMoveDown}
+                                    onClick={() => move(index, 1)}
+                                    className={moveButton}
+                                >
+                                    <ArrowDownIcon className="size-5" aria-hidden="true" />
+                                </button>
+                            </>
+                        ) : null}
+                    </span>
                 </div>
                 {isInPlace ? <div className="border-t border-rule px-3 pb-2">{inPlace?.content}</div> : null}
                 {isUnfolded ? (

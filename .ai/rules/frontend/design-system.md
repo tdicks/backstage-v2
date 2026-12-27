@@ -288,7 +288,7 @@ titled "Run sheet"; everyone else sees the same place as "Running order", with n
 set on now with all its songs: a tick circle each for whoever can tick off, NOW on the song on now with
 its Lyrics · Tab · Play, who's on each song in plain words ("Dee drums · bass needed", "Bob lead guitar
 (not in yet)", "bass: Jane not coming" in red; words, not part notes, so nothing looks like it changes
-who plays; gaps as amber tags after NEEDS, agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH), and "To call out" (no set name since 2026-12-26: it sits under the set) for what the rest of the set needs, laid out to read from the stage: the open parts by part, biggest gap first, "Every song" when it's all of them, then Not coming (red) and Not in yet (grey), each person's parts on their own lines (the same box shows on a set still to come when it's unfolded, for the host's mic between sets; an unfolded set is outlined as a whole, header to call-out); under it one big amber "✓ War Pigs
+who plays; gaps as amber tags after NEEDS, agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH), and the box of what the rest of the set needs (since 2026-12-27 no "To call out" heading: one heading per group, "Open parts · 2", "Not coming", "Not in yet"), laid out to read from the stage: the open parts by part, biggest gap first, "Every song" when it's all of them, then Not coming (red) and Not in yet (grey), each person's parts on their own lines (the same box shows on a set still to come when it's unfolded, for the host's mic between sets; an unfolded set is outlined as a whole, header to call-out); under it one big amber "✓ War Pigs
 played" for the song on now, with Undo. It's headed "On stage" (agreed 2026-12-25, mock-up
 https://claude.ai/artifact/7kGF58kh2c7azCNBUEeEZg): a set stays on stage until the host says so, even with
 every song ticked; then the big button reads "Finished". Its ⌄ unfolds Finished · Off stage · Not tonight ·
@@ -308,7 +308,7 @@ by person and by song, with parts and songs in bold: "Jane isn't coming: bass on
 and Drink" (red; definite, shown any time, and those parts count as needed), "Bob hasn't checked in
 yet: lead guitar on Keelhauled" (grey; softer, they may have forgotten, only once the jam is on), then
 "Needs lead guitar and vocals on War Pigs" (amber). Folded, the host sees one tag each: "Jane not
-coming", "Bob not in yet", "2 needed", or "All here" once it's on; a set whose owner isn't here says
+coming", "Bob not in yet", "2 open parts" ("1 open part"), or "All here" once it's on; a set whose owner isn't here says
 "Sam isn't here · won't be played" instead, for everyone. Your own parts still show in blue. There's no
 Reorder mode and no Mark as played (ticking does it).
 Dressed like every other page since 2026-12-26 (option A of https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
@@ -332,10 +332,11 @@ host and admins included), each song in it (on stage, in an unfolded row, or jus
 that unfolds the sheet's own song (`RunSheetSong`, `SongOnSheet` `isTitleHidden`): part chips to choose
 who plays, Lyrics · Tab · Play, "+ Add a part", "− Remove a part"; others see who's on in words.
 An unfolded set in the order (agreed 2026-12-27, mock-up https://claude.ai/artifact/CwC4jyrKT7Z635CfCNhiLN):
-its details, then To call out in amber in place of the needed tags, then one row of tools
+its details, then the open parts box in amber in place of the tags, then one row of tools
 ("Put on now · Not tonight · Aim for ⌄ · Sheet ›"), then its songs. "Aim for ⌄" unfolds the hour,
 minutes and Save (no "Aim at" label) and folds away after Save; an aim stays under the time. The set
-on stage keeps To call out just above ✓ Played.
+on stage keeps the box just above ✓ Played. The set's ⌄ is in the top right corner, as on every
+drawer, with ↑ ↓ under it (mock-up https://claude.ai/artifact/DLzpjRNnBkX2LgpTP8CihZ).
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):

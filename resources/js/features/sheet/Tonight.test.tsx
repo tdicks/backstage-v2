@@ -399,7 +399,7 @@ describe('The Now strip', () => {
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/set-songs/14/played']));
         // What to call out on the rest of the set.
         // What to call out, by part (agreed 2026-12-25): what goes on the mic.
-        expect(within(onNow).getByRole('group', { name: 'To call out for Heavy hour' })).toHaveTextContent('Bass: Paranoid');
+        expect(within(onNow).getByRole('group', { name: 'What Heavy hour needs' })).toHaveTextContent('Bass: Paranoid');
     });
 
     it('lets the host take the set on now off for tonight from its unfolded tools', async () => {
@@ -1091,10 +1091,10 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(songs).toHaveTextContent('ParanoidJo drums (not in yet)Needsbass');
         // Plain words, not part notes: nothing here looks like it changes who plays.
         expect(within(view).queryByRole('list', { name: /^Parts on / })).not.toBeInTheDocument();
-        // The same "To call out" box as the set on stage, for the host's mic between sets.
-        expect(within(view).getByText('To call out')).toBeInTheDocument();
-        const callOut = within(view).getByRole('group', { name: 'To call out for Heavy hour' });
-        expect(within(callOut).getByRole('list', { name: 'Parts needed' })).toHaveTextContent('Bass: Paranoid');
+        // The same box as the set on stage, a heading per group (agreed 2026-12-27).
+        expect(within(view).getByText('Open parts · 1')).toBeInTheDocument();
+        const callOut = within(view).getByRole('group', { name: 'What Heavy hour needs' });
+        expect(within(callOut).getByRole('list', { name: 'Open parts' })).toHaveTextContent('Bass: Paranoid');
         expect(within(callOut).getByRole('list', { name: 'Not in yet' })).toHaveTextContent('Jodrums on Enter Sandman, Paranoid');
         // Members get no host tools, only the way to the sheet.
         const tools = within(view).getByRole('group', { name: 'Heavy hour: tools' });
@@ -1209,12 +1209,12 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
             },
         ]);
         expect(live.open).toEqual([{ song: 'Hangover', parts: ['vocals'] }]);
-        expect(needsSummary(live, true).map((tag) => tag.words)).toEqual(['Jane not coming', 'Bob not in yet', '1 needed']);
+        expect(needsSummary(live, true).map((tag) => tag.words)).toEqual(['Jane not coming', 'Bob not in yet', '1 open part']);
 
         // Before it starts, only who isn't coming.
         const before = needsOf(alestorm, false);
         expect(before.notInYet).toEqual([]);
-        expect(needsSummary(before, false).map((tag) => tag.words)).toEqual(['Jane not coming', '1 needed']);
+        expect(needsSummary(before, false).map((tag) => tag.words)).toEqual(['Jane not coming', '1 open part']);
         // By part for the mic, biggest gap first; "Every song" when it's all of them.
         const muse = needsOf(
             set(7, 'Muse', [

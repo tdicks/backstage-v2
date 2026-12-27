@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSlot, SheetSong } from './queries';
 import { RunSheetSong } from './RunSheetSong';
 import { useSetWrite } from './setQueries';
-import { isStillToCome, minutesInWords, needsOf, openByPart, seesEstimates, timingsBySet, needsSummary, type SetNeeds } from './tonight';
+import { isStillToCome, minutesInWords, needsOf, openByPart, openPartsCount, seesEstimates, timingsBySet, needsSummary, type SetNeeds } from './tonight';
 
 /**
  * The run sheet (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA): the
@@ -80,17 +80,21 @@ export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) 
     return (
         <div role="group" aria-label={label} className="flex flex-col gap-2">
             {parts.length > 0 ? (
-                <ul aria-label="Parts needed" className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1.5">
-                    {parts.map(({ part, songs, isEverySong }) => (
-                        <li key={part} className="col-span-2 grid grid-cols-subgrid">
-                            <b className="text-body font-extrabold text-action-ink">{capitalised(part)}</b>
-                            <span className={cn('text-detail leading-snug', isEverySong && 'font-bold')}>
-                                <span className="sr-only">: </span>
-                                {isEverySong ? 'Every song' : songs.join(' · ')}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                <div>
+                    {/* One heading per group (agreed 2026-12-27, mock-up https://claude.ai/artifact/DLzpjRNnBkX2LgpTP8CihZ). */}
+                    <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">Open parts · {openPartsCount(needs)}</p>
+                    <ul aria-label="Open parts" className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1.5">
+                        {parts.map(({ part, songs, isEverySong }) => (
+                            <li key={part} className="col-span-2 grid grid-cols-subgrid">
+                                <b className="text-body font-extrabold text-action-ink">{capitalised(part)}</b>
+                                <span className={cn('text-detail leading-snug', isEverySong && 'font-bold')}>
+                                    <span className="sr-only">: </span>
+                                    {isEverySong ? 'Every song' : songs.join(' · ')}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             ) : null}
             {needs.notComing.length > 0 ? <PeopleMissing heading="Not coming" people={needs.notComing} className="text-problem-ink" /> : null}
             {needs.notInYet.length > 0 ? <PeopleMissing heading="Not in yet" people={needs.notInYet} className="opacity-75" /> : null}
@@ -105,7 +109,7 @@ const tagTones = {
     ready: 'bg-others-soft text-others-ink',
 } as const;
 
-/** A folded set's summary for the host: "Jane not coming", "Bob not in yet", "2 needed" or, once it's on, "All here". */
+/** A folded set's summary for the host: "Jane not coming", "Bob not in yet", "2 open parts" or, once it's on, "All here". */
 export function NeedsTags({ needs, isLive }: { needs: SetNeeds; isLive: boolean }) {
     const tags = needsSummary(needs, isLive);
 
@@ -190,9 +194,7 @@ export function ToCallOut({ setName, needs, className }: { setName: string; need
 
     return (
         <div className={cn('rounded-[3px] bg-page px-3 py-2', className)}>
-            {/* The set's name is right above it on the run sheet (agreed 2026-12-26). */}
-            <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase opacity-75">To call out</p>
-            <NeedsList needs={needs} label={`To call out for ${setName}`} />
+            <NeedsList needs={needs} label={`What ${setName} needs`} />
         </div>
     );
 }
