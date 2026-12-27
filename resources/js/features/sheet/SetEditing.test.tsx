@@ -816,7 +816,7 @@ describe('Adding a song', () => {
 
         expect(screen.getByText(/^Played /)).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
-        expect(screen.queryByRole('button', { name: /^(✓ Played|Not played after all)$/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^(✓ Played|Not played)$/ })).not.toBeInTheDocument();
     });
 });
 

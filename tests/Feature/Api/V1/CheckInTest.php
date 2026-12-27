@@ -95,7 +95,7 @@ describe("I'm here", function (): void {
         $this->actingAs($sam)->putJson(route('api.v1.jams.here.store', [$jam, $sam->person]))->assertJsonPath('data.your_check_in', '19:46');
     });
 
-    it('takes the check-in off for "Not here after all", still going', function (): void {
+    it('takes the check-in off for "Not here", still going', function (): void {
         $jam = fridayAt('19:46');
         $sam = hereMember('Sam');
         Attendance::factory()->checkedIn()->create(['jam_id' => $jam->id, 'person_id' => $sam->person->id]);

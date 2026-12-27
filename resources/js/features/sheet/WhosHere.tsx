@@ -90,7 +90,7 @@ export function useCheckIn(jamId: number, onProblem: (message: string) => void) 
 
 /**
  * On the night, in place of "Are you going?": "Are you here?" with one button, then "You're here
- * · 19:46" with "Not here after all". Shows from an hour before the start until the jam finishes.
+ * · 19:46" with "Not here". Shows from an hour before the start until the jam finishes.
  */
 export function AreYouHere({ sheet }: { sheet: JamSheet }) {
     const { offerUndo, tell } = useUndo();
@@ -113,7 +113,7 @@ export function AreYouHere({ sheet }: { sheet: JamSheet }) {
                             offerUndo({ message: "Took you off who's here", onUndo: () => void write({ kind: 'you-in' }) });
                         }}
                     >
-                        Not here after all
+                        Not here
                     </button>
                 ) : null}
             </div>

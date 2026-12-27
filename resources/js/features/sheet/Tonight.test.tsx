@@ -369,7 +369,7 @@ describe('The Now strip', () => {
         expect(screen.getByRole('button', { name: 'Heavy hour' })).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('lets the host say a played set was not played after all, and Undo puts it back as it was', async () => {
+    it('lets the host mark a played set as not played, and Undo puts it back as it was', async () => {
         const was = {
             set: { played_at: '2027-01-15T21:50:00Z', skipped_at: null },
             songs: [{ id: 11, played_at: '2027-01-15T21:40:00Z', skipped_at: null }],
@@ -382,8 +382,8 @@ describe('The Now strip', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         await userEvent.click(within(screen.getByRole('list', { name: 'Running order' })).getByRole('button', { name: 'Heavy hour' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Not played after all' }));
-        expect(await screen.findByText('Heavy hour not played after all')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Not played' }));
+        expect(await screen.findByText('Marked Heavy hour not played')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset', 'POST /api/v1/jams/3/tonight/sets/1/restore']));
@@ -403,14 +403,14 @@ describe('The Now strip', () => {
         await waitFor(() => expect(writes(calls)).toEqual(['DELETE /api/v1/jams/3/tonight/finish', 'POST /api/v1/jams/3/tonight/finish']));
     });
 
-    it('lets an admin say a set was not played after all on a finished jam', async () => {
+    it('lets an admin mark a set as not played on a finished jam', async () => {
         const finished: JamSheet = { ...heavyHourPlayed(), status: 'finished', tonight: null };
         const calls = fakeApi(() => json(200, { data: finished, meta: { was: { set: { played_at: null, skipped_at: null }, songs: [], running_order: [] } } }));
         await renderSetPage(finished, 1);
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: /^PlayedPut it back as not played/ }));
-        await userEvent.click(screen.getByRole('button', { name: 'Not played after all' }));
+        await userEvent.click(screen.getByRole('button', { name: /^PlayedYes/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Not played' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset']);
     });

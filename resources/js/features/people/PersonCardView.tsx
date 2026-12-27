@@ -57,15 +57,9 @@ export function PersonCardView({ personId }: { personId: number }) {
                 <PersonFace name={person.name} photoUrl={person.photo_url} isYou={person.is_you} className="size-28 text-title" />
                 <div className="flex flex-col gap-0.5">
                     <h1 className="font-display text-title">{person.name}</h1>
-                    <p className={cn('text-body', isEmpty ? 'text-muted' : 'font-semibold')}>
-                        {isEmpty
-                            ? person.is_guest
-                                ? 'A guest'
-                                : person.is_you
-                                  ? "You haven't said what you play yet"
-                                  : "Hasn't said what they play yet"
-                            : playsInWords(person.parts)}
-                    </p>
+                    {isEmpty && !person.is_guest ? null : (
+                        <p className={cn('text-body', isEmpty ? 'text-muted' : 'font-semibold')}>{isEmpty ? 'A guest' : playsInWords(person.parts)}</p>
+                    )}
                 </div>
                 {person.bio ? <p className="w-full rounded-[4px] bg-page px-3.5 py-3 text-left text-body whitespace-pre-line">{person.bio}</p> : null}
                 {person.is_you && (!person.photo_url || !person.bio || isEmpty) ? (

@@ -744,7 +744,7 @@
             },
             "delete": {
                 "operationId": "v1.jams.here.you.destroy",
-                "summary": "\"Not here after all\", or Undo for \"I'm here\"",
+                "summary": "\"Not here\", or Undo for \"I'm here\"",
                 "tags": [
                     "CheckIn"
                 ],

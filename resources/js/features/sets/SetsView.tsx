@@ -90,7 +90,7 @@ function SetLink({ set, className, label, children }: { set: ListedSet; classNam
 
 /**
  * Sets (agreed 2026-12-21, mock-up https://claude.ai/artifact/XSSBrLWu9SbbN2Cc115CuP), once My sets.
- * Yours: sets you run, help with or play in, tonight first, then coming up, then your planned sets
+ * Yours: sets you run, collaborate on or play in, tonight first, then coming up, then your planned sets
  * (no jam yet). Planned: just those. Everyone's: every set tonight and coming up. Past: everything
  * at earlier jams. Search finds sets by name, song or who runs them. Each opens on its jam's sheet,
  * or on its own page while it's planned.
@@ -194,8 +194,8 @@ export function SetsView({
                         <p className="font-semibold">{filter === 'planned' ? 'No planned sets' : 'No sets yet'}</p>
                         <p className="mt-1 text-body text-muted">
                             {filter === 'planned'
-                                ? "Plan a set before there's a jam for it. Only you and the people on it see it until it's on one, or you look for performers."
-                                : "Sets you run, help with or play in show here. Start one on a jam's sheet, or plan one for later."}
+                                ? 'Plan a set before it’s scheduled. Only the people on it can see it until then.'
+                                : 'Sets you run, collaborate on or play in.'}
                         </p>
                     </div>
                 ) : null}
@@ -223,7 +223,7 @@ export function SetsView({
                     <Section
                         name="looking"
                         title="Looking for performers"
-                        note="Not on a jam yet. Anyone can put their name down."
+                        note="Not scheduled yet. Anyone can sign up."
                         count={looking.length}
                         canFold={sectionCount > 1}
                         peek={listInWords(looking.map((set) => set.name))}
@@ -235,7 +235,7 @@ export function SetsView({
                     <Section
                         name="planned"
                         title="Planned"
-                        note="Not on a jam yet. Only the people on them can see these."
+                        note="Not scheduled yet. Only the people on them can see them."
                         count={planned.length}
                         canFold={sectionCount > 1}
                         peek={listInWords(planned.map((set) => set.name))}
@@ -612,7 +612,7 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
             badge={set.when === 'tonight' ? <TonightBadge set={set} /> : undefined}
             description={set.description ? <p className="mt-2 text-body whitespace-pre-line">{set.description}</p> : undefined}
             where={
-                // A planned set's section says it isn't on a jam yet (agreed 2026-12-26).
+                // A planned set's section says it isn't scheduled yet (agreed 2026-12-26).
                 set.jam === null ? undefined : isUnderJam ? undefined : (
                     <>
                         <Fact Icon={TicketIcon}>{set.jam.name}</Fact>

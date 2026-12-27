@@ -8,7 +8,7 @@ it('says what you play from You › About you, tapping parts and writing one in'
 
     visit('/you')
         ->on()->mobile()
-        ->assertSee('What you play not said yet')
+        ->assertDontSee('not said yet')
         ->click('a[href="/you/about"]')
         ->assertSee('Helps people running sets think of you.')
         ->click('[aria-label="What you play"] button:nth-child(4)')

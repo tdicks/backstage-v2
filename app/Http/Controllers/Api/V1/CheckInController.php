@@ -24,7 +24,7 @@ class CheckInController extends Controller
         return $this->store($request, $jam, $request->user()->person);
     }
 
-    /** "Not here after all", or Undo for "I'm here". */
+    /** "Not here", or Undo for "I'm here". */
     public function destroyYou(Request $request, Jam $jam): JamSheetResource
     {
         return $this->destroy($request, $jam, $request->user()->person);

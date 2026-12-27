@@ -55,7 +55,7 @@ it("won't let anyone else sign up before it's on a jam", function (): void {
 
     $this->actingAs(User::factory()->create())->postJson(route('api.v1.slots.sign-up', $bass), ['version' => $bass->version])
         ->assertForbidden()
-        ->assertJsonPath('message', "This set isn't on a jam yet.");
+        ->assertJsonPath('message', "This set isn't scheduled yet.");
 });
 
 it('lets the people running it ask a member, who can then see it, answer and sign up', function (): void {

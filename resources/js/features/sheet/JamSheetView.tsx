@@ -172,7 +172,7 @@ export function SongOnSheet({
                 <div className="-mt-1 flex w-full flex-wrap gap-x-4">
                     {set.abilities.tick_off && !isLive ? (
                         <ToolWord tone={song.played_at === null ? 'you' : undefined} onClick={tickOff}>
-                            {song.played_at === null ? '✓ Played' : 'Not played after all'}
+                            {song.played_at === null ? '✓ Played' : 'Not played'}
                         </ToolWord>
                     ) : null}
                     {runsSet ? (

@@ -211,7 +211,7 @@ offers Undo; nothing asks first.
 Ticking songs off (agreed 2026-12-19, mock-up https://claude.ai/artifact/WQMopV6zEhkorh1ebMQiKJ):
 lives in the song's line (tap the title), not on the row, because the live view will do most of the
 ticking and the sheet is for corrections. Whoever can tick off (`tick_off`: the set's runners and
-admins) gets "✓ Played" after Lyrics and Tab ("Not played after all" once played); either closes the
+admins) gets "✓ Played" after Lyrics and Tab ("Not played" once played); either closes the
 line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a long one) and the
 slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
 The live view is the sheet itself (agreed 2026-12-19, mock-up
@@ -234,8 +234,7 @@ how many songs, "15 min late for its aim", "2 lineup changes" ("Song 2 of 3 · B
 now); everyone else sees how many songs. Status, the most pressing first, for the host and admins:
 "Sam isn't here · won't be played" (with "–" for its time; members see this one too), "2 of 3 here",
 "12 open parts", otherwise "Ready" in green. There is no ⋯ and no drop-down menu: a set's tools unfold in place (below). On wide screens the view is two
-columns: what's on beside the running order. Once a jam has finished, admins find Not played
-after all at the foot of a played set's card instead. Estimated times come from the mock-up
+columns: what's on beside the running order. Once a jam has finished, admins find Not played at the foot of a played set's card instead. Estimated times come from the mock-up
 https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G. The foot says "Finishes about
 23:20" with "40 min to spare", or "20 min over" in amber plus, for the host, "Take a set or a few
 songs off to finish by midnight." Nothing moves by itself. The host and admins aim a set from its drop-down in
@@ -277,7 +276,7 @@ A move shows at once (`useTonight` `onMutate`, `inNewOrder`) and goes back if th
 estimated times follow with the server's answer, and changed times and detail lines fade up from
 amber (`useFlashOnChange`).
 Tapping a set unfolds it in place (⌄, one at a time): its tools as plain words
-for the host and admins (Put on now · Not tonight, or Not played after all / Bring back,
+for the host and admins (Put on now · Not tonight, or Not played / Bring back,
 then the Aim at form) and Sheet › for everyone (closes the view and shows the set on the sheet); then
 its songs with who's on them in plain words, and what it needs. What a set needs (`needsOf`) is grouped
 by person and by song, with parts and songs in bold: "Jane isn't coming: bass on Keelhauled, Hangover
@@ -316,8 +315,7 @@ the pill step aside while that line is on screen (it already says what's on). Tw
 
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
-"Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here
-after all". Under it, "You and 11 others · Who's here ▾" ("Just you so far" when you're alone, "12 here" when you're not in) opens chips for who's here and, faded, who's
+"Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here". Under it, "You and 11 others · Who's here ▾" ("Just you so far" when you're alone, "12 here" when you're not in) opens chips for who's here and, faded, who's
 "Going, not here yet". The host and admins tap a chip to check someone in or out (Undo) and get "+
 Check someone in" (member search) and "+ Write in a guest". Home's next-jam card gets the same "I'm
 here" on the day. Once the jam is on, a member's name on a song still to come gets a small amber "Not
@@ -449,7 +447,7 @@ The last outlined boxes (agreed 2026-12-23, mock-up https://claude.ai/artifact/A
 an outlined box is never a button; the only outlined boxes left are multi-pick chips, which toggle.
 A tool inside an open row or under a song is a small underlined word (`components/ToolWord`).
 One action inside an open option row is its sentence, then a bold plain word at the right
-(`RowAction`: Unschedule, Not played after all); it acts at once, with Undo. A decision is the button
+(`RowAction`: Unschedule, Not played); it acts at once, with Undo. A decision is the button
 pair. A dashed amber box always starts with "+": it adds something. `LineButton` is gone.
 Corner controls (agreed 2026-12-26, mock-up https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV): one
 `CornerAction` (`components/CornerAction`) for everything at the top right of a page: desk amber, no
@@ -517,7 +515,7 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
 - The card stays paper on the night; green is for the live tray. Finished jams keep their short rows.
 
 ## Set card facts (agreed 2026-12-23, mock-up https://claude.ai/artifact/4XYPc9jiUGWBdyZz38ddng)
-- Under a set's name, `Fact` lines: ticket = its jam ("Not on a jam yet · 6 songs" while planned),
+- Under a set's name, `Fact` lines: ticket = its jam ("Not scheduled yet · 6 songs" while planned),
   calendar = when ("Tonight · 2nd up", "On now" in green, the jam's date), person = who runs it
   (people when there are collaborators; `WhoRuns` carries the icon).
 - On Sets and a set's own page all three show; on a jam's sheet only who runs it. Short rows
@@ -590,7 +588,7 @@ set or a song": set names, songs, who runs it) and filter chips, kept in `?filte
 
 A set's card on Sets is the jam page's folded card (`components/SetCard`, agreed 2026-12-24,
 mock-up https://claude.ai/artifact/M2UvNXQNBspxXMBLbvefUr): the name with › (the whole card opens
-the set's page), who runs it, the description (two lines), "Not on a jam yet" for a planned set,
+the set's page), who runs it, the description (two lines), "Not scheduled yet" for a planned set,
 "2 songs · 1 open part" (or "2nd up" / "On now" tonight, or "Sign-ups closed"), then "✓ You're on 1
 song". No song rows: the set's page has them, one tap away. Searching (agreed 2026-12-24, mock-up https://claude.ai/artifact/6xwCC4Ztpf29AAZaV2yPkG) shows
 "Sets", found by name or who runs them ("Jo’s set · Fri 8 Jan · Friday jam"), then "Songs", a row per
@@ -639,7 +637,7 @@ in order:
   collaborators first then "Find someone", then "Hand Soul corner to Jo? You stay on as a
   collaborator." with a filled "Hand over" and Cancel, then "Jo runs Soul corner now" with Undo
   (mock-up https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk); Stop collaborating.
-- "On Friday jam · 2nd up of 6 · unschedule" (or "Not on a jam yet · Schedule it on a jam", opening
+- "Which jam is this set for? · Friday jam · 2nd up of 6 · unschedule" (or "Which jam is this set for? · Not scheduled yet", opening
   the upcoming jams). Moving straight to another jam isn't offered yet: Unschedule turns the row into
   the jam list.
   Whoever runs the set, the jam's host or an admin (the owner is told) can unschedule until anything on it has
@@ -728,7 +726,7 @@ library.
 - Section headings use `text-section` in desk ink with a faint rule between sections, a count
   ("2 sets") and ⌃/⌄. Tapping folds the section in place; folded, it keeps the count and one muted
   line naming what's in it ("Tonight: Funk hour · Fri 15 Jan: Soul corner"). Planned and Looking
-  have a one-line note under the heading; planned cards drop their "Not on a jam yet" line and
+  have a one-line note under the heading; planned cards drop their "Not scheduled yet" line and
   looking cards their status, since the heading says it.
 - Folds are remembered on the device (`localStorage` `backstage.sets.folded`, section → day folded).
   On a jam night Scheduled opens again unless it was folded that day. A filter with one section
@@ -775,13 +773,13 @@ library.
 - `PersonFace` shows a photo or initials (green; yours blue) at any size. v1's bio and "Hide me
   from the directory" carry over in the import.
 - Person card (`/people/:id`, a page; back goes where you came from, else People): face, name,
-  "Plays vocals, keys" (or "Hasn't said what they play yet"), their few words on page colour,
+  "Plays vocals, keys" (left out when they haven't said), their few words on page colour,
   Coming up (their sets on jams still to come: "Friday jam, Fri 9 Jan · runs it · vocals on 4
   songs"; planned sets stay private) and "On N sets since joining" (sets at jams that have
   happened; left out at 0). On your own card, what's missing is an amber "+" prompt to About you;
   About you ends with "See your card as others do ›". Guests' cards open; former members' don't.
 - People (You › People): "Find someone" (names and bios, on the phone), pills Everyone then each
-  part by most players, A–Z rows with face, name, parts or "Not said yet", and "(you)" with a blue
+  part by most players, A–Z rows with face, name, parts (blank when not said), and "(you)" with a blue
   ring. Lists `Person::listed()`: members with a confirmed account who haven't turned off "Show me
   in People"; Search everything uses the same list.
 - Faces everywhere: `PersonResource` and search people carry `photo_url` (never for former members).

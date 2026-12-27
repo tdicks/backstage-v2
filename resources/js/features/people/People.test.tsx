@@ -48,7 +48,7 @@ describe('People', () => {
         await renderPeople();
 
         const rows = within(screen.getByRole('list', { name: 'People' })).getAllByRole('link');
-        expect(rows.map((row) => row.textContent)).toEqual(['LMLee MorganNot said yet', 'Priya ShahVocals, Keys', 'SOSam Okafor (you)Bass, Vocals']);
+        expect(rows.map((row) => row.textContent)).toEqual(['LMLee Morgan', 'Priya ShahVocals, Keys', 'SOSam Okafor (you)Bass, Vocals']);
         expect(rows[1]).toHaveAttribute('href', '/people/2');
     });
 
@@ -88,10 +88,10 @@ describe('PersonCardView', () => {
         expect(screen.queryByRole('link', { name: /Add a photo/ })).not.toBeInTheDocument();
     });
 
-    it('says so in plain words when they have filled nothing in', async () => {
+    it('leaves out what they have not filled in, rather than saying so', async () => {
         await renderCard({ ...priya, id: 3, name: 'Lee Morgan', bio: null, parts: [], sets: [], sets_played: 0 });
 
-        expect(screen.getByText("Hasn't said what they play yet")).toBeInTheDocument();
+        expect(screen.queryByText(/play/)).not.toBeInTheDocument();
         expect(screen.getByText('Not on any sets coming up.')).toBeInTheDocument();
         expect(screen.queryByText(/since joining/)).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: /Add a photo/ })).not.toBeInTheDocument();

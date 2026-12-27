@@ -91,7 +91,7 @@ the jam's host):
   admin, any day until the jam finishes, so an aim can be noted when it's said. On the jam's
   abilities for the running order's ⋯, and on each set (`SetPolicy::aim`) for its Options; a
   set's ⋯ shows for `aim` alone, offering only Aim at.
-- `reset_played` on the set (`SetPolicy::resetPlayed`, agreed 2026-12-20): "Not played after all"
+- `reset_played` on the set (`SetPolicy::resetPlayed`, agreed 2026-12-20): "Not played"
   clears played and skipped on the set and every song on it. Whoever has `arrange` until the jam
   finishes; afterwards admins only. While the jam is on, the set goes back in line right after the
   set on now, so it never takes over. The reset answers with `meta.was`; sending that back to

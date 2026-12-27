@@ -193,7 +193,7 @@ export interface paths {
         /** "I'm here": checks you in. Also counts as going */
         put: operations["v1.jams.here.you.store"];
         post?: never;
-        /** "Not here after all", or Undo for "I'm here" */
+        /** "Not here", or Undo for "I'm here" */
         delete: operations["v1.jams.here.you.destroy"];
         options?: never;
         head?: never;

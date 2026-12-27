@@ -295,7 +295,7 @@ describe('the running order', function (): void {
     });
 });
 
-describe('not played after all', function (): void {
+describe('not played', function (): void {
     it('puts a played set back in line after the set on now, and Undo puts everything back', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy, 'first' => $first, 'second' => $second, 'third' => $third] = tonightJam();
         $this->actingAs($host)->postJson(route('api.v1.tonight.next', $jam), ['from' => $first->id])->assertOk();

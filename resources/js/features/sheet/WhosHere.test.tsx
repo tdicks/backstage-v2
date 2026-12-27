@@ -166,11 +166,11 @@ describe('Checking in on the night', () => {
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/here', 'DELETE /api/v1/jams/3/here']));
     });
 
-    it('takes you off with "Not here after all"', async () => {
+    it('takes you off with "Not here"', async () => {
         const calls = fakeApi(() => json(200, { data: sheet() }));
         await renderSheet(checkedIn());
 
-        await userEvent.click(screen.getByRole('button', { name: 'Not here after all' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Not here' }));
 
         expect(await screen.findByRole('button', { name: 'I’m here' })).toBeInTheDocument();
         expect(writes(calls)).toEqual(['DELETE /api/v1/jams/3/here']);

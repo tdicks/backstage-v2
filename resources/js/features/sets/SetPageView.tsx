@@ -40,7 +40,7 @@ import { plannedSetOptions, useMoveSet } from './queries';
 /** "Only you and Jo can see this set until scheduled": whoever runs the set, collaborates, is on a part or is asked to play one. */
 function whoSees(set: SheetSet): string {
     if (set.is_looking_for_performers) {
-        return 'Everyone can see this set and put their name down';
+        return 'Everyone can see this set and sign up';
     }
 
     const names = new Map<number, string>();
@@ -221,7 +221,7 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
 
     const where = isPlanned ? (
         <Fact Icon={TicketIcon} className="text-muted">
-            Not on a jam yet
+            Not scheduled yet
         </Fact>
     ) : (
         <>

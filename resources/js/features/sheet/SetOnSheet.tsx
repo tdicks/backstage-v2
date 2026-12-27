@@ -170,7 +170,7 @@ type SetOnSheetProps = {
     /** Card: whether its songs show, and what tapping its name does (see SetCard). */
     isOpen?: boolean;
     onToggle?: () => void;
-    /** Page, planned set: what "Not on a jam yet ⌄" opens, i.e. the jams to schedule it on. */
+    /** Page, planned set: what "Which jam is this set for?" opens, i.e. the jams to schedule it on. */
     scheduleChoices?: ReactNode;
     /**
      * Page: whether Options is open and which row, kept by the page so they stay as they are when
@@ -462,6 +462,9 @@ export function SetOnSheet({
         offerUndo({ message: `Deleted ${set.name}`, onUndo: () => void write({ kind: 'restore-set', setId: set.id }).then(() => onRestored?.()) });
     };
 
+    /** A setting's heading never changes, only its value (agreed 2026-12-27). */
+    const whichJam = 'Which jam is this set for?';
+
     const options = isShowingOptions ? (
         <div role="group" aria-label={`${set.name} options`} className={cn('line-open border-t border-dashed border-rule', rowList)}>
             {abilities.manage ? (
@@ -470,7 +473,7 @@ export function SetOnSheet({
                     detail={
                         textDraft !== null
                             ? 'Not saved yet'
-                            : [abilities.rename ? set.name : null, set.description ?? 'No description yet'].filter(Boolean).join(' · ')
+                            : [abilities.rename ? set.name : null, set.description ?? 'No description'].filter(Boolean).join(' · ')
                     }
                     isOpen={openRow === 'text'}
                     onClick={() => toggleRow('text')}
@@ -491,21 +494,16 @@ export function SetOnSheet({
             {abilities.manage && !set.is_planned ? (
                 <SwitchRow
                     label="Sign-ups"
-                    detail={set.is_taking_names_on_set ? 'Anyone can put their name down' : 'Only the people running it can put names down'}
+                    detail={set.is_taking_names_on_set ? 'Open' : 'Closed'}
                     isOn={set.is_taking_names_on_set}
                     onToggle={toggleSignUps}
                 />
             ) : null}
             {abilities.feature ? (
-                <SwitchRow label="Featured" detail="Shows first on the jam, with a gold edge" isOn={set.is_featured} onToggle={toggleFeatured} />
+                <SwitchRow label="Featured" detail={set.is_featured ? 'Shown first' : 'No'} isOn={set.is_featured} onToggle={toggleFeatured} />
             ) : null}
             {abilities.aim ? (
-                <OptionRow
-                    label="Aimed time"
-                    detail={set.aimed_at ? `${set.aimed_at} · the running order shows how far off it is` : 'None'}
-                    isOpen={openRow === 'aim'}
-                    onClick={() => toggleRow('aim')}
-                >
+                <OptionRow label="Aimed time" detail={set.aimed_at ?? 'None'} isOpen={openRow === 'aim'} onClick={() => toggleRow('aim')}>
                     <AimForm aimedAt={set.aimed_at} onSave={(aimedAt) => void aimAt(aimedAt)} onCancel={() => setOpenRow(null)} />
                 </OptionRow>
             ) : null}
@@ -574,14 +572,14 @@ export function SetOnSheet({
                 </OptionRow>
             ) : null}
             {set.is_planned && scheduleChoices ? (
-                <OptionRow label="Not on a jam yet" detail="Schedule it on a jam" isOpen={openRow === 'place'} onClick={() => toggleRow('place')}>
+                <OptionRow label={whichJam} detail="Not scheduled yet" isOpen={openRow === 'place'} onClick={() => toggleRow('place')}>
                     {scheduleChoices}
                 </OptionRow>
             ) : null}
             {set.is_planned && abilities.look_for_performers ? (
                 <OptionRow
-                    label={set.is_looking_for_performers ? 'Everyone' : 'Only the people on it'}
-                    detail={set.is_looking_for_performers ? 'can see this set and sign up' : 'can see this set'}
+                    label="Who can see this set?"
+                    detail={set.is_looking_for_performers ? 'Everyone · looking for performers' : 'Only the people on it'}
                     isOpen={openRow === 'looking'}
                     onClick={() => toggleRow('looking')}
                 >
@@ -591,7 +589,7 @@ export function SetOnSheet({
                         </RowAction>
                     ) : (
                         <div className="-mt-1 pb-2">
-                            <p className="text-body">Pin it up so everyone can see it on the Sets page and put their name on its open parts.</p>
+                            <p className="text-body">Shows it on the Sets page so anyone can sign up for its open parts.</p>
                             <button type="button" onClick={toggleLooking} className={cn(filledButton, 'mt-2')}>
                                 Look for performers
                             </button>
@@ -601,8 +599,8 @@ export function SetOnSheet({
             ) : null}
             {!set.is_planned && abilities.take_off_jam ? (
                 <OptionRow
-                    label={sheet ? `On ${sheet.name}` : 'On a jam'}
-                    detail={place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : undefined}
+                    label={whichJam}
+                    detail={[sheet?.name ?? 'A jam', place > 0 ? `${ordinal(place)} up of ${sheet?.sets.length ?? place}` : null].filter(Boolean).join(' · ')}
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
@@ -614,8 +612,8 @@ export function SetOnSheet({
             {!set.is_planned && !abilities.take_off_jam && (abilities.manage || set.edit_as !== null) && hasStarted ? (
                 // Rather than the row vanishing, say why it can't come off (agreed 2026-12-24).
                 <OptionRow
-                    label={sheet ? `On ${sheet.name}` : 'On a jam'}
-                    detail="Stays on: songs on it have been played"
+                    label={whichJam}
+                    detail={`${sheet?.name ?? 'A jam'} · stays on, songs played`}
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
@@ -623,9 +621,9 @@ export function SetOnSheet({
                 </OptionRow>
             ) : null}
             {canResetPlayed ? (
-                <OptionRow label="Played" detail="Put it back as not played" isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
+                <OptionRow label="Played" detail="Yes" isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
                     <RowAction words="Undo ticking off its songs." onClick={() => notPlayedAfterAll(set)}>
-                        Not played after all
+                        Not played
                     </RowAction>
                 </OptionRow>
             ) : null}

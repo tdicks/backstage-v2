@@ -56,7 +56,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
         <div role="group" aria-label={`${sheet.name} options`} className={cn('line-open mt-1 border-t border-dashed border-rule', rowList)}>
             <OptionRow
                 label="Name and description"
-                detail={[sheet.name, sheet.description ?? 'No description yet'].join(' · ')}
+                detail={[sheet.name, sheet.description ?? 'No description'].join(' · ')}
                 isOpen={openRow === 'text'}
                 onClick={() => toggleRow('text')}
             >
@@ -84,7 +84,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
                     }}
                 />
             </OptionRow>
-            <OptionRow label="Venue" detail={sheet.venue?.name ?? 'Not set yet'} isOpen={openRow === 'venue'} onClick={() => toggleRow('venue')}>
+            <OptionRow label="Venue" detail={sheet.venue?.name ?? 'None'} isOpen={openRow === 'venue'} onClick={() => toggleRow('venue')}>
                 <span id={venueLabelId} className="sr-only">
                     Venue
                 </span>
@@ -113,7 +113,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
             {isFinished ? null : (
                 <SwitchRow
                     label="Sign-ups"
-                    detail={sheet.is_taking_names ? 'Anyone can put their name down' : 'Closed: nobody can put their name down'}
+                    detail={sheet.is_taking_names ? 'Open' : 'Closed'}
                     isOn={sheet.is_taking_names}
                     onToggle={() => save({ is_taking_names: !sheet.is_taking_names }, sheet.is_taking_names ? 'Closed sign-ups' : 'Sign-ups open again')}
                 />

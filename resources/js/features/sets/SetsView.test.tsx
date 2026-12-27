@@ -124,7 +124,7 @@ describe('Sets', () => {
 
         const planned = within(screen.getByRole('list', { name: 'Planned' })).getByRole('link', { name: 'Funk ideas, planned' });
         expect(planned).toHaveAttribute('href', '/sets/8');
-        expect(cardOf(planned)).not.toHaveTextContent('Not on a jam yet');
+        expect(cardOf(planned)).not.toHaveTextContent('Not scheduled yet');
         expect(cardOf(planned)).toHaveTextContent('1 song');
         expect(screen.getByRole('tab', { name: /^Planned, ?1$/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '+ Plan a set' })).toBeInTheDocument();

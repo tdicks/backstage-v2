@@ -501,7 +501,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         notPlayedAfterAll(set);
                     }}
                 >
-                    Not played after all
+                    Not played
                 </button>
             ) : null,
             canArrange && tonight.state === 'skipped' ? (

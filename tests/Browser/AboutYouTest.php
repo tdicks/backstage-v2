@@ -14,7 +14,7 @@ it('writes a few words and leaves People from About you', function (): void {
 
     visit('/you')
         ->on()->mobile()
-        ->assertSee('What you play not said yet')
+        ->assertDontSee('not said yet')
         ->click('a[href="/you/about"]')
         ->assertPresent("h1:text-is('About you')")
         ->assertSee('Until then, your initials')
@@ -22,7 +22,7 @@ it('writes a few words and leaves People from About you', function (): void {
         ->click("h1:text-is('About you')")
         ->assertSee('✓ Saved')
         ->click('[role="switch"]')
-        ->assertSee('Your name still shows on sheets and sets')
+        ->assertSee('Hidden')
         ->assertNoJavaScriptErrors();
 
     $person = $user->person->fresh();

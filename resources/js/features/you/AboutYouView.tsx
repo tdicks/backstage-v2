@@ -180,12 +180,5 @@ function ShowInPeople({ me }: { me: Me }) {
     const update = useUpdateAboutYou();
     const isOn = update.isPending ? (update.variables.show_in_people ?? me.show_in_people) : me.show_in_people;
 
-    return (
-        <SwitchRow
-            label="Show me in People"
-            detail={isOn ? 'Anyone in Backstage can find you there' : 'Your name still shows on sheets and sets'}
-            isOn={isOn}
-            onToggle={() => update.mutate({ show_in_people: !isOn })}
-        />
-    );
+    return <SwitchRow label="Show me in People" detail={isOn ? 'Shown' : 'Hidden'} isOn={isOn} onToggle={() => update.mutate({ show_in_people: !isOn })} />;
 }

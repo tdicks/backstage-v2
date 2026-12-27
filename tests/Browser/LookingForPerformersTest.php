@@ -15,10 +15,10 @@ it('pins a planned set up for everyone, who find it on Sets and put their name d
     visit("/sets/{$set->id}")
         ->on()->mobile()
         ->click('[aria-label="Set options"]')
-        ->click('button:has-text("Only the people on it")')
+        ->click('button:has-text("Who can see this set?")')
         ->click('button:text-is("Look for performers")')
         ->assertSee('Alter Bridge is looking for performers')
-        ->assertSee('Everyone can see this set and put their name down')
+        ->assertSee('Everyone can see this set and sign up')
         ->screenshot(filename: 'looking-for-performers')
         ->assertNoJavaScriptErrors();
 

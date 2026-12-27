@@ -145,7 +145,7 @@ describe('A set’s description', () => {
         await renderSetPage(sheetWith(soulCorner()));
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description yet/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description/ }));
         expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
         expect(screen.getByText('200 left')).toBeInTheDocument();
 
@@ -182,7 +182,7 @@ describe('A set’s description', () => {
         expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Mellow');
 
         await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description yet/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^Name and descriptionSoul corner · No description/ }));
         expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('');
         expect(bodies(calls, 'PATCH')).toEqual([]);
     });

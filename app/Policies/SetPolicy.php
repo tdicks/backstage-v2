@@ -204,7 +204,7 @@ class SetPolicy
         $jam = $set->jam;
 
         if ($jam === null) {
-            return Response::deny("This set isn't on a jam yet.");
+            return Response::deny("This set isn't scheduled yet.");
         }
 
         if (! app(JamPolicy::class)->hosts($user, $jam) && ! $this->runs($user->person, $set)) {
@@ -231,7 +231,7 @@ class SetPolicy
         $jam = $set->jam;
 
         if ($jam === null) {
-            return Response::deny("This set isn't on a jam yet.");
+            return Response::deny("This set isn't scheduled yet.");
         }
 
         if ($jam->status === JamStatus::Finished) {

@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * "I'm here": checking in on the night, yourself or (for the host and admins) someone else or a
- * written-in guest. Being here also counts as going. Checking out ("Not here after all", or Undo)
+ * written-in guest. Being here also counts as going. Checking out ("Not here", or Undo)
  * only clears the check-in.
  */
 class CheckIn

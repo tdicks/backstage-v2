@@ -43,13 +43,13 @@ it('plans a set, puts it on a jam, and takes it back off with Undo', function ()
 
     $page = visit('/sets?filter=planned')
         ->on()->mobile()
-        ->assertSee('Not on a jam yet')
+        ->assertSee('Not scheduled yet')
         ->click('a[aria-label="Soul corner, planned"]')
         ->assertPathIs("/sets/{$set->id}")
         ->assertSee('Only you can see this set until scheduled')
         ->assertSee('Respect')
         ->click('[aria-label="Set options"]')
-        ->click('button:has-text("Not on a jam yet")')
+        ->click('button:has-text("Which jam is this set for?")')
         ->screenshot(filename: 'planned-set')
         ->click('button[aria-label^="Schedule for Friday jam"]')
         ->assertSee('Scheduled Soul corner for Friday jam')
@@ -61,7 +61,7 @@ it('plans a set, puts it on a jam, and takes it back off with Undo', function ()
 
     $page->click('button:text-is("Undo"):visible')
         ->assertPathIs("/sets/{$set->id}")
-        ->assertSee('not on a jam yet')
+        ->assertSee('Not scheduled yet')
         ->assertNoJavaScriptErrors();
 
     expect($set->fresh()->jam_id)->toBeNull();

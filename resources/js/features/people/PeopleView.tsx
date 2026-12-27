@@ -71,7 +71,7 @@ export function PeopleView() {
                                             {person.is_you ? <span className="font-normal text-you-ink"> (you)</span> : null}
                                         </>
                                     }
-                                    detail={person.parts.length > 0 ? person.parts.join(', ') : 'Not said yet'}
+                                    detail={person.parts.length > 0 ? person.parts.join(', ') : undefined}
                                 />
                                 <RowSign kind="page" />
                             </Link>

@@ -54,10 +54,10 @@ function Tinted({ text, search }: { text: string; search: string }) {
     );
 }
 
-/** "Fri 8 Jan · Friday jam", "tonight · 2nd up", "Not on a jam yet", or a past set's "Fri 14 Nov · 8 of 9 played". */
+/** "Fri 8 Jan · Friday jam", "tonight · 2nd up",  "Not scheduled yet", or a past set's "Fri 14 Nov · 8 of 9 played". */
 function whenAndWhere(set: ListedSet): string {
     if (set.jam === null) {
-        return 'Not on a jam yet';
+        return 'Not scheduled yet';
     }
 
     if (set.when === 'past') {
@@ -163,7 +163,7 @@ export function SearchResults({ current, past, search }: { current: ListedSet[];
                                     </span>
                                 </span>
                                 <span className="block text-detail text-muted">
-                                    On {set.name} · {set.jam === null ? 'Not on a jam yet' : `${set.jam.name}, ${jamDate(set.jam.starts_on)}`}
+                                    On {set.name} · {set.jam === null ? 'Not scheduled yet' : `${set.jam.name}, ${jamDate(set.jam.starts_on)}`}
                                     <ForYouAfterDot set={set} song={song} />
                                 </span>
                             </FoundRow>

@@ -147,7 +147,7 @@ describe('About you', () => {
         fireEvent.click(toggle);
 
         await waitFor(() => expect(screen.getByRole('switch', { name: 'Show me in People' })).toHaveAttribute('aria-checked', 'false'));
-        expect(screen.getByText('Your name still shows on sheets and sets')).toBeInTheDocument();
+        expect(screen.getByText('Hidden')).toBeInTheDocument();
         expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ show_in_people: false });
     });
 });

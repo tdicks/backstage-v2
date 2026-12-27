@@ -371,7 +371,7 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
                         label={set.is_on_it ? `${set.name}: already on it` : `Add to ${set.name}`}
                         title={set.name}
                         detail={
-                            (set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not on a jam yet') +
+                            (set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not scheduled yet') +
                             (set.is_on_it ? ' · already on it' : set.also_on ? ` · also on ${set.also_on} there` : '')
                         }
                         onClick={() =>

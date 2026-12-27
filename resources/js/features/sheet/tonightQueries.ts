@@ -3,7 +3,7 @@ import { useUndo } from '@/components/UndoToast';
 import { api, ApiError, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { messageOf, sheetKeys, type JamSheet } from './queries';
 
-/** How a set was before Not played after all, as the server said: send it back to undo. */
+/** How a set was before Not played, as the server said: send it back to undo. */
 export type HowItWas = {
     set: { played_at: string | null; skipped_at: string | null };
     songs: { id: number; played_at: string | null; skipped_at: string | null }[];
@@ -12,7 +12,7 @@ export type HowItWas = {
 
 /**
  * One change to the night. Each answer is the whole sheet; Mark as played also says what it
- * ticked, and Not played after all how the set was.
+ * ticked, and Not played how the set was.
  */
 export type TonightWrite =
     | { kind: 'start' | 'unstart' | 'finish' | 'reopen' }
@@ -169,7 +169,7 @@ export function useTonight(jamId: number, onProblem: (message: string) => void) 
 }
 
 /**
- * Not played after all, for a set: it and every song on it go back to not played (while the jam is
+ * Not played, for a set: it and every song on it go back to not played (while the jam is
  * on it comes up next), with Undo putting it all back as it was.
  */
 export function useNotPlayedAfterAll(jamId: number) {
@@ -182,7 +182,7 @@ export function useNotPlayedAfterAll(jamId: number) {
             .then(({ was }) => {
                 if (was) {
                     offerUndo({
-                        message: `${set.name} not played after all`,
+                        message: `Marked ${set.name} not played`,
                         onUndo: () => void night.mutateAsync({ kind: 'restore-set', setId: set.id, was }).catch(() => null),
                     });
                 }

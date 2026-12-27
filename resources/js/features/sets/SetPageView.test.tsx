@@ -163,12 +163,12 @@ describe('A planned set', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Soul corner');
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
         expect(screen.getByText('Planned', { selector: 'span' })).toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Not on a jam yet');
+        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Not scheduled yet');
         expect(screen.getByText('Respect')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         expect(screen.queryByRole('button', { name: /^Sign-ups/ })).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Not on a jam yetSchedule it on a jam' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Not scheduled yet' }));
 
         const jams = await screen.findAllByRole('button', { name: /^Schedule for / });
         expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamSchedule', 'Sat 16 Jan 2027 · Jazz nightSchedule']);
@@ -205,12 +205,12 @@ describe('Look for performers (agreed 2026-12-26)', () => {
         );
 
         await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Only the people on itcan see this set' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Who can see this set?Only the people on it' }));
         await userEvent.click(screen.getByRole('button', { name: 'Look for performers' }));
 
         expect(await screen.findByText('Soul corner is looking for performers')).toBeInTheDocument();
         expect(await screen.findByText('Looking for performers', { selector: 'span' })).toBeInTheDocument();
-        expect(screen.getByText('Everyone can see this set and put their name down')).toBeInTheDocument();
+        expect(screen.getByText('Everyone can see this set and sign up')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as Record<string, unknown>).is_looking_for_performers)).toEqual([true, false]));
@@ -258,7 +258,7 @@ describe('A set on a jam', () => {
 
         const about = await screen.findByRole('region', { name: 'About Soul corner' });
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'On Friday jamStays on: songs on it have been played' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam · stays on, songs played' }));
         expect(screen.getByText('Once anything on a set has been played or skipped, it stays on its jam.')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Unschedule' })).not.toBeInTheDocument();
     });
@@ -306,13 +306,13 @@ describe('A set on a jam', () => {
         expect(screen.queryByText('Openers')).not.toBeInTheDocument();
 
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'On Friday jam2nd up of 2' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam · 2nd up of 2' }));
         expect(screen.getByText('Take it off Friday jam? It keeps its songs and names.')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
         expect(await screen.findByText('Planned', { selector: 'span' })).toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Not on a jam yet');
+        expect(screen.getByRole('region', { name: 'About Soul corner' })).toHaveTextContent('Not scheduled yet');
         expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam']);
     });
 
@@ -439,7 +439,7 @@ describe('Taking a set off its jam', () => {
         await renderSetPage(structuredClone(sheet));
 
         await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: /^On Friday jam/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^Which jam is this set for\?Friday jam/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
@@ -481,8 +481,8 @@ describe('Taking a set off its jam', () => {
         expect(link).toHaveAttribute('href', '/sets/5');
         const card = screen.getByRole('article', { name: 'Soul corner' });
         expect(card).toHaveTextContent('Classic soul.');
-        expect(screen.getByRole('region', { name: 'Planned' })).toHaveTextContent('Not on a jam yet. Only the people on them can see these.');
-        expect(card).not.toHaveTextContent('Not on a jam yet');
+        expect(screen.getByRole('region', { name: 'Planned' })).toHaveTextContent('Not scheduled yet. Only the people on them can see them.');
+        expect(card).not.toHaveTextContent('Not scheduled yet');
         expect(card).toHaveTextContent('1 song');
         expect(card).toHaveTextContent('You’re on 1 song');
         expect(within(card).queryByText('Respect')).not.toBeInTheDocument();

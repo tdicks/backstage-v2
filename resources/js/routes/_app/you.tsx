@@ -10,11 +10,11 @@ export const Route = createFileRoute('/_app/you')({
     component: YouPage,
 });
 
-/** "Bass, vocals · photo · bio", or what's still to do. */
-function aboutYouInWords(me: Me): string {
-    const plays = me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : 'What you play not said yet';
+/** "Bass, vocals · photo · bio": whichever of them you've added. */
+function aboutYouInWords(me: Me): string | undefined {
+    const plays = me.parts.length > 0 ? me.parts.map((part) => part.name).join(', ') : null;
 
-    return [plays, me.photo_url ? 'photo' : null, me.bio ? 'bio' : null].filter(Boolean).join(' · ');
+    return [plays, me.photo_url ? 'photo' : null, me.bio ? 'bio' : null].filter(Boolean).join(' · ') || undefined;
 }
 
 function YouPage() {
