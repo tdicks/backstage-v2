@@ -203,6 +203,7 @@ it('shows estimated times, who is here and an aimed time in the running order', 
         ->assertSee('All here')
         ->assertSee('Finishes about')
         ->click('[role="dialog"] ol[aria-label="Running order"] button[aria-label="Priya\'s set"]')
+        ->click('[role="group"][aria-label="Priya\'s set: tools"] button:has-text("Aim for")')
         ->select('[role="group"][aria-label="Priya\'s set: tools"] select[aria-label="Aim at, hour"]', '22')
         ->select('[role="group"][aria-label="Priya\'s set: tools"] select[aria-label="Aim at, minutes"]', '30')
         ->click('[role="group"][aria-label="Priya\'s set: tools"] button:text-is("Save")')

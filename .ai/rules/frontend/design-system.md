@@ -331,6 +331,11 @@ a song still to come and not here yet ("Jo · drums on Paranoid"), since that's 
 host and admins included), each song in it (on stage, in an unfolded row, or just started) has a ⌄
 that unfolds the sheet's own song (`RunSheetSong`, `SongOnSheet` `isTitleHidden`): part chips to choose
 who plays, Lyrics · Tab · Play, "+ Add a part", "− Remove a part"; others see who's on in words.
+An unfolded set in the order (agreed 2026-12-27, mock-up https://claude.ai/artifact/CwC4jyrKT7Z635CfCNhiLN):
+its details, then To call out in amber in place of the needed tags, then one row of tools
+("Put on now · Not tonight · Aim for ⌄ · Sheet ›"), then its songs. "Aim for ⌄" unfolds the hour,
+minutes and Save (no "Aim at" label) and folds away after Save; an aim stays under the time. The set
+on stage keeps To call out just above ✓ Played.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):

@@ -708,6 +708,9 @@ describe('Estimated times in the running order', () => {
         // Only aiming: without arrange there's no Not tonight or moving.
         expect(within(options).queryByRole('button', { name: 'Not tonight' })).not.toBeInTheDocument();
         expect(within(options).queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument();
+        // "Aim for ⌄" opens the time among the tools (agreed 2026-12-27).
+        expect(within(options).queryByLabelText('Aim at, hour')).not.toBeInTheDocument();
+        await userEvent.click(within(options).getByRole('button', { name: 'Aim for' }));
         // Five-minute steps (agreed 2026-12-25): an hour and a minutes list of 00, 05… 55.
         expect(within(options).getByLabelText('Aim at, hour')).toHaveValue('21');
         expect(within(options).getByLabelText('Aim at, minutes')).toHaveValue('00');
@@ -1091,6 +1094,9 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(within(callOut).getByRole('list', { name: 'Not in yet' })).toHaveTextContent('Jodrums on Enter Sandman, Paranoid');
         // Members get no host tools, only the way to the sheet.
         const tools = within(view).getByRole('group', { name: 'Heavy hour: tools' });
+        // With the set's details, before its tools and songs (agreed 2026-12-27).
+        expect(callOut.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(callOut.compareDocumentPosition(songs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(
             within(tools)
                 .getAllByRole('button')

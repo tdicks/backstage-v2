@@ -380,6 +380,8 @@ export function RunningOrderList({
 }: { sheet: JamSheet; onGoToSet?: (setId: number) => void } & RunSheetExtras) {
     const { write, stage } = useNight(sheet);
     const [openPast, setOpenPast] = useState<string[]>([]);
+    // "Aim for ⌄" among a set's tools opens its time (agreed 2026-12-27, mock-up https://claude.ai/artifact/CwC4jyrKT7Z635CfCNhiLN).
+    const [aimingSetId, setAimingSetId] = useState<number | null>(null);
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     // One set unfolded at a time.
@@ -453,7 +455,7 @@ export function RunningOrderList({
 
     const aim = (set: SheetSet, aimedAt: string | null) => {
         const before = set.aimed_at;
-        setUnfoldedSetId(null);
+        setAimingSetId(null);
         void write({ kind: 'aim', setId: set.id, aimedAt }).then(
             (answer) =>
                 answer &&
@@ -536,6 +538,21 @@ export function RunningOrderList({
                     Not tonight
                 </button>
             ) : null,
+            canAim && isActive ? (
+                <button
+                    key="aim"
+                    type="button"
+                    aria-expanded={aimingSetId === set.id}
+                    className={cn(paperWord, 'gap-0.5')}
+                    onClick={() => setAimingSetId(aimingSetId === set.id ? null : set.id)}
+                >
+                    Aim for
+                    <ChevronDownIcon
+                        className={cn('size-4 transition-transform motion-reduce:transition-none', aimingSetId === set.id && 'rotate-180')}
+                        aria-hidden="true"
+                    />
+                </button>
+            ) : null,
             onGoToSet ? (
                 <button
                     key="sheet"
@@ -592,7 +609,8 @@ export function RunningOrderList({
                                 {forYou.open ? <span className="text-action-ink">{forYou.open}</span> : null}
                             </span>
                         ) : null}
-                        {showsWho && needs ? <NeedsTags needs={needs} isLive={isLive && status === null} /> : null}
+                        {/* Unfolded, the tags give way to To call out in their place (agreed 2026-12-27). */}
+                        {showsWho && needs && !(isUnfolded && hasNeeds(needs)) ? <NeedsTags needs={needs} isLive={isLive && status === null} /> : null}
                         {status ? (
                             <span className="mt-1 self-start rounded-[3px] bg-action-soft px-1.5 text-tag font-bold text-action-ink">{status.words}</span>
                         ) : null}
@@ -632,7 +650,11 @@ export function RunningOrderList({
                         isIndented={showsTimes}
                         needs={needs}
                         tools={tools}
-                        aimAt={canAim && isActive ? <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} /> : null}
+                        aimAt={
+                            canAim && isActive && aimingSetId === set.id ? (
+                                <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} />
+                            ) : null
+                        }
                     />
                 ) : null}
             </li>
@@ -847,7 +869,6 @@ function AimAt({ set, suggested, onAim }: { set: SheetSet; suggested: string | n
             }}
         >
             <span className="flex items-center gap-2 text-body font-semibold">
-                <span aria-hidden="true">Aim at</span>
                 <FiveMinuteTime
                     label="Aim at"
                     value={time}
@@ -1037,6 +1058,8 @@ function Unfolded({
 
     return (
         <div id={id} className={cn('-mt-0.5 rounded-b-[3px] pr-2.5 pb-2.5', isIndented ? 'pl-[4.25rem]' : 'pl-2.5')}>
+            {/* With the set's details, before its tools and songs, amber as something to act on (agreed 2026-12-27). */}
+            {needs ? <ToCallOut setName={set.name} needs={needs} className="mb-1 bg-action-soft text-action-ink" /> : null}
             {tools.length > 0 || aimAt ? (
                 <div role="group" aria-label={`${set.name}: tools`} className="flex flex-col gap-1 border-b border-ink/20 pt-1 pb-1.5">
                     {tools.length > 0 ? <div className="flex flex-wrap gap-x-3">{tools}</div> : null}
@@ -1051,7 +1074,10 @@ function Unfolded({
                     </li>
                 ))}
             </ul>
-            {needs ? <ToCallOut setName={set.name} needs={needs} className="mt-1.5" /> : null}
         </div>
     );
+}
+
+function hasNeeds(needs: SetNeeds): boolean {
+    return needs.notComing.length + needs.notInYet.length + needs.open.length > 0;
 }
