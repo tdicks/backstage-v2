@@ -468,3 +468,38 @@ export function setDetail(set: SheetSet, timing: SetTiming, showsWho: boolean): 
         .filter(Boolean)
         .join(' · ');
 }
+
+/**
+ * Everyone on a song still to come tonight who hasn't checked in, with what they're on: the top of
+ * the run sheet's Who's here (agreed 2026-12-27), as that's what the host acts on.
+ */
+export function notInYetTonight(sheet: JamSheet): SetNeeds['notInYet'] {
+    const tonight = tonightBySet(sheet);
+    const people = new Map<string, SetNeeds['notInYet'][number]>();
+
+    for (const set of sheet.sets) {
+        const state = tonight.get(set.id)?.state;
+
+        if (state !== 'on_now' && state !== 'to_come') {
+            continue;
+        }
+
+        for (const person of needsOf(set, true).notInYet) {
+            const entry = people.get(person.name) ?? { name: person.name, parts: [] };
+
+            for (const { part, songs } of person.parts) {
+                const onPart = entry.parts.find((each) => each.part === part);
+
+                if (onPart) {
+                    onPart.songs.push(...songs);
+                } else {
+                    entry.parts.push({ part, songs: [...songs] });
+                }
+            }
+
+            people.set(person.name, entry);
+        }
+    }
+
+    return [...people.values()];
+}

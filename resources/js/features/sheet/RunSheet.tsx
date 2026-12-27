@@ -40,7 +40,7 @@ export function useTickOff(jamId: number) {
 const capitalised = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** People missing from a set, each part on its own line: "lead vocals on Exo-Politics, Knights of Cydonia". */
-function PeopleMissing({ heading, people, className }: { heading: string; people: SetNeeds['notInYet']; className?: string }) {
+export function PeopleMissing({ heading, people, className }: { heading: string; people: SetNeeds['notInYet']; className?: string }) {
     return (
         <div className={cn('border-t border-ink/20 pt-2 first:border-t-0 first:pt-0', className)}>
             <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase">{heading}</p>

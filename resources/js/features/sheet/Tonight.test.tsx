@@ -237,6 +237,8 @@ describe('The Now strip', () => {
         expect(await screen.findByText('Started Soul corner')).toBeInTheDocument();
         const songs = await within(view).findByRole('region', { name: 'Songs in Soul corner' });
         expect(screen.getByRole('dialog', { name: 'Run sheet' })).toBeInTheDocument();
+        // It opens in its place in the order, not as a card below it (agreed 2026-12-27).
+        expect(within(view).getByRole('list', { name: 'Running order' })).toContainElement(songs);
         expect(songs).toHaveTextContent('No songs yet.');
 
         await userEvent.type(within(songs).getByLabelText('Add a song'), 'Ace of');
@@ -246,6 +248,31 @@ describe('The Now strip', () => {
         await userEvent.click(within(songs).getByRole('button', { name: 'Done' }));
         expect(within(view).getByRole('button', { name: '+ Start a new set' })).toBeInTheDocument();
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/sets', 'POST /api/v1/sets/5/songs']);
+    });
+
+    it('lays the run sheet out as Stage, Order and People, with who is on songs to come and not here first (agreed 2026-12-27)', async () => {
+        const sheet = liveSheetWithMoreToCome({ arrange: true, check_in_others: true, finish_jam: true });
+        sheet.door = { here: [{ person: { ...you, is_here: true }, at: '19:40' }], going: [jo] };
+        sheet.sets.flatMap((each) => each.songs).flatMap((each) => each.slots).forEach((each) => {
+            if (each.person?.kind === 'you') {
+                each.person = { ...each.person, is_here: true };
+            }
+        });
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
+        const jumps = within(view).getByRole('navigation', { name: 'Jump to' });
+        expect(within(jumps).getAllByRole('button').map((button) => button.textContent)).toEqual(['Stage', 'Order · 1', 'People\u00a0·\u00a01 missing']);
+
+        const people = within(view).getByRole('region', { name: "Who's here" });
+        const missing = within(people).getByRole('list', { name: 'On songs still to come, not here yet · 1' });
+        expect(missing).toHaveTextContent('Jo');
+        expect(missing).toHaveTextContent('drums on Paranoid, Iron Man');
+        expect(within(people).getByRole('list', { name: 'Here' })).toHaveTextContent('You');
+        expect(within(people).getByRole('button', { name: '+ Check someone in' })).toBeInTheDocument();
+        expect(within(view).getAllByRole('button', { name: 'Finish the jam' })).toHaveLength(1);
     });
 
     it('ticks off the song on now with the big button in the run sheet, and Undo takes the tick off (agreed 2026-12-25)', async () => {
@@ -413,6 +440,8 @@ describe('The Now strip', () => {
         expect(screen.getByRole('button', { name: 'Heavy hour' })).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const order = screen.getByRole('list', { name: 'Running order' });
+        // Played sets fold away on the run sheet (agreed 2026-12-27).
+        await userEvent.click(within(order).getByRole('button', { name: 'Played · 1' }));
         await userEvent.click(within(order).getByRole('button', { name: 'Heavy hour' }));
         await userEvent.click(within(order).getByRole('button', { name: 'Heavy hour on the sheet' }));
 
@@ -432,6 +461,7 @@ describe('The Now strip', () => {
         await renderSheet(heavyHourPlayed());
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        await userEvent.click(within(screen.getByRole('list', { name: 'Running order' })).getByRole('button', { name: 'Played · 1' }));
         await userEvent.click(within(screen.getByRole('list', { name: 'Running order' })).getByRole('button', { name: 'Heavy hour' }));
         await userEvent.click(screen.getByRole('button', { name: 'Not played' }));
         expect(await screen.findByText('Marked Heavy hour not played')).toBeInTheDocument();

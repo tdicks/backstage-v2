@@ -356,8 +356,29 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
 const moveButton =
     'grid h-9 w-11 place-items-center rounded-[3px] bg-rule text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-35 enabled:active:bg-line';
 
-export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: number) => void }) {
+/**
+ * On the run sheet (agreed 2026-12-27, mock-up https://claude.ai/artifact/2LdmcJMAfc3CB3XAToSw8v)
+ * the list folds away Played and Not tonight, ends Still to come with `afterToCome` ("+ Start a new
+ * set"), shows `inPlace` (a set just started, with its songs) in its place in the order, and leaves
+ * the finish time to the foot of the page.
+ */
+type RunSheetExtras = {
+    afterToCome?: ReactNode;
+    inPlace?: { setId: number; content: ReactNode } | null;
+    foldsPast?: boolean;
+    showsFinish?: boolean;
+};
+
+export function RunningOrderList({
+    sheet,
+    onGoToSet,
+    afterToCome,
+    inPlace = null,
+    foldsPast = false,
+    showsFinish = true,
+}: { sheet: JamSheet; onGoToSet?: (setId: number) => void } & RunSheetExtras) {
     const { write, stage } = useNight(sheet);
+    const [openPast, setOpenPast] = useState<string[]>([]);
     const { offerUndo } = useUndo();
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     // One set unfolded at a time.
@@ -368,7 +389,6 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
     const timings = timingsBySet(sheet);
     // Estimated times are for the host and admins; members see places and aimed times.
     const showsTimes = seesEstimates(sheet);
-    const finish = sheet.timings && showsTimes ? finishInWords(sheet.timings) : null;
     const all = setsInRunningOrder(sheet);
     const active = all.filter(({ tonight }) => tonight.state === 'on_now' || tonight.state === 'to_come');
     const played = all.filter(({ tonight }) => tonight.state === 'played');
@@ -466,7 +486,8 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
         const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
         const isToCome = tonight.state === 'to_come';
         const index = active.findIndex((candidate) => candidate.set.id === set.id);
-        const isUnfolded = unfoldedSetId === set.id;
+        const isInPlace = inPlace?.setId === set.id;
+        const isUnfolded = unfoldedSetId === set.id && !isInPlace;
         const forYouAll = isActive ? whatsInItForYouOnSet(set) : null;
         // The host's tags already count what's needed; your own parts still show.
         const forYou = forYouAll && showsWho ? (forYouAll.yours ? { yours: forYouAll.yours, open: null } : null) : forYouAll;
@@ -533,7 +554,11 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                 key={set.id}
                 ref={slideRef(set.id)}
                 // Unfolded, the outline goes round the whole set, its tools and songs too (agreed 2026-12-26).
-                className={cn('paper flex flex-col rounded-[4px]', !isActive && 'opacity-75', isUnfolded && 'outline-2 outline-offset-1 outline-desk-ink/80')}
+                className={cn(
+                    'paper flex flex-col rounded-[4px]',
+                    !isActive && 'opacity-75',
+                    (isUnfolded || isInPlace) && 'outline-2 outline-offset-1 outline-desk-ink/80',
+                )}
             >
                 <div
                     className={cn(
@@ -595,6 +620,7 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         </span>
                     ) : null}
                 </div>
+                {isInPlace ? <div className="border-t border-rule px-3 pb-2">{inPlace?.content}</div> : null}
                 {isUnfolded ? (
                     <Unfolded
                         id={`unfolded-${set.id}`}
@@ -634,23 +660,94 @@ export function RunningOrderList({ sheet, onGoToSet }: { sheet: JamSheet; onGoTo
                         </li>
                     </>
                 ) : null}
-                {sections.flatMap(({ label, rows }) =>
-                    rows.length === 0
-                        ? []
-                        : [
-                              // Desk headings between paper rows, as on every other page (agreed 2026-12-26).
-                              <li
-                                  key={label}
-                                  role="presentation"
-                                  className="mt-2 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted first:mt-0"
-                              >
-                                  <span aria-hidden="true">{label}</span>
-                                  {label === 'Still to come' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
-                              </li>,
-                              ...rows.map(row),
-                          ],
-                )}
+                {sections.flatMap(({ label, rows }) => {
+                    const isPast = label === 'Played' || label === 'Not tonight';
+                    const extras =
+                        label === 'Still to come'
+                            ? [
+                                  ...(afterToCome
+                                      ? [
+                                            <li key="after-to-come" className="flex flex-col">
+                                                {afterToCome}
+                                            </li>,
+                                        ]
+                                      : []),
+                              ]
+                            : [];
+
+                    if (foldsPast && isPast) {
+                        const isOpen = openPast.includes(label);
+
+                        return rows.length === 0
+                            ? []
+                            : [
+                                  <li key={label} className="mt-1 border-t border-desk-ink/25">
+                                      <button
+                                          type="button"
+                                          aria-expanded={isOpen}
+                                          aria-label={`${label} · ${rows.length}`}
+                                          onClick={() => setOpenPast(isOpen ? openPast.filter((each) => each !== label) : [...openPast, label])}
+                                          className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-body font-bold text-desk-ink focus-visible:outline-2 focus-visible:outline-desk-ink"
+                                      >
+                                          {label}
+                                          <span className="font-normal text-desk-muted">
+                                              {rows.length}
+                                              <ChevronDownIcon
+                                                  className={cn(
+                                                      'ml-0.5 inline size-5 align-[-4px] transition-transform motion-reduce:transition-none',
+                                                      isOpen && 'rotate-180',
+                                                  )}
+                                                  aria-hidden="true"
+                                              />
+                                          </span>
+                                      </button>
+                                  </li>,
+                                  ...(isOpen ? rows.map(row) : []),
+                              ];
+                    }
+
+                    if (rows.length === 0) {
+                        return label === 'Still to come' && extras.length > 0
+                            ? [
+                                  <li
+                                      key={label}
+                                      role="presentation"
+                                      className="mt-2 flex min-h-9 items-end pb-0.5 text-body font-bold text-desk-muted first:mt-0"
+                                  >
+                                      <span aria-hidden="true">{label}</span>
+                                  </li>,
+                                  ...extras,
+                              ]
+                            : [];
+                    }
+
+                    return [
+                        // Desk headings between paper rows, as on every other page (agreed 2026-12-26).
+                        <li
+                            key={label}
+                            role="presentation"
+                            className="mt-2 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted first:mt-0"
+                        >
+                            <span aria-hidden="true">{label}</span>
+                            {label === 'Still to come' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
+                        </li>,
+                        ...rows.map(row),
+                        ...extras,
+                    ];
+                })}
             </ol>
+            {showsFinish ? <FinishLine sheet={sheet} /> : null}
+        </>
+    );
+}
+
+/** "Finishes about 23:40", with what's spare or over, under the running order. */
+export function FinishLine({ sheet }: { sheet: JamSheet }) {
+    const finish = sheet.timings && seesEstimates(sheet) ? finishInWords(sheet.timings) : null;
+    const canArrange = sheet.abilities.arrange;
+
+    return (
+        <>
             {finish ? (
                 <div className="mt-3 border-t border-desk-ink/25 pt-2 text-detail text-desk-muted">
                     <p className="flex justify-between gap-3 font-semibold">

@@ -171,11 +171,13 @@ function hereInWords(door: Door): string {
  * anyone in or out (agreed 2026-12-27). The host and admins check people in and out with the
  * buttons under the chips, and write a guest in.
  */
-export function WhosHere({ sheet }: { sheet: JamSheet }) {
+export function WhosHere({ sheet, isAlwaysOpen = false }: { sheet: JamSheet; isAlwaysOpen?: boolean }) {
     const { offerUndo, tell } = useUndo();
     const checkIn = useCheckIn(sheet.id, tell);
     const write = (change: CheckInWrite) => checkIn.mutateAsync(change).catch(() => null);
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpenHere, setIsOpen] = useState(false);
+    // On the run sheet it's its own section, always open (agreed 2026-12-27).
+    const isOpen = isAlwaysOpen || isOpenHere;
     const [adding, setAdding] = useState<'member' | 'out' | 'guest' | null>(null);
     const door = sheet.door;
     const canCheckIn = sheet.abilities.check_in_others;
@@ -198,21 +200,23 @@ export function WhosHere({ sheet }: { sheet: JamSheet }) {
 
     return (
         <div className="flex flex-col gap-2">
-            <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setIsOpen(!isOpen)}
-                className="flex min-h-11 items-center gap-2 text-left text-body font-semibold focus-visible:outline-2 focus-visible:outline-ink"
-            >
-                {hereInWords(door)}
-                <span className="ml-auto font-normal text-muted">
-                    Who's here
-                    <ChevronDownIcon
-                        className={cn('ml-0.5 inline size-5 align-[-4px] transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
-                        aria-hidden="true"
-                    />
-                </span>
-            </button>
+            {isAlwaysOpen ? null : (
+                <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setIsOpen(!isOpen)}
+                    className="flex min-h-11 items-center gap-2 text-left text-body font-semibold focus-visible:outline-2 focus-visible:outline-ink"
+                >
+                    {hereInWords(door)}
+                    <span className="ml-auto font-normal text-muted">
+                        Who's here
+                        <ChevronDownIcon
+                            className={cn('ml-0.5 inline size-5 align-[-4px] transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
+                            aria-hidden="true"
+                        />
+                    </span>
+                </button>
+            )}
             {isOpen ? (
                 <div className="flex flex-col gap-2" role="group" aria-label="Who's here">
                     <h3 className="text-tag tracking-wide text-muted uppercase">Here · {door.here.length}</h3>
@@ -429,4 +433,9 @@ function WriteInGuestLine({ onWrite, onClose }: { onWrite: (name: string) => voi
             </TrayPair>
         </Tray>
     );
+}
+
+/** "6 here · 3 going": the count beside the run sheet's Who's here heading. */
+export function hereCountInWords(door: Door): string {
+    return [`${door.here.length} here`, door.going.length > 0 ? `${door.going.length} going` : null].filter(Boolean).join(' · ');
 }

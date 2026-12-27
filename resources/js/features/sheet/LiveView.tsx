@@ -1,17 +1,18 @@
 import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cornerAction } from '@/components/CornerAction';
 import { cn } from '@/lib/cn';
 import { LiveSheetProvider } from './liveSheet';
-import { goToSetEvent, NowStrip, primary, RunningOrderList, useNight } from './NowStrip';
+import { FinishLine, goToSetEvent, NowStrip, primary, RunningOrderList, useNight } from './NowStrip';
 import { FinishJam } from './FinishJam';
-import { OnNowSet, useTickOff } from './RunSheet';
-import { RunSheetNewSet } from './RunSheetNewSet';
+import { OnNowSet, PeopleMissing, useTickOff } from './RunSheet';
+import { NewSetSongs, RunSheetNewSet } from './RunSheetNewSet';
+import { hereCountInWords, WhosHere } from './WhosHere';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
-import { liveInWords, seesEstimates, songStartsAt, yourTurnInWords } from './tonight';
+import { liveInWords, notInYetTonight, seesEstimates, songStartsAt, tonightBySet, yourTurnInWords } from './tonight';
 
 /**
  * One Live button on every page (agreed 2026-12-24, mock-up
@@ -176,6 +177,7 @@ function scrollToSet(jamId: number, setId: number, triesLeft = 20) {
  */
 export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamSheet; onClose: () => void; onGoToSet?: (setId: number) => void }) {
     const closeRef = useRef<HTMLButtonElement>(null);
+    const [newSetId, setNewSetId] = useState<number | null>(null);
 
     useEffect(() => {
         const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -230,19 +232,41 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                     Close
                 </button>
             </div>
+            {sheet.tonight === null ? null : <JumpTo sheet={sheet} />}
             <Scroller>
                 {sheet.tonight === null ? (
                     <p className="px-3 py-4 text-body">{sheet.name} isn’t on tonight.</p>
                 ) : (
-                    // Two columns on wide screens: what's on beside the running order, so the list rarely scrolls.
-                    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
-                        <div className="lg:sticky lg:top-0">
-                            <OnStage sheet={sheet} onGoToSet={onGoToSet} />
+                    // Stage, Order, People, then finishing (agreed 2026-12-27, mock-up
+                    // https://claude.ai/artifact/2LdmcJMAfc3CB3XAToSw8v). On wide screens the stage and
+                    // People sit on the left and the order on the right, so who's missing is beside what's coming.
+                    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
+                        {/* Two columns on wide screens; on a phone they interleave: stage, order, people, finishing. */}
+                        <div className="contents lg:flex lg:flex-col lg:gap-4">
+                            <section id={jumpIds.stage} aria-label="Stage" className="order-1 scroll-mt-2 lg:order-none">
+                                <OnStage sheet={sheet} onGoToSet={onGoToSet} />
+                            </section>
+                            <RunSheetPeople sheet={sheet} />
                         </div>
-                        <div className="flex flex-col gap-4 px-3 lg:px-0">
-                            {sheet.sets.length > 0 ? <RunningOrderList sheet={sheet} onGoToSet={onGoToSet} /> : null}
-                            <RunSheetNewSet sheet={sheet} />
-                            <FinishJam sheet={sheet} />
+                        <div className="contents lg:flex lg:flex-col lg:gap-4">
+                            <section id={jumpIds.order} aria-label="Order" className="order-2 flex scroll-mt-2 flex-col gap-4 px-3 lg:order-none lg:px-0">
+                                <RunningOrderList
+                                    sheet={sheet}
+                                    onGoToSet={onGoToSet}
+                                    foldsPast
+                                    showsFinish={false}
+                                    afterToCome={<RunSheetNewSet sheet={sheet} onStarted={setNewSetId} />}
+                                    inPlace={
+                                        newSetId === null
+                                            ? null
+                                            : { setId: newSetId, content: <NewSetSongs sheet={sheet} setId={newSetId} onDone={() => setNewSetId(null)} /> }
+                                    }
+                                />
+                            </section>
+                            <div className="order-4 flex flex-col gap-4 px-3 lg:order-none lg:px-0">
+                                <FinishLine sheet={sheet} />
+                                <FinishJam sheet={sheet} />
+                            </div>
                         </div>
                     </div>
                 )}
@@ -332,6 +356,80 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
                 </p>
             ) : null}
         </div>
+    );
+}
+
+const jumpIds = { stage: 'run-sheet-stage', order: 'run-sheet-order', people: 'run-sheet-people' };
+
+/**
+ * "Stage", "Order · 2", "People · 2 missing" under the title: jumps down the same page, not tabs,
+ * so nothing is hidden (agreed 2026-12-27).
+ */
+function JumpTo({ sheet }: { sheet: JamSheet }) {
+    const tonight = tonightBySet(sheet);
+    const toCome = sheet.sets.filter((set) => tonight.get(set.id)?.state === 'to_come').length;
+    const missing = sheet.status === 'in_session' ? notInYetTonight(sheet).length : 0;
+    const jump = (id: string) => {
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+        document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    };
+    const pill =
+        'inline-flex min-h-9 items-center rounded-full border border-desk-muted/50 px-2.5 text-detail font-semibold text-desk-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink';
+
+    return (
+        <nav aria-label="Jump to" className="mx-auto flex w-full max-w-2xl flex-wrap gap-1.5 px-4 pb-2 lg:max-w-5xl">
+            <button type="button" className={pill} onClick={() => jump(jumpIds.stage)}>
+                Stage
+            </button>
+            <button type="button" className={pill} onClick={() => jump(jumpIds.order)}>
+                Order{toCome > 0 ? ` · ${toCome}` : ''}
+            </button>
+            {sheet.door !== null ? (
+                <button type="button" className={pill} onClick={() => jump(jumpIds.people)}>
+                    People
+                    {missing > 0 ? (
+                        <>
+                            {'\u00a0·\u00a0'}
+                            <span className="text-desk-action">{missing} missing</span>
+                        </>
+                    ) : null}
+                </button>
+            ) : null}
+        </nav>
+    );
+}
+
+/**
+ * Who's here as its own section of the run sheet (agreed 2026-12-27): first, for the host, who's on
+ * a song still to come and not here yet (amber: that's what they act on), then here, going and the
+ * check-in buttons. Names open their cards, as everywhere.
+ */
+function RunSheetPeople({ sheet }: { sheet: JamSheet }) {
+    const door = sheet.door;
+
+    if (door === null) {
+        return null;
+    }
+
+    const missing = sheet.abilities.arrange && sheet.status === 'in_session' ? notInYetTonight(sheet) : [];
+
+    return (
+        <section id={jumpIds.people} aria-label="Who's here" className="order-3 flex scroll-mt-2 flex-col gap-2.5 px-3 lg:order-none lg:px-0">
+            <p className="-mb-1 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted" aria-hidden="true">
+                Who's here
+                <span className="text-detail font-normal">{hereCountInWords(door)}</span>
+            </p>
+            <div className="paper flex flex-col gap-3 rounded-[4px] px-3 py-3">
+                {missing.length > 0 ? (
+                    <PeopleMissing
+                        heading={`On songs still to come, not here yet · ${missing.length}`}
+                        people={missing}
+                        className="rounded-[3px] bg-action-soft px-2.5 py-2 text-action-ink"
+                    />
+                ) : null}
+                <WhosHere sheet={sheet} isAlwaysOpen />
+            </div>
+        </section>
     );
 }
 

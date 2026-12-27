@@ -293,11 +293,16 @@ the desk, a page title ("Run sheet" or "Running order") over "Friday jam · on n
 paper row. Navy is only the band on top of the set on stage, with its still red dot; the big amber
 tick sits inside that card and is the one filled button. The finish line and Finish the jam (an
 outlined button, the same as at the bottom of the jam page) close the list.
-Above Finish the jam, "+ Start a new set" (agreed 2026-12-27, mock-up
-https://claude.ai/artifact/P9iSxGce1kR6jwpq6UmsRA), for whoever can start a set on the sheet: the same
-dashed button and card as on the jam page. Start set keeps the view open: the set joins the end of
-the order (Undo) and a paper card with its name, its songs and the song search open (`AddSongLine`
-`startsOpen`) takes the button's place; the search's Done finishes it.
+Layout (agreed 2026-12-27, mock-up https://claude.ai/artifact/2LdmcJMAfc3CB3XAToSw8v): under the
+title, "Stage", "Order · 2" and "People · 2 missing" pills jump down the same page (not tabs; nothing
+is hidden). Then Stage, Order, People, and finishing last (the finish line, then Finish the jam, once).
+On a wide screen the stage and People sit on the left, the order and finishing on the right. In Order,
+"Played · 3" and "Not tonight · 1" fold away (⌄), and "+ Start a new set" ends Still to come, for
+whoever can start a set on the sheet (the same dashed button and card as on the jam page). Start set
+keeps the view open: the set opens in its own row in the order (Undo), with its songs and the song
+search open (`AddSongLine` `startsOpen`); Done folds it back into an ordinary row. People is Who's
+here, always open (`WhosHere` `isAlwaysOpen`), with, for the host, an amber list at the top of who's on
+a song still to come and not here yet ("Jo · drums on Paranoid"), since that's what they act on.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):
