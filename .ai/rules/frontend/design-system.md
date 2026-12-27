@@ -489,7 +489,7 @@ colour stays separate. Defined as `@utility` in `app.css`, registered with tailw
 | --- | --- | --- |
 | `text-title` | 30, Space Grotesk, bold, 1.1 | The page's name on the desk |
 | `text-section` | 22, Space Grotesk, bold, 1.2 | A section of a page on the desk, between the title and a card's name: Sets' Scheduled, Looking for performers, Planned (2026-12-26) |
-| `text-heading` | 18, Space Grotesk, bold, 1.25 | A card's name: set, jam, section |
+| `text-heading` | 18, Space Grotesk, bold, 1.25 | A card's name: set, jam, section; a set's row in the running order too (2026-12-27, mock-up https://claude.ai/artifact/MrcSdXnLpUsN9o3nbQGP9i) |
 | `text-body` | 14, 1.6 | Rows, sentences, buttons |
 | `text-detail` | 13, 1.6 | The grey line under a bold line |
 | `text-tag` | 12, semibold, 1.5 | Badges, part names on slots, the tab bar |

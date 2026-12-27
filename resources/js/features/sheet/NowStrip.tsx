@@ -576,10 +576,10 @@ export function RunningOrderList({
                         onClick={() => setUnfoldedSetId(isUnfolded ? null : set.id)}
                         className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-ink"
                     >
-                        <b className="flex items-center gap-1 font-semibold">
+                        <b className="flex items-center gap-1 text-heading">
                             {set.name}
                             <ChevronDownIcon
-                                className={cn('size-4 flex-none opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
+                                className={cn('size-5 flex-none opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
                                 aria-hidden="true"
                             />
                         </b>
