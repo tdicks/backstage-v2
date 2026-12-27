@@ -5,6 +5,7 @@ import { meQueryOptions } from '@/features/auth/queries';
 import { NewSetCard } from './NewSetCard';
 import type { JamSheet } from './queries';
 import { sameSongNote } from './sameSong';
+import { RunSheetSong } from './RunSheetSong';
 import { AddSongLine } from './SetLines';
 import { useSetWrite, type SetWrite } from './setQueries';
 
@@ -84,9 +85,8 @@ export function NewSetSongs({ sheet, setId, onDone }: { sheet: JamSheet; setId: 
             {newSet.songs.length > 0 ? (
                 <ol className="divide-y divide-rule">
                     {newSet.songs.map((song) => (
-                        <li key={song.id} className="py-2 text-body">
-                            <span className="font-semibold">{song.title}</span>
-                            <span className="text-muted"> · {song.artist}</span>
+                        <li key={song.id} className="py-1.5">
+                            <RunSheetSong sheet={sheet} set={newSet} song={song} />
                         </li>
                     ))}
                 </ol>

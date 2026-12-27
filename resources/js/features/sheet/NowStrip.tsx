@@ -33,6 +33,7 @@ import { useFlashOnChange, useSlideIntoPlace } from '@/lib/motion';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 import { NeedsTags, ToCallOut, WhoPlaysInWords } from './RunSheet';
+import { RunSheetSong } from './RunSheetSong';
 
 // On the navy live surfaces (agreed 2026-12-24): one filled amber button, as everywhere, and the
 // other controls as plain underlined words.
@@ -623,6 +624,7 @@ export function RunningOrderList({
                 {isInPlace ? <div className="border-t border-rule px-3 pb-2">{inPlace?.content}</div> : null}
                 {isUnfolded ? (
                     <Unfolded
+                        sheet={sheet}
                         id={`unfolded-${set.id}`}
                         set={set}
                         isActive={isActive}
@@ -1009,6 +1011,7 @@ function FreeJam({
  * needs. Who's on isn't part notes here, so nothing looks like it changes who plays: that's the sheet.
  */
 function Unfolded({
+    sheet,
     id,
     set,
     isActive,
@@ -1018,6 +1021,7 @@ function Unfolded({
     tools,
     aimAt,
 }: {
+    sheet: JamSheet;
     id: string;
     set: SheetSet;
     isActive: boolean;
@@ -1043,11 +1047,7 @@ function Unfolded({
             <ul aria-label={`Songs in ${set.name}`}>
                 {songs.map((song) => (
                     <li key={song.id} className="border-t border-ink/15 py-1.5 first:border-t-0">
-                        <p className="text-body">
-                            <b className="font-semibold">{song.title}</b>
-                            {song.is_skipped && song.played_at === null ? <span className="ml-2 text-tag text-action-ink">Skipped</span> : null}
-                        </p>
-                        <WhoPlaysInWords song={song} isLive={isLive && isActive} />
+                        <RunSheetSong sheet={sheet} set={set} song={song} summary={<WhoPlaysInWords song={song} isLive={isLive && isActive} />} />
                     </li>
                 ))}
             </ul>

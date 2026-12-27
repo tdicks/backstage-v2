@@ -8,7 +8,19 @@ import { renderSetPage } from '@/lib/test/renderSetPage';
 import { JamSheetView } from './JamSheetView';
 import { LiveCorner, LiveLayer, useLiveJams } from './LiveView';
 import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
-import { aimInWords, finishInWords, liveInWords, minutesInWords, needsOf, needsSummary, openByPart, placeInWords, readiness, setStatus, type SetTiming } from './tonight';
+import {
+    aimInWords,
+    finishInWords,
+    liveInWords,
+    minutesInWords,
+    needsOf,
+    needsSummary,
+    openByPart,
+    placeInWords,
+    readiness,
+    setStatus,
+    type SetTiming,
+} from './tonight';
 import { fakeApi, json, type Call } from './testServer';
 
 type Person = NonNullable<SheetSlot['person']>;
@@ -25,12 +37,25 @@ function slot(id: number, part: string, person: Person | null): SheetSlot {
         asks: [],
         swap_asks: [],
         abilities: { sign_up: false, swap_to: false, take_name_off: false, ask_to_swap: false },
-        ask_to_swap_refusal: null, would_free: [],
+        ask_to_swap_refusal: null,
+        would_free: [],
     };
 }
 
 function song(id: number, title: string, slots: SheetSlot[], playedAt: string | null = null): SheetSong {
-    return { id, song_id: 1000 + id, title, artist: 'Someone', note: null, lyrics_url: '#', tab_url: '#', play_url: '#', played_at: playedAt, is_skipped: false, slots };
+    return {
+        id,
+        song_id: 1000 + id,
+        title,
+        artist: 'Someone',
+        note: null,
+        lyrics_url: '#',
+        tab_url: '#',
+        play_url: '#',
+        played_at: playedAt,
+        is_skipped: false,
+        slots,
+    };
 }
 
 function set(id: number, name: string, songs: SheetSong[]): SheetSet {
@@ -49,7 +74,21 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: true, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+        abilities: {
+            manage: false,
+            rename: false,
+            manage_helpers: false,
+            hand_over: false,
+            leave: false,
+            tick_off: true,
+            ask_to_play: false,
+            reset_played: false,
+            put_on_jam: false,
+            take_off_jam: false,
+            feature: false,
+            aim: false,
+            look_for_performers: false,
+        },
         songs,
     };
 }
@@ -75,14 +114,18 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         door: null,
         going: { count: 0, faces: [] },
         abilities: {
-            set_attendance: true, check_in: false, check_in_others: false,
+            set_attendance: true,
+            check_in: false,
+            check_in_others: false,
             update: false,
             delete: false,
             start_set: false,
             start_jam: false,
-            finish_jam: false, reopen_jam: false,
+            finish_jam: false,
+            reopen_jam: false,
             move_on: true,
-            arrange: false, aim: false,
+            arrange: false,
+            aim: false,
             ...overrides,
         },
         timings: null,
@@ -180,15 +223,24 @@ describe('The Now strip', () => {
 
     it('says Run sheet for the host and admins, and the last set is the last set', async () => {
         const sheet = liveSheet({ arrange: true });
-        sheet.tonight = { ...sheet.tonight!, sets: [{ set_id: 1, state: 'on_now', place: 1 }, { set_id: 2, state: 'played', place: null }] };
+        sheet.tonight = {
+            ...sheet.tonight!,
+            sets: [
+                { set_id: 1, state: 'on_now', place: 1 },
+                { set_id: 2, state: 'played', place: null },
+            ],
+        };
         await renderSheet(sheet);
 
         expect(screen.getByRole('region', { name: 'Now' })).toHaveTextContent('Heavy hour1 of 2 · last setRun sheet');
     });
 
-    it("keeps the blue box in the run sheet when your turn is further off", async () => {
+    it('keeps the blue box in the run sheet when your turn is further off', async () => {
         const sheet = liveSheet();
-        sheet.sets[1] = set(2, "Priya's set", [song(20, 'Respect', [slot(5, 'Rhythm guitar', null), slot(6, 'Vocals', null)]), song(21, 'Valerie', [slot(4, 'Keys', you)])]);
+        sheet.sets[1] = set(2, "Priya's set", [
+            song(20, 'Respect', [slot(5, 'Rhythm guitar', null), slot(6, 'Vocals', null)]),
+            song(21, 'Valerie', [slot(4, 'Keys', you)]),
+        ]);
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
@@ -253,18 +305,25 @@ describe('The Now strip', () => {
     it('lays the run sheet out as Stage, Order and People, with who is on songs to come and not here first (agreed 2026-12-27)', async () => {
         const sheet = liveSheetWithMoreToCome({ arrange: true, check_in_others: true, finish_jam: true });
         sheet.door = { here: [{ person: { ...you, is_here: true }, at: '19:40' }], going: [jo] };
-        sheet.sets.flatMap((each) => each.songs).flatMap((each) => each.slots).forEach((each) => {
-            if (each.person?.kind === 'you') {
-                each.person = { ...each.person, is_here: true };
-            }
-        });
+        sheet.sets
+            .flatMap((each) => each.songs)
+            .flatMap((each) => each.slots)
+            .forEach((each) => {
+                if (each.person?.kind === 'you') {
+                    each.person = { ...each.person, is_here: true };
+                }
+            });
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         const jumps = within(view).getByRole('navigation', { name: 'Jump to' });
-        expect(within(jumps).getAllByRole('button').map((button) => button.textContent)).toEqual(['Stage', 'Order · 1', 'People\u00a0·\u00a01 missing']);
+        expect(
+            within(jumps)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Stage', 'Order · 1', 'People\u00a0·\u00a01 missing']);
 
         const people = within(view).getByRole('region', { name: "Who's here" });
         const missing = within(people).getByRole('list', { name: 'On songs still to come, not here yet · 1' });
@@ -273,6 +332,29 @@ describe('The Now strip', () => {
         expect(within(people).getByRole('list', { name: 'Here' })).toHaveTextContent('You');
         expect(within(people).getByRole('button', { name: '+ Check someone in' })).toBeInTheDocument();
         expect(within(view).getAllByRole('button', { name: 'Finish the jam' })).toHaveLength(1);
+    });
+
+    it("manages a song's parts from the run sheet, as on the sheet, on any set (agreed 2026-12-27)", async () => {
+        const sheet = liveSheetWithMoreToCome({ arrange: true });
+        sheet.sets.forEach((each) => (each.abilities.manage = true));
+        const calls = fakeApi((call) => (call.method === 'DELETE' ? new Response(null, { status: 204 }) : json(200, { data: sheet })));
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
+        await userEvent.click(within(view).getByRole('button', { name: 'Paranoid: parts' }));
+        await userEvent.click(within(view).getByRole('button', { name: '− Remove a part' }));
+        await userEvent.click(within(view).getByRole('button', { name: 'Remove bass' }));
+        expect(await screen.findByText('Removed bass from Paranoid')).toBeInTheDocument();
+
+        // A set still to come too: unfold it, then its song.
+        await userEvent.click(within(within(view).getByRole('list', { name: 'Running order' })).getByRole('button', { name: "Priya's set" }));
+        await userEvent.click(within(view).getByRole('button', { name: 'Valerie: parts' }));
+        // Paranoid's is still open too: each song unfolds on its own.
+        expect(within(view).getAllByRole('button', { name: '+ Add a part' })).toHaveLength(2);
+        expect(within(view).getByRole('group', { name: 'Valerie: lyrics, tab, play and changes' })).toBeInTheDocument();
+
+        await waitFor(() => expect(writes(calls)).toEqual(['DELETE /api/v1/slots/3']));
     });
 
     it('ticks off the song on now with the big button in the run sheet, and Undo takes the tick off (agreed 2026-12-25)', async () => {
@@ -299,7 +381,11 @@ describe('The Now strip', () => {
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         const onNow = within(view).getByRole('region', { name: 'On stage: Heavy hour' });
         const songs = within(onNow).getByRole('list', { name: 'Songs in Heavy hour' });
-        expect(within(songs).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        expect(
+            within(songs)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual([
             expect.stringContaining('Enter Sandman'),
             expect.stringMatching(/ParanoidNOWJo drums \(not in yet\)Needsbass/),
             expect.stringContaining('Iron Man'),
@@ -346,9 +432,7 @@ describe('The Now strip', () => {
         expect(await screen.findByText('Heavy hour finished')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
-        await waitFor(() =>
-            expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/finish', 'POST /api/v1/jams/3/tonight/sets/1/back-on-stage']),
-        );
+        await waitFor(() => expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/finish', 'POST /api/v1/jams/3/tonight/sets/1/back-on-stage']));
         expect(calls.at(-1)!.body).toEqual({ since: '2027-01-15T21:00:00Z' });
     });
 
@@ -360,7 +444,11 @@ describe('The Now strip', () => {
         const onStage = within(await screen.findByRole('dialog', { name: 'Run sheet' })).getByRole('region', { name: 'On stage: Heavy hour' });
         await userEvent.click(within(onStage).getByRole('button', { expanded: false }));
         const tools = within(onStage).getByRole('group', { name: 'Heavy hour: tools' });
-        expect(within(tools).getAllByRole('button').map((button) => button.textContent)).toEqual(['Finished', 'Off stage', 'Not tonight', 'Sheet']);
+        expect(
+            within(tools)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Finished', 'Off stage', 'Not tonight', 'Sheet']);
 
         await userEvent.click(within(tools).getByRole('button', { name: 'Off stage' }));
         expect(await screen.findByText('Heavy hour off stage')).toBeInTheDocument();
@@ -424,7 +512,12 @@ describe('The Now strip', () => {
         expect(within(finish).getByText('Paranoid')).toBeInTheDocument();
         expect(within(finish).getByText('Valerie')).toBeInTheDocument();
         // The pair: the plain word first, then the filled button.
-        expect(within(finish).getAllByRole('button').map((button) => button.textContent).slice(-2)).toEqual(['Not yet', 'Finish the jam']);
+        expect(
+            within(finish)
+                .getAllByRole('button')
+                .map((button) => button.textContent)
+                .slice(-2),
+        ).toEqual(['Not yet', 'Finish the jam']);
         await userEvent.click(within(finish).getByRole('button', { name: 'Finish the jam' }));
 
         expect(await screen.findByText('Friday jam finished · the sheet is locked')).toBeInTheDocument();
@@ -578,8 +671,12 @@ describe('Estimated times in the running order', () => {
 
         // Agreed 2026-12-24 (mock-up https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): time, length and aim on the left,
         // then the set, its owner, one line of detail; then who's missing (agreed 2026-12-25).
-        expect(priyas).toHaveTextContent("21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changesYou're on keysYou not in yet");
-        expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent('Finishes about 00:2020 min overTake a set or a few songs off to finish by midnight.');
+        expect(priyas).toHaveTextContent(
+            "21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changesYou're on keysYou not in yet",
+        );
+        expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent(
+            'Finishes about 00:2020 min overTake a set or a few songs off to finish by midnight.',
+        );
     });
 
     it('gives a set whose owner isn’t here no time, and says why', async () => {
@@ -600,7 +697,9 @@ describe('Estimated times in the running order', () => {
     });
 
     it('lets the host aim a set at a time from its unfolded tools, with Undo', async () => {
-        const calls = fakeApi((call) => json(200, { data: timedSheet({ aim: true }, call.method === 'PUT' ? { aimed_at: '21:30', minutes_off_aim: -15 } : {}) }));
+        const calls = fakeApi((call) =>
+            json(200, { data: timedSheet({ aim: true }, call.method === 'PUT' ? { aimed_at: '21:30', minutes_off_aim: -15 } : {}) }),
+        );
         await renderSheet(timedSheet({ aim: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
@@ -612,9 +711,11 @@ describe('Estimated times in the running order', () => {
         // Five-minute steps (agreed 2026-12-25): an hour and a minutes list of 00, 05… 55.
         expect(within(options).getByLabelText('Aim at, hour')).toHaveValue('21');
         expect(within(options).getByLabelText('Aim at, minutes')).toHaveValue('00');
-        expect(within(within(options).getByLabelText('Aim at, minutes')).getAllByRole('option').map((option) => option.textContent)).toEqual([
-            '00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55',
-        ]);
+        expect(
+            within(within(options).getByLabelText('Aim at, minutes'))
+                .getAllByRole('option')
+                .map((option) => option.textContent),
+        ).toEqual(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55']);
         fireEvent.change(within(options).getByLabelText('Aim at, minutes'), { target: { value: '30' } });
         await userEvent.click(within(options).getByRole('button', { name: 'Save' }));
 
@@ -646,7 +747,15 @@ describe('Estimated times in the running order', () => {
     });
 
     it("doesn't show members estimated times or a time column, only aimed times (agreed 2026-12-24/25)", async () => {
-        const sheet = timedSheet({}, { songs: [{ set_song_id: 22, starts_at: '21:15' }, { set_song_id: 21, starts_at: '21:20' }] });
+        const sheet = timedSheet(
+            {},
+            {
+                songs: [
+                    { set_song_id: 22, starts_at: '21:15' },
+                    { set_song_id: 21, starts_at: '21:20' },
+                ],
+            },
+        );
         const priyas = sheet.sets[1]!;
         priyas.songs = [song(22, 'Respect', [slot(5, 'Vocals', jo)]), ...priyas.songs];
         fakeApi(() => json(200, { data: sheet }));
@@ -686,9 +795,16 @@ describe('Estimated times in the running order', () => {
         expect(aimInWords({ ...timing, starts_at: null, minutes_off_aim: null })).toBe('Aimed at 21:00');
         expect(readiness(set(2, "Priya's set", []), { ...timing, here: 3, of: 3, counts: 'going' })).toEqual({ words: 'All 3 going', isReady: true });
         // An open part means it isn't ready, however many are here.
-        expect(readiness(set(2, "Priya's set", []), { ...timing, here: 3, of: 3, open_parts: 2 })).toEqual({ words: 'All 3 here · 2 open parts', isReady: false });
+        expect(readiness(set(2, "Priya's set", []), { ...timing, here: 3, of: 3, open_parts: 2 })).toEqual({
+            words: 'All 3 here · 2 open parts',
+            isReady: false,
+        });
         expect(readiness(set(2, "Priya's set", []), { ...timing, open_parts: 1 })?.words).toBe('2 of 3 here · 1 open part · Kim arrives around 10pm');
-        expect(finishInWords({ finishes_at: '23:10', spare_minutes: 50, sets: [] })).toEqual({ finishes: 'Finishes about 23:10', spare: '50 min to spare', isOver: false });
+        expect(finishInWords({ finishes_at: '23:10', spare_minutes: 50, sets: [] })).toEqual({
+            finishes: 'Finishes about 23:10',
+            spare: '50 min to spare',
+            isOver: false,
+        });
     });
 });
 
@@ -761,7 +877,9 @@ describe('A free jam', () => {
     });
 
     it('shows its name and start time, and the host can start the next set, rename it or end it', async () => {
-        const calls = fakeApi((call) => json(200, { data: call.url.endsWith('/name') ? freeJamOn({ move_on: true }, 'Birthday song for Jo') : freeJamOn({ move_on: true }) }));
+        const calls = fakeApi((call) =>
+            json(200, { data: call.url.endsWith('/name') ? freeJamOn({ move_on: true }, 'Birthday song for Jo') : freeJamOn({ move_on: true }) }),
+        );
         await renderSheet(freeJamOn({ move_on: true }));
 
         const strip = await openView();
@@ -942,7 +1060,14 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
     it("unfolds a set in place to say who's on its songs still to come in plain words, and what it needs, one set at a time", async () => {
         const sheet = heavyHourPlayed();
         sheet.abilities = { ...sheet.abilities, arrange: false };
-        sheet.tonight = { ...sheet.tonight!, now: null, sets: [{ set_id: 1, state: 'to_come', place: 1 }, { set_id: 2, state: 'to_come', place: 2 }] };
+        sheet.tonight = {
+            ...sheet.tonight!,
+            now: null,
+            sets: [
+                { set_id: 1, state: 'to_come', place: 1 },
+                { set_id: 2, state: 'to_come', place: 2 },
+            ],
+        };
         sheet.sets[0]!.songs = sheet.sets[0]!.songs.map((each) => ({ ...each, played_at: null }));
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
@@ -966,7 +1091,11 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(within(callOut).getByRole('list', { name: 'Not in yet' })).toHaveTextContent('Jodrums on Enter Sandman, Paranoid');
         // Members get no host tools, only the way to the sheet.
         const tools = within(view).getByRole('group', { name: 'Heavy hour: tools' });
-        expect(within(tools).getAllByRole('button').map((button) => button.textContent)).toEqual(['Sheet']);
+        expect(
+            within(tools)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Sheet']);
 
         await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
         expect(heavy).toHaveAttribute('aria-expanded', 'false');
@@ -976,7 +1105,14 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
     it('keeps skipped songs in view, since they can come back (agreed 2026-12-25)', async () => {
         const skipped = () => {
             const sheet = liveSheet();
-            sheet.tonight = { ...sheet.tonight!, now: null, sets: [{ set_id: 1, state: 'to_come', place: 1 }, { set_id: 2, state: 'to_come', place: 2 }] };
+            sheet.tonight = {
+                ...sheet.tonight!,
+                now: null,
+                sets: [
+                    { set_id: 1, state: 'to_come', place: 1 },
+                    { set_id: 2, state: 'to_come', place: 2 },
+                ],
+            };
             const sandman = sheet.sets[0]!.songs[0]!;
             sheet.sets[0]!.songs[0] = { ...sandman, played_at: null, is_skipped: true };
             return sheet;
@@ -1019,13 +1155,18 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
 
     it('moves the set the moment the arrow is tapped, before the answer, and puts it back if the save fails (agreed 2026-12-26)', async () => {
         let answer: (response: Response) => void = () => {};
-        fakeApi((call) => (call.method === 'PUT' ? new Promise<Response>((resolve) => (answer = resolve)) : json(200, { data: emptyStage({ arrange: true }) })));
+        fakeApi((call) =>
+            call.method === 'PUT' ? new Promise<Response>((resolve) => (answer = resolve)) : json(200, { data: emptyStage({ arrange: true }) }),
+        );
         await renderSheet(emptyStage({ arrange: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         const order = within(view).getByRole('list', { name: 'Running order' });
-        const names = () => within(order).getAllByRole('button', { name: /^(Heavy hour|Priya's set)$/ }).map((button) => button.getAttribute('aria-label'));
+        const names = () =>
+            within(order)
+                .getAllByRole('button', { name: /^(Heavy hour|Priya's set)$/ })
+                .map((button) => button.getAttribute('aria-label'));
         expect(names()).toEqual(['Heavy hour', "Priya's set"]);
 
         await userEvent.click(within(order).getByRole('button', { name: "Move Priya's set up" }));
@@ -1078,7 +1219,9 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
             { part: 'drums', songs: ['Exo-Politics', 'Psycho'], isEverySong: false },
             { part: 'vocals', songs: ['Assassin'], isEverySong: false },
         ]);
-        expect(needsSummary(needsOf(set(6, 'Motown', [song(61, 'Respect', [slot(61, 'Vocals', dee)])]), true), true)).toEqual([{ words: 'All here', tone: 'ready' }]);
+        expect(needsSummary(needsOf(set(6, 'Motown', [song(61, 'Respect', [slot(61, 'Vocals', dee)])]), true), true)).toEqual([
+            { words: 'All here', tone: 'ready' },
+        ]);
     });
 
     it('shows one status per set, the most pressing first', () => {

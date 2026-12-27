@@ -5,14 +5,15 @@ import { useUndo } from '@/components/UndoToast';
 import { clockTime } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSlot, SheetSong } from './queries';
+import { RunSheetSong } from './RunSheetSong';
 import { useSetWrite } from './setQueries';
 import { isStillToCome, minutesInWords, needsOf, openByPart, seesEstimates, timingsBySet, needsSummary, type SetNeeds } from './tonight';
 
 /**
  * The run sheet (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA): the
  * host's place for running the night. The jam page stays the sign-up sheet; here the host ticks songs
- * off, keeps the running order and sees what each set needs. Who's on is plain words, not part
- * notes, so nothing here looks like it changes who plays: that's done on the sheet.
+ * off, keeps the running order and sees what each set needs. Who's on is plain words; for anyone
+ * who can change a set, each song's ⌄ unfolds the sheet's own song with its parts (agreed 2026-12-27).
  */
 
 const tick = (
@@ -287,21 +288,35 @@ export function OnNowSet({
                                 </span>
                             )}
                             <div className="min-w-0 flex-1">
-                                <p className={cn('text-body', isPlayed && 'opacity-70')}>
-                                    <b className="font-semibold">{song.title}</b>
-                                    {isPlayed ? <span className="ml-2 text-detail opacity-80">{song.played_at ? clockTime(song.played_at) : null}</span> : null}
-                                    {isNow ? (
-                                        <span className="ml-2 rounded-[3px] bg-on-air px-1.5 align-[2px] text-tag font-extrabold tracking-wide text-white">
-                                            NOW
-                                        </span>
-                                    ) : null}
-                                </p>
-                                {isPlayed ? null : <WhoPlaysInWords song={song} isLive />}
-                                {isNow ? (
-                                    <div className="mt-1.5">
-                                        <SongLinks song={song} />
-                                    </div>
-                                ) : null}
+                                {/* Its parts unfold here too, as on the sheet (agreed 2026-12-27). */}
+                                <RunSheetSong
+                                    sheet={sheet}
+                                    set={set}
+                                    song={song}
+                                    isFaded={isPlayed}
+                                    extras={
+                                        <>
+                                            {isPlayed ? (
+                                                <span className="ml-2 text-detail opacity-80">{song.played_at ? clockTime(song.played_at) : null}</span>
+                                            ) : null}
+                                            {isNow ? (
+                                                <span className="ml-2 rounded-[3px] bg-on-air px-1.5 align-[2px] text-tag font-extrabold tracking-wide text-white">
+                                                    NOW
+                                                </span>
+                                            ) : null}
+                                        </>
+                                    }
+                                    summary={
+                                        <>
+                                            {isPlayed ? null : <WhoPlaysInWords song={song} isLive />}
+                                            {isNow ? (
+                                                <div className="mt-1.5">
+                                                    <SongLinks song={song} />
+                                                </div>
+                                            ) : null}
+                                        </>
+                                    }
+                                />
                             </div>
                         </li>
                     );

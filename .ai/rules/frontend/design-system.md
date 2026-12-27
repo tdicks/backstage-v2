@@ -302,7 +302,10 @@ whoever can start a set on the sheet (the same dashed button and card as on the 
 keeps the view open: the set opens in its own row in the order (Undo), with its songs and the song
 search open (`AddSongLine` `startsOpen`); Done folds it back into an ordinary row. People is Who's
 here, always open (`WhosHere` `isAlwaysOpen`), with, for the host, an amber list at the top of who's on
-a song still to come and not here yet ("Jo · drums on Paranoid"), since that's what they act on.
+a song still to come and not here yet ("Jo · drums on Paranoid"), since that's what they act on. Parts on any set, as on the sheet: for anyone who can change a set (the
+host and admins included), each song in it (on stage, in an unfolded row, or just started) has a ⌄
+that unfolds the sheet's own song (`RunSheetSong`, `SongOnSheet` `isTitleHidden`): part chips to choose
+who plays, Lyrics · Tab · Play, "+ Add a part", "− Remove a part"; others see who's on in words.
 
 One Live button, on every page but the back office (agreed 2026-12-24, mock-ups
 https://claude.ai/artifact/S1FXotYb9v6G7ce177W96g and https://claude.ai/artifact/Sg2R4yMD45zs15CyjpqH37):

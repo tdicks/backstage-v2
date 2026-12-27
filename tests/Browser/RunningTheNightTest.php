@@ -318,3 +318,16 @@ it('starts a set from the run sheet and adds its songs there, without leaving it
     expect($set->jam_id)->toBe($jam->id)
         ->and($set->setSongs()->count())->toBe(1);
 });
+
+it('manages a song\'s parts from the run sheet, as on the sheet (agreed 2026-12-27)', function (): void {
+    ['jam' => $jam] = liveJam();
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
+        ->click('[role="dialog"] section[aria-label^="On stage"] li:first-child button[aria-label$=": parts"]')
+        ->assertVisible('[role="dialog"] section[aria-label^="On stage"] button:text-is("+ Add a part")')
+        ->screenshot(filename: 'run-sheet-parts')
+        ->assertNoJavaScriptErrors();
+});
