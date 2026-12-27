@@ -675,9 +675,9 @@ describe('Estimated times in the running order', () => {
             "21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changesYou're on keysYou not in yet",
         );
         // Each fact under the name carries its icon (agreed 2026-12-27): a person, then ⇄ for lineup changes.
-        expect(within(priyas).getByText('Jo').querySelector('svg')).not.toBeNull();
-        expect(within(priyas).getByText('2 lineup changes').querySelector('svg')).not.toBeNull();
-        expect(within(priyas).getByText('Kim arrives around 10pm').querySelector('svg')).toBeNull();
+        expect(within(priyas as HTMLElement).getByText('Jo').querySelector('svg')).not.toBeNull();
+        expect(within(priyas as HTMLElement).getByText('2 lineup changes').querySelector('svg')).not.toBeNull();
+        expect(within(priyas as HTMLElement).getByText('Kim arrives around 10pm').querySelector('svg')).toBeNull();
         expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent(
             'Finishes about 00:2020 min overTake a set or a few songs off to finish by midnight.',
         );
