@@ -453,20 +453,26 @@ export function aimOffWords(timing: SetTiming): string | null {
  * aim, and its lineup changes, e.g. "Kim arrives around 10pm · 2 lineup changes". The host and
  * admins see all of it; everyone else sees only how many songs.
  */
-export function setDetail(set: SheetSet, timing: SetTiming, showsWho: boolean): string {
-    const songs = set.songs.filter(isStillToCome).length;
-    const count = `${songs} ${songs === 1 ? 'song' : 'songs'}`;
+/** One fact on a set's row in the running order; songs and lineup changes carry an icon (agreed 2026-12-27). */
+export type SetFact = { kind: 'songs' | 'arriving' | 'aim' | 'changes'; words: string };
 
-    if (!showsWho) {
-        return count;
+export function setFacts(set: SheetSet, timing: SetTiming | undefined, showsWho: boolean, aimWords: string | null = null): SetFact[] {
+    const songs = set.songs.filter(isStillToCome).length;
+    const count: SetFact = { kind: 'songs', words: `${songs} ${songs === 1 ? 'song' : 'songs'}` };
+
+    if (!showsWho || !timing) {
+        return aimWords ? [count, { kind: 'aim', words: aimWords }] : [count];
     }
 
     const arriving = timing.waiting?.find((person) => person.arriving_at !== null);
-    const changes = timing.lineup_changes > 0 ? `${timing.lineup_changes} lineup ${timing.lineup_changes === 1 ? 'change' : 'changes'}` : null;
+    const aimOff = aimOffWords(timing);
+    const facts: (SetFact | null)[] = [
+        arriving?.arriving_at ? { kind: 'arriving', words: `${arriving.name.split(' ')[0]} arrives around ${startTime(arriving.arriving_at)}` } : count,
+        aimOff ? { kind: 'aim', words: aimOff } : null,
+        timing.lineup_changes > 0 ? { kind: 'changes', words: `${timing.lineup_changes} lineup ${timing.lineup_changes === 1 ? 'change' : 'changes'}` } : null,
+    ];
 
-    return [arriving?.arriving_at ? `${arriving.name.split(' ')[0]} arrives around ${startTime(arriving.arriving_at)}` : count, aimOffWords(timing), changes]
-        .filter(Boolean)
-        .join(' · ');
+    return facts.filter((fact): fact is SetFact => fact !== null);
 }
 
 /**

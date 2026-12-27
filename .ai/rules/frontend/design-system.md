@@ -545,9 +545,12 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
 | `CalendarIcon` | When: a date and time. Never a jam |
 | `MapPinIcon` | Where: a venue |
 | `ClockIcon` | Waiting on an answer (asks on slots) |
+| `ArrowsRightLeftIcon` | Lineup changes: people swapping between a set's songs (running order, host and admins; agreed 2026-12-27, mock-up https://claude.ai/artifact/1qusSWDKiufgzrmvGzJFt6) |
 
 - The name of a card or page has no icon: it's what the screen is about.
 - Not inside slots, song rows or sentences, where the context already says what things are.
+- The running order's rows too: a person for who runs the set, a note for its songs, ⇄ for lineup changes;
+  arrival and aim notes have none. Dots between facts stay for screen readers (`sr-only`).
 - An icon never stands in for a word, and never means two things.
 
 ## Jam card (agreed 2026-12-23, mock-up https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY)

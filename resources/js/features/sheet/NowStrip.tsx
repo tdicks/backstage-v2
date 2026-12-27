@@ -1,4 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
+import { ArrowsRightLeftIcon, MusicalNoteIcon, UserIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { filledButton } from '@/components/buttons';
 import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
@@ -12,7 +13,8 @@ import {
     minutesInWords,
     readiness,
     timingsBySet,
-    setDetail,
+    setFacts,
+    type SetFact,
     setStatus,
     seesEstimates,
     songStartsAt,
@@ -498,14 +500,11 @@ export function RunningOrderList({
         const needs = isActive ? needsOf(set, isLive) : null;
         // A set whose owner isn't here won't be played, which explains its "–": everyone hears that.
         const status = timing && isToCome && !timing.is_owner_present ? setStatus(set, timing) : null;
-        const stillToCome = set.songs.filter(isStillToCome).length;
         const detail = isToCome
             ? timing && showsTimes
-                ? setDetail(set, timing, showsWho)
+                ? setFacts(set, timing, showsWho)
                 : // Members have no time column (agreed 2026-12-25): the aim joins the detail.
-                  [`${stillToCome} ${stillToCome === 1 ? 'song' : 'songs'}`, !showsTimes && set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null]
-                      .filter(Boolean)
-                      .join(' · ')
+                  setFacts(set, undefined, false, !showsTimes && set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null)
             : null;
         const canMoveUp = isToCome && index > 0 && active[index - 1]?.tonight.state === 'to_come';
         const canMoveDown = isToCome && index < active.length - 1;
@@ -600,8 +599,16 @@ export function RunningOrderList({
                                 aria-hidden="true"
                             />
                         </b>
-                        <span className="text-detail opacity-75">{isActive ? set.owner.name : rowNote(set, tonight)}</span>
-                        {detail ? <ChangingDetail detail={detail} /> : null}
+                        {isActive ? (
+                            // Each fact under the name says what it is (Icons: one meaning each, agreed 2026-12-27).
+                            <span className="flex items-center gap-1 text-detail opacity-75">
+                                <UserIcon className={factIcon} aria-hidden="true" />
+                                {set.owner.name}
+                            </span>
+                        ) : (
+                            <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>
+                        )}
+                        {detail ? <ChangingDetail facts={detail} /> : null}
                         {forYou ? (
                             <span className="text-detail font-semibold">
                                 {forYou.yours ? <span className="text-you-ink">{forYou.yours}</span> : null}
@@ -795,12 +802,27 @@ export function FinishLine({ sheet }: { sheet: JamSheet }) {
  * won't be played.
  */
 /** A set's detail line ("2 songs · 25 min"), which catches the eye when the night's sums change it. */
-function ChangingDetail({ detail }: { detail: string }) {
-    const flash = useFlashOnChange<HTMLSpanElement>(detail);
+const factIcon = 'size-4 flex-none text-muted';
+
+const factIcons: Partial<Record<SetFact['kind'], typeof UserIcon>> = { songs: MusicalNoteIcon, changes: ArrowsRightLeftIcon };
+
+function ChangingDetail({ facts }: { facts: SetFact[] }) {
+    const flash = useFlashOnChange<HTMLSpanElement>(facts.map((fact) => fact.words).join(' · '));
 
     return (
-        <span ref={flash} className="text-detail opacity-85">
-            {detail}
+        <span ref={flash} className="flex flex-wrap items-center gap-x-3 text-detail opacity-85">
+            {facts.map((fact, index) => {
+                const Icon = factIcons[fact.kind];
+
+                return (
+                    <span key={fact.kind} className="flex items-center gap-1">
+                        {/* Read out with the dots the row used to show. */}
+                        {index > 0 ? <span className="sr-only"> · </span> : null}
+                        {Icon ? <Icon className={factIcon} aria-hidden="true" /> : null}
+                        {fact.words}
+                    </span>
+                );
+            })}
         </span>
     );
 }
