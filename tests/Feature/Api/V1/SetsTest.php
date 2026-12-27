@@ -379,6 +379,16 @@ describe('ticking songs off as played', function (): void {
         expect($setSong->fresh()->played_at)->toBeNull();
     });
 
+    it('lets them tick songs off on a jam that is on, even one dated later (put on early)', function (): void {
+        [$set, $owner] = runSet(['jam_id' => Jam::factory()->inSession()->create(['starts_on' => today()->addWeeks(3)])->id]);
+        $setSong = SetSong::factory()->for($set)->create();
+
+        $this->actingAs($owner)->putJson(route('api.v1.set-songs.played', $setSong))
+            ->assertOk()
+            ->assertJsonPath('data.abilities.tick_off', true);
+        expect($setSong->fresh()->played_at)->not->toBeNull();
+    });
+
     it('locks once the jam has finished, except for admins', function (): void {
         [$set, $owner] = runSet(['jam_id' => Jam::factory()->finished()->create()->id]);
         $setSong = SetSong::factory()->for($set)->create();

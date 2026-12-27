@@ -196,7 +196,8 @@ class SetPolicy
     }
 
     /**
-     * Ticking songs off as played: the people running the set, the jam's host and admins, from the day of the jam.
+     * Ticking songs off as played: the people running the set, the jam's host and admins, from the day of the jam
+     * or once it's on.
      * Once the jam has finished only admins can, to put the record straight.
      */
     public function tickOff(User $user, Set $set): Response
@@ -211,7 +212,8 @@ class SetPolicy
             return Response::deny('Only the people running this set can tick songs off.');
         }
 
-        if ($jam->starts_on->isAfter(today())) {
+        // A jam that's on can be ticked whatever its date, as it can be finished (e.g. one put on early).
+        if ($jam->status === JamStatus::Upcoming && $jam->starts_on->isAfter(today())) {
             return Response::deny("This jam hasn't started yet.");
         }
 
