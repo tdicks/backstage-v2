@@ -29,6 +29,7 @@ import {
     type SetTonight,
     needsOf,
     type SetNeeds,
+    opensRunSheet,
 } from './tonight';
 import { setStripShowing } from '@/lib/liveCorner';
 import { useFlashOnChange, useSlideIntoPlace } from '@/lib/motion';
@@ -244,8 +245,8 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
 
 /**
  * The jam page's one line (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA):
- * what's on and what's next, with "Run sheet ›" for the host and admins (amber) or a quieter "Running
- * order ›" for everyone else. Running the night happens there; the sheet below shows marks only.
+ * what's on and what's next, with "Run sheet ›" for the host and admins (amber); members have the
+ * sheet right below it. Running the night happens there; the sheet below shows marks only.
  */
 export function TonightLine({ sheet }: { sheet: JamSheet }) {
     const { isLive, stage, upFirst, turn, freeJam } = useNight(sheet);
@@ -273,8 +274,6 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
         return null;
     }
 
-    const isHost = sheet.abilities.arrange;
-    const viewName = isHost ? 'Run sheet' : 'Running order';
     const all = setsInRunningOrder(sheet);
     const nextSet = all.find(({ tonight }) => tonight.state === 'to_come')?.set;
     const lastPlayed = all.filter(({ tonight }) => tonight.state === 'played').at(-1)?.set;
@@ -312,19 +311,19 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
                     </span>
                 ) : null}
             </p>
-            <button
-                type="button"
-                aria-label={viewName}
-                onClick={() => openRunningOrder(sheet.id)}
-                // Amber words, not a second filled button beside "I'm here" (agreed 2026-12-26).
-                className={cn(
-                    'inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1.5 text-body font-semibold focus-visible:outline-2 focus-visible:outline-live-ink',
-                    isHost ? 'text-desk-action' : 'text-live-ink underline decoration-live-ink/50 underline-offset-3',
-                )}
-            >
-                {viewName}
-                <ChevronRightIcon className="size-4" aria-hidden="true" />
-            </button>
+            {opensRunSheet(sheet) ? (
+                // Members have the sheet right below in running order, so the line has no link for them (agreed 2026-12-27).
+                <button
+                    type="button"
+                    aria-label="Run sheet"
+                    onClick={() => openRunningOrder(sheet.id)}
+                    // Amber words, not a second filled button beside "I'm here" (agreed 2026-12-26).
+                    className="inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1.5 text-body font-semibold text-desk-action focus-visible:outline-2 focus-visible:outline-live-ink"
+                >
+                    Run sheet
+                    <ChevronRightIcon className="size-4" aria-hidden="true" />
+                </button>
+            ) : null}
         </section>
     );
 }

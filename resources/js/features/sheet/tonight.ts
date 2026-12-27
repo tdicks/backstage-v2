@@ -149,6 +149,16 @@ export function openByPart(needs: SetNeeds): { part: string; songs: string[]; is
         .sort((a, b) => b.songs.length - a.songs.length);
 }
 
+/**
+ * Whether the run sheet is for you (agreed 2026-12-27): the host and admins, and whoever is on stage
+ * while their set is on, as they tick its songs off there. Everyone else's Live goes to the jam page.
+ */
+export function opensRunSheet(sheet: JamSheet): boolean {
+    const { arrange, aim, move_on, finish_jam } = sheet.abilities;
+
+    return arrange || aim || move_on || finish_jam;
+}
+
 /** How many parts are open across a set's songs still to come. */
 export function openPartsCount(needs: SetNeeds): number {
     return needs.open.reduce((count, song) => count + song.parts.length, 0);

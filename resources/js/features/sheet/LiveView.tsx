@@ -12,7 +12,7 @@ import { OnNowSet, PeopleMissing, useTickOff } from './RunSheet';
 import { NewSetSongs, RunSheetNewSet } from './RunSheetNewSet';
 import { hereCountInWords, WhosHere } from './WhosHere';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
-import { liveInWords, notInYetTonight, seesEstimates, songStartsAt, tonightBySet, yourTurnInWords } from './tonight';
+import { liveInWords, notInYetTonight, opensRunSheet, seesEstimates, songStartsAt, tonightBySet, yourTurnInWords } from './tonight';
 
 /**
  * One Live button on every page (agreed 2026-12-24, mock-up
@@ -27,7 +27,18 @@ export function useLiveJams(): JamSummary[] {
     return (data?.jams ?? []).filter((jam) => jam.status === 'in_session');
 }
 
-/** Opens the full-screen running order for a jam, as a step back can undo. */
+/**
+ * Members' Live goes to the live jam's page, at the top where the Now strip is (agreed 2026-12-27,
+ * mock-up https://claude.ai/artifact/XNVL9gKpKXubzX99QX6zLy): the run sheet is for the host and admins.
+ */
+export function useGoToLiveJam(): (jamId: number, replace?: boolean) => void {
+    const navigate = useNavigate();
+
+    return (jamId, replace = false) =>
+        void navigate({ to: '/jams/$jamId', params: { jamId }, search: {} as never, replace }).then(() => window.scrollTo({ top: 0 }));
+}
+
+/** Opens the full-screen run sheet for a jam, as a step back can undo. */
 export function useOpenRunningOrder(): (jamId: number) => void {
     const navigate = useNavigate();
 
@@ -50,13 +61,15 @@ function Dot({ isOn }: { isOn: boolean }) {
 /**
  * The Live control (agreed 2026-12-26, mock-up https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
  * the corner control's live kind, "● Live" for everyone, with a tag when you're up ("up next").
- * The same on a phone and in the wide top bar. It opens the running order full screen (the run
- * sheet for the host and admins). With two jams on at once (rare), it goes to the Jams list.
+ * The same on a phone and in the wide top bar. It opens the run sheet for the host and admins, and
+ * takes everyone else to the live jam's page. With two jams on at once (rare), it goes to the Jams list.
  */
 export function LiveCorner({ jams, className }: { jams: JamSummary[]; className?: string }) {
     const only = jams.length === 1 ? jams[0] : undefined;
     const { data: sheet } = useQuery({ ...jamQueryOptions(only?.id ?? 0), enabled: only !== undefined });
-    const open = useOpenRunningOrder();
+    const openRunSheet = useOpenRunningOrder();
+    const goToLiveJam = useGoToLiveJam();
+    const open = (jamId: number) => (sheet && !opensRunSheet(sheet) ? goToLiveJam(jamId) : openRunSheet(jamId));
     const style = cn(cornerAction, className);
 
     if (jams.length > 1) {
@@ -76,16 +89,16 @@ export function LiveCorner({ jams, className }: { jams: JamSummary[]; className?
     return sheet ? (
         <SheetCorner sheet={sheet} className={style} onOpen={() => open(only.id)} />
     ) : (
-        <button type="button" aria-label={`Live: ${only.name}. Open the running order`} onClick={() => open(only.id)} className={style}>
+        <button type="button" aria-label={`Live: ${only.name}. Open`} onClick={() => open(only.id)} className={style}>
             <Dot isOn />
             Live
         </button>
     );
 }
 
-/** The view the control opens: the run sheet for the host and admins, the running order for everyone else. */
+/** Where the control goes: the run sheet for the host and admins, the live jam's page for everyone else. */
 function opensWords(sheet: JamSheet): string {
-    return sheet.abilities.arrange ? 'Open the run sheet' : 'Open the running order';
+    return opensRunSheet(sheet) ? 'Open the run sheet' : 'Go to the jam';
 }
 
 /** "you're on", "up next", "3 songs away": the tag when you're up ("next" alone was vague, 2026-12-26). */
@@ -146,8 +159,8 @@ function OpenRunningOrder({ jamId }: { jamId: number }) {
         void navigate({ to: '/jams/$jamId', params: { jamId }, search: {} as never, replace: true }).then(() => scrollToSet(jamId, setId));
     };
 
-    if (!sheet) {
-        return null;
+    if (!sheet || !opensRunSheet(sheet)) {
+        return sheet ? <GoToLiveJam jamId={jamId} /> : null;
     }
 
     const view = <RunningOrderView sheet={sheet} onClose={close} onGoToSet={goToSet} />;
@@ -159,6 +172,15 @@ function OpenRunningOrder({ jamId }: { jamId: number }) {
             {view}
         </LiveSheetProvider>
     );
+}
+
+/** Members who reach the run sheet's address (an old link, or before the sheet loaded) go to the jam page instead. */
+function GoToLiveJam({ jamId }: { jamId: number }) {
+    const goToLiveJam = useGoToLiveJam();
+
+    useEffect(() => goToLiveJam(jamId, true), [jamId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    return null;
 }
 
 /** Asks the jam's sheet to unfold and show a set, waiting a moment for it to draw. */
@@ -203,7 +225,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
 
     const status = sheet.status === 'in_session' ? 'on now' : sheet.status === 'finished' ? 'finished' : `goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
     // The host and admins (who arrange it) run the night from it; everyone else follows along (agreed 2026-12-25).
-    const title = sheet.abilities.arrange ? 'Run sheet' : 'Running order';
+    const title = 'Run sheet';
 
     return (
         <div

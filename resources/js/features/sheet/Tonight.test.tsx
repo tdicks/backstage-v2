@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router';
 import { roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -210,13 +211,13 @@ describe("The host's pen (agreed 2026-12-25)", () => {
 
 describe('The Now strip', () => {
     it("shows one line on the jam page: the set on now, what's next and when you're up (agreed 2026-12-25)", async () => {
-        fakeApi(() => json(200, { data: liveSheet() }));
-        await renderSheet(liveSheet());
+        fakeApi(() => json(200, { data: liveSheet({ move_on: false }) }));
+        await renderSheet(liveSheet({ move_on: false }));
 
         const line = screen.getByRole('region', { name: 'Now' });
-        expect(line).toHaveTextContent("Heavy hour1 of 2 · Priya's set next · You're up nextRunning order");
-        // Members get the quieter word; the host gets the amber button (below).
-        expect(within(line).getByRole('button', { name: 'Running order' })).not.toHaveAttribute('aria-expanded');
+        expect(line).toHaveTextContent("Heavy hour1 of 2 · Priya's set next · You're up next");
+        // Members have the sheet right below, in running order, so no link (agreed 2026-12-27).
+        expect(within(line).queryByRole('button')).not.toBeInTheDocument();
         expect(screen.getByRole('article', { name: 'Heavy hour' })).toHaveTextContent('On now');
         expect(screen.getByRole('article', { name: "Priya's set" })).toHaveTextContent('2nd up');
     });
@@ -245,7 +246,7 @@ describe('The Now strip', () => {
         await renderSheet(sheet);
 
         expect(screen.getByRole('region', { name: 'Now' })).toHaveTextContent("You're on in 2 songs");
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         expect(within(await screen.findByRole('dialog')).getByText("You're on keys in 2 songs: Valerie, in Priya's set")).toBeInTheDocument();
     });
 
@@ -477,8 +478,15 @@ describe('The Now strip', () => {
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
-        const strip = within(await screen.findByRole('dialog')).getByRole('region', { name: 'On stage: Heavy hour' });
+        // Whoever is on stage has them on the run sheet; everyone else on the jam page, under the song.
+        let strip: HTMLElement;
+        if (canMoveOn) {
+            await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+            strip = within(await screen.findByRole('dialog')).getByRole('region', { name: 'On stage: Heavy hour' });
+        } else {
+            await userEvent.click(within(screen.getByRole('article', { name: 'Heavy hour' })).getByRole('button', { name: /Paranoid/ }));
+            strip = screen.getByRole('group', { name: 'Paranoid: lyrics, tab and play' });
+        }
         const lyrics = within(strip).getByRole('link', { name: 'Lyrics for Paranoid' });
         const tab = within(strip).getByRole('link', { name: 'Tab for Paranoid' });
         expect(lyrics).toHaveAttribute('href', 'https://genius.com/search?q=Paranoid');
@@ -675,9 +683,21 @@ describe('Estimated times in the running order', () => {
             "21:1525 minaim 21:00Priya's setJoKim arrives around 10pm · 15 min late for its aim · 2 lineup changesYou're on keysYou not in yet",
         );
         // Each fact under the name carries its icon (agreed 2026-12-27): a person, then ⇄ for lineup changes.
-        expect(within(priyas as HTMLElement).getByText('Jo').querySelector('svg')).not.toBeNull();
-        expect(within(priyas as HTMLElement).getByText('2 lineup changes').querySelector('svg')).not.toBeNull();
-        expect(within(priyas as HTMLElement).getByText('Kim arrives around 10pm').querySelector('svg')).toBeNull();
+        expect(
+            within(priyas as HTMLElement)
+                .getByText('Jo')
+                .querySelector('svg'),
+        ).not.toBeNull();
+        expect(
+            within(priyas as HTMLElement)
+                .getByText('2 lineup changes')
+                .querySelector('svg'),
+        ).not.toBeNull();
+        expect(
+            within(priyas as HTMLElement)
+                .getByText('Kim arrives around 10pm')
+                .querySelector('svg'),
+        ).toBeNull();
         expect(screen.getByText('Finishes about 00:20').closest('div')).toHaveTextContent(
             'Finishes about 00:2020 min overTake a set or a few songs off to finish by midnight.',
         );
@@ -688,7 +708,7 @@ describe('Estimated times in the running order', () => {
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         // The set on now sits above the list, so Priya's set comes first in it.
         const priyas = within(screen.getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[0];
 
@@ -706,7 +726,7 @@ describe('Estimated times in the running order', () => {
         );
         await renderSheet(timedSheet({ aim: true }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         await userEvent.click(within(screen.getByRole('list', { name: 'Running order' })).getByRole('button', { name: "Priya's set" }));
         const options = screen.getByRole('group', { name: "Priya's set: tools" });
         // Only aiming: without arrange there's no Not tonight or moving.
@@ -770,8 +790,8 @@ describe('Estimated times in the running order', () => {
 
         expect(screen.getAllByText('2nd up · aim 21:00').length).toBeGreaterThan(0);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
-        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         expect(within(view).getByText(/You're on keys in 2 songs/)).toHaveTextContent("You're on keys in 2 songs: Valerie, in Priya's set");
         expect(within(view).getByText(/You're on keys in 2 songs/)).not.toHaveTextContent('about');
         const priyasRow = within(within(view).getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[0];
@@ -855,11 +875,12 @@ describe('Nothing on stage', () => {
         fakeApi(() => json(200, { data: emptyStage({ move_on: false }) }));
         await renderSheet(emptyStage({ move_on: false }));
 
-        const strip = await openView();
-        expect(within(strip).getByText('Jo').previousElementSibling).toHaveTextContent('Heavy hour');
-        expect(within(strip).queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument();
+        // Members stay on the jam page (agreed 2026-12-27): its line says what's up first and when they're on.
+        const line = screen.getByRole('region', { name: 'Now' });
+        expect(line).toHaveTextContent('Heavy hour up first');
+        expect(within(line).queryByRole('button')).not.toBeInTheDocument();
         // Nothing's on, so Valerie is three songs away, not two.
-        expect(within(strip).getByText(/You're on keys/)).toHaveTextContent("You're on keys in 3 songs: Valerie, in Priya's set");
+        expect(line).toHaveTextContent("You're on in 3 songs");
     });
 });
 
@@ -908,9 +929,9 @@ describe('A free jam', () => {
         fakeApi(() => json(200, { data: freeJamOn({ move_on: false }, 'Surprise guest') }));
         await renderSheet(freeJamOn({ move_on: false }, 'Surprise guest'));
 
-        const strip = await openView();
-        expect(within(strip).getByText('Surprise guest')).toBeInTheDocument();
-        expect(within(strip).queryByRole('button', { name: /^Start|Rename|End free jam/ })).not.toBeInTheDocument();
+        const line = screen.getByRole('region', { name: 'Now' });
+        expect(within(line).getByText('Surprise guest')).toBeInTheDocument();
+        expect(within(line).queryByRole('button')).not.toBeInTheDocument();
         expect(liveInWords(freeJamOn({}, 'Surprise guest'))).toEqual({ words: 'Surprise guest', isOn: true });
         expect(liveInWords(freeJamOn({}))).toEqual({ words: 'Free jam', isOn: true });
     });
@@ -931,9 +952,11 @@ function Layout() {
 
 function BadgeLayout() {
     const jams = useLiveJams();
+    const where = useRouterState({ select: (state) => state.location.pathname });
 
     return (
         <>
+            <p data-testid="where">{where}</p>
             {jams.length > 0 ? <LiveCorner jams={jams} /> : null}
             <LiveLayer />
         </>
@@ -967,7 +990,7 @@ async function renderLayout(sheet: JamSheet, status: 'in_session' | 'upcoming' =
 }
 
 describe('The Live pill', () => {
-    it('says what is on from any page and opens the running order full screen, which ✕ and Escape close', async () => {
+    it('says what is on from any page and opens the run sheet full screen, which ✕ and Escape close', async () => {
         fakeApi((call) =>
             call.url.endsWith('/jams')
                 ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
@@ -978,21 +1001,21 @@ describe('The Live pill', () => {
         const pill = screen.getByRole('button', { name: /^Live: / });
         // Just "Live" for everyone (agreed 2026-12-26); what's on is in its name for screen readers.
         expect(pill).toHaveTextContent(/^Live/);
-        expect(pill).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Open the running order");
+        expect(pill).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Open the run sheet");
         await userEvent.click(pill);
 
-        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         expect(within(view).getByText('Friday jam · on now')).toBeInTheDocument();
         // Undo drops to the bottom of the screen while the view is open.
         expect(document.documentElement.dataset.liveView).toBe('open');
         expect(within(view).getByRole('list', { name: 'Running order' })).toBeInTheDocument();
-        expect(within(view).getByRole('button', { name: 'Close the running order' })).toHaveFocus();
-        await userEvent.click(within(view).getByRole('button', { name: 'Close the running order' }));
+        expect(within(view).getByRole('button', { name: 'Close the run sheet' })).toHaveFocus();
+        await userEvent.click(within(view).getByRole('button', { name: 'Close the run sheet' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(document.documentElement.dataset.liveView).toBeUndefined();
 
         await userEvent.click(screen.getByRole('button', { name: /^Live: / }));
-        await screen.findByRole('dialog', { name: 'Running order' });
+        await screen.findByRole('dialog', { name: 'Run sheet' });
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
@@ -1001,8 +1024,8 @@ describe('The Live pill', () => {
         fakeApi(() => json(200, { data: liveSheet() }));
         await renderSheet(liveSheet());
 
-        await userEvent.click(within(screen.getByRole('region', { name: 'Now' })).getByRole('button', { name: 'Running order' }));
-        expect(await screen.findByRole('dialog', { name: 'Running order' })).toBeInTheDocument();
+        await userEvent.click(within(screen.getByRole('region', { name: 'Now' })).getByRole('button', { name: 'Run sheet' }));
+        expect(await screen.findByRole('dialog', { name: 'Run sheet' })).toBeInTheDocument();
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
@@ -1017,12 +1040,12 @@ describe('The Live pill', () => {
 
         expect(screen.queryByRole('button', { name: 'Next →' })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /^Live: / }));
-        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         // Whoever's on stage ticks the song off there (agreed 2026-12-25).
         expect(within(view).getByRole('button', { name: '✓ Paranoid played' })).toBeInTheDocument();
     });
 
-    it('says when you are up, as "up next", and opens the running order', async () => {
+    it('says when you are up, as "up next", and takes members to the jam', async () => {
         fakeApi((call) =>
             call.url.endsWith('/jams')
                 ? json(200, { data: [{ id: 3, name: 'Friday jam', status: 'in_session' }], abilities: { add_jam: false } })
@@ -1031,10 +1054,12 @@ describe('The Live pill', () => {
         await renderBadge(liveSheet({ move_on: false }));
 
         const circle = screen.getByRole('button', { name: /^Live: / });
-        expect(circle).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Open the running order");
+        // Members' Live goes to the live jam's page (agreed 2026-12-27), not a running order of their own.
+        expect(circle).toHaveAccessibleName("Live: Paranoid · Heavy hour, you're on next. Go to the jam");
         expect(circle).toHaveTextContent('Liveup next');
         await userEvent.click(circle);
-        expect(await screen.findByRole('dialog', { name: 'Running order' })).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/jams/3'));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it("shows everyone else when they're up instead", async () => {
@@ -1078,8 +1103,8 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         sheet.sets[0]!.songs = sheet.sets[0]!.songs.map((each) => ({ ...each, played_at: null }));
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
-        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         const order = within(view).getByRole('list', { name: 'Running order' });
 
         const heavy = within(order).getByRole('button', { name: 'Heavy hour' });
@@ -1135,8 +1160,8 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(row).toHaveTextContent('Skipped');
         expect(row).toHaveTextContent('Drums');
 
-        await userEvent.click(screen.getByRole('button', { name: 'Running order' }));
-        const view = await screen.findByRole('dialog', { name: 'Running order' });
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const view = await screen.findByRole('dialog', { name: 'Run sheet' });
         await userEvent.click(within(within(view).getByRole('list', { name: 'Running order' })).getByRole('button', { name: 'Heavy hour' }));
         expect(within(view).getByRole('list', { name: 'Songs in Heavy hour' })).toHaveTextContent('Enter SandmanSkippedJo drums');
     });

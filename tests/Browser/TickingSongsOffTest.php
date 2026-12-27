@@ -6,7 +6,7 @@ use App\Models\SetSong;
 use App\Models\Song;
 use App\Models\User;
 
-it('lets the person running the set on stage tick songs off in the running order, with Undo, and not on the sheet', function (): void {
+it('lets the person running the set on stage tick songs off in the run sheet, with Undo, and not on the sheet', function (): void {
     $user = User::factory()->create();
     $user->person->update(['name' => 'Sam']);
     $set = Set::factory()->for(Jam::factory()->inSession()->create(['name' => 'Friday jam']))->create(['owner_person_id' => $user->person->id, 'name' => 'Heavy hour']);
@@ -18,7 +18,7 @@ it('lets the person running the set on stage tick songs off in the running order
     visit("/jams/{$set->jam_id}")
         // The sheet shows marks only while the jam is on (agreed 2026-12-25).
         ->assertNotPresent('[aria-label="Tick off Paranoid"]')
-        ->click('section[aria-label="Now"] button[aria-label="Running order"]')
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->click('[role="dialog"] [aria-label="Tick off Paranoid"]')
         ->assertSee('Paranoid ticked off as played')
         ->click('Undo')
@@ -42,7 +42,7 @@ it('keeps the set on stage once every song is ticked, until whoever is running i
     $this->actingAs($user);
 
     visit("/jams/{$set->jam_id}")
-        ->click('section[aria-label="Now"] button[aria-label="Running order"]')
+        ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->click('[role="dialog"] button:text-is("✓ Paranoid played")')
         ->assertSee('Paranoid ticked off as played')
         ->assertVisible('[role="dialog"] section[aria-label="On stage: Heavy hour"]')

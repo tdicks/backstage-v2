@@ -348,8 +348,11 @@ in the wide top bar. A page's own corner controls (the +, Edit on a set) move le
 add `roomForLiveBadge` (or use --live-badge-room) to any new one. A still red on-air dot while
 something's on, a hollow ring when nothing is, and a small blue tag when
 you're up ("up next", "you're on", "3 songs away"; "next" alone was vague). What's on is in its
-name for screen readers. It opens the run sheet for the host and admins and the running order for
-everyone else. It doesn't move the jam on: ticking and Start live
+name for screen readers. It opens the run sheet for whoever can do something there (`opensRunSheet`: the host, admins, and
+whoever is on stage while their set is on, as they tick songs off there); everyone else goes to the
+live jam's page, at the top (agreed 2026-12-27, mock-up https://claude.ai/artifact/XNVL9gKpKXubzX99QX6zLy).
+The jam page's Now line has "Run sheet ›" for the same people and no link for anyone else, and there's
+no members' running order overlay. It doesn't move the jam on: ticking and Start live
 only on the sheet, the strip and the run sheet, so they're pressed on purpose. Both
 open the running order (the run sheet) full screen, the one allowed full-screen view: the `live` search parameter,
 so Close, Escape and the back gesture all close it and you land where you were. Inside, what's on
