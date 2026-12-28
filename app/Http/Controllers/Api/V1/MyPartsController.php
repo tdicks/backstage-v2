@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\People\UpdateMember;
 use App\Actions\Sets\Parts;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UpdateMyPartsRequest;
@@ -13,10 +14,10 @@ class MyPartsController extends Controller
     /**
      * "What do you play?": replaces the parts you play. Used for quick picks ("Plays bass").
      */
-    public function update(UpdateMyPartsRequest $request): MeResource
+    public function update(UpdateMyPartsRequest $request, UpdateMember $members): MeResource
     {
         $user = $request->user();
-        $user->person->parts()->sync($request->validated('part_ids'));
+        $members->parts($user->person, array_map('intval', $request->validated('part_ids')));
 
         return new MeResource($user);
     }

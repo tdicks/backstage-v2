@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\People\PeoplePhotos;
+use App\Actions\People\UpdateMember;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UpdateAboutYouRequest;
 use App\Http\Requests\Api\V1\UploadPhotoRequest;
@@ -20,20 +21,12 @@ class AboutYouController extends Controller
     /**
      * Saves your bio and/or whether you show in People. An empty bio clears it.
      */
-    public function update(UpdateAboutYouRequest $request): MeResource
+    public function update(UpdateAboutYouRequest $request, UpdateMember $members): MeResource
     {
-        $person = $request->user()->person;
-
-        if ($request->has('bio')) {
-            $bio = trim((string) $request->validated('bio'));
-            $person->bio = $bio === '' ? null : $bio;
-        }
-
-        if ($request->has('show_in_people')) {
-            $person->show_in_people = $request->boolean('show_in_people');
-        }
-
-        $person->save();
+        $members->about($request->user()->person, [
+            ...($request->has('bio') ? ['bio' => $request->validated('bio')] : []),
+            ...($request->has('show_in_people') ? ['show_in_people' => $request->boolean('show_in_people')] : []),
+        ]);
 
         return new MeResource($request->user());
     }

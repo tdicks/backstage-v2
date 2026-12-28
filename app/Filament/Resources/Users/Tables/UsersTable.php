@@ -6,6 +6,7 @@ use App\Actions\People\MemberPermissions;
 use App\Actions\People\PeoplePhotos;
 use App\Actions\People\RemoveMember;
 use App\Filament\Resources\Refusal;
+use App\Filament\Resources\Users\Actions\EditMemberDetails;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -80,6 +81,7 @@ class UsersTable
                             Password::broker()->sendResetLink(['email' => $record->email]);
                             Notification::make()->title("Sent a log-in link to {$record->email}")->success()->send();
                         }),
+                    EditMemberDetails::make(),
                     Action::make('markConfirmed')
                         ->label('Mark email as confirmed')
                         ->icon('heroicon-o-check-badge')

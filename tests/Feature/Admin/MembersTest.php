@@ -144,3 +144,56 @@ it('removes a member\'s photo for good, back to their initials (agreed 2026-12-2
     expect($sam->person->fresh()->photo_path)->toBeNull();
     Storage::disk(config('filesystems.photos_disk'))->assertMissing($path);
 });
+
+it('edits a member’s details through the same action as You', function (): void {
+    $sam = adminMember(['name' => 'Sam Taylor', 'email' => 'sam@example.com']);
+    $sam->markEmailAsVerified();
+    $drums = Part::query()->where('key', 'drums')->sole();
+    $keys = Part::query()->where('key', 'keys')->sole();
+
+    Livewire::test(ListUsers::class)
+        ->callAction(TestAction::make('editDetails')->table($sam), data: [
+            'name' => 'Sam Rivers',
+            'email' => 'Sam.Rivers@example.com',
+            'bio' => '  Drums mostly, keys at a push.  ',
+            'show_in_people' => false,
+            'part_ids' => [$drums->id, $keys->id],
+        ])
+        ->assertHasNoFormErrors()
+        ->assertNotified('Saved Sam Rivers’s details');
+
+    $sam->refresh();
+    expect($sam->name)->toBe('Sam Rivers')
+        ->and($sam->person->name)->toBe('Sam Rivers')
+        ->and($sam->email)->toBe('sam.rivers@example.com')
+        ->and($sam->isConfirmed())->toBeFalse()
+        ->and($sam->person->bio)->toBe('Drums mostly, keys at a push.')
+        ->and($sam->person->show_in_people)->toBeFalse()
+        ->and($sam->person->parts()->pluck('key')->sort()->values()->all())->toBe(['drums', 'keys']);
+    Notification::assertSentTo($sam, ConfirmEmail::class);
+});
+
+it('keeps the email and its confirmation when only other details change', function (): void {
+    $sam = adminMember(['name' => 'Sam Taylor', 'email' => 'sam@example.com']);
+    $sam->markEmailAsVerified();
+
+    Livewire::test(ViewUser::class, ['record' => $sam->id])
+        ->callAction('editDetails', data: ['name' => 'Sam T', 'email' => 'sam@example.com', 'bio' => '', 'show_in_people' => true, 'part_ids' => []])
+        ->assertHasNoFormErrors();
+
+    expect($sam->fresh()->isConfirmed())->toBeTrue()
+        ->and($sam->fresh()->name)->toBe('Sam T');
+    Notification::assertNothingSentTo($sam);
+});
+
+it("won't give a member an email another account has, and saves nothing", function (): void {
+    adminMember(['email' => 'taken@example.com']);
+    $sam = adminMember(['name' => 'Sam Taylor', 'email' => 'sam@example.com']);
+
+    Livewire::test(ListUsers::class)
+        ->callAction(TestAction::make('editDetails')->table($sam), data: ['name' => 'Sam Rivers', 'email' => 'taken@example.com', 'bio' => '', 'show_in_people' => true, 'part_ids' => []])
+        ->assertNotified("There's already an account for taken@example.com.");
+
+    expect($sam->fresh()->email)->toBe('sam@example.com')
+        ->and($sam->fresh()->name)->toBe('Sam Taylor');
+});

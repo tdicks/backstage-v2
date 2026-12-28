@@ -31,6 +31,10 @@ class UserInfolist
                         TextEntry::make('plays')
                             ->state(fn (User $record): string => $record->person->parts()->orderBy('position')->pluck('name')->join(', '))
                             ->placeholder('Not said yet'),
+                        TextEntry::make('person.bio')->label('About them')->placeholder('Not said yet'),
+                        TextEntry::make('person.show_in_people')
+                            ->label('In People')
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Shown' : 'Hidden'),
                         TextEntry::make('invited')
                             ->label('People they invited')
                             ->state(fn (User $record): string => User::query()->where('invited_by_user_id', $record->id)->orderBy('name')->pluck('name')->join(', '))

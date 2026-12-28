@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\People\UpdateMember;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UpdateEmailRequest;
 use App\Http\Requests\Api\V1\UpdateMeRequest;
@@ -12,7 +13,6 @@ use App\Notifications\Account\ConfirmNewEmail;
 use App\Support\Sessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /** You › Your details: your name, email and password, and the "Confirm your email" link. */
@@ -21,17 +21,12 @@ class AccountController extends Controller
     /**
      * Changes the name you go by, on the sheet and everywhere else.
      */
-    public function update(UpdateMeRequest $request): MeResource
+    public function update(UpdateMeRequest $request, UpdateMember $members): MeResource
     {
         /** @var User $user */
         $user = $request->user();
 
-        DB::transaction(function () use ($user, $request): void {
-            $user->forceFill(['name' => $request->validated('name')])->save();
-            $user->loadMissing('person')->person->forceFill(['name' => $request->validated('name')])->save();
-        });
-
-        return new MeResource($user);
+        return new MeResource($members->rename($user, (string) $request->validated('name')));
     }
 
     /**
