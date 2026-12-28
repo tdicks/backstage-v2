@@ -9,6 +9,26 @@ use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
 
+it('opens a set from Home at that set on the page, ringed (agreed 2026-12-28)', function (): void {
+    $jo = User::factory()->create();
+    $jo->person->parts()->sync(Part::query()->where('key', 'keys')->pluck('id'));
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    $soul = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'position' => 1]);
+    Slot::factory()->for(SetSong::factory()->for($soul)->for(Song::factory()->create(['title' => 'Hey Ya!']))->create())->forPart('keys')->free()->create();
+    $priya = Set::factory()->for($jam)->create(['name' => "Priya Shah's set", 'position' => 2]);
+    Slot::factory()->for(SetSong::factory()->for($priya)->for(Song::factory()->create(['title' => 'Valerie']))->create())->forPart('keys')->free()->create();
+    $this->actingAs($jo);
+
+    visit('/')
+        ->on()->mobile()
+        ->click("article[aria-label=\"Priya Shah's set\"] a")
+        ->assertSee('Parts you could play')
+        ->assertPresent("article#parts-set-{$priya->id}.set-arrived")
+        ->assertNotPresent("article#parts-set-{$soul->id}.set-arrived")
+        ->screenshot(filename: 'arrived')
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens from Home, signs you up from a note that stays put, and sorts by people (agreed 2026-12-28)', function (): void {
     $jo = User::factory()->create();
     $jo->person->update(['name' => 'Jo Reid']);

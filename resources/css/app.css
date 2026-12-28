@@ -308,6 +308,30 @@ body {
     }
 }
 
+/* The set you came to on a page, from a link elsewhere (agreed 2026-12-28): a light ring on the desk with
+   a gap of desk between it and the paper, like an open note's outline, fading like a changed note. */
+@keyframes set-arrived {
+    from {
+        outline-color: var(--color-desk-ink);
+    }
+    to {
+        outline-color: transparent;
+    }
+}
+
+.set-arrived {
+    outline: 2px solid transparent;
+    outline-offset: 4px;
+    animation: set-arrived 2s ease-out 0.4s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .set-arrived {
+        animation: none;
+        outline-color: var(--color-desk-ink);
+    }
+}
+
 /*
  * Movement (agreed 2026-12-21): short and small, nothing bounces or loops. Anyone who'd rather no
  * motion gets fades at most.

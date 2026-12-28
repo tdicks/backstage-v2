@@ -407,10 +407,11 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
             <div className="paper rounded-[4px] px-4">
                 {gaps.sets.map((set) => (
                     <article key={set.id} aria-label={set.name} className="border-t border-rule pt-3 first:border-t-0">
-                        {/* The whole top is one tap to the set, as on a folded set card, so the names aren't links here. */}
+                        {/* The whole top is one tap to this set on Parts you could play, a step further into the same list
+                            (agreed 2026-12-28, mock-up https://claude.ai/artifact/12b5LQbzNKxQsdFqrUCmPo), so the names aren't links here. */}
                         <Link
-                            to="/sets/$setId"
-                            params={{ setId: set.id }}
+                            to="/parts"
+                            hash={`set-${set.id}`}
                             state={cameFrom('Home')}
                             className="-mx-1 block rounded-[2px] px-1 focus-visible:outline-2 focus-visible:outline-ink"
                         >
@@ -439,8 +440,8 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
                         <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2" />
                         {set.more_songs > 0 ? (
                             <Link
-                                to="/sets/$setId"
-                                params={{ setId: set.id }}
+                                to="/parts"
+                                hash={`set-${set.id}`}
                                 state={cameFrom('Home')}
                                 className="-mt-1 mb-1 flex min-h-11 items-center text-detail text-muted underline decoration-muted/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-ink"
                             >

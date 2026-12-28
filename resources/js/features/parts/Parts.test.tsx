@@ -38,18 +38,22 @@ const data: OpenParts = {
     ],
 };
 
-async function renderParts(order: PartsOrder = 'jam', part: number | null = null) {
+async function renderParts(order: PartsOrder = 'jam', part: number | null = null, path = '/parts') {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(['open-parts'], data);
     await renderWithProviders(
         <UndoProvider>
             <PartsView part={part} order={order} onChange={() => {}} />
         </UndoProvider>,
-        { queryClient },
+        { queryClient, path },
     );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    // jsdom has no scrollIntoView; the tests that watch scrolling add one.
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+});
 
 describe('Parts you could play (agreed 2026-12-28)', () => {
     it('shows your parts by default, and one part at a time from the pills', () => {
@@ -82,6 +86,30 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
 
         expect(within(screen.getByRole('article', { name: 'Motown medley' })).getByText('Looking for performers')).toBeInTheDocument();
         expect(within(screen.getByRole('article', { name: "Priya's set" })).getByText('Friday jam, Fri 8 Jan 2027')).toBeInTheDocument();
+    });
+
+    it('opens at the set you came for from Home, and rings it', async () => {
+        const scrolled: string[] = [];
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this.id);
+        };
+        await renderParts('jam', null, '/parts#set-2');
+
+        await waitFor(() => expect(scrolled).toEqual(['parts-set-2']));
+        expect(screen.getByRole('article', { name: "Priya's set" })).toHaveClass('set-arrived');
+        expect(screen.getByRole('article', { name: 'Soul corner' })).not.toHaveClass('set-arrived');
+    });
+
+    it('stays at the top when the set has gone', async () => {
+        const scrolled: string[] = [];
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this.id);
+        };
+        await renderParts('jam', null, '/parts#set-99');
+
+        await screen.findByRole('article', { name: "Priya's set" });
+        expect(scrolled).toEqual([]);
+        expect(document.querySelector('.set-arrived')).toBeNull();
     });
 
     it('signs you up from the note, which stays where it is as yours, and Undo makes it free again', async () => {

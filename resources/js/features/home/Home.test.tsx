@@ -286,11 +286,11 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         await renderHome(home({ gaps }));
 
         expect(screen.getByRole('link', { name: 'All 9 ›' })).toHaveAttribute('href', '/parts');
-        expect(screen.getByRole('link', { name: /Priya's set/ })).toHaveAttribute('href', '/sets/2');
+        expect(screen.getByRole('link', { name: /Priya's set/ })).toHaveAttribute('href', '/parts#set-2');
         expect(screen.getByText('Priya, Sam and 2 others')).toBeInTheDocument();
         expect(screen.getByText('Friday jam, Fri 8 Jan 2027')).toBeInTheDocument();
         expect(screen.getByText('Looking for performers')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: '1 more song' })).toHaveAttribute('href', '/sets/2');
+        expect(screen.getByRole('link', { name: '1 more song' })).toHaveAttribute('href', '/parts#set-2');
     });
 
     it('signs you up from the note, which stays put as yours, and Undo makes it free again', async () => {

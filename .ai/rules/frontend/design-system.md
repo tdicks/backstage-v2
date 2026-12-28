@@ -754,8 +754,10 @@ the sheet on `?show=yours`; your parts aren't listed on Home. On the night the h
 parts only, the same sets as the page below; up to two sets, the ones at your next jam first with the
 most people first, then later jams, then sets looking for performers; up to two songs each with the
 sheet's free notes, then "1 more song" (to the set). Each set's top (name ›, the jam only when it
-isn't your next one, a face stack with "Priya, Sam and 2 others") is one tap to the set, so names
-there aren't links. The card keeps what it first showed: a note you take turns to "✓ You" in place
+isn't your next one, a face stack with "Priya, Sam and 2 others") and "1 more song" open that set
+on Parts you could play (`/parts#set-{id}`, agreed 2026-12-28, mock-up
+https://claude.ai/artifact/12b5LQbzNKxQsdFqrUCmPo), a step further into the same list rather than
+the set's own page, so names there aren't links. The card keeps what it first showed: a note you take turns to "✓ You" in place
 until Home is opened again. "All 9 ›" (counting parts) opens the page. The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
 
 ## Parts you could play (agreed 2026-12-28, mock-up https://claude.ai/artifact/BjtoEmaR47L5eE58McgwNF)
@@ -770,7 +772,11 @@ the address (`?part=`). Count on the left ("3 sets · 5 parts"), order on the ri
 sets), **Fewest people**; the last two are one list and each card names its jam. No filled buttons.
 Tapping a free note signs you up with Undo; it turns into your "✓ You" note **in place**, and nothing
 moves or goes until the page is opened again (the list is fetched on opening only, never refetched
-while you're on it, even with live updates). Undo makes it Free again in place.
+while you're on it, even with live updates). Undo makes it Free again in place. Opened at a set (`#set-{id}`, from Home), it scrolls to
+that set and rings it (`.set-arrived`): a 2px desk-ink outline 4px off the paper, fading over two
+seconds (it stays under Reduce Motion). Not blue (lost on the desk) and not amber (an amber ring
+means you're editing a set); use it for any "you came here for this one" on the desk. A set that's
+gone leaves the page at the top.
 
 ## Motion
 

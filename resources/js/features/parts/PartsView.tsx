@@ -1,8 +1,8 @@
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { CalendarIcon, UserIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
 import { cameFrom } from '@/components/BackLink';
 import { DeskHeading } from '@/components/DeskHeading';
 import { Fact } from '@/components/Fact';
@@ -65,6 +65,7 @@ export function PartsView({
     const { data, isPending } = useQuery(openPartsQueryOptions());
     const [isChoosingOrder, setIsChoosingOrder] = useState(false);
     const { taken, signUp, isBusy } = useSignUpInPlace();
+    const arrivedAt = useArrivedAtSet(data !== undefined);
 
     if (isPending || data === undefined) {
         return <Placeholder label="Finding parts" rows={3} shape="card" />;
@@ -77,7 +78,9 @@ export function PartsView({
     const isByJam = order === 'jam';
     const orderLabel = orders.find((each) => each.order === order)?.label ?? 'By jam';
 
-    const card = (set: OpenSet) => <SetCardWithParts key={set.id} set={set} isJamShown={!isByJam} taken={taken} onSignUp={signUp} isBusy={isBusy} />;
+    const card = (set: OpenSet) => (
+        <SetCardWithParts key={set.id} set={set} isJamShown={!isByJam} isArrivedAt={set.id === arrivedAt} taken={taken} onSignUp={signUp} isBusy={isBusy} />
+    );
 
     const onJams = sets.filter((set) => set.jam !== null);
     const looking = sets.filter((set) => set.jam === null);
@@ -188,21 +191,61 @@ function byJam(sets: OpenSet[]): { jamId: number; heading: string; sets: OpenSet
     return groups;
 }
 
+/**
+ * Opened from a set on Home's card (`#set-{id}`, agreed 2026-12-28, mock-up
+ * https://claude.ai/artifact/12b5LQbzNKxQsdFqrUCmPo): once the list is in, scroll to that set and
+ * ring it (`.set-arrived`). Only the address the page opened with counts; a set that's gone leaves
+ * the page at the top.
+ */
+function useArrivedAtSet(isReady: boolean): number | null {
+    const openedWith = useRef(useRouterState({ select: (state) => state.location.hash }));
+    const [arrivedAt, setArrivedAt] = useState<number | null>(null);
+
+    useEffect(() => {
+        const linked = /^#?set-(\d+)$/.exec(openedWith.current);
+
+        if (!isReady || linked === null) {
+            return;
+        }
+
+        openedWith.current = '';
+        const setId = Number(linked[1]);
+        const card = document.getElementById(`parts-set-${setId}`);
+
+        if (card === null) {
+            return;
+        }
+
+        setArrivedAt(setId);
+        const isStill = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView?.({ block: 'start', behavior: isStill ? 'auto' : 'smooth' });
+    }, [isReady]);
+
+    return arrivedAt;
+}
+
 function SetCardWithParts({
     set,
     isJamShown,
+    isArrivedAt,
     taken,
     onSignUp,
     isBusy,
 }: {
     set: OpenSet;
     isJamShown: boolean;
+    isArrivedAt: boolean;
     taken: Record<number, number>;
     onSignUp: (set: OpenSet, song: OpenSong, slot: OpenSlot) => void;
     isBusy: boolean;
 }) {
     return (
-        <article aria-label={set.name} className="paper rounded-[4px] px-4 pt-3 pb-1">
+        <article
+            id={`parts-set-${set.id}`}
+            aria-label={set.name}
+            aria-current={isArrivedAt ? 'location' : undefined}
+            className={cn('paper scroll-mt-4 rounded-[4px] px-4 pt-3 pb-1', isArrivedAt && 'set-arrived')}
+        >
             {/* The name and facts are one tap to the set's page; the names below open their cards. */}
             <Link
                 to="/sets/$setId"
