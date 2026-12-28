@@ -242,7 +242,7 @@ export function SetsView({
                     <Section
                         name="planned"
                         title="Planned"
-                        note="Not scheduled yet. Only the people on them can see them."
+                        note="Not scheduled yet. Only the people on a set can see the set."
                         count={planned.length}
                         canFold={sectionCount > 1}
                         peek={listInWords(planned.map((set) => set.name))}
@@ -370,15 +370,16 @@ function ComingUp({ sets }: { sets: ListedSet[] }) {
                 }, []);
 
                 return (
-                    <section key={month} aria-labelledby={`sets-${month}`}>
+                    <section key={month} aria-labelledby={`sets-${month}`} className="mt-1 [&+&]:mt-5">
                         <DeskHeading id={`sets-${month}`} level={3}>
                             {heading}
                         </DeskHeading>
-                        {jams.map(({ jam, sets: onJam }) => {
+                        {jams.map(({ jam, sets: onJam }, index) => {
                             const label = `${jamDate(jam.starts_on, undefined, false)} · ${jam.name}`;
 
+                            // 16px above each jam after the first, so its line belongs to the cards under it.
                             return (
-                                <div key={jam.id}>
+                                <div key={jam.id} className={index > 0 ? 'mt-4' : undefined}>
                                     <h3 className="mb-2 flex items-center gap-1.5 text-detail font-semibold text-desk-muted">
                                         <TicketIcon className="size-4 flex-none" aria-hidden="true" />
                                         {label}

@@ -19,14 +19,15 @@ export function DeskHeading({
     id?: string;
     children: ReactNode;
     action?: ReactNode;
-    /** A plain line under the heading, such as a jam's date, so the heading stays a name. */
+    /** A plain line under the heading with something relevant about it (a date, a count), so the heading stays a name. Use sparingly. */
     detail?: ReactNode;
     /** 3 inside a page's section. */ level?: 2 | 3;
 }) {
     const Heading = level === 3 ? 'h3' : 'h2';
 
     return (
-        <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
+        // A group inside a section (level 3) is a small label: its own height, close to what it labels (agreed 2026-12-28).
+        <div className={level === 3 ? 'mb-2 flex items-center justify-between gap-3' : 'mt-2 flex min-h-11 items-center justify-between gap-3'}>
             <span className="flex flex-col">
                 <Heading id={id} className={level === 3 ? 'text-body font-bold text-desk-muted' : 'text-section text-desk-ink'}>
                     {children}

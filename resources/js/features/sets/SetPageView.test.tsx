@@ -498,7 +498,7 @@ describe('Taking a set off its jam', () => {
         expect(link).toHaveAttribute('href', '/sets/5');
         const card = screen.getByRole('article', { name: 'Soul corner' });
         expect(card).toHaveTextContent('Classic soul.');
-        expect(screen.getByRole('region', { name: 'Planned' })).toHaveTextContent('Not scheduled yet. Only the people on them can see them.');
+        expect(screen.getByRole('region', { name: 'Planned' })).toHaveTextContent('Not scheduled yet. Only the people on a set can see the set.');
         expect(card).not.toHaveTextContent('Not scheduled yet');
         expect(card).toHaveTextContent('1 song');
         expect(card).toHaveTextContent('You’re on 1 song');

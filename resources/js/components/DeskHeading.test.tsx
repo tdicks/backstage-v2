@@ -13,6 +13,8 @@ describe('DeskHeading (agreed 2026-12-28)', () => {
         render(<DeskHeading level={3}>January</DeskHeading>);
 
         expect(screen.getByRole('heading', { level: 3, name: 'January' })).toHaveClass('text-body', 'font-bold', 'text-desk-muted');
+        // Its own height, close to what it labels: not the 44px row of a section.
+        expect(screen.getByRole('heading', { level: 3 }).closest('div')).not.toHaveClass('min-h-11');
     });
 
     it('puts a detail such as a date on a plain line under the heading, not in it', () => {
