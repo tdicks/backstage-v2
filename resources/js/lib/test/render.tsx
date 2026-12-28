@@ -29,6 +29,7 @@ export async function renderWithProviders(
         '/jams/$jamId',
         '/sets',
         '/sets/$setId',
+        '/parts',
         '/songbook',
         '/songbook/$songId',
         '/you',

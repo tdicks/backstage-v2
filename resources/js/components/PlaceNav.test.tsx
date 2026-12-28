@@ -18,6 +18,13 @@ describe('PlaceNav', () => {
         expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
     });
 
+    it('keeps Home current on its subpages (agreed 2026-12-28)', async () => {
+        await renderWithProviders(<PlaceNav />, { path: '/parts' });
+
+        expect(await screen.findByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1);
+    });
+
     it('colours only the current place, so the highlight shows', async () => {
         await renderWithProviders(<PlaceNav />, { path: '/sets' });
 
