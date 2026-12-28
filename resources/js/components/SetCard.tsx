@@ -133,7 +133,8 @@ export function SetCard({
                             <span aria-hidden="true">★</span> Featured
                         </p>
                     ) : null}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {/* The status sits under the title, never beside it (agreed 2026-12-28). */}
+                    <div className="flex flex-col items-start gap-1">
                         <div className="min-w-0">{heading ?? <h1 className="text-title text-desk-ink">{title}</h1>}</div>
                         {status}
                     </div>

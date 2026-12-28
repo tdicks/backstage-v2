@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Count, jamStatus, setStatus, StatusDot, Tag } from './status';
+import { Count, jamStatus, setStatus, StatusDot, StatusFact, Tag } from './status';
 
 describe('jamStatus', () => {
     it.each<[string, boolean, string]>([
@@ -36,6 +36,14 @@ describe('status, tags and counts', () => {
         render(<StatusDot status={jamStatus({ status: 'in_session', is_taking_names: true })} />);
 
         expect(screen.getByText('On now')).toBeInTheDocument();
+    });
+
+    it('shows a status as a fact: body-size words, the dot in an icon-sized space', () => {
+        render(<StatusFact status={jamStatus({ status: 'upcoming', is_taking_names: true })} />);
+
+        const words = screen.getByText('Sign-ups open');
+        expect(words.parentElement).toHaveClass('text-body');
+        expect(words.previousElementSibling).toHaveClass('size-4');
     });
 
     it('shows a tag in its words, and a count with words for screen readers', () => {

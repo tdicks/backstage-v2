@@ -86,3 +86,19 @@ export function Count({ count, label }: { count: number; label: string }) {
         </span>
     );
 }
+
+/**
+ * A status as the first fact under a name (agreed 2026-12-28, mock-up
+ * https://claude.ai/artifact/27d75UusnerEmuzeMrKwnT): the dot sits in an icon's 16px space, drawn
+ * 10px across so it weighs about what a Fact's outline icon does, with the words in body size.
+ */
+export function StatusFact({ status, className }: { status: Status; className?: string }) {
+    return (
+        <span className={cn('mt-1 flex items-center gap-2 text-body first:mt-0', className)}>
+            <span className="grid size-4 flex-none place-items-center" aria-hidden="true">
+                <span className={`size-2.5 rounded-full ${status.dot}`} />
+            </span>
+            <span className="min-w-0">{status.label}</span>
+        </span>
+    );
+}

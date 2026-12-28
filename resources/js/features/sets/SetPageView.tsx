@@ -257,7 +257,7 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
                             { is_planned: isPlanned, is_taking_names: set.is_taking_names_on_set, is_looking_for_performers: set.is_looking_for_performers },
                             isPlanned ? null : { status: sheet.status, is_taking_names: sheet.is_taking_names },
                         )}
-                        className="text-desk-ink"
+                        className="text-detail font-semibold text-desk-ink"
                     />
                 }
                 where={where}

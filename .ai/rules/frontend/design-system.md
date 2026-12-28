@@ -405,7 +405,10 @@ member". Attendance is a word beside the chip ("Going", "Checked in", "Not going
 
 Status, tags and counts (agreed 2026-12-23, mock-up https://claude.ai/artifact/MGaS3TvvnnMbsFv6NVojnJ),
 all in `lib/status.tsx`. Status (`StatusDot`): where a jam or set stands, a dot and words, one per
-title, no box. Green on now, amber open or coming up ("2nd up"), grey settled (closed, planned,
+title, no box, always under the title, never beside or above it (agreed 2026-12-28, mock-up
+https://claude.ai/artifact/27d75UusnerEmuzeMrKwnT). On a card it's the first fact (`StatusFact`: the dot
+in an icon's 16px space, 10px across, words in body size); under a page title on the desk it's the
+small `StatusDot` in `text-detail` semibold; in a set's songs line it follows the count. Green on now, amber open or coming up ("2nd up"), grey settled (closed, planned,
 played, skipped, finished); it doesn't pulse. Tag (`Tag`): a fact or number worth noticing in a
 filled box, never outlined (an outline is a button): blue about you, amber still to fill ("3 free" at
 any count, "Frees bass"), green done or present ("Full", "Here"), red only a problem, purple
@@ -570,8 +573,8 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
 - An icon never stands in for a word, and never means two things.
 
 ## Jam card (agreed 2026-12-23, mock-up https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY)
-- One `JamCard` for a jam coming up or on now, on Jams and Home. Status dot and word, the name (no
-  icon, › beside it), then one line each: calendar = when ("in 3 days" in grey, "Tonight · started
+- One `JamCard` for a jam coming up or on now, on Jams and Home. The name (no icon, › beside it),
+  then one line each: status (`StatusFact`), calendar = when ("in 3 days" in grey, "Tonight · started
   8pm" on the night), pin = where (left out with no venue), list = sets ("2 parts free" in amber
   while open, "featuring …" for featured sets).
 - Three parts, the same on Jams and Home (agreed 2026-12-24, mock-up
@@ -685,7 +688,7 @@ scheduled or planned (agreed 2026-12-23); the jam's name there goes to the jam.
 Every set has its own page, `/sets/{id}`, planned or on a jam (Sets at the centre, agreed
 2026-12-23, mock-up https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa). It is `SetOnSheet` with
 `layout="page"`: the name is the h1 on the desk (plain text: it's changed in Options) with the status
-dot, then a paper box with where it sits ("Friday jam · Wed 30 Dec · 2nd up", the jam's name
+dot under it, then a paper box with where it sits ("Friday jam · Wed 30 Dec · 2nd up", the jam's name
 linking to it; or "Planned · not on a jam yet"), the cog, what it's about and who runs it. Under
 that a "Songs" desk heading ("3 songs · 2 free") over a card of its songs. A set on a jam is read
 from that jam's sheet (`jamQueryOptions`, inside `LiveSheetProvider`), so changes show on both and
@@ -765,7 +768,7 @@ https://claude.ai/artifact/CehhCLdfr4hzKLu2YUUbrW, "not an ePOS handheld"). With
 section at all (user decision); any empty part of Home isn't shown, and a Home with nothing at all
 says "No jams on the sheet yet." Notifications: who and what in bold (`bold` from the API), the
 latest three, then "2 more" in place; similar ones aren't grouped yet (left for later). Your next
-jam is the jam header in miniature: status dot, name, when and where ("in 4 days"), › to its sheet,
+jam is the jam header in miniature: name, status, when and where ("in 4 days"), › to its sheet,
 then the shared `GoingLine` (the same "Are you going?" as the sheet), and "You're on 4 songs ›" to
 the sheet on `?show=yours`; your parts aren't listed on Home. On the night the heading is "Tonight",
 "I'm here" is the one button, then "Next for you" in the Now strip's words. Parts you could play

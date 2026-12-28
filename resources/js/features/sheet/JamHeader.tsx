@@ -73,7 +73,8 @@ export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; t
 
     return (
         <>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-desk-ink">
+            {/* The status sits under the title, never beside it (agreed 2026-12-28). */}
+            <div className="flex flex-col items-start gap-1 text-desk-ink">
                 <h1 className="text-title">{sheet.name}</h1>
                 <span className="inline-flex items-center gap-2 text-detail font-semibold">
                     <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-on-air/25')} aria-hidden="true" />

@@ -10,7 +10,7 @@ import { daysAway } from '@/features/sheet/JamHeader';
 import { useSetAttendance, type JamSummary } from '@/features/sheet/queries';
 import { cn } from '@/lib/cn';
 import { dayWordTitle, jamDate, timeSpan } from '@/lib/dates';
-import { jamStatus, StatusDot } from '@/lib/status';
+import { jamStatus, StatusFact } from '@/lib/status';
 import { listInWords } from '@/lib/words';
 
 type Place = 'Home' | 'Jams';
@@ -206,9 +206,9 @@ export function JamCard({
                 className="-mx-1 flex items-center gap-2 rounded-[2px] px-1 pb-3 focus-visible:outline-2 focus-visible:outline-ink"
             >
                 <span className="min-w-0 flex-1">
-                    <StatusDot status={status} className="text-muted" />
-                    <b className="mt-1 block text-heading">{jam.name}</b>
+                    <b className="block text-heading">{jam.name}</b>
                     <span className="mt-2 block">
+                        <StatusFact status={status} />
                         <Fact Icon={CalendarIcon}>
                             {isLive
                                 ? `${dayWordTitle(jam.day_word)}${time ? ` · started ${time}` : ''}`
