@@ -251,7 +251,7 @@ box all moved into the run sheet. Skipped songs stay in view with their parts, o
 Every move has Undo. "Run sheet ›" / "Running order ›" opens the view full screen (see the
 Live pill below), and tapping a set there closes it and jumps to the set on the sheet (unfolding it
 if it's folded). The calmer rows (agreed 2026-12-24, mock-up
-https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): sections Now, Still to come, Played and Skipped
+https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m): sections Now, To play, Played and Skipped
 tonight; each row has its time column ("21:15" over "25 min", 24-hour, rounded up to 5 minutes, with
 "aim 21:00" under it, amber when 10 min or more off; "Now" over "10 min left" on the set on now), the
 set, its owner, one line of detail and one status. Detail for the host and admins: who's arriving or
@@ -259,7 +259,7 @@ how many songs, "15 min late for its aim", "2 lineup changes" ("Song 2 of 3 · B
 now); everyone else sees how many songs. Status, the most pressing first, for the host and admins:
 an owner not here yet keeps the set's time and place, "Sam not here yet" in amber ("Sam hasn't
 said" before check-in opens; maybe counts as going: the benefit of the doubt); an owner who said
-they aren't going moves the set under its own desk heading "Not going · 1", below Still to come, with
+they aren't going moves the set under its own desk heading "Not going · 1" ("Not coming · 1" once check-in opens), below To play, with
 no time and no ↑ ↓, the owner's name in red and "Sam Reid not going" in red (full names, as for
 everyone missing; agreed 2026-12-28, mock-ups https://claude.ai/artifact/8w5KLXQj8iJx1UwpwKZj1g and
 https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW; members see these too), then "2 of 3 here",
@@ -292,7 +292,7 @@ place for running the night; the jam page stays the sign-up sheet. Hosts and adm
 titled "Run sheet"; everyone else sees the same place as "Running order", with no tools. At the top, the
 set on now with all its songs: a tick circle each for whoever can tick off, NOW on the song on now with
 its Lyrics · Tab · Play, who's on each song in plain words ("Dee drums · bass needed", "Bob lead guitar
-(not in yet)", "bass: Jane not going" in red; words, not part notes, so nothing looks like it changes
+(not in yet)", "bass: Jane not going" in red ("not coming" once check-in opens); words, not part notes, so nothing looks like it changes
 who plays; gaps as amber tags after NEEDS, agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH), and the box of what the rest of the set needs (since 2026-12-27 no "To call out" heading: one heading per group, "Open parts · 2", "Not going", "Not in yet"), laid out to read from the stage: the open parts by part, biggest gap first, "Every song" when it's all of them, then Not going (red) and Not in yet (grey), each person's parts on their own lines (the same box shows on a set still to come when it's unfolded, for the host's mic between sets; an unfolded set is outlined as a whole, header to call-out); under it one big amber "✓ War Pigs
 played" for the song on now, with Undo. It's headed "On stage" (agreed 2026-12-25, mock-up
 https://claude.ai/artifact/7kGF58kh2c7azCNBUEeEZg): a set stays on stage until the host says so, even with
@@ -319,7 +319,7 @@ Reorder mode and no Mark as played (ticking does it).
 Dressed like every other page since 2026-12-26 (option A of https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
 the desk, a page title ("Run sheet" or "Running order") over "Friday jam · on now" with the red dot,
 "Close" as an underlined word at the top right (as in Search everything), desk headings ("On stage",
-"Still to come" with "Times are estimates" on the right, "Played", "Not tonight") and each set as a
+"To play" (not "Still to come", agreed 2026-12-28: "come" is only ever about people) with "Times are estimates" on the right, "Played", "Not tonight") and each set as a
 paper row. Navy is only the band on top of the set on stage, with its still red dot; the big amber
 tick sits inside that card and is the one filled button. The finish line and Finish the jam (an
 outlined button, the same as at the bottom of the jam page) close the list.
@@ -327,7 +327,7 @@ Layout (agreed 2026-12-27, mock-up https://claude.ai/artifact/2LdmcJMAfc3CB3XATo
 title, "Stage", "Order · 2" and "People · 2 missing" pills jump down the same page (not tabs; nothing
 is hidden). Then Stage, Order, People, and finishing last (the finish line, then Finish the jam, once).
 On a wide screen the stage and People sit on the left, the order and finishing on the right. In Order,
-"Played · 3" and "Not tonight · 1" fold away (⌄), and "+ Start a new set" ends Still to come, for
+"Played · 3" and "Not tonight · 1" fold away (⌄), and "+ Start a new set" ends To play, for
 whoever can start a set on the sheet (the same dashed button and card as on the jam page). Start set
 keeps the view open: the set opens in its own row in the order (Undo), with its songs and the song
 search open (`AddSongLine` `startsOpen`); Done folds it back into an ordinary row. People is Who's
@@ -370,7 +370,7 @@ the pill step aside while that line is on screen (it already says what's on). Tw
 Checking in (agreed 2026-12-20, mock-up https://claude.ai/artifact/EEM3KyHfLLKTj5goQNgsKy): there's
 no separate door view. While check-in is open (`door` on the sheet is set) "Are you going?" becomes
 "Are you here?" with one amber "I'm here" button (Undo), then "✓ You're here · 19:46" with "Not here". Under it, "You and 11 others · Who's here ⌄" ("Just you so far" when you're alone, "12 here" when you're not in) opens chips for who's here and, outlined, who's
-"Going, not here yet". Every chip opens the person's card; tapping a name never checks anyone in or
+"Coming, not here yet". Every chip opens the person's card; tapping a name never checks anyone in or
 out (agreed 2026-12-27, mock-up https://claude.ai/artifact/PMuHLtARnsRb2xpC7PmzUV). The host and
 admins get "+ Check someone in" (who's going first, then member search), "− Check someone out" (who's
 here, not you, with when they arrived; hidden when nobody else is here) and "+ Write in a guest", all
@@ -860,3 +860,13 @@ library.
   note's tray the name in its heading is the link ("**Priya Shah**'s on drums", `PersonName` via
   `Tray`'s `heading`), for runners and members alike; no separate "card ›" line.
 - Admins: back office › Members › "Remove their photo" deletes it for good (no Undo); initials show.
+
+## Going and coming (agreed 2026-12-28)
+
+Other people who aren't there are "not going" before the jam and "not coming" from when check-in
+opens (an hour before) until it finishes, the moment "Are you going?" becomes "Are you here?";
+everyone sees the same word at the same moment (`goingWord(sheet)` in `features/sheet/tonight.ts`,
+mock-up https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j). It covers the running order heading, a
+set's tags, the owner tag, the box of what a set needs, a song's line, a slot's "Not going" and Who's
+here ("Coming, not here yet", and "Coming" / "Not coming" in Check someone in). Your own answer is
+always "Going" / "Not going". Sets are "To play", never "still to come": "come" is only about people.

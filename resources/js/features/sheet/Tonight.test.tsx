@@ -16,6 +16,7 @@ import {
     minutesInWords,
     needsOf,
     needsSummary,
+    goingWord,
     openByPart,
     placeInWords,
     readiness,
@@ -328,7 +329,7 @@ describe('The Now strip', () => {
         ).toEqual(['Stage', 'Order · 1', 'People\u00a0·\u00a01 missing']);
 
         const people = within(view).getByRole('region', { name: "Who's here" });
-        const missing = within(people).getByRole('list', { name: 'On songs still to come, not here yet · 1' });
+        const missing = within(people).getByRole('list', { name: 'On songs to play, not here yet · 1' });
         expect(missing).toHaveTextContent('Jo');
         expect(missing).toHaveTextContent('drums on Paranoid, Iron Man');
         expect(within(people).getByRole('list', { name: 'Here' })).toHaveTextContent('You');
@@ -721,7 +722,7 @@ describe('Estimated times in the running order', () => {
         expect(screen.queryByText('Not going · 1')).not.toBeInTheDocument();
     });
 
-    it('moves a set whose owner said they aren’t going under Not going, with no time or arrows (agreed 2026-12-28)', async () => {
+    it('moves a set whose owner said they aren’t going under Not coming once the jam is on, with no time or arrows (agreed 2026-12-28)', async () => {
         const sheet = timedSheet({ arrange: true }, { starts_at: null, minutes: 0, is_owner_present: false, owner: 'not_going' });
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
@@ -732,9 +733,9 @@ describe('Estimated times in the running order', () => {
             .find((row) => row.textContent?.includes(sheet.sets[1]!.name))!;
 
         // Under its own heading, after Still to come.
-        expect(screen.getByText('Not going · 1').compareDocumentPosition(priyas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByText('Not coming · 1').compareDocumentPosition(priyas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(priyas).not.toHaveTextContent('–');
-        expect(within(priyas).getByText('Jo not going')).toHaveClass('bg-problem-soft');
+        expect(within(priyas).getByText('Jo not coming')).toHaveClass('bg-problem-soft');
         expect(within(priyas).getByText('Jo', { exact: true })).toHaveClass('text-problem-ink');
         expect(within(priyas).queryByRole('button', { name: /^Move / })).not.toBeInTheDocument();
     });
@@ -1253,7 +1254,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
             },
         ]);
         expect(live.open).toEqual([{ song: 'Hangover', parts: ['vocals'] }]);
-        expect(needsSummary(live, true).map((tag) => tag.words)).toEqual(['Jane not going', 'Bob not in yet', '1 open part']);
+        expect(needsSummary(live, true).map((tag) => tag.words)).toEqual(['Jane not coming', 'Bob not in yet', '1 open part']);
 
         // Before it starts, only who isn't coming.
         const before = needsOf(alestorm, false);
@@ -1278,6 +1279,14 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         ]);
     });
 
+    it('says "not going" before the jam and "not coming" once check-in opens, for everyone (agreed 2026-12-28)', () => {
+        const before = timedSheet({});
+
+        expect(goingWord({ ...before, status: 'upcoming', door: null })).toBe('going');
+        expect(goingWord({ ...before, status: 'upcoming', door: { here: [], going: [] } })).toBe('coming');
+        expect(goingWord({ ...before, status: 'in_session', door: null })).toBe('coming');
+    });
+
     it('shows one status per set, the most pressing first', () => {
         const priyas = timedSheet({}).sets[1]!;
         const timing = timedSheet({}).timings!.sets[1]!;
@@ -1285,7 +1294,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'expected' })?.words).toBe('Jo not here yet');
         expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'expected', counts: 'going' })?.words).toBe('Jo hasn’t said');
         expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'not_going' })).toEqual({
-            words: 'Jo not going',
+            words: 'Jo not coming',
             isReady: false,
             isProblem: true,
         });

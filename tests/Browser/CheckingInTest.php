@@ -28,7 +28,7 @@ it("checks you in with I'm here, and shows who's here and who isn't yet", functi
         ->assertSee('You’re checked in at Friday jam')
         ->assertSee('You’re here ·')
         ->click('button:has-text("Just you so far")')
-        ->assertSee('Going, not here yet · 1')
+        ->assertSee('Coming, not here yet · 1')
         ->screenshot(filename: 'checking-in')
         ->assertNoJavaScriptErrors();
 
@@ -61,7 +61,7 @@ it('lets the host check people in and out with the buttons, while names open car
     $page = visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->click('button:has-text("Nobody")')
-        ->assertSee('Going, not here yet · 1')
+        ->assertSee('Coming, not here yet · 1')
         ->assertPresent("a[href='/people/{$marcus->person->id}']")
         ->click('button:text-is("+ Check someone in")')
         ->click('[aria-label="Check Marcus in"]')
@@ -73,7 +73,7 @@ it('lets the host check people in and out with the buttons, while names open car
     $page->click('button:text-is("− Check someone out")')
         ->click('[aria-label="Check Marcus out"]')
         ->assertSee('Took Marcus off')
-        ->assertSee('Going, not here yet · 1')
+        ->assertSee('Coming, not here yet · 1')
         ->assertNoJavaScriptErrors();
 
     expect(Attendance::query()->where('person_id', $marcus->person->id)->sole()->checked_in_at)->toBeNull();

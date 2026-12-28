@@ -444,7 +444,7 @@ function RunSheetPeople({ sheet }: { sheet: JamSheet }) {
             <div className="paper flex flex-col gap-3 rounded-[4px] px-3 py-3">
                 {missing.length > 0 ? (
                     <PeopleMissing
-                        heading={`On songs still to come, not here yet · ${missing.length}`}
+                        heading={`On songs to play, not here yet · ${missing.length}`}
                         people={missing}
                         className="rounded-[3px] bg-action-soft px-2.5 py-2 text-action-ink"
                     />

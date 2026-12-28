@@ -160,19 +160,35 @@ export function opensRunSheet(sheet: JamSheet): boolean {
     return arrange || aim || move_on || finish_jam;
 }
 
+/**
+ * The word for other people who aren't there (agreed 2026-12-28, mock-up
+ * https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j): "not going" before the jam, "not coming" from
+ * when check-in opens (an hour before) until it finishes, the moment "Are you going?" becomes "Are
+ * you here?". Everyone sees the same word at the same moment. Never for your own answer.
+ */
+export type GoingWord = 'going' | 'coming';
+
+export function goingWord(sheet: Pick<JamSheet, 'status' | 'door'>): GoingWord {
+    return sheet.status === 'in_session' || (sheet.door ?? null) !== null ? 'coming' : 'going';
+}
+
 /** How many parts are open across a set's songs still to come. */
 export function openPartsCount(needs: SetNeeds): number {
     return needs.open.reduce((count, song) => count + song.parts.length, 0);
 }
 
-/** "Jane not going", "Bob not in yet", "2 open parts", "All here": a folded set's summary for the host. */
-export function needsSummary(needs: SetNeeds, isLive: boolean): { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] {
+/** "Jane not going" ("not coming" once check-in opens), "Bob not in yet", "2 open parts", "All here": a folded set's summary for the host. */
+export function needsSummary(
+    needs: SetNeeds,
+    isLive: boolean,
+    word: GoingWord = isLive ? 'coming' : 'going',
+): { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] {
     const names = (people: { name: string }[]) => people.map((person) => person.name).join(', ');
     const needed = openPartsCount(needs);
     const tags: { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] = [];
 
     if (needs.notComing.length > 0) {
-        tags.push({ words: `${names(needs.notComing)} not going`, tone: 'problem' });
+        tags.push({ words: `${names(needs.notComing)} not ${word}`, tone: 'problem' });
     }
 
     if (needs.notInYet.length > 0) {
@@ -303,9 +319,11 @@ export function readiness(set: SheetSet, timing: SetTiming): { words: string; is
         const isYou = set.owner.kind === 'you';
         // Full names, as for everyone else who's missing ("Jane Smith not going").
         const name = set.owner.name;
+        // Counting who's here means check-in is open: "not coming" from then.
+        const word: GoingWord = timing.counts === 'here' ? 'coming' : 'going';
 
         if (timing.owner === 'not_going') {
-            return { words: isYou ? 'You aren’t going' : `${name} not going`, isReady: false, isProblem: true };
+            return { words: isYou ? 'You aren’t going' : `${name} not ${word}`, isReady: false, isProblem: true };
         }
 
         if (timing.counts === 'here') {

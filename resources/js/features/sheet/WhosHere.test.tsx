@@ -181,7 +181,7 @@ describe('Checking in on the night', () => {
         expect(writes(calls)).toEqual(['DELETE /api/v1/jams/3/here']);
     });
 
-    it("shows who's here and who's going but not here yet", async () => {
+    it("shows who's here and who's coming but not here yet", async () => {
         fakeApi(() => json(200, { data: checkedIn() }));
         await renderSheet(checkedIn());
 
@@ -192,7 +192,7 @@ describe('Checking in on the night', () => {
         expect(here).toHaveLength(2);
         expect(here[0]).toHaveTextContent('You');
         expect(here[1]).toHaveTextContent('Jo');
-        expect(within(list).getByRole('list', { name: 'Going, not here yet' })).toHaveTextContent('Marcus');
+        expect(within(list).getByRole('list', { name: 'Coming, not here yet' })).toHaveTextContent('Marcus');
         expect(within(list).queryByRole('button', { name: '+ Check someone in' })).not.toBeInTheDocument();
     });
 
@@ -223,7 +223,7 @@ describe('Checking in on the night', () => {
 
         await userEvent.click(screen.getByRole('button', { name: /You and 1 other/ }));
         const here = screen.getByRole('list', { name: 'Here' });
-        const going = screen.getByRole('list', { name: 'Going, not here yet' });
+        const going = screen.getByRole('list', { name: 'Coming, not here yet' });
         expect(within(here).queryByRole('button')).not.toBeInTheDocument();
         expect(within(going).queryByRole('button')).not.toBeInTheDocument();
         expect(within(going).getByRole('link', { name: /Marcus/ })).toHaveAttribute('href', `/people/${marcus.id}`);

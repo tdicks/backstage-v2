@@ -7,7 +7,19 @@ import { cn } from '@/lib/cn';
 import type { JamSheet, SheetSet, SheetSlot, SheetSong } from './queries';
 import { RunSheetSong } from './RunSheetSong';
 import { useSetWrite } from './setQueries';
-import { isStillToCome, minutesInWords, needsOf, openByPart, openPartsCount, seesEstimates, timingsBySet, needsSummary, type SetNeeds } from './tonight';
+import {
+    isStillToCome,
+    minutesInWords,
+    needsOf,
+    openByPart,
+    openPartsCount,
+    seesEstimates,
+    timingsBySet,
+    needsSummary,
+    goingWord,
+    type GoingWord,
+    type SetNeeds,
+} from './tonight';
 
 /**
  * The run sheet (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA): the
@@ -68,7 +80,7 @@ export function PeopleMissing({ heading, people, className }: { heading: string;
  * https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH): the open parts by part, biggest gap first, then
  * who isn't coming (red, definite) and who hasn't checked in yet (grey: they may have forgotten).
  */
-export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) {
+export function NeedsList({ needs, label, word = 'going' }: { needs: SetNeeds; label: string; word?: GoingWord }) {
     const isEmpty = needs.notComing.length + needs.notInYet.length + needs.open.length === 0;
 
     if (isEmpty) {
@@ -96,7 +108,7 @@ export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) 
                     </ul>
                 </div>
             ) : null}
-            {needs.notComing.length > 0 ? <PeopleMissing heading="Not going" people={needs.notComing} className="text-problem-ink" /> : null}
+            {needs.notComing.length > 0 ? <PeopleMissing heading={`Not ${word}`} people={needs.notComing} className="text-problem-ink" /> : null}
             {needs.notInYet.length > 0 ? <PeopleMissing heading="Not in yet" people={needs.notInYet} className="opacity-75" /> : null}
         </div>
     );
@@ -110,8 +122,8 @@ const tagTones = {
 } as const;
 
 /** A folded set's summary for the host: "Jane not going", "Bob not in yet", "2 open parts" or, once it's on, "All here". */
-export function NeedsTags({ needs, isLive }: { needs: SetNeeds; isLive: boolean }) {
-    const tags = needsSummary(needs, isLive);
+export function NeedsTags({ needs, isLive, word }: { needs: SetNeeds; isLive: boolean; word?: GoingWord }) {
+    const tags = needsSummary(needs, isLive, word);
 
     return tags.length === 0 ? null : (
         <span className="mt-1 flex flex-wrap gap-1">
@@ -128,7 +140,7 @@ export function NeedsTags({ needs, isLive }: { needs: SetNeeds; isLive: boolean 
  * Who's on a song in plain words ("Dee drums · Sam Reid bass"), then the gaps as amber tags after
  * NEEDS (agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH).
  */
-export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boolean }) {
+export function WhoPlaysInWords({ song, isLive, word = isLive ? 'coming' : 'going' }: { song: SheetSong; isLive: boolean; word?: GoingWord }) {
     const who = (slot: SheetSlot & { person: NonNullable<SheetSlot['person']> }) => {
         const part = slot.part.name.toLowerCase();
         const name = slot.person.kind === 'you' ? 'You' : slot.person.name;
@@ -136,7 +148,7 @@ export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boo
         if (slot.person.attendance === 'not_coming') {
             return (
                 <span className="text-problem-ink">
-                    {part}: {name} not going
+                    {part}: {name} not {word}
                 </span>
             );
         }
@@ -187,14 +199,14 @@ export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boo
  * What the host shouts out on the mic for a set (agreed 2026-12-25): the same box on the set on stage
  * and on a set still to come when it's unfolded, so it reads the same between sets.
  */
-export function ToCallOut({ setName, needs, className }: { setName: string; needs: SetNeeds; className?: string }) {
+export function ToCallOut({ setName, needs, className, word }: { setName: string; needs: SetNeeds; className?: string; word?: GoingWord }) {
     if (needs.notComing.length + needs.notInYet.length + needs.open.length === 0) {
         return null;
     }
 
     return (
         <div className={cn('rounded-[3px] bg-page px-3 py-2', className)}>
-            <NeedsList needs={needs} label={`What ${setName} needs`} />
+            <NeedsList needs={needs} label={`What ${setName} needs`} word={word} />
         </div>
     );
 }
@@ -310,7 +322,7 @@ export function OnNowSet({
                                     }
                                     summary={
                                         <>
-                                            {isPlayed ? null : <WhoPlaysInWords song={song} isLive />}
+                                            {isPlayed ? null : <WhoPlaysInWords song={song} isLive word={goingWord(sheet)} />}
                                             {isNow ? (
                                                 <div className="mt-1.5">
                                                     <SongLinks song={song} />
@@ -324,7 +336,7 @@ export function OnNowSet({
                     );
                 })}
             </ol>
-            <ToCallOut setName={set.name} needs={needs} className="mt-1 mb-1" />
+            <ToCallOut setName={set.name} needs={needs} className="mt-1 mb-1" word={goingWord(sheet)} />
             {children}
         </section>
     );

@@ -4,6 +4,7 @@ import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { SongOnSheet, type OpenLine } from './JamSheetView';
 import { useSignUp, useTakeNameOff, useUndoUnlessChanged, type JamSheet, type SheetSet, type SheetSlot, type SheetSong } from './queries';
+import { goingWord } from './tonight';
 
 /**
  * A song in a set on the run sheet (agreed 2026-12-27, mock-up
@@ -96,6 +97,7 @@ function SongParts({ sheet, set, song }: { sheet: JamSheet; set: SheetSet; song:
                 onTakeOff={takeOff}
                 isNow={sheet.tonight?.now?.set_song_id === song.id}
                 isLive={sheet.status === 'in_session'}
+                goingWord={goingWord(sheet)}
                 isTitleHidden
             />
         </ul>

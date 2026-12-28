@@ -233,8 +233,8 @@ export function WhosHere({ sheet, isAlwaysOpen = false }: { sheet: JamSheet; isA
                     </ul>
                     {door.going.length > 0 ? (
                         <>
-                            <h3 className="mt-1 text-tag tracking-wide text-muted uppercase">Going, not here yet · {door.going.length}</h3>
-                            <ul className="flex flex-wrap gap-1.5" aria-label="Going, not here yet">
+                            <h3 className="mt-1 text-tag tracking-wide text-muted uppercase">Coming, not here yet · {door.going.length}</h3>
+                            <ul className="flex flex-wrap gap-1.5" aria-label="Coming, not here yet">
                                 {door.going.map((person) => (
                                     <li key={person.id}>
                                         <ChipToCard person={person} isNotHere />
@@ -349,7 +349,8 @@ function CheckSomeoneInLine({
 
     // Going first, then maybe, then who hasn't said, then not going.
     const rank = { coming: 0, maybe: 1, null: 2, not_coming: 3 } as const;
-    const said = { coming: 'Going', maybe: 'Maybe', not_coming: 'Not going' } as const;
+    // Check-in is open, so other people are "coming" (agreed 2026-12-28).
+    const said = { coming: 'Coming', maybe: 'Maybe', not_coming: 'Not coming' } as const;
     const sorted = [...found].sort((one, other) => rank[one.attendance ?? 'null'] - rank[other.attendance ?? 'null']);
 
     return (
@@ -366,7 +367,7 @@ function CheckSomeoneInLine({
                 className={cn(field, 'my-2')}
             />
             {search.trim().length < 2 && going.length > 0 ? (
-                <TrayRows label="Going">
+                <TrayRows label="Coming">
                     {going.map((person) => (
                         <TrayRow
                             key={person.id}
@@ -374,7 +375,7 @@ function CheckSomeoneInLine({
                             tone="others"
                             label={`Check ${person.name} in`}
                             title={person.name}
-                            detail="Going"
+                            detail="Coming"
                             onClick={() => onPick(person)}
                         />
                     ))}

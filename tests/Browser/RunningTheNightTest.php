@@ -269,7 +269,7 @@ it('shows the run sheet in two columns on a wide screen', function (): void {
 
     visit("/jams/{$jam->id}?live={$jam->id}")
         ->assertVisible('[role="dialog"][aria-label="Run sheet"]')
-        ->assertSee('Still to come')
+        ->assertSee('To play')
         ->screenshot(filename: 'running-order-wide')
         ->assertNoJavaScriptErrors();
 });

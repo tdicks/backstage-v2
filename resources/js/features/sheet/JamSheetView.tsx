@@ -29,7 +29,7 @@ import { FilteredNote } from '@/components/FilteredNote';
 import { SearchBox } from '@/components/SearchBox';
 import { filledButton } from '@/components/buttons';
 import { otherSetsWith } from './sameSong';
-import { tonightBySet } from './tonight';
+import { goingWord, tonightBySet, type GoingWord } from './tonight';
 import { asShown } from './editAs';
 import { ConnectionNotice } from './ConnectionNotice';
 import { LiveSheetProvider, useLiveSheet, useTakenWhileOpen } from './liveSheet';
@@ -86,6 +86,8 @@ type SongProps = {
     isNow?: boolean;
     /** The jam is on: the people who can tick songs off get a tick circle on each song. */
     isLive?: boolean;
+    /** "Not going" or "Not coming" on a slot whose person isn't there (agreed 2026-12-28). */
+    goingWord?: GoingWord;
     /** "Also on Priya's set": another set at this jam has the same song. */
     alsoOn?: string | null;
     /** Just the notes and their lines, for a song opened on a Sets page card. */
@@ -108,6 +110,7 @@ export function SongOnSheet({
     onTakeOff,
     isNow = false,
     isLive = false,
+    goingWord: word = 'going',
     alsoOn = null,
     isTitleHidden = false,
     isEditingWhoPlays = false,
@@ -472,7 +475,7 @@ export function SongOnSheet({
                     );
                 }
 
-                const problem = state === 'cant-work' ? 'Not going' : undefined;
+                const problem = state === 'cant-work' ? `Not ${word}` : undefined;
                 const isWaiting = slot.swap_asks.length > 0;
                 const openSlot = () => onOpen(isSlotOpen(slot) ? null : { songId: song.id, line: 'slot', slotIds: [slot.id] });
 
@@ -881,6 +884,7 @@ export function JamSheetView({
                                             onTakeOff={(slot) => takeOff(song, slot)}
                                             isNow={now?.set_song_id === song.id}
                                             isLive={isLive}
+                                            goingWord={goingWord(sheet)}
                                             alsoOn={alsoOnFor(set, song)}
                                             isEditingWhoPlays={isEditingSet}
                                         />

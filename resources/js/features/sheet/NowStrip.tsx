@@ -31,6 +31,7 @@ import {
     type SetNeeds,
     opensRunSheet,
     setsNotGoing,
+    goingWord,
 } from './tonight';
 import { setStripShowing } from '@/lib/liveCorner';
 import { useFlashOnChange, useSlideIntoPlace } from '@/lib/motion';
@@ -405,6 +406,8 @@ export function RunningOrderList({
     const notGoing = setsNotGoing(sheet);
     const going = active.filter(({ set }) => !notGoing.has(set.id));
     const notGoingRows = active.filter(({ set }) => notGoing.has(set.id));
+    // "Not going" before the jam, "Not coming" once check-in opens (agreed 2026-12-28).
+    const word = goingWord(sheet);
     const order = shown.map(({ set }) => set.id);
     // Sets slide to their new places, and the one moved glows (agreed 2026-12-24).
     const [lastMovedId, setLastMovedId] = useState<number | null>(null);
@@ -488,8 +491,9 @@ export function RunningOrderList({
     const isOnAbove = stage !== null;
     const sections: { label: string; rows: typeof shown }[] = [
         { label: 'Now', rows: isOnAbove ? [] : active.filter(({ tonight }) => tonight.state === 'on_now') },
-        { label: 'Still to come', rows: going.filter(({ tonight }) => tonight.state === 'to_come') },
-        { label: 'Not going', rows: notGoingRows },
+        // "To play", not "Still to come": "come" is only ever about people (agreed 2026-12-28).
+        { label: 'To play', rows: going.filter(({ tonight }) => tonight.state === 'to_come') },
+        { label: `Not ${word}`, rows: notGoingRows },
         { label: 'Played', rows: played },
         { label: 'Not tonight', rows: skipped },
     ];
@@ -628,7 +632,9 @@ export function RunningOrderList({
                             </span>
                         ) : null}
                         {/* Unfolded, the tags give way to the open parts box in their place (agreed 2026-12-27). */}
-                        {showsWho && needs && !(isUnfolded && hasNeeds(needs)) ? <NeedsTags needs={needs} isLive={isLive && status === null} /> : null}
+                        {showsWho && needs && !(isUnfolded && hasNeeds(needs)) ? (
+                            <NeedsTags needs={needs} isLive={isLive && status === null} word={word} />
+                        ) : null}
                         {status ? (
                             <span
                                 className={cn(
@@ -727,7 +733,7 @@ export function RunningOrderList({
                 {sections.flatMap(({ label, rows }) => {
                     const isPast = label === 'Played' || label === 'Not tonight';
                     const extras =
-                        label === 'Still to come'
+                        label === 'To play'
                             ? [
                                   ...(afterToCome
                                       ? [
@@ -771,7 +777,7 @@ export function RunningOrderList({
                     }
 
                     if (rows.length === 0) {
-                        return label === 'Still to come' && extras.length > 0
+                        return label === 'To play' && extras.length > 0
                             ? [
                                   <li
                                       key={label}
@@ -792,8 +798,8 @@ export function RunningOrderList({
                             role="presentation"
                             className="mt-2 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted first:mt-0"
                         >
-                            <span aria-hidden="true">{label === 'Not going' ? `${label} · ${rows.length}` : label}</span>
-                            {label === 'Still to come' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
+                            <span aria-hidden="true">{label === `Not ${word}` ? `${label} · ${rows.length}` : label}</span>
+                            {label === 'To play' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
                         </li>,
                         ...rows.map(row),
                         ...extras,
@@ -1114,7 +1120,7 @@ function Unfolded({
     return (
         <div id={id} className={cn('-mt-0.5 rounded-b-[3px] pr-2.5 pb-2.5', isIndented ? 'pl-[4.25rem]' : 'pl-2.5')}>
             {/* With the set's details, before its tools and songs, amber as something to act on (agreed 2026-12-27). */}
-            {needs ? <ToCallOut setName={set.name} needs={needs} className="mb-1 bg-action-soft text-action-ink" /> : null}
+            {needs ? <ToCallOut setName={set.name} needs={needs} className="mb-1 bg-action-soft text-action-ink" word={goingWord(sheet)} /> : null}
             {tools.length > 0 || aimAt ? (
                 <div role="group" aria-label={`${set.name}: tools`} className="flex flex-col gap-1 border-b border-ink/20 pt-1 pb-1.5">
                     {tools.length > 0 ? <div className="flex flex-wrap gap-x-3">{tools}</div> : null}
@@ -1125,7 +1131,12 @@ function Unfolded({
             <ul aria-label={`Songs in ${set.name}`}>
                 {songs.map((song) => (
                     <li key={song.id} className="border-t border-ink/15 py-1.5 first:border-t-0">
-                        <RunSheetSong sheet={sheet} set={set} song={song} summary={<WhoPlaysInWords song={song} isLive={isLive && isActive} />} />
+                        <RunSheetSong
+                            sheet={sheet}
+                            set={set}
+                            song={song}
+                            summary={<WhoPlaysInWords song={song} isLive={isLive && isActive} word={goingWord(sheet)} />}
+                        />
                     </li>
                 ))}
             </ul>
