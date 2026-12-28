@@ -14,4 +14,11 @@ describe('DeskHeading (agreed 2026-12-28)', () => {
 
         expect(screen.getByRole('heading', { level: 3, name: 'January' })).toHaveClass('text-body', 'font-bold', 'text-desk-muted');
     });
+
+    it('puts a detail such as a date on a plain line under the heading, not in it', () => {
+        render(<DeskHeading detail="Sun 31 Jan 2027">Shred the blues</DeskHeading>);
+
+        expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Shred the blues$/);
+        expect(screen.getByText('Sun 31 Jan 2027')).toHaveClass('text-detail', 'text-desk-muted');
+    });
 });

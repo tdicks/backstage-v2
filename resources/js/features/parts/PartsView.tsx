@@ -153,7 +153,7 @@ export function PartsView({
                 <>
                     {byJam(onJams).map((group) => (
                         <section key={group.jamId} aria-label={group.heading} className="flex flex-col gap-2">
-                            <DeskHeading>{group.heading}</DeskHeading>
+                            <DeskHeading detail={group.date}>{group.name}</DeskHeading>
                             {group.sets.map(card)}
                         </section>
                     ))}
@@ -175,8 +175,11 @@ export function PartsView({
 }
 
 /** Sets on jams, a group per jam in the order they came: "Friday jam · Thu 31 Dec". */
-function byJam(sets: OpenSet[]): { jamId: number; heading: string; sets: OpenSet[] }[] {
-    const groups: { jamId: number; heading: string; sets: OpenSet[] }[] = [];
+type JamGroup = { jamId: number; heading: string; name: string; date: string; sets: OpenSet[] };
+
+/** Sets by jam: the jam's name is the heading, its date the plain line under (agreed 2026-12-28). */
+function byJam(sets: OpenSet[]): JamGroup[] {
+    const groups: JamGroup[] = [];
 
     for (const set of sets) {
         const jam = set.jam!;
@@ -185,7 +188,7 @@ function byJam(sets: OpenSet[]): { jamId: number; heading: string; sets: OpenSet
         if (last?.jamId === jam.id) {
             last.sets.push(set);
         } else {
-            groups.push({ jamId: jam.id, heading: `${jam.name} · ${jamDate(jam.starts_on)}`, sets: [set] });
+            groups.push({ jamId: jam.id, heading: `${jam.name} · ${jamDate(jam.starts_on)}`, name: jam.name, date: jamDate(jam.starts_on), sets: [set] });
         }
     }
 

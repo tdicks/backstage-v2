@@ -534,7 +534,7 @@ colour stays separate. Defined as `@utility` in `app.css`, registered with tailw
 | Class | Size | For |
 | --- | --- | --- |
 | `text-title` | 30, Space Grotesk, bold, 1.1 | The page's name on the desk |
-| `text-section` | 22, Space Grotesk, bold, 1.2 | A section of a page on the desk, between the title and a card's name, in light ink: every `DeskHeading` straight under a page's title (Home's Next jam and Parts you could play, Jams' months, Parts' jam groups, a card's Coming up), Sets' Scheduled and Planned, Looking for performers (2026-12-26; all desk headings 2026-12-28, mock-up https://claude.ai/artifact/Mez1L5oC45HH93rJcsrdKY). A group inside a section (`DeskHeading level={3}`, Sets' months) stays `text-body` bold in desk-muted |
+| `text-section` | 22, Space Grotesk, bold, 1.2 | A section of a page on the desk, between the title and a card's name, in light ink: every `DeskHeading` straight under a page's title (Home's Next jam and Parts you could play, Jams' months, Parts' jam groups, a card's Coming up), Sets' Scheduled and Planned, Looking for performers (2026-12-26; all desk headings 2026-12-28, mock-up https://claude.ai/artifact/Mez1L5oC45HH93rJcsrdKY). A group inside a section (`DeskHeading level={3}`, Sets' months) stays `text-body` bold in desk-muted. A heading is a name: a date goes on a plain `text-detail` line under it (`detail`), as Parts' jam groups do ("Shred the blues" over "Sun 31 Jan 2027") |
 | `text-heading` | 18, Space Grotesk, bold, 1.25 | A card's name: set, jam, section; a set's row in the running order too (2026-12-27, mock-up https://claude.ai/artifact/MrcSdXnLpUsN9o3nbQGP9i) |
 | `text-body` | 14, 1.6 | Rows, sentences, buttons |
 | `text-detail` | 13, 1.6 | The grey line under a bold line |
