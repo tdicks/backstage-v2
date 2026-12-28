@@ -7,6 +7,7 @@ import { cameFrom } from '@/components/BackLink';
 import { DeskHeading } from '@/components/DeskHeading';
 import { Fact } from '@/components/Fact';
 import { FilterPills } from '@/components/FilterPills';
+import { PEOPLE_UNFOLDED } from '@/components/PeopleUnfold';
 import { PersonFace } from '@/components/PersonFace';
 import { PersonLink } from '@/components/PersonLink';
 import { Placeholder } from '@/components/Placeholder';
@@ -266,7 +267,7 @@ function SetCardWithParts({
             </Link>
             {set.people.length > 0 ? (
                 <ul aria-label={`On ${set.name}`} className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-detail">
-                    {set.people.map((person) => (
+                    {set.people.slice(0, PEOPLE_UNFOLDED).map((person) => (
                         <li key={person.id} className="flex items-center gap-1.5">
                             <PersonFace name={person.name} photoUrl={person.photo_url} className="size-6 text-tag" />
                             <PersonLink personId={person.id} from="Parts">
@@ -274,9 +275,22 @@ function SetCardWithParts({
                             </PersonLink>
                         </li>
                     ))}
+                    {/* Ten at most, as everywhere a list of people unfolds (agreed 2026-12-28). */}
+                    {set.people.length > PEOPLE_UNFOLDED ? (
+                        <li>
+                            <Link
+                                to="/sets/$setId/playing"
+                                params={{ setId: set.id }}
+                                state={cameFrom('Parts')}
+                                className="flex min-h-8 items-center font-semibold text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                            >
+                                {`All ${set.people.length} playing ›`}
+                            </Link>
+                        </li>
+                    ) : null}
                 </ul>
             ) : (
-                <p className="mt-2 text-detail text-muted">Nobody on it yet</p>
+                <p className="mt-2 text-detail text-muted">Nobody playing yet</p>
             )}
             <OpenSongs set={set} taken={taken} onSignUp={onSignUp} isBusy={isBusy} className="mt-2" />
         </article>

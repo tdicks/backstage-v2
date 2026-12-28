@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\RegisteredUserController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SetController;
 use App\Http\Controllers\Api\V1\SetHelperController;
+use App\Http\Controllers\Api\V1\SetPlayingController;
 use App\Http\Controllers\Api\V1\SetsController;
 use App\Http\Controllers\Api\V1\SetSongController;
 use App\Http\Controllers\Api\V1\SignUpController;
@@ -128,6 +129,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('jams/{jam}/sets', [SetController::class, 'store'])->name('sets.store');
         Route::post('sets', [SetController::class, 'plan'])->name('sets.plan');
         Route::get('sets/{set}', [SetController::class, 'show'])->name('sets.show');
+        Route::get('sets/{set}/playing', [SetPlayingController::class, 'show'])->name('sets.playing');
         Route::put('sets/{set}/jam', [SetController::class, 'putOnJam'])->name('sets.jam.update');
         Route::delete('sets/{set}/jam', [SetController::class, 'takeOffJam'])->name('sets.jam.destroy');
         Route::patch('sets/{set}', [SetController::class, 'update'])->name('sets.update');

@@ -126,4 +126,18 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         await waitFor(() => expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/53/take-name-off'))?.body).toEqual({ version: 2 }));
         expect(await screen.findByRole('button', { name: 'Sign up for keys on Superstition' })).toBeInTheDocument();
     });
+
+    it('names ten people on a set at most, then links to Who’s playing', async () => {
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(['open-parts'], { ...data, sets: [openSet(1, 'Soul corner', 14, data.sets[0]!.songs)] });
+        await renderWithProviders(
+            <UndoProvider>
+                <PartsView part={6} order="jam" onChange={() => {}} />
+            </UndoProvider>,
+            { queryClient, path: '/parts' },
+        );
+
+        expect(within(screen.getByRole('list', { name: 'On Soul corner' })).getAllByRole('link', { name: /^Player/ })).toHaveLength(10);
+        expect(screen.getByRole('link', { name: 'All 14 playing ›' })).toHaveAttribute('href', '/sets/1/playing');
+    });
 });

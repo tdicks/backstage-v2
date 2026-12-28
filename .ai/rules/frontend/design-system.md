@@ -586,7 +586,12 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
   name, the parts they play under it and "from about 9pm" on the right; pills Everyone then each
   part by how many going play it, one at a time, kept in the address. Not going and Maybe aren't
   listed. `going.people` sends ten of the others (you left out) with their times; the page fetches
-  everyone (`api.v1.jams.going`). Sets get the same pattern, "All 22 playing ›" to **Who’s playing**.
+  everyone (`api.v1.jams.going`). Sets get the same pattern: Home's parts card has the faces and
+  "Sofie, Tess and 2 others ⌄" as their own button under the set's link, and Parts you could play
+  names ten at most; past ten, "All 22 playing ›" opens **Who’s playing** (`/sets/$setId/playing`,
+  `api.v1.sets.playing`), with the set's name › under the title. Whoever runs the set first ("Runs
+  the set"), then you, then A–Z, each with "Drums on 3 songs · Vocals on 1" ("Collaborator" for
+  helpers); pills are the set's own parts. A set with nobody says "Nobody playing yet".
 - The card stays paper on the night; green is for the live tray. Finished jams keep their short rows.
 
 ## Set card facts (agreed 2026-12-23, mock-up https://claude.ai/artifact/4XYPc9jiUGWBdyZz38ddng)

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { cameFrom } from '@/components/BackLink';
 import { Link } from '@tanstack/react-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Count } from '@/lib/status';
 import { useUndo } from '@/components/UndoToast';
 import { DeskHeading } from '@/components/DeskHeading';
@@ -13,6 +13,7 @@ import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonigh
 import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useClearSince, useHomeWrite, type Home, type NeedsYou } from './queries';
 import { OpenSongs, useSignUpInPlace } from '@/features/parts/OpenSongs';
+import { PEOPLE_UNFOLDED, PeopleUnfold, UnfoldChevron } from '@/components/PeopleUnfold';
 import { PersonFace } from '@/components/PersonFace';
 import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import { cn } from '@/lib/cn';
@@ -367,7 +368,7 @@ export function peopleInWords(people: { name: string }[]): string {
     const first = (person: { name: string } | undefined) => person?.name.trim().split(/\s+/)[0] ?? '';
 
     if (people.length === 0) {
-        return 'Nobody on it yet';
+        return 'Nobody playing yet';
     }
 
     if (people.length <= 2) {
@@ -377,6 +378,64 @@ export function peopleInWords(people: { name: string }[]): string {
     const others = people.length - 2;
 
     return `${first(people[0])}, ${first(people[1])} and ${others} ${others === 1 ? 'other' : 'others'}`;
+}
+
+/**
+ * A set's faces and "Sofie, Tess and 2 others ⌄", unfolding in place to the names (agreed 2026-12-28,
+ * mock-up https://claude.ai/artifact/XbaLSQaLkRvmsBgQqEHyU5); past ten, "All 22 playing ›".
+ */
+function SetPeople({ set }: { set: Home['gaps']['sets'][number] }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const unfoldId = useId();
+    const faces = (
+        <>
+            {set.people.slice(0, 4).map((person) => (
+                <PersonFace key={person.id} name={person.name} photoUrl={person.photo_url} className="-ml-1.5 size-7 text-tag ring-2 ring-surface first:ml-0" />
+            ))}
+            <span className={cn('text-detail text-muted', set.people.length > 0 && 'ml-2')}>{peopleInWords(set.people)}</span>
+        </>
+    );
+
+    if (set.people.length === 0) {
+        return <span className="mt-2 flex min-h-11 items-center">{faces}</span>;
+    }
+
+    return (
+        <>
+            <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={unfoldId}
+                onClick={() => setIsOpen(!isOpen)}
+                className="mt-1 flex min-h-11 items-center gap-1.5 rounded-[2px] text-left text-muted focus-visible:outline-2 focus-visible:outline-ink"
+            >
+                <span className="flex items-center">{faces}</span>
+                <UnfoldChevron isOpen={isOpen} />
+            </button>
+            {isOpen ? (
+                <div className="line-open">
+                    <PeopleUnfold
+                        id={unfoldId}
+                        people={set.people}
+                        you={null}
+                        from="Home"
+                        more={
+                            set.people.length > PEOPLE_UNFOLDED ? (
+                                <Link
+                                    to="/sets/$setId/playing"
+                                    params={{ setId: set.id }}
+                                    state={cameFrom('Home')}
+                                    className="flex min-h-11 items-center text-body font-semibold text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                                >
+                                    {`All ${set.people.length} playing ›`}
+                                </Link>
+                            ) : null
+                        }
+                    />
+                </div>
+            ) : null}
+        </>
+    );
 }
 
 /**
@@ -407,8 +466,8 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
             <div className="paper rounded-[4px] px-4">
                 {gaps.sets.map((set) => (
                     <article key={set.id} aria-label={set.name} className="border-t border-rule pt-3 first:border-t-0">
-                        {/* The whole top is one tap to this set on Parts you could play, a step further into the same list
-                            (agreed 2026-12-28, mock-up https://claude.ai/artifact/12b5LQbzNKxQsdFqrUCmPo), so the names aren't links here. */}
+                        {/* The top is one tap to this set on Parts you could play, a step further into the same list
+                            (agreed 2026-12-28, mock-up https://claude.ai/artifact/12b5LQbzNKxQsdFqrUCmPo). The faces under it unfold on their own. */}
                         <Link
                             to="/parts"
                             hash={`set-${set.id}`}
@@ -425,18 +484,8 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
                                     {set.jam ? `${set.jam.name}, ${jamDate(set.jam.starts_on)}` : 'Looking for performers'}
                                 </span>
                             ) : null}
-                            <span className="mt-2 flex items-center">
-                                {set.people.slice(0, 4).map((person) => (
-                                    <PersonFace
-                                        key={person.id}
-                                        name={person.name}
-                                        photoUrl={person.photo_url}
-                                        className="-ml-1.5 size-7 text-tag ring-2 ring-surface first:ml-0"
-                                    />
-                                ))}
-                                <span className={cn('text-detail text-muted', set.people.length > 0 && 'ml-2')}>{peopleInWords(set.people)}</span>
-                            </span>
                         </Link>
+                        <SetPeople set={set} />
                         <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2" />
                         {set.more_songs > 0 ? (
                             <Link

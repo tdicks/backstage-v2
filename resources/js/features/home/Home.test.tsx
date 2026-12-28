@@ -278,7 +278,7 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
     };
 
     it('says who is on each set in first names', () => {
-        expect(peopleInWords([])).toBe('Nobody on it yet');
+        expect(peopleInWords([])).toBe('Nobody playing yet');
         expect(peopleInWords([{ name: 'Priya Shah' }])).toBe('Priya');
         expect(peopleInWords([{ name: 'Priya Shah' }, { name: 'Sam Reid' }])).toBe('Priya and Sam');
         expect(peopleInWords([{ name: 'Priya Shah' }, { name: 'Sam Reid' }, { name: 'Dee Walsh' }])).toBe('Priya, Sam and 1 other');
@@ -293,6 +293,25 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         expect(screen.getByText('Friday jam, Fri 8 Jan 2027')).toBeInTheDocument();
         expect(screen.getByText('Looking for performers')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: '1 more song' })).toHaveAttribute('href', '/parts#set-2');
+    });
+
+    it("unfolds a set's faces to the names on their own, apart from the set's link", async () => {
+        await renderHome(home({ gaps }));
+
+        const toggle = screen.getByRole('button', { name: 'Priya, Sam and 2 others' });
+        await userEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('link', { name: 'Ollie Park' })).toHaveAttribute('href', '/people/4');
+        expect(screen.queryByRole('link', { name: /playing ›/ })).toBeNull();
+    });
+
+    it('stops at ten names, then links to Who’s playing', async () => {
+        const crowd = { ...gaps.sets[0]!, people: Array.from({ length: 22 }, (_, index) => person(index + 1, `Player ${index + 1}`)) };
+        await renderHome(home({ gaps: { total: 9, sets: [crowd] } }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Player, Player and 20 others' }));
+        expect(screen.getAllByRole('link', { name: /^Player / })).toHaveLength(10);
+        expect(screen.getByRole('link', { name: 'All 22 playing ›' })).toHaveAttribute('href', '/sets/2/playing');
     });
 
     it('signs you up from the note, which stays put as yours, and Undo makes it free again', async () => {

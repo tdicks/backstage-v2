@@ -880,6 +880,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sets/{set}/playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who's playing: everyone on a set, whoever runs it first, then you, then A–Z, with the parts
+         *     they're on and on how many songs. Former members are left out
+         */
+        get: operations["v1.sets.playing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sets/{set}/songs": {
         parameters: {
             query?: never;
@@ -2652,6 +2672,23 @@ export interface components {
          */
         SetNotPlayedRequest: {
             set_song_ids: number[];
+        };
+        /** SetPlayingResource */
+        SetPlayingResource: {
+            set: {
+                id: number;
+                name: string;
+            };
+            songs_count: number;
+            people: {
+                person: components["schemas"]["PersonResource"];
+                /** @enum {string|null} */
+                role: "runs" | "collaborator" | null;
+                parts: {
+                    part: string;
+                    songs: number;
+                }[];
+            }[];
         };
         /** SetSongResource */
         SetSongResource: {
@@ -5396,6 +5433,46 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sets.playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SetPlayingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SetPlayingResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {

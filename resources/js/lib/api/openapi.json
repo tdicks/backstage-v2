@@ -3911,6 +3911,74 @@
                 }
             }
         },
+        "/sets/{set}/playing": {
+            "get": {
+                "operationId": "v1.sets.playing",
+                "summary": "Who's playing: everyone on a set, whoever runs it first, then you, then A\u2013Z, with the parts\nthey're on and on how many songs. Former members are left out",
+                "tags": [
+                    "SetPlaying"
+                ],
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "description": "The set ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SetPlayingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SetPlayingResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/sets/{set}/songs": {
             "post": {
                 "operationId": "v1.set-songs.store",
@@ -12173,6 +12241,81 @@
                     "set_song_ids"
                 ],
                 "title": "SetNotPlayedRequest"
+            },
+            "SetPlayingResource": {
+                "type": "object",
+                "properties": {
+                    "set": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "songs_count": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "people": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "person": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                },
+                                "role": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "enum": [
+                                        "runs",
+                                        "collaborator",
+                                        null
+                                    ]
+                                },
+                                "parts": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "part": {
+                                                "type": "string"
+                                            },
+                                            "songs": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "part",
+                                            "songs"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "person",
+                                "role",
+                                "parts"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "set",
+                    "songs_count",
+                    "people"
+                ],
+                "title": "SetPlayingResource"
             },
             "SetSongResource": {
                 "type": "object",

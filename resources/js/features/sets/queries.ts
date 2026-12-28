@@ -151,3 +151,13 @@ export function useMoveSet(onProblem: (message: string) => void) {
         },
     });
 }
+
+export type SetPlaying = components['schemas']['SetPlayingResource'];
+
+/** Who's playing in a set, for the page "All N playing ›" opens (agreed 2026-12-28). */
+export function setPlayingQueryOptions(setId: number) {
+    return queryOptions({
+        queryKey: ['set', setId, 'playing'] as const,
+        queryFn: async (): Promise<SetPlaying> => unwrap(await api.GET('/sets/{set}/playing', { params: { path: { set: setId } } })).data,
+    });
+}
