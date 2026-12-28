@@ -2172,6 +2172,8 @@ export interface components {
                     minutes: number;
                     lineup_changes: number;
                     is_owner_present: boolean;
+                    /** @enum {string} */
+                    owner: "here" | "expected" | "not_going";
                     aimed_at: string | null;
                     minutes_off_aim: number | null;
                     here: number;

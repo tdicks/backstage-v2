@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 /**
  * Next week's jam, 8pm to 10pm, hosted by Hannah. Jo's set: two 4-minute songs, Jo moving from bass
  * to lead guitar with Sam on drums throughout. Priya's: one song of unknown length, Kim on drums.
- * Alex's: Alex isn't going.
+ * Alex's: Alex hasn't said whether they're going.
  *
  * @return array{jam: Jam, host: User, jos: Set, priyas: Set, alexs: Set}
  */
@@ -65,9 +65,9 @@ it('estimates each set from song lengths and lineup changes, rounded up to 5 min
     // Each song's own start too, for "you're on bass · about 20:10".
     expect(collect($timings['sets'][0]['songs'])->pluck('starts_at')->all())->toBe(['20:00', '20:10']);
     expect($timings['sets'][0]['open_parts'])->toBe(0);
-    // Alex isn't going, so the set gets no time.
-    expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => null, 'is_owner_present' => false]);
-    expect($timings)->toMatchArray(['finishes_at' => '20:20', 'spare_minutes' => 100]);
+    // Alex hasn't said: the benefit of the doubt, so the set keeps a time (agreed 2026-12-28).
+    expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => '20:25', 'is_owner_present' => false, 'owner' => 'expected']);
+    expect($timings)->toMatchArray(['finishes_at' => '20:25', 'spare_minutes' => 95]);
 });
 
 it('counts no lineup change for one person on one part across songs, open parts or not', function (): void {
@@ -124,7 +124,8 @@ it('holds a set to its aim and counts the sets after it on from there (agreed 20
     expect($timings['sets'][0])->toMatchArray(['starts_at' => '21:00', 'minutes_off_aim' => 0]);
     expect(collect($timings['sets'][0]['songs'])->pluck('starts_at')->all())->toBe(['21:00', '21:10']);
     expect($timings['sets'][1])->toMatchArray(['starts_at' => '21:15', 'aimed_at' => '20:00', 'minutes_off_aim' => 75]);
-    expect($timings['finishes_at'])->toBe('21:20');
+    // Alex's set counts too, given the benefit of the doubt.
+    expect($timings['finishes_at'])->toBe('21:25');
 });
 
 it('counts from now once the jam is on, and only counts people who are here', function (): void {
@@ -139,6 +140,20 @@ it('counts from now once the jam is on, and only counts people who are here', fu
     // Jo's guitar song, on now, began a minute ago: 3 minutes left, then the changeover, so Priya's starts about 21:09:30.
     expect($timings['sets'][0])->toMatchArray(['set_id' => $jos->id, 'counts' => 'here', 'here' => 1, 'of' => 2]);
     expect($timings['sets'][1])->toMatchArray(['set_id' => $priyas->id, 'starts_at' => '21:10', 'is_owner_present' => true, 'here' => 1, 'of' => 2]);
-    // Alex isn't here: no time.
-    expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => null, 'is_owner_present' => false]);
+    // Alex isn't here yet: the set keeps its time in case they turn up (agreed 2026-12-28).
+    expect($timings['sets'][2])->toMatchArray(['set_id' => $alexs->id, 'starts_at' => '21:15', 'is_owner_present' => false, 'owner' => 'expected']);
+});
+
+it('gives no time to a set whose owner said they aren\'t going, and counts on without it (agreed 2026-12-28)', function (): void {
+    ['jam' => $jam, 'host' => $host, 'priyas' => $priyas, 'alexs' => $alexs] = timedJam();
+    Attendance::query()->where('jam_id', $jam->id)->where('person_id', $priyas->owner_person_id)->update(['status' => AttendanceStatus::NotComing]);
+    $alexs->forceFill(['position' => 2])->save();
+    $priyas->forceFill(['position' => 3])->save();
+
+    $timings = $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->json('data.timings');
+    $bySet = collect($timings['sets'])->keyBy('set_id');
+
+    expect($bySet[$priyas->id])->toMatchArray(['starts_at' => null, 'minutes' => 0, 'owner' => 'not_going'])
+        ->and($bySet[$alexs->id])->toMatchArray(['owner' => 'expected'])
+        ->and($bySet[$alexs->id]['starts_at'])->not->toBeNull();
 });

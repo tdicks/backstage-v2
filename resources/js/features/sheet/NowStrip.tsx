@@ -30,6 +30,7 @@ import {
     needsOf,
     type SetNeeds,
     opensRunSheet,
+    setsNotGoing,
 } from './tonight';
 import { setStripShowing } from '@/lib/liveCorner';
 import { useFlashOnChange, useSlideIntoPlace } from '@/lib/motion';
@@ -398,24 +399,32 @@ export function RunningOrderList({
     const played = all.filter(({ tonight }) => tonight.state === 'played');
     const skipped = all.filter(({ tonight }) => tonight.state === 'skipped');
     const shown = [...active, ...played, ...skipped];
+    // Sets whose owner said they aren't going sit under their own heading, with no time and no
+    // arrows, keeping their place for if they come after all (agreed 2026-12-28, mock-up
+    // https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW).
+    const notGoing = setsNotGoing(sheet);
+    const going = active.filter(({ set }) => !notGoing.has(set.id));
+    const notGoingRows = active.filter(({ set }) => notGoing.has(set.id));
     const order = shown.map(({ set }) => set.id);
     // Sets slide to their new places, and the one moved glows (agreed 2026-12-24).
     const [lastMovedId, setLastMovedId] = useState<number | null>(null);
     const slideRef = useSlideIntoPlace(order, lastMovedId);
 
     const move = (index: number, by: -1 | 1) => {
-        const ids = active.map(({ set }) => set.id);
-        const [moved] = ids.splice(index, 1);
+        // Past the next set that's going, leaving the not-going ones where they are.
+        const moved = going[index]?.set.id;
+        const target = going[index + by]?.set.id;
 
-        if (moved === undefined) {
+        if (moved === undefined || target === undefined) {
             return;
         }
 
         setLastMovedId(moved);
 
-        ids.splice(index + by, 0, moved);
+        const ids = active.map(({ set }) => set.id).filter((id) => id !== moved);
+        ids.splice(ids.indexOf(target) + (by === 1 ? 1 : 0), 0, moved);
         const next = [...ids, ...played.map(({ set }) => set.id), ...skipped.map(({ set }) => set.id)];
-        const name = active[index]?.set.name ?? 'The set';
+        const name = going[index]?.set.name ?? 'The set';
 
         void write({ kind: 'order', setIds: next }).then((answer) => {
             const place = answer?.sheet.tonight?.sets.find((set) => set.set_id === moved)?.place;
@@ -479,7 +488,8 @@ export function RunningOrderList({
     const isOnAbove = stage !== null;
     const sections: { label: string; rows: typeof shown }[] = [
         { label: 'Now', rows: isOnAbove ? [] : active.filter(({ tonight }) => tonight.state === 'on_now') },
-        { label: 'Still to come', rows: active.filter(({ tonight }) => tonight.state === 'to_come') },
+        { label: 'Still to come', rows: going.filter(({ tonight }) => tonight.state === 'to_come') },
+        { label: 'Not going', rows: notGoingRows },
         { label: 'Played', rows: played },
         { label: 'Not tonight', rows: skipped },
     ];
@@ -489,7 +499,8 @@ export function RunningOrderList({
     const row = ({ set, tonight }: (typeof shown)[number]) => {
         const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
         const isToCome = tonight.state === 'to_come';
-        const index = active.findIndex((candidate) => candidate.set.id === set.id);
+        const index = going.findIndex((candidate) => candidate.set.id === set.id);
+        const isNotGoing = notGoing.has(set.id);
         const isInPlace = inPlace?.setId === set.id;
         const isUnfolded = unfoldedSetId === set.id && !isInPlace;
         const forYouAll = isActive ? whatsInItForYouOnSet(set) : null;
@@ -497,16 +508,16 @@ export function RunningOrderList({
         const forYou = forYouAll && showsWho ? (forYouAll.yours ? { yours: forYouAll.yours, open: null } : null) : forYouAll;
         const timing = isActive ? timings.get(set.id) : undefined;
         const needs = isActive ? needsOf(set, isLive) : null;
-        // A set whose owner isn't here won't be played, which explains its "–": everyone hears that.
-        const status = timing && isToCome && !timing.is_owner_present ? setStatus(set, timing) : null;
+        // Whose set it is and whether they're here (or going): everyone hears that.
+        const status = timing && isToCome && timing.owner !== 'here' ? setStatus(set, timing) : null;
         const detail = isToCome
             ? timing && showsTimes
                 ? setFacts(set, timing, showsWho)
                 : // Members have no time column (agreed 2026-12-25): the aim joins the detail.
                   setFacts(set, undefined, false, !showsTimes && set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null)
             : null;
-        const canMoveUp = isToCome && index > 0 && active[index - 1]?.tonight.state === 'to_come';
-        const canMoveDown = isToCome && index < active.length - 1;
+        const canMoveUp = isToCome && index > 0 && going[index - 1]?.tonight.state === 'to_come';
+        const canMoveDown = isToCome && index >= 0 && index < going.length - 1;
         const tools = [
             canArrange && isToCome && isLive && set.songs.some(isStillToCome) ? (
                 <button key="on-now" type="button" className={paperWord} onClick={() => putOnNow(set)}>
@@ -582,7 +593,13 @@ export function RunningOrderList({
                         tonight.state === 'on_now' ? 'py-2 shadow-[inset_3px_0_0_var(--color-on-air)]' : isActive ? 'py-2' : 'py-1',
                     )}
                 >
-                    {showsTimes ? <TimeCell timing={timing} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} /> : null}
+                    {showsTimes ? (
+                        isNotGoing ? (
+                            <span className="w-12 shrink-0" aria-hidden="true" />
+                        ) : (
+                            <TimeCell timing={timing} state={tonight.state} place={tonight.place} aimedAt={set.aimed_at} />
+                        )
+                    ) : null}
                     <button
                         type="button"
                         aria-label={set.name}
@@ -612,7 +629,14 @@ export function RunningOrderList({
                         {/* Unfolded, the tags give way to the open parts box in their place (agreed 2026-12-27). */}
                         {showsWho && needs && !(isUnfolded && hasNeeds(needs)) ? <NeedsTags needs={needs} isLive={isLive && status === null} /> : null}
                         {status ? (
-                            <span className="mt-1 self-start rounded-[3px] bg-action-soft px-1.5 text-tag font-bold text-action-ink">{status.words}</span>
+                            <span
+                                className={cn(
+                                    'mt-1 self-start rounded-[3px] px-1.5 text-tag font-bold',
+                                    status.isProblem ? 'bg-problem-soft text-problem-ink' : 'bg-action-soft text-action-ink',
+                                )}
+                            >
+                                {status.words}
+                            </span>
                         ) : null}
                     </button>
                     {/* The ⌄ in the top right corner, as on every drawer, with the arrows under it
@@ -629,7 +653,7 @@ export function RunningOrderList({
                                 className={cn('size-5 opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
                             />
                         </button>
-                        {canArrange && isToCome ? (
+                        {canArrange && isToCome && !isNotGoing ? (
                             // On the row, so moving a set doesn't mean unfolding it (agreed 2026-12-26).
                             <>
                                 <button
@@ -767,7 +791,7 @@ export function RunningOrderList({
                             role="presentation"
                             className="mt-2 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted first:mt-0"
                         >
-                            <span aria-hidden="true">{label}</span>
+                            <span aria-hidden="true">{label === 'Not going' ? `${label} · ${rows.length}` : label}</span>
                             {label === 'Still to come' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
                         </li>,
                         ...rows.map(row),

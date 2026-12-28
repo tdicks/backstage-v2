@@ -631,6 +631,7 @@ function timedSheet(abilities: Partial<JamSheet['abilities']>, priyas: Partial<S
         minutes,
         lineup_changes: 0,
         is_owner_present: true,
+        owner: 'here',
         aimed_at: null,
         minutes_off_aim: null,
         here: 1,
@@ -704,21 +705,37 @@ describe('Estimated times in the running order', () => {
         );
     });
 
-    it('gives a set whose owner isn’t here no time, and says why', async () => {
-        const sheet = timedSheet({}, { starts_at: null, is_owner_present: false, waiting: null });
+    it('keeps a time for a set whose owner isn’t here yet, and says so (agreed 2026-12-28)', async () => {
+        const sheet = timedSheet({ arrange: true }, { is_owner_present: false, owner: 'expected' });
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         // The set on now sits above the list, so Priya's set comes first in it.
-        const priyas = within(screen.getByRole('list', { name: 'Running order' })).getAllByRole('listitem')[0];
+        const priyas = within(screen.getByRole('list', { name: 'Running order' }))
+            .getAllByRole('listitem')
+            .find((row) => row.textContent?.includes(sheet.sets[1]!.name))!;
 
-        // Members have no time column (agreed 2026-12-25); the status says why.
+        expect(priyas).toHaveTextContent('21:15');
+        expect(within(priyas).getByText('Jo not here yet')).toHaveClass('bg-action-soft');
+        expect(screen.queryByText('Not going · 1')).not.toBeInTheDocument();
+    });
+
+    it('moves a set whose owner said they aren’t going under Not going, with no time or arrows (agreed 2026-12-28)', async () => {
+        const sheet = timedSheet({ arrange: true }, { starts_at: null, minutes: 0, is_owner_present: false, owner: 'not_going' });
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const priyas = within(screen.getByRole('list', { name: 'Running order' }))
+            .getAllByRole('listitem')
+            .find((row) => row.textContent?.includes(sheet.sets[1]!.name))!;
+
+        // Under its own heading, after Still to come.
+        expect(screen.getByText('Not going · 1').compareDocumentPosition(priyas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(priyas).not.toHaveTextContent('–');
-        expect(priyas).toHaveTextContent('Jo isn’t here · won’t be played');
-        // Members don't see lineup changes, or the line about skipping.
-        expect(priyas).not.toHaveTextContent('lineup');
-        expect(screen.queryByText(/a few songs off/)).not.toBeInTheDocument();
+        expect(within(priyas).getByText('Jo isn’t going')).toHaveClass('bg-problem-soft');
+        expect(within(priyas).queryByRole('button', { name: /^Move / })).not.toBeInTheDocument();
     });
 
     it('lets the host aim a set at a time from its unfolded tools, with Undo', async () => {
@@ -1264,7 +1281,13 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         const priyas = timedSheet({}).sets[1]!;
         const timing = timedSheet({}).timings!.sets[1]!;
 
-        expect(setStatus(priyas, { ...timing, is_owner_present: false })?.words).toBe('Jo isn’t here · won’t be played');
+        expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'expected' })?.words).toBe('Jo not here yet');
+        expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'expected', counts: 'going' })?.words).toBe('Jo hasn’t said');
+        expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'not_going' })).toEqual({
+            words: 'Jo isn’t going',
+            isReady: false,
+            isProblem: true,
+        });
         expect(setStatus(priyas, { ...timing, open_parts: 3 })).toEqual({ words: '2 of 3 here', isReady: false });
         expect(setStatus(priyas, { ...timing, here: 3, open_parts: 3 })).toEqual({ words: '3 open parts', isReady: false });
         expect(setStatus(priyas, { ...timing, here: 3 })).toEqual({ words: 'Ready', isReady: true });

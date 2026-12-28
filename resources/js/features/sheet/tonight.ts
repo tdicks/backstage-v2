@@ -42,9 +42,10 @@ export function isStillToCome(song: SheetSong): boolean {
  */
 export function upcoming(sheet: JamSheet): Upcoming[] {
     const nowId = sheet.tonight?.now?.set_song_id;
+    const notGoing = setsNotGoing(sheet);
 
     return setsInRunningOrder(sheet)
-        .filter(({ tonight }) => tonight.state === 'on_now' || tonight.state === 'to_come')
+        .filter(({ set, tonight }) => tonight.state === 'on_now' || (tonight.state === 'to_come' && !notGoing.has(set.id)))
         .flatMap(({ set, tonight }) => {
             if (tonight.state === 'on_now' && !nowId) {
                 return [];
@@ -268,6 +269,11 @@ export function yourTurnInWords(turn: NonNullable<ReturnType<typeof yourNextTurn
 }
 
 /** Each set's estimated times, by set id (agreed 2026-12-24). Empty once the jam has finished. */
+/** Sets still to come whose owner said they aren't going: under "Not going", with no time, not up next. */
+export function setsNotGoing(sheet: JamSheet): Set<number> {
+    return new Set((sheet.timings?.sets ?? []).filter((timing) => timing.owner === 'not_going').map((timing) => timing.set_id));
+}
+
 export function timingsBySet(sheet: JamSheet): Map<number, SetTiming> {
     return new Map((sheet.timings?.sets ?? []).map((timing) => [timing.set_id, timing]));
 }
@@ -287,14 +293,25 @@ export function minutesInWords(minutes: number): string {
 /**
  * Whether a set is ready: "All 5 here" in green only when everyone on it is here (going, before
  * check-in opens) and no part is open; otherwise amber, e.g. "All 3 here · 2 open parts" or "3 of 4
- * here · Kim arrives around 10pm" (arrivals for the host and admins only). A set whose owner isn't
- * there won't be played (agreed 2026-12-24): "Sam isn't going · won't be played".
+ * here · Kim arrives around 10pm" (arrivals for the host and admins only). An owner not here yet
+ * gets the benefit of the doubt (agreed 2026-12-28, mock-up https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW):
+ * "Priya not here yet" ("Priya hasn't said" before check-in opens), in amber; one who said they
+ * aren't going, "Dee isn't going", in red.
  */
-export function readiness(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean } | null {
-    if (!timing.is_owner_present) {
-        const who = set.owner.kind === 'you' ? 'You aren’t' : `${set.owner.name.split(' ')[0]} isn’t`;
+export function readiness(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean; isProblem?: boolean } | null {
+    if (timing.owner !== 'here') {
+        const isYou = set.owner.kind === 'you';
+        const name = set.owner.name.split(' ')[0];
 
-        return { words: `${who} ${timing.counts} · won’t be played`, isReady: false };
+        if (timing.owner === 'not_going') {
+            return { words: isYou ? 'You aren’t going' : `${name} isn’t going`, isReady: false, isProblem: true };
+        }
+
+        if (timing.counts === 'here') {
+            return { words: isYou ? 'You aren’t here yet' : `${name} not here yet`, isReady: false };
+        }
+
+        return { words: isYou ? 'You haven’t said' : `${name} hasn’t said`, isReady: false };
     }
 
     const open = timing.open_parts > 0 ? `${timing.open_parts} open ${timing.open_parts === 1 ? 'part' : 'parts'}` : null;
@@ -436,8 +453,8 @@ export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
  * https://claude.ai/artifact/MpR35mgR13UsaePdRurY7m), the most pressing first: its owner isn't
  * there, people missing, open parts, otherwise "Ready" in green. Null when nothing's known.
  */
-export function setStatus(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean } | null {
-    if (!timing.is_owner_present) {
+export function setStatus(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean; isProblem?: boolean } | null {
+    if (timing.owner !== 'here') {
         return readiness(set, timing);
     }
 

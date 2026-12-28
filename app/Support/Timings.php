@@ -49,6 +49,7 @@ final class Timings
      *         minutes: int,
      *         lineup_changes: int,
      *         is_owner_present: bool,
+     *         owner: 'here'|'expected'|'not_going',
      *         aimed_at: string|null,
      *         minutes_off_aim: int|null,
      *         here: int,
@@ -89,6 +90,10 @@ final class Timings
         foreach (RunningOrder::sets($jam)->filter(fn (Set $set): bool => RunningOrder::isStillToCome($set)) as $set) {
             $songs = $set->setSongs->filter(fn (SetSong $setSong): bool => $setSong->isAvailable())->values();
             $isOwnerPresent = $set->owner_person_id === null || self::isPresent($attendances->get($set->owner_person_id), $countsHere);
+            // Not here yet, or maybe: given the benefit of the doubt, so it keeps its time in case they
+            // turn up. Only someone who said they aren't going loses it (agreed 2026-12-28, mock-up
+            // https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW).
+            $owner = $isOwnerPresent ? 'here' : (self::saidNotGoing($attendances->get($set->owner_person_id)) ? 'not_going' : 'expected');
             $people = $songs->flatMap(fn (SetSong $setSong) => $setSong->slots->pluck('person_id'))->filter()->push($set->owner_person_id)->filter()->unique()->values();
             $present = $people->filter(fn (int $personId): bool => self::isPresent($attendances->get($personId), $countsHere));
             $waiting = $showsWho
@@ -104,7 +109,7 @@ final class Timings
             $startsAt = null;
             $aimedAt = $set->aimed_at === null ? null : substr((string) $set->aimed_at, 0, 5);
 
-            if ($isOwnerPresent) {
+            if ($owner !== 'not_going') {
                 $isOnNow = $onNow !== null && $onNow->set_id === $set->id;
 
                 foreach ($songs as $index => $setSong) {
@@ -149,6 +154,7 @@ final class Timings
                 'minutes' => (int) (ceil($seconds / 300) * 5),
                 'lineup_changes' => $changes,
                 'is_owner_present' => $isOwnerPresent,
+                'owner' => $owner,
                 'aimed_at' => $aimedAt,
                 'minutes_off_aim' => $startsAt === null || $aimedAt === null ? null : self::minutesOff(self::roundedUp($startsAt), $aimedAt, $jamStartsAt),
                 'here' => $present->count(),
@@ -225,6 +231,11 @@ final class Timings
         }
 
         return min(self::MostChangeoverSeconds, max($costs) + self::ExtraPartSeconds * (count($costs) - 1));
+    }
+
+    private static function saidNotGoing(?Attendance $attendance): bool
+    {
+        return $attendance !== null && $attendance->checked_in_at === null && $attendance->status === AttendanceStatus::NotComing;
     }
 
     private static function isPresent(?Attendance $attendance, bool $countsHere): bool

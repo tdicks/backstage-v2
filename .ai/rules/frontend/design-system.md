@@ -257,7 +257,11 @@ tonight; each row has its time column ("21:15" over "25 min", 24-hour, rounded u
 set, its owner, one line of detail and one status. Detail for the host and admins: who's arriving or
 how many songs, "15 min late for its aim", "2 lineup changes" ("Song 2 of 3 · Black Dog" on the set on
 now); everyone else sees how many songs. Status, the most pressing first, for the host and admins:
-"Sam isn't here · won't be played" (with "–" for its time; members see this one too), "2 of 3 here",
+an owner not here yet keeps the set's time and place, "Sam not here yet" in amber ("Sam hasn't
+said" before check-in opens; maybe counts as going: the benefit of the doubt); an owner who said
+they aren't going moves the set under its own desk heading "Not going · 1", below Still to come, with
+no time and no ↑ ↓, "Sam isn't going" in red (agreed 2026-12-28, mock-up
+https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW; members see these too), then "2 of 3 here",
 "12 open parts", otherwise "Ready" in green. There is no ⋯ and no drop-down menu: a set's tools unfold in place (below). On wide screens the view is two
 columns: what's on beside the running order. Once a jam has finished, admins find Not played at the foot of a played set's card instead. Estimated times come from the mock-up
 https://claude.ai/artifact/GkwBSewUt8wiMoF7qqgD9G. The foot says "Finishes about
@@ -309,7 +313,7 @@ and Drink" (red; definite, shown any time, and those parts count as needed), "Bo
 yet: lead guitar on Keelhauled" (grey; softer, they may have forgotten, only once the jam is on), then
 "Needs lead guitar and vocals on War Pigs" (amber). Folded, the host sees one tag each: "Jane not
 coming", "Bob not in yet", "2 open parts" ("1 open part"), or "All here" once it's on; a set whose owner isn't here says
-"Sam isn't here · won't be played" instead, for everyone. Your own parts still show in blue. There's no
+"Sam not here yet" or "Sam isn't going" instead, for everyone. Your own parts still show in blue. There's no
 Reorder mode and no Mark as played (ticking does it).
 Dressed like every other page since 2026-12-26 (option A of https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
 the desk, a page title ("Run sheet" or "Running order") over "Friday jam · on now" with the red dot,
