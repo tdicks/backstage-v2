@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Actions\People\MemberPermissions;
 use App\Actions\People\PeoplePhotos;
 use App\Actions\People\RemoveMember;
+use App\Filament\Resources\Refusal;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -89,13 +91,13 @@ class UsersTable
                         ->label(fn (User $record): string => $record->can_invite ? 'Turn off inviting' : 'Turn on inviting')
                         ->icon('heroicon-o-qr-code')
                         ->visible(fn (User $record): bool => ! $record->isRemoved())
-                        ->action(fn (User $record): bool => $record->forceFill(['can_invite' => ! $record->can_invite])->save()),
+                        ->action(fn (User $record, MemberPermissions $permissions): User => $permissions->setInviting($record, ! $record->can_invite)),
                     Action::make('toggleAdmin')
                         ->label(fn (User $record): string => $record->is_admin ? 'Stop being an admin' : 'Make admin')
                         ->icon('heroicon-o-shield-check')
                         ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->isNot(auth()->user()))
                         ->requiresConfirmation()
-                        ->action(fn (User $record): bool => $record->forceFill(['is_admin' => ! $record->is_admin])->save()),
+                        ->action(fn (User $record, MemberPermissions $permissions, Action $action): User => Refusal::show($action, fn (): User => $permissions->setAdmin(auth()->user(), $record, ! $record->is_admin))),
                     Action::make('removePhoto')
                         ->label('Remove their photo')
                         ->icon('heroicon-o-photo')

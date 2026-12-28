@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Songs;
 
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\MergeSongs;
+use App\Actions\Songbook\UpdateSong;
+use App\Filament\Resources\Refusal;
 use App\Filament\Resources\SavedSince;
 use App\Filament\Resources\Songs\Pages\ManageSongs;
 use App\Models\Part;
@@ -108,16 +110,12 @@ class SongResource extends Resource
                             ...$record->only(['title', 'artist', 'is_standard']),
                             'usual_parts' => $record->usualParts->pluck('id')->all(),
                         ])
-                        ->using(function (Song $record, array $data): Song {
-                            $record->update(['title' => $data['title'], 'artist' => $data['artist']]);
-                            app(MarkStandard::class)->handle(auth()->user(), $record, (bool) $data['is_standard']);
-                            $record->usualParts()->sync(collect($data['usual_parts'] ?? [])
-                                ->values()
-                                ->mapWithKeys(fn (mixed $id, int $index): array => [(int) $id => ['position' => $index + 1]])
-                                ->all());
+                        ->using(fn (Song $record, array $data, EditAction $action, UpdateSong $songs, MarkStandard $standards): Song => Refusal::show($action, function () use ($record, $data, $songs, $standards): Song {
+                            $songs->handle(auth()->user(), $record, ['title' => $data['title'], 'artist' => $data['artist']]);
+                            $standards->handle(auth()->user(), $record, (bool) $data['is_standard']);
 
-                            return $record;
-                        }),
+                            return $songs->usualParts(auth()->user(), $record, array_map('intval', array_values($data['usual_parts'] ?? [])));
+                        })),
                     Action::make('toggleStandard')
                         ->label(fn (Song $record): string => $record->is_standard ? 'Not a standard' : 'Mark as a standard')
                         ->icon('heroicon-o-star')

@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Parts;
 
 use App\Actions\Parts\MergeParts;
+use App\Actions\Parts\UpdatePart;
 use App\Filament\Resources\Parts\Pages\ManageParts;
+use App\Filament\Resources\Refusal;
 use App\Filament\Resources\SavedSince;
 use App\Models\Part;
 use BackedEnum;
@@ -25,7 +27,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Arr;
 use UnitEnum;
 
 /**
@@ -159,13 +160,7 @@ class PartResource extends Resource
                         ->visible(fn (Part $record): bool => $record->is_active)
                         ->before(fn (EditAction $action, Part $record, array $data) => SavedSince::check($action, $record, $data, 'part'))
                         ->fillForm(fn (Part $record): array => [...$record->only(['name', 'short_name', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default']), 'clashes' => $record->clashIds()])
-                        ->using(function (Part $record, array $data): Part {
-                            $record->update(Arr::only($data, ['name', 'short_name', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default']));
-                            $record->setClashes(array_map('intval', $data['clashes'] ?? []));
-                            $record->forceFill(['clashes_reviewed_at' => now()])->save();
-
-                            return $record;
-                        }),
+                        ->using(fn (Part $record, array $data, EditAction $action, UpdatePart $parts): Part => Refusal::show($action, fn (): Part => $parts->handle($record, [...$data, 'clashes' => $data['clashes'] ?? []]))),
                     Action::make('mergeInto')
                         ->label('Merge into…')
                         ->icon('heroicon-o-arrows-pointing-in')
@@ -190,12 +185,12 @@ class PartResource extends Resource
                         ->visible(fn (Part $record): bool => $record->is_active)
                         ->requiresConfirmation()
                         ->modalDescription('The part stops being offered. Sheets and people that already have this part keep it, and writing the name in again brings the part back.')
-                        ->action(fn (Part $record): bool => $record->forceFill(['is_active' => false, 'is_default' => false])->save()),
+                        ->action(fn (Part $record, UpdatePart $parts): Part => $parts->retire($record)),
                     Action::make('bringBack')
                         ->label('Bring back')
                         ->icon('heroicon-o-arrow-uturn-left')
                         ->visible(fn (Part $record): bool => ! $record->is_active && $record->merged_into_part_id === null)
-                        ->action(fn (Part $record): bool => $record->forceFill(['is_active' => true])->save()),
+                        ->action(fn (Part $record, Action $action, UpdatePart $parts): Part => Refusal::show($action, fn (): Part => $parts->bringBack($record))),
                 ]),
             ])
             ->toolbarActions([

@@ -14,6 +14,11 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   looking can also sit in the app, e.g. marking a song as a standard from the songbook. The same
   action (`app/Actions/**`) backs both; never two versions of the rule.
 - Unsure? If it would only ever be done at a desk, it's back office.
+- **Every back office change goes through an action** in `app/Actions/**` (agreed 2026-12-28): never
+  `$record->update()`, `forceFill()->save()` or `sync()` in a Filament closure, so the back office
+  and the app keep the same rules. Wrap the call in `Refusal::show($action, fn () => …)`: an action's
+  `ValidationException` shows as a danger message and the form stays open. Backstage always keeps
+  one admin (`MemberPermissions`). The gaps still to close are in the tracker, "Back office 2–6".
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

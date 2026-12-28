@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Parts\Pages;
 
+use App\Actions\Parts\UpdatePart;
 use App\Actions\Sets\Parts;
 use App\Filament\Resources\Parts\PartResource;
 use App\Models\Part;
@@ -20,13 +21,10 @@ class ManageParts extends ManageRecords
         return [
             CreateAction::make()
                 ->label('New part')
-                ->using(function (array $data, Parts $parts): Part {
+                ->using(function (array $data, Parts $parts, UpdatePart $changes): Part {
                     $part = $parts->writeIn(auth()->user()->person, $data['name']);
-                    $part->update(Arr::only($data, ['short_name', 'setup_seconds', 'clear_seconds', 'is_standard', 'is_default']));
-                    $part->setClashes(array_map('intval', $data['clashes'] ?? []));
-                    $part->forceFill(['clashes_reviewed_at' => now()])->save();
 
-                    return $part;
+                    return $changes->handle($part, [...Arr::except($data, ['name']), 'clashes' => $data['clashes'] ?? []]);
                 }),
         ];
     }

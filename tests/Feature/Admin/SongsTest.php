@@ -152,3 +152,14 @@ it('fixes a title and sets the usual parts in order', function (): void {
         ->and($song->is_standard)->toBeTrue()
         ->and($song->usualParts()->orderBy('song_parts.position')->pluck('name')->all())->toBe(['Vocals', 'Drums']);
 });
+
+it("won't fix a title into a song that's already in the songbook", function (): void {
+    songCalled('Valerie', 'Amy Winehouse');
+    $typo = songCalled('Valerei', 'Amy Winehouse');
+
+    Livewire::test(ManageSongs::class)
+        ->callAction(TestAction::make('edit')->table($typo), data: ['title' => 'Valerie', 'artist' => 'Amy Winehouse', 'is_standard' => false, 'usual_parts' => []])
+        ->assertNotified('“Valerie” by Amy Winehouse is already in the songbook. An admin can merge the two.');
+
+    expect($typo->fresh()->title)->toBe('Valerei');
+});

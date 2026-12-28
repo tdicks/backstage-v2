@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Parts\MergeParts;
+use App\Actions\Parts\UpdatePart;
 use App\Actions\Sets\AddSong;
 use App\Actions\Sets\Parts;
 use App\Filament\Resources\Parts\Pages\ManageParts;
@@ -12,6 +13,7 @@ use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -217,4 +219,12 @@ it('reuses the part when someone writes in its short name', function (): void {
 
     expect(app(Parts::class)->writeIn($person, 'lead gtr')->id)->toBe(namedPart('Lead guitar')->id)
         ->and(Part::named('Lead gtr'))->toHaveCount(1);
+});
+
+it("won't bring back a part that was merged into another", function (): void {
+    $bass = Part::query()->where('key', 'bass')->sole();
+    $bassGuitar = Part::factory()->create(['name' => 'Bass guitar', 'is_active' => false, 'merged_into_part_id' => $bass->id]);
+
+    expect(fn () => (new UpdatePart)->bringBack($bassGuitar))->toThrow(ValidationException::class);
+    expect($bassGuitar->fresh()->is_active)->toBeFalse();
 });
