@@ -29,6 +29,8 @@ class OpenParts
     {
         return Slot::query()
             ->whereNull('person_id')
+            // Not on a song you're already on (agreed 2026-12-28).
+            ->whereDoesntHave('setSong.slots', fn (Builder $mine) => $mine->where('person_id', $person->id))
             ->whereHas('setSong.set', fn (Builder $set) => $set
                 ->whereNull('played_at')
                 ->where(fn (Builder $where) => $where

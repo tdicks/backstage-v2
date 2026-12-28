@@ -23,7 +23,7 @@ function partsSong(Set $set, string $title, int $position = 1): SetSong
     return SetSong::factory()->for($set)->for(Song::factory()->create(['title' => $title]))->create(['position' => $position]);
 }
 
-it('lists open parts of any part by set, soonest jam first, then sets looking for performers (agreed 2026-12-28)', function (): void {
+it('lists open parts of any part by set, soonest jam first, then sets looking for performers, leaving out songs you are on (agreed 2026-12-28)', function (): void {
     $jo = partsMember('Jo', ['keys']);
     $soon = Jam::factory()->create(['starts_on' => now()->addDay()->toDateString(), 'start_time' => '14:00']);
     $later = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
@@ -44,13 +44,17 @@ it('lists open parts of any part by set, soonest jam first, then sets looking fo
     Slot::factory()->for(partsSong(Set::factory()->for($skipping)->create(), 'Not going'))->forPart('keys')->free()->create();
     Slot::factory()->for(partsSong(Set::factory()->for($soon)->notTakingNames()->create(), 'Closed'))->forPart('keys')->free()->create();
 
+    $alreadyOn = partsSong($priya, 'Valerie', 2);
+    Slot::factory()->for($alreadyOn)->forPart('vocals')->takenBy($jo->person)->create();
+    Slot::factory()->for($alreadyOn)->forPart('keys')->free()->create();
+
     $response = $this->actingAs($jo)->getJson(route('api.v1.open-parts'))->assertOk();
 
     $response
         ->assertJsonPath('data.sets.*.name', ["Priya's set", 'Heavy hour', 'Motown medley'])
         ->assertJsonPath('data.sets.0.jam.day_word', 'today')
         ->assertJsonPath('data.sets.2.jam', null)
-        ->assertJsonPath('data.sets.0.songs.0.title', 'Superstition')
+        ->assertJsonPath('data.sets.0.songs.*.title', ['Superstition'])
         ->assertJsonPath('data.sets.0.songs.0.open.*.slot_id', [$drums->id, $keys->id])
         ->assertJsonPath('data.sets.0.songs.0.open.1.part', 'Keys');
 

@@ -755,7 +755,7 @@ more ›" to Parts you could play (below). The Home tab shows the count as an am
 
 ## Parts you could play (agreed 2026-12-28, mock-up https://claude.ai/artifact/BjtoEmaR47L5eE58McgwNF)
 `/parts`, a subpage of Home ("‹ Home"). Every open part you could sign up for, the same rules as Home's
-gaps plus sets looking for performers; anyone can take any part. Grouped **by set**, not by part, so
+gaps plus sets looking for performers, leaving out songs you're already on; anyone can take any part. Grouped **by set**, not by part, so
 nobody shows twice: one paper card per set with its name and › to the set, who runs it, everyone on
 it once (faces and name links) or "Nobody on it yet", then only the songs with a matching open part,
 each with the sheet's free `Slot` notes. Part pills in one sideways row: "Your parts" first and the
