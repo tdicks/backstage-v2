@@ -386,21 +386,10 @@ function GapsCard({ gaps, nextJamId }: { gaps: Home['gaps']; nextJamId: number |
             <DeskHeading
                 action={
                     more > 0 ? (
-                        gaps.jam_ids.length === 1 ? (
-                            <Link
-                                to="/jams/$jamId"
-                                state={cameFrom('Home')}
-                                params={{ jamId: gaps.jam_ids[0]! }}
-                                search={{ show: 'open' }}
-                                className={deskLink}
-                            >
-                                {more} more ›
-                            </Link>
-                        ) : (
-                            <Link to="/jams" className={deskLink}>
-                                {more} more ›
-                            </Link>
-                        )
+                        // A page of its own, at one jam or several (agreed 2026-12-28).
+                        <Link to="/parts" state={cameFrom('Home')} className={deskLink}>
+                            {more} more ›
+                        </Link>
                     ) : null
                 }
             >

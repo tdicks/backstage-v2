@@ -1,0 +1,100 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UndoProvider } from '@/components/UndoToast';
+import { fakeApi, json } from '@/features/sheet/testServer';
+import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
+import { filteredSets, orderedSets, PartsView, type PartsOrder } from './PartsView';
+import type { OpenParts, OpenSet } from './queries';
+
+const person = (id: number, name: string) => ({ id, name, kind: 'someone' as const, photo_url: null, attendance: null, is_here: false });
+const slot = (slotId: number, partId: number, part: string) => ({ slot_id: slotId, version: 1, part_id: partId, part, short_part: null });
+const jam = { id: 4, name: 'Friday jam', starts_on: '2027-01-08', day_word: 'tonight' as const };
+
+function openSet(id: number, name: string, people: number, songs: OpenSet['songs'], onJam = true): OpenSet {
+    return {
+        id,
+        name,
+        run_by: person(100 + id, `Runner ${id}`),
+        jam: onJam ? jam : null,
+        people: Array.from({ length: people }, (_, index) => person(200 + id * 10 + index, `Player ${id}-${index}`)),
+        songs,
+    };
+}
+
+const data: OpenParts = {
+    parts: [
+        { id: 6, name: 'Keys', open: 2, is_yours: true },
+        { id: 1, name: 'Vocals', open: 1, is_yours: true },
+        { id: 5, name: 'Drums', open: 1, is_yours: false },
+    ],
+    sets: [
+        openSet(1, 'Soul corner', 1, [{ id: 11, title: 'Hey Ya!', artist: 'OutKast', open: [slot(51, 6, 'Keys')] }]),
+        openSet(2, "Priya's set", 3, [
+            { id: 21, title: 'Superstition', artist: 'Stevie Wonder', open: [slot(52, 1, 'Vocals'), slot(53, 6, 'Keys'), slot(54, 5, 'Drums')] },
+        ]),
+        openSet(3, 'Motown medley', 2, [{ id: 31, title: 'My Girl', artist: 'The Temptations', open: [slot(55, 5, 'Drums')] }], false),
+    ],
+};
+
+async function renderParts(order: PartsOrder = 'jam', part: number | null = null) {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(['open-parts'], data);
+    await renderWithProviders(
+        <UndoProvider>
+            <PartsView part={part} order={order} onChange={() => {}} />
+        </UndoProvider>,
+        { queryClient },
+    );
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Parts you could play (agreed 2026-12-28)', () => {
+    it('shows your parts by default, and one part at a time from the pills', () => {
+        expect(filteredSets(data, null).map((set) => set.name)).toEqual(['Soul corner', "Priya's set"]);
+        expect(filteredSets(data, null)[1]?.songs[0]?.open.map((each) => each.part)).toEqual(['Vocals', 'Keys']);
+        expect(filteredSets(data, 5).map((set) => set.name)).toEqual(["Priya's set", 'Motown medley']);
+    });
+
+    it('puts the sets with most people first, or fewest, keeping jam order for ties', () => {
+        expect(orderedSets(data.sets, 'most').map((set) => set.id)).toEqual([2, 3, 1]);
+        expect(orderedSets(data.sets, 'fewest').map((set) => set.id)).toEqual([1, 3, 2]);
+    });
+
+    it('groups sets under their jam, then Looking for performers, with your parts first in the pills', async () => {
+        await renderParts('jam', null);
+
+        const pills = within(screen.getByRole('tablist', { name: 'Parts' })).getAllByRole('tab');
+        expect(pills.map((pill) => pill.textContent)).toEqual(['Your parts, 3', 'Keys, 2', 'Vocals, 1', 'Drums, 1']);
+        expect(screen.getByText('2 sets · 3 parts')).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: 'Friday jam · Fri 8 Jan 2027' }))
+                .getAllByRole('article')
+                .map((card) => card.getAttribute('aria-label')),
+        ).toEqual(['Soul corner', "Priya's set"]);
+        expect(within(screen.getByRole('list', { name: "On Priya's set" })).getAllByRole('link')).toHaveLength(3);
+    });
+
+    it('says each set’s jam when sorted by people', async () => {
+        await renderParts('most', 5);
+
+        expect(within(screen.getByRole('article', { name: 'Motown medley' })).getByText('Looking for performers')).toBeInTheDocument();
+        expect(within(screen.getByRole('article', { name: "Priya's set" })).getByText('Friday jam, Fri 8 Jan 2027')).toBeInTheDocument();
+    });
+
+    it('signs you up from the note, which stays where it is as yours, and Undo makes it free again', async () => {
+        const calls = fakeApi(() => json(200, { data: { id: 53, version: 2 } }));
+        await renderParts();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Superstition' }));
+
+        expect(await screen.findByRole('group', { name: 'Keys, You' })).toBeInTheDocument();
+        expect(screen.getByRole('article', { name: "Priya's set" })).toBeInTheDocument();
+        expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/53/sign-up'))?.body).toEqual({ version: 1 });
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/53/take-name-off'))?.body).toEqual({ version: 2 }));
+        expect(await screen.findByRole('button', { name: 'Sign up for keys on Superstition' })).toBeInTheDocument();
+    });
+});

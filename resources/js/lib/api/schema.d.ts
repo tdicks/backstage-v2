@@ -489,6 +489,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/open-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parts you could play: every open part you could sign up for, by set, with who's on each set */
+        get: operations["v1.open-parts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/parts": {
         parameters: {
             query?: never;
@@ -2343,6 +2360,40 @@ export interface components {
             /** @enum {string} */
             description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted" | "Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play" | "New jams and sets, date changes, cancellations, people you invited";
             phone: boolean;
+        };
+        /** OpenPartsResource */
+        OpenPartsResource: {
+            parts: {
+                id: number;
+                name: string;
+                open: number;
+                is_yours: boolean;
+            }[];
+            sets: {
+                id: number;
+                name: string;
+                run_by: components["schemas"]["PersonResource"] | null;
+                jam: {
+                    id: number;
+                    name: string;
+                    starts_on: string;
+                    /** @enum {string} */
+                    day_word: "tonight" | "today";
+                } | null;
+                people: components["schemas"]["PersonResource"][];
+                songs: {
+                    id: number;
+                    title: string;
+                    artist: string;
+                    open: {
+                        slot_id: number;
+                        version: number;
+                        part_id: number;
+                        part: string;
+                        short_part: string | null;
+                    }[];
+                }[];
+            }[];
         };
         /** PartResource */
         PartResource: {
@@ -4305,6 +4356,41 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.open-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `OpenPartsResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OpenPartsResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

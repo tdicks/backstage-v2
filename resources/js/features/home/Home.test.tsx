@@ -270,7 +270,7 @@ describe('Parts you could play', () => {
             }),
         );
 
-        expect(screen.getByRole('link', { name: '3 more ›' })).toHaveAttribute('href', '/jams/4?show=open');
+        expect(screen.getByRole('link', { name: '3 more ›' })).toHaveAttribute('href', '/parts');
         expect(screen.getByText("Priya's set · Friday jam, Fri 8 Jan 2027")).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Put your name down for bass on Superstition' }));
         expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/5/sign-up'))?.body).toEqual({ version: 2 });

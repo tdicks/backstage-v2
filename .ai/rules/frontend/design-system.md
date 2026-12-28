@@ -751,7 +751,21 @@ then the shared `GoingLine` (the same "Are you going?" as the sheet), and "You'r
 the sheet on `?show=yours`; your parts aren't listed on Home. On the night the heading is "Tonight",
 "I'm here" is the one button, then "Next for you" in the Now strip's words. Gaps: up to 3 rows with
 a plain "Sign up" (in place, with Undo), naming the jam only when it isn't your next one, and "N
-more ›" to that jam's sheet on `?show=open` (or Jams when they're at several jams). The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
+more ›" to Parts you could play (below). The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
+
+## Parts you could play (agreed 2026-12-28, mock-up https://claude.ai/artifact/BjtoEmaR47L5eE58McgwNF)
+`/parts`, a subpage of Home ("‹ Home"). Every open part you could sign up for, the same rules as Home's
+gaps plus sets looking for performers; anyone can take any part. Grouped **by set**, not by part, so
+nobody shows twice: one paper card per set with its name and › to the set, who runs it, everyone on
+it once (faces and name links) or "Nobody on it yet", then only the songs with a matching open part,
+each with the sheet's free `Slot` notes. Part pills in one sideways row: "Your parts" first and the
+default, then your parts, a thin rule, then the rest, each group most open first; one at a time, in
+the address (`?part=`). Count on the left ("3 sets · 5 parts"), order on the right: **By jam**
+(default; a desk heading per jam, then a "Looking for performers" section), **Most people** (to fill
+sets), **Fewest people**; the last two are one list and each card names its jam. No filled buttons.
+Tapping a free note signs you up with Undo; it turns into your "✓ You" note **in place**, and nothing
+moves or goes until the page is opened again (the list is fetched on opening only, never refetched
+while you're on it, even with live updates). Undo makes it Free again in place.
 
 ## Motion
 

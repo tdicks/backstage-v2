@@ -2217,6 +2217,57 @@
                 }
             }
         },
+        "/open-parts": {
+            "get": {
+                "operationId": "v1.open-parts",
+                "summary": "Parts you could play: every open part you could sign up for, by set, with who's on each set",
+                "tags": [
+                    "OpenParts"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OpenPartsResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OpenPartsResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/parts": {
             "get": {
                 "operationId": "v1.parts.index",
@@ -10997,6 +11048,166 @@
                     "phone"
                 ],
                 "title": "NotificationSettingResource"
+            },
+            "OpenPartsResource": {
+                "type": "object",
+                "properties": {
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "open": {
+                                    "type": "integer"
+                                },
+                                "is_yours": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "open",
+                                "is_yours"
+                            ]
+                        }
+                    },
+                    "sets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "run_by": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/PersonResource"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "jam": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "starts_on": {
+                                            "type": "string"
+                                        },
+                                        "day_word": {
+                                            "type": "string",
+                                            "enum": [
+                                                "tonight",
+                                                "today"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "starts_on",
+                                        "day_word"
+                                    ]
+                                },
+                                "people": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PersonResource"
+                                    }
+                                },
+                                "songs": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer"
+                                            },
+                                            "title": {
+                                                "type": "string"
+                                            },
+                                            "artist": {
+                                                "type": "string"
+                                            },
+                                            "open": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "slot_id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "version": {
+                                                            "type": "integer"
+                                                        },
+                                                        "part_id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "part": {
+                                                            "type": "string"
+                                                        },
+                                                        "short_part": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "slot_id",
+                                                        "version",
+                                                        "part_id",
+                                                        "part",
+                                                        "short_part"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "title",
+                                            "artist",
+                                            "open"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "run_by",
+                                "jam",
+                                "people",
+                                "songs"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "parts",
+                    "sets"
+                ],
+                "title": "OpenPartsResource"
             },
             "PartResource": {
                 "type": "object",

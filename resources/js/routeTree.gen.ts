@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMySetsRouteImport } from './routes/_app/my-sets'
+import { Route as AppPartsRouteImport } from './routes/_app/parts'
 import { Route as AppYouRouteImport } from './routes/_app/you'
 import { Route as DisplayCodeRouteImport } from './routes/display.$code'
 import { Route as AppJamsIndexRouteImport } from './routes/_app/jams/index'
@@ -70,6 +71,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppMySetsRoute = AppMySetsRouteImport.update({
   id: '/my-sets',
   path: '/my-sets',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPartsRoute = AppPartsRouteImport.update({
+  id: '/parts',
+  path: '/parts',
   getParentRoute: () => AppRoute,
 } as any)
 const AppYouRoute = AppYouRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
+  '/parts': typeof AppPartsRoute
   '/you': typeof AppYouRoute
   '/display/$code': typeof DisplayCodeRoute
   '/jams/$jamId': typeof AppJamsJamIdRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/my-sets': typeof AppMySetsRoute
+  '/parts': typeof AppPartsRoute
   '/you': typeof AppYouRoute
   '/display/$code': typeof DisplayCodeRoute
   '/': typeof AppIndexRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/my-sets': typeof AppMySetsRoute
+  '/_app/parts': typeof AppPartsRoute
   '/_app/you': typeof AppYouRoute
   '/display/$code': typeof DisplayCodeRoute
   '/_app/': typeof AppIndexRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/my-sets'
+    | '/parts'
     | '/you'
     | '/display/$code'
     | '/jams/$jamId'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/my-sets'
+    | '/parts'
     | '/you'
     | '/display/$code'
     | '/'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/_app/my-sets'
+    | '/_app/parts'
     | '/_app/you'
     | '/display/$code'
     | '/_app/'
@@ -364,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/my-sets'
       fullPath: '/my-sets'
       preLoaderRoute: typeof AppMySetsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/parts': {
+      id: '/_app/parts'
+      path: '/parts'
+      fullPath: '/parts'
+      preLoaderRoute: typeof AppPartsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/you': {
@@ -476,6 +495,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppMySetsRoute: typeof AppMySetsRoute
+  AppPartsRoute: typeof AppPartsRoute
   AppYouRoute: typeof AppYouRoute
   AppIndexRoute: typeof AppIndexRoute
   AppJamsJamIdRoute: typeof AppJamsJamIdRoute
@@ -495,6 +515,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppMySetsRoute: AppMySetsRoute,
+  AppPartsRoute: AppPartsRoute,
   AppYouRoute: AppYouRoute,
   AppIndexRoute: AppIndexRoute,
   AppJamsJamIdRoute: AppJamsJamIdRoute,

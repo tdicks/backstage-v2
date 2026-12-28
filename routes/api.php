@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\JamController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyPartsController;
 use App\Http\Controllers\Api\V1\NotificationSettingsController;
+use App\Http\Controllers\Api\V1\OpenPartsController;
 use App\Http\Controllers\Api\V1\PartController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PeopleController;
@@ -75,6 +76,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('me/invite', [InviteController::class, 'show'])->name('me.invite');
         Route::get('home', [HomeController::class, 'show'])->name('home');
         Route::post('home/seen', [HomeController::class, 'seen'])->name('home.seen');
+        Route::get('open-parts', [OpenPartsController::class, 'show'])->name('open-parts');
         Route::get('me/notifications', [NotificationSettingsController::class, 'show'])->name('me.notifications.show');
         Route::put('me/notifications', [NotificationSettingsController::class, 'update'])->name('me.notifications.update');
         Route::post('me/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('me.push-subscriptions.store');
