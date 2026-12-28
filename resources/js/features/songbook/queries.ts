@@ -11,7 +11,7 @@ export type SongbookOrder = 'az' | 'artist' | 'played' | 'known';
 export type SongbookLetter = { letter: string; page: number };
 export type SongbookCounts = { all: number; standards: number; yours: number; suggested: number | null; tonight: number | null };
 /** Tonight's jam, on its day: how many people it counts, and whether that's who's here or who's going. */
-export type SongbookTonight = { jam_id: number; name: string; people: number; counting: 'here' | 'going' };
+export type SongbookTonight = { jam_id: number; name: string; people: number; counting: 'here' | 'going'; day_word: 'tonight' | 'today' };
 export type SongPart = SongbookSong['parts'][number];
 
 export const songbookPageKeys = {

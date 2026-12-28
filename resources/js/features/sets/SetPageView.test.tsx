@@ -32,14 +32,17 @@ function plannedSet(overrides: Partial<SheetSet> = {}): SheetSet {
         abilities: {
             manage: true,
             rename: true,
-            manage_helpers: true,hand_over: true,
+            manage_helpers: true,
+            hand_over: true,
             leave: false,
             tick_off: false,
             ask_to_play: false,
             reset_played: false,
             put_on_jam: true,
             take_off_jam: false,
-            feature: false, aim: false, look_for_performers: false,
+            feature: false,
+            aim: false,
+            look_for_performers: false,
         },
         songs: [
             {
@@ -66,6 +69,7 @@ function jam(id: number, name: string, startsOn: string, status: JamSummary['sta
         name,
         starts_on: startsOn,
         start_time: null,
+        day_word: 'tonight',
         end_time: null,
         venue_name: null,
         status,
@@ -93,6 +97,7 @@ function fridayJam(sets: SheetSet[]): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-09',
         start_time: null,
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,
@@ -108,7 +113,8 @@ function fridayJam(sets: SheetSet[]): JamSheet {
         abilities: {
             set_attendance: false,
             check_in: false,
-            check_in_others: false, write_in_guest: false,
+            check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: false,
@@ -116,7 +122,8 @@ function fridayJam(sets: SheetSet[]): JamSheet {
             finish_jam: false,
             reopen_jam: false,
             move_on: false,
-            arrange: false, aim: false,
+            arrange: false,
+            aim: false,
         },
         timings: null,
         tonight: null,
@@ -213,7 +220,12 @@ describe('Look for performers (agreed 2026-12-26)', () => {
         expect(screen.getByText('Everyone can see this set and sign up')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
-        await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as Record<string, unknown>).is_looking_for_performers)).toEqual([true, false]));
+        await waitFor(() =>
+            expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as Record<string, unknown>).is_looking_for_performers)).toEqual([
+                true,
+                false,
+            ]),
+        );
     });
 });
 
@@ -221,7 +233,9 @@ describe('A planned set deleted by someone else', () => {
     it("says it isn't here any more once its page hears", async () => {
         let isGone = false;
         fakeApi((call) =>
-            isGone ? json(404, { message: 'Not found.' }) : json(200, call.url.includes('/jams') ? { data: [], abilities: { add_jam: false } } : { data: plannedSet() }),
+            isGone
+                ? json(404, { message: 'Not found.' })
+                : json(200, call.url.includes('/jams') ? { data: [], abilities: { add_jam: false } } : { data: plannedSet() }),
         );
         const queryClient = createTestQueryClient();
         await renderWithProviders(
@@ -381,6 +395,7 @@ describe('Taking a set off its jam', () => {
             name: 'Friday jam',
             starts_on: '2027-01-09',
             start_time: null,
+            day_word: 'tonight',
             end_time: null,
             venue: null,
             display: null,
@@ -396,7 +411,8 @@ describe('Taking a set off its jam', () => {
             abilities: {
                 set_attendance: false,
                 check_in: false,
-                check_in_others: false, write_in_guest: false,
+                check_in_others: false,
+                write_in_guest: false,
                 update: false,
                 delete: false,
                 start_set: false,
@@ -404,7 +420,8 @@ describe('Taking a set off its jam', () => {
                 finish_jam: false,
                 reopen_jam: false,
                 move_on: false,
-                arrange: false, aim: false,
+                arrange: false,
+                aim: false,
             },
             timings: null,
             tonight: null,

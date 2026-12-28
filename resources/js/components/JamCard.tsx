@@ -9,7 +9,7 @@ import { GoingLine } from '@/features/sheet/GoingLine';
 import { daysAway } from '@/features/sheet/JamHeader';
 import { useSetAttendance, type JamSummary } from '@/features/sheet/queries';
 import { cn } from '@/lib/cn';
-import { jamDate, timeSpan } from '@/lib/dates';
+import { dayWordTitle, jamDate, timeSpan } from '@/lib/dates';
 import { jamStatus, StatusDot } from '@/lib/status';
 import { listInWords } from '@/lib/words';
 
@@ -209,7 +209,7 @@ export function JamCard({
                     <span className="mt-2 block">
                         <Fact Icon={CalendarIcon}>
                             {isLive
-                                ? `Tonight${time ? ` · started ${time}` : ''}`
+                                ? `${dayWordTitle(jam.day_word)}${time ? ` · started ${time}` : ''}`
                                 : [jamDate(jam.starts_on, undefined, isUnderMonth ? false : 'auto'), time].filter(Boolean).join(' · ')}
                             {away ? <span className="text-muted">{` · ${away}`}</span> : null}
                         </Fact>

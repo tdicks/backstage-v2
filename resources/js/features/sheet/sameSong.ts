@@ -23,7 +23,7 @@ export function sameSongNote(sheet: JamSheet | undefined, songId: number, except
     const played = others.find((other) => other.playedAt !== null);
 
     if (played?.playedAt) {
-        return { text: `Played tonight in ${played.set.name} · ${clockTime(played.playedAt)}`, isPlayed: true };
+        return { text: `Played ${sheet?.day_word ?? 'tonight'} in ${played.set.name} · ${clockTime(played.playedAt)}`, isPlayed: true };
     }
 
     return others.length > 0 ? { text: `Also on ${listInWords(others.map((other) => other.set.name))}`, isPlayed: false } : null;

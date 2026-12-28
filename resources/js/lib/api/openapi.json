@@ -5481,6 +5481,13 @@
                                                         "name": {
                                                             "type": "string"
                                                         },
+                                                        "day_word": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "today",
+                                                                "tonight"
+                                                            ]
+                                                        },
                                                         "people": {
                                                             "type": "integer"
                                                         },
@@ -5502,6 +5509,7 @@
                                                     "required": [
                                                         "jam_id",
                                                         "name",
+                                                        "day_word",
                                                         "people",
                                                         "counting"
                                                     ]
@@ -9396,6 +9404,13 @@
                                     "null"
                                 ]
                             },
+                            "day_word": {
+                                "type": "string",
+                                "enum": [
+                                    "today",
+                                    "tonight"
+                                ]
+                            },
                             "status": {
                                 "type": "string",
                                 "enum": [
@@ -9574,6 +9589,7 @@
                             "name",
                             "venue",
                             "start_time",
+                            "day_word",
                             "status",
                             "open_parts",
                             "sign_up_qr",
@@ -9781,6 +9797,13 @@
                             "null"
                         ]
                     },
+                    "day_word": {
+                        "type": "string",
+                        "enum": [
+                            "tonight",
+                            "today"
+                        ]
+                    },
                     "end_time": {
                         "type": [
                             "string",
@@ -9935,6 +9958,7 @@
                     "name",
                     "starts_on",
                     "start_time",
+                    "day_word",
                     "end_time",
                     "venue_name",
                     "status",
@@ -9973,6 +9997,13 @@
                         "type": [
                             "string",
                             "null"
+                        ]
+                    },
+                    "day_word": {
+                        "type": "string",
+                        "enum": [
+                            "tonight",
+                            "today"
                         ]
                     },
                     "end_time": {
@@ -10423,6 +10454,7 @@
                     "name",
                     "starts_on",
                     "start_time",
+                    "day_word",
                     "end_time",
                     "venue",
                     "display",
@@ -10656,12 +10688,20 @@
                             },
                             "starts_on": {
                                 "type": "string"
+                            },
+                            "day_word": {
+                                "type": "string",
+                                "enum": [
+                                    "today",
+                                    "tonight"
+                                ]
                             }
                         },
                         "required": [
                             "id",
                             "name",
-                            "starts_on"
+                            "starts_on",
+                            "day_word"
                         ]
                     },
                     "place": {
@@ -11574,12 +11614,20 @@
                             },
                             "starts_on": {
                                 "type": "string"
+                            },
+                            "day_word": {
+                                "type": "string",
+                                "enum": [
+                                    "today",
+                                    "tonight"
+                                ]
                             }
                         },
                         "required": [
                             "id",
                             "name",
-                            "starts_on"
+                            "starts_on",
+                            "day_word"
                         ]
                     },
                     "when": {
@@ -12328,48 +12376,36 @@
                         ]
                     },
                     "tonight": {
-                        "anyOf": [
-                            {
-                                "type": "null"
-                            },
-                            {
-                                "type": "object",
-                                "properties": {
-                                    "counting": {
-                                        "type": "string",
-                                        "const": "going"
-                                    },
-                                    "person_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        }
-                                    }
-                                },
-                                "required": [
-                                    "counting",
-                                    "person_ids"
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "counting": {
+                                "type": "string",
+                                "enum": [
+                                    "here",
+                                    "going"
                                 ]
                             },
-                            {
-                                "type": "object",
-                                "properties": {
-                                    "counting": {
-                                        "type": "string",
-                                        "const": "here"
-                                    },
-                                    "person_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        }
-                                    }
-                                },
-                                "required": [
-                                    "counting",
-                                    "person_ids"
+                            "person_ids": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            },
+                            "day_word": {
+                                "type": "string",
+                                "enum": [
+                                    "tonight",
+                                    "today"
                                 ]
                             }
+                        },
+                        "required": [
+                            "counting",
+                            "person_ids",
+                            "day_word"
                         ]
                     },
                     "abilities": {

@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class MySetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, created_at: string, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
+     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, created_at: string, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
      */
     public function toArray(Request $request): array
     {
@@ -49,7 +49,7 @@ class MySetResource extends JsonResource
             'is_looking_for_performers' => $this->jam_id === null && $this->is_looking_for_performers,
             'created_at' => $this->created_at->toIso8601String(),
             'role' => $role,
-            'jam' => $this->jam === null ? null : ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString()],
+            'jam' => $this->jam === null ? null : ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString(), 'day_word' => $this->jam->dayWord()],
             'place' => $place === null ? null : [
                 'state' => match ($place['state']) {
                     'on_now' => 'on_now',

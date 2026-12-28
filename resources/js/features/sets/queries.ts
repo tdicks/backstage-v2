@@ -48,6 +48,7 @@ function standInSheet(set: SheetSet): JamSheet {
         name: '',
         starts_on: '',
         start_time: null,
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,

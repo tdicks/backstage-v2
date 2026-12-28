@@ -92,6 +92,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-08',
         start_time: '20:00',
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,

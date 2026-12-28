@@ -115,3 +115,12 @@ export function ago(isoDateTime: string, now: Date = new Date()): string {
 export function clockTime(isoDateTime: string): string {
     return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(isoDateTime));
 }
+
+/**
+ * "Tonight", or "Today" for a jam starting before 17:00 (agreed 2026-12-28, mock-up
+ * https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j). The server picks the word (`day_word`, from
+ * `Jam::dayWord()`); this only starts it with a capital.
+ */
+export function dayWordTitle(word: 'tonight' | 'today'): 'Tonight' | 'Today' {
+    return word === 'today' ? 'Today' : 'Tonight';
+}

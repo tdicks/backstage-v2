@@ -193,7 +193,7 @@ describe('part badges and tonight', function (): void {
             ->assertJsonPath('data.0.can_play', 2)
             ->assertJsonPath('data.1.title', 'Valerie')
             ->assertJsonPath('meta.counts.tonight', 2)
-            ->assertJsonPath('meta.tonight', ['jam_id' => $jam->id, 'name' => 'Friday jam', 'people' => 2, 'counting' => 'here']);
+            ->assertJsonPath('meta.tonight', ['jam_id' => $jam->id, 'name' => 'Friday jam', 'day_word' => 'tonight', 'people' => 2, 'counting' => 'here']);
 
         $drums = collect($this->actingAs($user)->getJson(route('api.v1.songbook.index', ['tab' => 'tonight']))->json('data.0.parts'))->firstWhere('name', 'Drums');
         expect($drums['can_play'])->toBe(0);
@@ -225,7 +225,7 @@ describe('part badges and tonight', function (): void {
         $song = Song::factory()->create();
 
         $this->actingAs($user)->getJson(route('api.v1.songs.show', $song))
-            ->assertJsonPath('data.tonight', ['counting' => 'here', 'person_ids' => [$user->person->id]]);
+            ->assertJsonPath('data.tonight', ['counting' => 'here', 'person_ids' => [$user->person->id], 'day_word' => 'tonight']);
     });
 });
 

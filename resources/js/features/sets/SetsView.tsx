@@ -14,7 +14,7 @@ import { messageOf } from '@/features/sheet/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
-import { byMonth, jamDate } from '@/lib/dates';
+import { byMonth, dayWordTitle, jamDate } from '@/lib/dates';
 import { DeskHeading } from '@/components/DeskHeading';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
@@ -67,15 +67,17 @@ function whenSay(set: ListedSet): string {
         return jamDate(set.jam.starts_on);
     }
 
+    const day = set.jam.day_word;
+
     switch (set.place?.state) {
         case 'on_now':
             return 'on now';
         case 'played':
-            return 'tonight · played';
+            return `${day} · played`;
         case 'skipped':
-            return 'skipped tonight';
+            return `skipped ${day}`;
         default:
-            return set.place?.place ? `tonight · ${ordinal(set.place.place)} up` : 'tonight';
+            return set.place?.place ? `${day} · ${ordinal(set.place.place)} up` : day;
     }
 }
 
@@ -210,7 +212,12 @@ export function SetsView({
                     >
                         {isByJam ? (
                             <>
-                                {tonight.length > 0 ? <Group title={`Tonight · ${tonight[0]?.jam?.name ?? ''}`} sets={yoursFirst(tonight)} /> : null}
+                                {tonight.length > 0 ? (
+                                    <Group
+                                        title={`${dayWordTitle(tonight[0]?.jam?.day_word ?? 'tonight')} · ${tonight[0]?.jam?.name ?? ''}`}
+                                        sets={yoursFirst(tonight)}
+                                    />
+                                ) : null}
                                 {comingUp.length > 0 ? <ComingUp sets={comingUp} /> : null}
                             </>
                         ) : (
@@ -532,7 +539,7 @@ function scheduledPeek(tonight: ListedSet[], comingUp: ListedSet[]): string {
     }
 
     return [
-        ...(tonight.length > 0 ? [`Tonight: ${tonight.map((set) => set.name).join(', ')}`] : []),
+        ...(tonight.length > 0 ? [`${dayWordTitle(tonight[0]?.jam?.day_word ?? 'tonight')}: ${tonight.map((set) => set.name).join(', ')}`] : []),
         ...[...byJam.values()].map(({ label, names }) => `${label}: ${names.join(', ')}`),
     ].join(' · ');
 }
@@ -616,7 +623,7 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
                 set.jam === null ? undefined : isUnderJam ? undefined : (
                     <>
                         <Fact Icon={TicketIcon}>{set.jam.name}</Fact>
-                        <Fact Icon={CalendarIcon}>{set.when === 'tonight' ? 'Tonight' : jamDate(set.jam.starts_on)}</Fact>
+                        <Fact Icon={CalendarIcon}>{set.when === 'tonight' ? dayWordTitle(set.jam.day_word) : jamDate(set.jam.starts_on)}</Fact>
                     </>
                 )
             }

@@ -1986,6 +1986,8 @@ export interface components {
                 venue: string | null;
                 start_time: string | null;
                 /** @enum {string} */
+                day_word: "today" | "tonight";
+                /** @enum {string} */
                 status: "upcoming" | "in_session" | "finished";
                 open_parts: number;
                 sign_up_qr: string;
@@ -2077,6 +2079,8 @@ export interface components {
             name: string;
             starts_on: string;
             start_time: string | null;
+            /** @enum {string} */
+            day_word: "tonight" | "today";
             end_time: string | null;
             venue_name: string | null;
             /** @enum {string} */
@@ -2117,6 +2121,8 @@ export interface components {
             name: string;
             starts_on: string;
             start_time: string | null;
+            /** @enum {string} */
+            day_word: "tonight" | "today";
             end_time: string | null;
             venue: components["schemas"]["VenueResource"] | null;
             display: components["schemas"]["DisplayResource"] | null;
@@ -2267,6 +2273,8 @@ export interface components {
                 id: number;
                 name: string;
                 starts_on: string;
+                /** @enum {string} */
+                day_word: "today" | "tonight";
             } | null;
             place: {
                 /** @enum {string} */
@@ -2505,6 +2513,8 @@ export interface components {
                 id: number;
                 name: string;
                 starts_on: string;
+                /** @enum {string} */
+                day_word: "today" | "tonight";
             } | null;
             /** @enum {string} */
             when: "looking" | "planned" | "tonight" | "past" | "coming_up";
@@ -2681,15 +2691,13 @@ export interface components {
                 name: string;
                 starts_on: string;
             } | null;
-            tonight: null | {
-                /** @constant */
-                counting: "going";
+            tonight: {
+                /** @enum {string} */
+                counting: "here" | "going";
                 person_ids: number[];
-            } | {
-                /** @constant */
-                counting: "here";
-                person_ids: number[];
-            };
+                /** @enum {string} */
+                day_word: "tonight" | "today";
+            } | null;
             abilities: {
                 edit: boolean;
                 mark_standard: boolean;
@@ -6103,6 +6111,8 @@ export interface operations {
                             tonight: {
                                 jam_id: number;
                                 name: string;
+                                /** @enum {string} */
+                                day_word: "today" | "tonight";
                                 people: number;
                                 counting: string | ("going" | "here");
                             } | null;

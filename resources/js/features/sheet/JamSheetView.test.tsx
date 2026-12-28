@@ -20,7 +20,8 @@ function slot(id: number, part: string, person: SheetSlot['person'] = null, vers
         asks: [],
         swap_asks: [],
         abilities: { sign_up: person === null, swap_to: false, take_name_off: isYours, ask_to_swap: false },
-        ask_to_swap_refusal: null, would_free: [],
+        ask_to_swap_refusal: null,
+        would_free: [],
     };
 }
 
@@ -30,6 +31,7 @@ const sheet: JamSheet = {
     name: 'Friday jam',
     starts_on: '2027-01-09',
     start_time: null,
+    day_word: 'tonight',
     end_time: null,
     venue: null,
     display: null,
@@ -42,7 +44,21 @@ const sheet: JamSheet = {
     your_check_in: null,
     door: null,
     going: { count: 0, faces: [] },
-    abilities: { set_attendance: true, check_in: false, check_in_others: false, write_in_guest: false, update: false, delete: false, start_set: false, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false, aim: false },
+    abilities: {
+        set_attendance: true,
+        check_in: false,
+        check_in_others: false,
+        write_in_guest: false,
+        update: false,
+        delete: false,
+        start_set: false,
+        start_jam: false,
+        finish_jam: false,
+        reopen_jam: false,
+        move_on: false,
+        arrange: false,
+        aim: false,
+    },
     timings: null,
     tonight: null,
     sets: [
@@ -61,7 +77,21 @@ const sheet: JamSheet = {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+            abilities: {
+                manage: false,
+                rename: false,
+                manage_helpers: false,
+                hand_over: false,
+                leave: false,
+                tick_off: false,
+                ask_to_play: false,
+                reset_played: false,
+                put_on_jam: false,
+                take_off_jam: false,
+                feature: false,
+                aim: false,
+                look_for_performers: false,
+            },
             songs: [
                 {
                     id: 11,
@@ -150,7 +180,20 @@ const writes = () => calls.filter((call) => call.method !== 'GET');
 describe('JamSheetView', () => {
     it("filters the sets with pills: all, the ones you're on, and ones with open parts", async () => {
         const [early] = sheet.sets;
-        const full = { ...early!, id: 2, name: 'Full house', songs: early!.songs.map((song) => ({ ...song, id: 200 + song.id, slots: song.slots.map((one) => ({ ...one, id: 500 + one.id, person: { id: 9, name: 'Lee', kind: 'someone' as const, photo_url: null, attendance: null, is_here: false } })) })) };
+        const full = {
+            ...early!,
+            id: 2,
+            name: 'Full house',
+            songs: early!.songs.map((song) => ({
+                ...song,
+                id: 200 + song.id,
+                slots: song.slots.map((one) => ({
+                    ...one,
+                    id: 500 + one.id,
+                    person: { id: 9, name: 'Lee', kind: 'someone' as const, photo_url: null, attendance: null, is_here: false },
+                })),
+            })),
+        };
         await renderSheet({ ...sheet, sets: [early!, full] });
 
         const pills = screen.getByRole('tablist', { name: 'Show' });
@@ -195,7 +238,11 @@ describe('JamSheetView', () => {
     it('finds a set or a song from three sets up, opening the sets that match with only the songs that do', async () => {
         const [early] = sheet.sets;
         const rehab = { ...early!.songs[0]!, id: 12, title: 'Rehab', slots: [slot(21, 'Drums')] };
-        const sets = [{ ...early!, songs: [...early!.songs, rehab] }, { ...early!, id: 2, name: 'Soul corner', songs: [{ ...rehab, id: 22 }] }, { ...early!, id: 3, name: 'Funk hour', songs: [] }];
+        const sets = [
+            { ...early!, songs: [...early!.songs, rehab] },
+            { ...early!, id: 2, name: 'Soul corner', songs: [{ ...rehab, id: 22 }] },
+            { ...early!, id: 3, name: 'Funk hour', songs: [] },
+        ];
         await renderSheet({ ...sheet, sets });
 
         const box = screen.getByRole('textbox', { name: 'Find a set or a song' });
@@ -275,7 +322,10 @@ describe('JamSheetView', () => {
 
     it('says who got there first and shows their name', async () => {
         respond = () =>
-            json(409, { message: 'Sam got there first.', data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', photo_url: null, attendance: null, is_here: false }, 2)) });
+            json(409, {
+                message: 'Sam got there first.',
+                data: store(slot(4, 'Keys', { id: 5, name: 'Sam', kind: 'someone', photo_url: null, attendance: null, is_here: false }, 2)),
+            });
         await renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));

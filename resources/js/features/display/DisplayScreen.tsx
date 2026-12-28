@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ApiError } from '@/lib/api/client';
+import { dayWordTitle } from '@/lib/dates';
 import { Fit } from './Fit';
 import { barAt, clockTime, Swap, useMovingRows, useNow, type Bar } from './motion';
 import { screenQueryOptions, type ScreenJam } from './queries';
@@ -114,7 +115,7 @@ function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: bo
                 }}
             >
                 <div>
-                    <div style={{ ...label, color: colour.muted }}>Tonight</div>
+                    <div style={{ ...label, color: colour.muted }}>{dayWordTitle(jam.day_word)}</div>
                     <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>{setsInWords(jam.sets.length)}</h1>
                     <div style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>
                         {jam.open_parts > 0 ? (
@@ -195,7 +196,7 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
             </div>
             <div style={{ marginTop: 18, paddingBottom: 18, borderBottom: `2px solid ${colour.rule}` }}>
                 <Swap id={stage === null ? 'none' : `${stage.kind}:${stage.label}:${stage.title}`}>
-                    <Band stage={stage} />
+                    <Band stage={stage} day={jam.day_word} />
                 </Swap>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 430px', gap: 36, flex: 1, minHeight: 0, marginTop: 14 }}>
@@ -276,11 +277,11 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
 }
 
 /** The band across the top (its rule drawn by Live, so only the words move): the song on now with who's on each part, a free jam, or the set up next. */
-function Band({ stage }: { stage: Stage | null }) {
+function Band({ stage, day }: { stage: Stage | null; day: ScreenJam['day_word'] }) {
     if (stage === null) {
         return (
             <div>
-                <div style={{ ...label, color: colour.muted }}>Tonight</div>
+                <div style={{ ...label, color: colour.muted }}>{dayWordTitle(day)}</div>
                 <h1 style={{ ...display, fontSize: 60, lineHeight: 1, marginTop: 8 }}>Every set has played</h1>
             </div>
         );

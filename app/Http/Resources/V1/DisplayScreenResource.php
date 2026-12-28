@@ -30,7 +30,7 @@ use Illuminate\Support\Collection;
 class DisplayScreenResource extends JsonResource
 {
     /**
-     * @return array{logo_url: string|null, jam: array{id: int, name: string, venue: string|null, start_time: string|null, status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}|null}
+     * @return array{logo_url: string|null, jam: array{id: int, name: string, venue: string|null, start_time: string|null, day_word: 'tonight'|'today', status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}|null}
      */
     public function toArray(Request $request): array
     {
@@ -43,7 +43,7 @@ class DisplayScreenResource extends JsonResource
     }
 
     /**
-     * @return array{id: int, name: string, venue: string|null, start_time: string|null, status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}
+     * @return array{id: int, name: string, venue: string|null, start_time: string|null, day_word: 'tonight'|'today', status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}
      */
     private function jam(Jam $jam): array
     {
@@ -65,6 +65,7 @@ class DisplayScreenResource extends JsonResource
             'name' => $jam->name,
             'venue' => $jam->venue?->name,
             'start_time' => $jam->startTimeForPeople(),
+            'day_word' => $jam->dayWord(),
             'status' => $jam->status->value,
             'open_parts' => (int) $toCome->sum(fn (Set $set): int => $this->openSlots($set)->count()),
             'sign_up_qr' => $this->qr(url("/jams/{$jam->id}")),

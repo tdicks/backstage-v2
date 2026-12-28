@@ -107,7 +107,8 @@ describe('Requests', () => {
 
     it('shows no Requests when nothing needs you, just your next jam', async () => {
         fakeApi(() => json(200, {}));
-        await renderHome(home({
+        await renderHome(
+            home({
                 next_jam: friday({
                     going: { count: 14, faces: [priya] },
                     your_sets: [
@@ -115,7 +116,8 @@ describe('Requests', () => {
                         { id: 3, name: 'Heavy hour', run_by: null, place: 2, songs: [{ id: 8, title: 'Paranoid', parts: ['Vocals'] }] },
                     ],
                 }),
-            }));
+            }),
+        );
 
         expect(screen.queryByRole('heading', { name: /requests/i })).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Friday jam/ })).toHaveAttribute('href', '/jams/4');
@@ -143,6 +145,7 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
         name: 'Friday jam',
         starts_on: '2027-01-08',
         start_time: '20:00',
+        day_word: 'tonight',
         end_time: null,
         venue_name: "The Fiddler's",
         status: 'upcoming',
@@ -224,7 +227,15 @@ describe('Notifications', () => {
 
     it('shows the latest three, then the rest on "2 more"', async () => {
         fakeApi(() => json(200, {}));
-        const notice = (id: number) => ({ id, text: `Notice ${id}`, bold: [], jam_id: null, song_id: null, set_id: null, created_at: new Date().toISOString() });
+        const notice = (id: number) => ({
+            id,
+            text: `Notice ${id}`,
+            bold: [],
+            jam_id: null,
+            song_id: null,
+            set_id: null,
+            created_at: new Date().toISOString(),
+        });
         await renderHome(home({ since: [1, 2, 3, 4, 5].map(notice) }));
 
         expect(screen.getByText('Notice 3')).toBeInTheDocument();

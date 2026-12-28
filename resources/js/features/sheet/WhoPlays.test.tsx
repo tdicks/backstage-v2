@@ -23,7 +23,8 @@ function slot(id: number, part: string, person: Person | null = null, asks: Shee
         asks,
         swap_asks: [],
         abilities: { sign_up: person === null, swap_to: false, take_name_off: person !== null, ask_to_swap: false },
-        ask_to_swap_refusal: null, would_free: [],
+        ask_to_swap_refusal: null,
+        would_free: [],
     };
 }
 
@@ -43,9 +44,35 @@ function set(slots: SheetSlot[], runsSet = true): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: runsSet, rename: runsSet, manage_helpers: runsSet, hand_over: runsSet, leave: false, tick_off: false, ask_to_play: runsSet, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+        abilities: {
+            manage: runsSet,
+            rename: runsSet,
+            manage_helpers: runsSet,
+            hand_over: runsSet,
+            leave: false,
+            tick_off: false,
+            ask_to_play: runsSet,
+            reset_played: false,
+            put_on_jam: false,
+            take_off_jam: false,
+            feature: false,
+            aim: false,
+            look_for_performers: false,
+        },
         songs: [
-            { id: 11, song_id: 1011, title: 'Valerie', artist: 'Amy Winehouse', note: null, lyrics_url: '#', tab_url: '#', play_url: '#', played_at: null, is_skipped: false, slots },
+            {
+                id: 11,
+                song_id: 1011,
+                title: 'Valerie',
+                artist: 'Amy Winehouse',
+                note: null,
+                lyrics_url: '#',
+                tab_url: '#',
+                play_url: '#',
+                played_at: null,
+                is_skipped: false,
+                slots,
+            },
         ],
     };
 }
@@ -57,6 +84,7 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-09',
         start_time: null,
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,
@@ -70,14 +98,19 @@ function sheetWith(sets: SheetSet[]): JamSheet {
         door: null,
         going: { count: 0, faces: [] },
         abilities: {
-            set_attendance: true, check_in: false, check_in_others: false, write_in_guest: false,
+            set_attendance: true,
+            check_in: false,
+            check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: false,
             start_jam: false,
-            finish_jam: false, reopen_jam: false,
+            finish_jam: false,
+            reopen_jam: false,
             move_on: false,
-            arrange: false, aim: false,
+            arrange: false,
+            aim: false,
         },
         timings: null,
         tonight: null,
@@ -224,7 +257,9 @@ describe("Who's playing?", () => {
     });
 
     it('finds members by name, saying if they are going, or writes a guest in', async () => {
-        const calls = serve(sheetWith([set([slot(2, 'Bass')])]), () => slot(2, 'Bass', { id: 20, name: 'Dave', kind: 'guest', photo_url: null, attendance: null, is_here: false }));
+        const calls = serve(sheetWith([set([slot(2, 'Bass')])]), () =>
+            slot(2, 'Bass', { id: 20, name: 'Dave', kind: 'guest', photo_url: null, attendance: null, is_here: false }),
+        );
         await renderSheet(sheetWith([set([slot(2, 'Bass')])]));
 
         await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
@@ -287,7 +322,14 @@ describe("Who's playing?", () => {
 });
 
 describe('a part that clashes with yours', () => {
-    const clashing = (): SheetSlot => ({ ...slot(3, 'Drums'), abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false }, would_free: [{ id: 1, part: 'Lead guitar' }, { id: 2, part: 'Keys' }] });
+    const clashing = (): SheetSlot => ({
+        ...slot(3, 'Drums'),
+        abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false },
+        would_free: [
+            { id: 1, part: 'Lead guitar' },
+            { id: 2, part: 'Keys' },
+        ],
+    });
     const yours = () => [slot(1, 'Lead guitar', sam), slot(2, 'Keys', sam), slot(4, 'Vocals', sam)];
 
     it('says what taking it frees and swaps with one tap, with Undo', async () => {
@@ -299,7 +341,15 @@ describe('a part that clashes with yours', () => {
 
             return call.url.endsWith('/swap-back')
                 ? json(200, { data: slot(3, 'Drums'), meta: { not_back: ['lead guitar (Jo has it)'] } })
-                : json(200, { data: slot(3, 'Drums', sam), meta: { freed: [{ id: 1, part: 'Lead guitar' }, { id: 2, part: 'Keys' }] } });
+                : json(200, {
+                      data: slot(3, 'Drums', sam),
+                      meta: {
+                          freed: [
+                              { id: 1, part: 'Lead guitar' },
+                              { id: 2, part: 'Keys' },
+                          ],
+                      },
+                  });
         });
         await renderSheet(sheet);
 

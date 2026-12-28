@@ -24,6 +24,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-15',
         start_time: '20:00',
+        day_word: 'tonight',
         end_time: null,
         venue: crown,
         display: null,
@@ -36,14 +37,19 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         your_check_in: null,
         door: null,
         abilities: {
-            set_attendance: true, check_in: false, check_in_others: false, write_in_guest: false,
+            set_attendance: true,
+            check_in: false,
+            check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: false,
             start_jam: false,
-            finish_jam: false, reopen_jam: false,
+            finish_jam: false,
+            reopen_jam: false,
             move_on: false,
-            arrange: false, aim: false,
+            arrange: false,
+            aim: false,
         },
         timings: null,
         tonight: null,
@@ -53,7 +59,21 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
     };
 }
 
-const admin = { set_attendance: true, check_in: false, check_in_others: false, write_in_guest: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false, aim: false };
+const admin = {
+    set_attendance: true,
+    check_in: false,
+    check_in_others: false,
+    write_in_guest: false,
+    update: true,
+    delete: true,
+    start_set: true,
+    start_jam: false,
+    finish_jam: false,
+    reopen_jam: false,
+    move_on: false,
+    arrange: false,
+    aim: false,
+};
 
 afterEach(() => {
     vi.unstubAllGlobals();

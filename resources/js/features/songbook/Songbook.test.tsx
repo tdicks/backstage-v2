@@ -328,7 +328,7 @@ describe("A song's page", () => {
     });
 
     it("marks who's at tonight's jam, and a part nobody there can play", async () => {
-        const tonight = page({ tonight: { counting: 'here', person_ids: [9] } });
+        const tonight = page({ tonight: { counting: 'here', person_ids: [9], day_word: 'tonight' } });
         fakeApi(() => json(200, { data: tonight }));
         await renderSong(tonight);
 

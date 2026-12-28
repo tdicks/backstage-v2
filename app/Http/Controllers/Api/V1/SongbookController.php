@@ -113,6 +113,7 @@ class SongbookController extends Controller
             'tonight' => $tonight === null || $people === null ? null : [
                 'jam_id' => $tonight->id,
                 'name' => $tonight->name,
+                'day_word' => $tonight->dayWord(),
                 'people' => count($people['person_ids']),
                 'counting' => $people['counting'],
             ]]]);

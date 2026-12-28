@@ -21,7 +21,8 @@ function slot(id: number, part: string, person: SheetSlot['person'] = null): She
         asks: [],
         swap_asks: [],
         abilities: { sign_up: person === null, swap_to: false, take_name_off: person?.kind === 'you', ask_to_swap: false },
-        ask_to_swap_refusal: null, would_free: [],
+        ask_to_swap_refusal: null,
+        would_free: [],
     };
 }
 
@@ -41,7 +42,21 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         edit_as: null,
         is_planned: false,
         jam_id: 1,
-        abilities: { manage: true, rename: true, manage_helpers: true, hand_over: true, leave: false, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+        abilities: {
+            manage: true,
+            rename: true,
+            manage_helpers: true,
+            hand_over: true,
+            leave: false,
+            tick_off: false,
+            ask_to_play: true,
+            reset_played: false,
+            put_on_jam: false,
+            take_off_jam: false,
+            feature: false,
+            aim: false,
+            look_for_performers: false,
+        },
         songs: [
             {
                 id: 11,
@@ -81,6 +96,7 @@ function sheetWith(sets: SheetSet[], startSet = true): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-09',
         start_time: null,
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,
@@ -94,14 +110,19 @@ function sheetWith(sets: SheetSet[], startSet = true): JamSheet {
         door: null,
         going: { count: 0, faces: [] },
         abilities: {
-            set_attendance: true, check_in: false, check_in_others: false, write_in_guest: false,
+            set_attendance: true,
+            check_in: false,
+            check_in_others: false,
+            write_in_guest: false,
             update: false,
             delete: false,
             start_set: startSet,
             start_jam: false,
-            finish_jam: false, reopen_jam: false,
+            finish_jam: false,
+            reopen_jam: false,
             move_on: false,
-            arrange: false, aim: false,
+            arrange: false,
+            aim: false,
         },
         timings: null,
         tonight: null,
@@ -220,8 +241,14 @@ describe('Starting and running a set', () => {
         await userEvent.click(screen.getByRole('button', { name: /^Valerie/ }));
         const line = screen.getByRole('group', { name: 'Valerie: lyrics, tab, play and changes' });
         expect(within(line).getByRole('link', { name: 'Lyrics for Valerie' })).toHaveAttribute('href', 'https://genius.com/search?q=Valerie%20Amy%20Winehouse');
-        expect(within(line).getByRole('link', { name: 'Tab for Valerie' })).toHaveAttribute('href', 'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse');
-        expect(within(line).getByRole('link', { name: 'Play for Valerie' })).toHaveAttribute('href', 'https://open.spotify.com/search/Valerie%20Amy%20Winehouse');
+        expect(within(line).getByRole('link', { name: 'Tab for Valerie' })).toHaveAttribute(
+            'href',
+            'https://www.songsterr.com/?pattern=Valerie%20Amy%20Winehouse',
+        );
+        expect(within(line).getByRole('link', { name: 'Play for Valerie' })).toHaveAttribute(
+            'href',
+            'https://open.spotify.com/search/Valerie%20Amy%20Winehouse',
+        );
         expect(within(line).queryByRole('button', { name: 'Move up' })).not.toBeInTheDocument();
 
         await userEvent.click(within(line).getByRole('button', { name: 'Delete song' }));
@@ -257,7 +284,21 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+            abilities: {
+                manage: false,
+                rename: false,
+                manage_helpers: false,
+                hand_over: false,
+                leave: false,
+                tick_off: false,
+                ask_to_play: false,
+                reset_played: false,
+                put_on_jam: false,
+                take_off_jam: false,
+                feature: false,
+                aim: false,
+                look_for_performers: false,
+            },
         });
         fakeApi(() => json(200, { data: sheetWith([theirs]) }));
         await renderSheet(sheetWith([theirs]));
@@ -401,7 +442,21 @@ describe('Starting and running a set', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: true, rename: false, manage_helpers: false, hand_over: false, leave: true, tick_off: false, ask_to_play: true, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+            abilities: {
+                manage: true,
+                rename: false,
+                manage_helpers: false,
+                hand_over: false,
+                leave: true,
+                tick_off: false,
+                ask_to_play: true,
+                reset_played: false,
+                put_on_jam: false,
+                take_off_jam: false,
+                feature: false,
+                aim: false,
+                look_for_performers: false,
+            },
         });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([helped]) : helped }));
         await renderSetPage(sheetWith([helped]));
@@ -462,7 +517,9 @@ describe('Collaborators', () => {
     });
 
     it('removes a collaborator from Options, with Undo', async () => {
-        const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo, priya] })]) : yourSet({ helpers: [priya] }) }));
+        const calls = fakeApi((call) =>
+            json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo, priya] })]) : yourSet({ helpers: [priya] }) }),
+        );
         await renderSetPage(sheetWith([yourSet({ helpers: [jo, priya] })]));
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
@@ -526,7 +583,9 @@ describe('Deleting a set', () => {
 
 describe('Handing a set over', () => {
     it('hands the set to a collaborator after asking, and hands it back on Undo', async () => {
-        const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo] })]) : yourSet({ owner: jo, helpers: [you] }) }));
+        const calls = fakeApi((call) =>
+            json(200, { data: call.method === 'GET' ? sheetWith([yourSet({ helpers: [jo] })]) : yourSet({ owner: jo, helpers: [you] }) }),
+        );
         await renderSetPage(sheetWith([yourSet({ helpers: [jo] })]));
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
@@ -578,7 +637,15 @@ describe('Handing a set over', () => {
 
     it("doesn't offer handing over to a collaborator", async () => {
         fakeApi(() => json(200, {}));
-        await renderSetPage(sheetWith([yourSet({ owner: jo, helpers: [you], abilities: { ...yourSet().abilities, rename: false, manage_helpers: false, hand_over: false, leave: true } })]));
+        await renderSetPage(
+            sheetWith([
+                yourSet({
+                    owner: jo,
+                    helpers: [you],
+                    abilities: { ...yourSet().abilities, rename: false, manage_helpers: false, hand_over: false, leave: true },
+                }),
+            ]),
+        );
 
         await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: /^Run by/ }));
@@ -597,7 +664,21 @@ describe('Adding a song', () => {
             edit_as: null,
             is_planned: false,
             jam_id: 1,
-            abilities: { manage: false, rename: false, manage_helpers: false, hand_over: false, leave: false, tick_off: false, ask_to_play: false, reset_played: false, put_on_jam: false, take_off_jam: false, feature: false, aim: false, look_for_performers: false },
+            abilities: {
+                manage: false,
+                rename: false,
+                manage_helpers: false,
+                hand_over: false,
+                leave: false,
+                tick_off: false,
+                ask_to_play: false,
+                reset_played: false,
+                put_on_jam: false,
+                take_off_jam: false,
+                feature: false,
+                aim: false,
+                look_for_performers: false,
+            },
             songs: [
                 { ...yourSet().songs[0]!, id: 21 },
                 {
@@ -744,7 +825,7 @@ describe('Adding a song', () => {
         expect(screen.getByRole('button', { name: '+ Add “Raining Blood” to the songbook' })).toBeInTheDocument();
     });
 
-    it("suggests the artist when writing a song in", async () => {
+    it('suggests the artist when writing a song in', async () => {
         const sheet = sheetWith([yourSet()]);
         fakeApi((call) => {
             const path = new URL(call.url).pathname;
@@ -827,7 +908,15 @@ describe("The jam's host or an admin editing someone else's set", () => {
             name: "Priya's set",
             owner: priya,
             edit_as: 'admin',
-            songs: [{ ...yourSet().songs[0]!, slots: [{ ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } }, slot(2, 'Bass')] }],
+            songs: [
+                {
+                    ...yourSet().songs[0]!,
+                    slots: [
+                        { ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } },
+                        slot(2, 'Bass'),
+                    ],
+                },
+            ],
         });
 
     it('looks like anyone else’s set until they tap Edit at the top, which marks the whole set, and Done ends it', async () => {
@@ -909,7 +998,9 @@ describe("The jam's host or an admin editing someone else's set", () => {
         expect(screen.getByText('Editing Priya Shah’s set as admin')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-        await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as { is_featured: boolean }).is_featured)).toEqual([true, false]));
+        await waitFor(() =>
+            expect(calls.filter((call) => call.method === 'PATCH').map((call) => (call.body as { is_featured: boolean }).is_featured)).toEqual([true, false]),
+        );
     });
 
     it('says View set › on a set you have nothing to change on', async () => {

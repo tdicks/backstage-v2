@@ -103,6 +103,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         name: 'Friday jam',
         starts_on: '2027-01-15',
         start_time: '20:00',
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,
@@ -509,6 +510,19 @@ describe('The Now strip', () => {
         await userEvent.click(within(order).getByRole('button', { name: 'Not tonight' }));
 
         expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/sets/2/skipped']);
+    });
+
+    it('says Not today, not Not tonight, for a jam in the day (agreed 2026-12-28)', async () => {
+        const daytime = { ...liveSheet({ arrange: true, aim: false }), start_time: '14:00', day_word: 'today' as const };
+        fakeApi(() => json(200, { data: daytime }));
+        await renderSheet(daytime);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
+        const order = screen.getByRole('list', { name: 'Running order' });
+        await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
+
+        expect(within(order).getByRole('button', { name: 'Not today' })).toBeInTheDocument();
+        expect(within(order).queryByRole('button', { name: 'Not tonight' })).not.toBeInTheDocument();
     });
 
     it('finishes the jam from the bottom of the sheet, listing what nobody ticked off', async () => {

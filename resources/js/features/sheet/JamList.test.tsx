@@ -11,7 +11,15 @@ import { fakeApi, json } from './testServer';
 
 /** Your songs on one set, for a card's drawer. */
 function setOf(count: number): JamSummary['your_sets'] {
-    return [{ id: 9, name: 'Soul corner', run_by: 'Jo', place: 1, songs: Array.from({ length: count }, (_, index) => ({ id: index + 1, title: `Song ${index + 1}`, parts: ['Bass'] })) }];
+    return [
+        {
+            id: 9,
+            name: 'Soul corner',
+            run_by: 'Jo',
+            place: 1,
+            songs: Array.from({ length: count }, (_, index) => ({ id: index + 1, title: `Song ${index + 1}`, parts: ['Bass'] })),
+        },
+    ];
 }
 
 /** The app wraps every page in Undo; the card's going line needs it. */
@@ -23,6 +31,7 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         name: 'Friday jam',
         starts_on: '2027-01-09',
         start_time: null,
+        day_word: 'tonight',
         end_time: null,
         venue_name: null,
         status: 'upcoming',
@@ -44,13 +53,20 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
 }
 
 describe('JamList', () => {
-    it("folds your songs down in place under their sets, one card at a time", async () => {
+    it('folds your songs down in place under their sets, one card at a time', async () => {
         const yours = (id: number, title: string) => [{ id, name: 'Soul corner', run_by: 'Jo', place: 1, songs: [{ id, title, parts: ['Bass'] }] }];
         await renderWithProviders(
             <JamList
                 jams={[
                     jam({ id: 1, your_song_count: 1, going: { count: 2, faces: [] }, your_attendance: 'coming', your_sets: yours(1, 'Respect') }),
-                    jam({ id: 2, name: 'Spring jam', starts_on: '2027-03-05', your_song_count: 1, going: { count: 0, faces: [] }, your_sets: yours(2, 'Valerie') }),
+                    jam({
+                        id: 2,
+                        name: 'Spring jam',
+                        starts_on: '2027-03-05',
+                        your_song_count: 1,
+                        going: { count: 0, faces: [] },
+                        your_sets: yours(2, 'Valerie'),
+                    }),
                 ]}
             />,
         );
@@ -70,8 +86,24 @@ describe('JamList', () => {
             <JamList
                 jams={[
                     jam({ id: 1, name: 'Thursday jam', status: 'in_session', your_song_count: 2, your_sets: setOf(2) }),
-                    jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming', free_parts_count: 6, going: { count: 3, faces: [] }, your_sets: setOf(4) }),
-                    jam({ id: 3, name: 'Christmas special', status: 'finished', starts_on: '2026-12-05', your_song_count: 5, your_played_song_count: 3, played_songs_count: 14 }),
+                    jam({
+                        id: 2,
+                        name: 'Friday jam',
+                        your_song_count: 4,
+                        your_attendance: 'coming',
+                        free_parts_count: 6,
+                        going: { count: 3, faces: [] },
+                        your_sets: setOf(4),
+                    }),
+                    jam({
+                        id: 3,
+                        name: 'Christmas special',
+                        status: 'finished',
+                        starts_on: '2026-12-05',
+                        your_song_count: 5,
+                        your_played_song_count: 3,
+                        played_songs_count: 14,
+                    }),
                 ]}
             />,
         );
@@ -104,7 +136,11 @@ describe('JamList', () => {
         );
 
         const january = screen.getByRole('region', { name: `January ${year + 1}` });
-        expect(within(january).getAllByRole('article').map((card) => card.getAttribute('aria-label'))).toEqual(['First jam', 'Second jam']);
+        expect(
+            within(january)
+                .getAllByRole('article')
+                .map((card) => card.getAttribute('aria-label')),
+        ).toEqual(['First jam', 'Second jam']);
         expect(within(january).getByRole('article', { name: 'First jam' })).not.toHaveTextContent(String(year + 1));
         expect(screen.getByRole('region', { name: `February ${year + 1}` })).toBeInTheDocument();
     });
@@ -159,6 +195,7 @@ describe('JamList for admins', () => {
         name: 'Friday jam',
         starts_on: '2027-01-15',
         start_time: '20:00',
+        day_word: 'tonight',
         end_time: null,
         venue: null,
         display: null,
@@ -171,7 +208,21 @@ describe('JamList for admins', () => {
         your_check_in: null,
         door: null,
         going: { count: 0, faces: [] },
-        abilities: { set_attendance: true, check_in: false, check_in_others: false, write_in_guest: false, update: true, delete: true, start_set: true, start_jam: false, finish_jam: false, reopen_jam: false, move_on: false, arrange: false, aim: false },
+        abilities: {
+            set_attendance: true,
+            check_in: false,
+            check_in_others: false,
+            write_in_guest: false,
+            update: true,
+            delete: true,
+            start_set: true,
+            start_jam: false,
+            finish_jam: false,
+            reopen_jam: false,
+            move_on: false,
+            arrange: false,
+            aim: false,
+        },
         timings: null,
         tonight: null,
         sets: [],

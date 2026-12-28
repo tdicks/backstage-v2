@@ -7,7 +7,7 @@ import { useUndo } from '@/components/UndoToast';
 import { DeskHeading } from '@/components/DeskHeading';
 import { JamCard } from '@/components/JamCard';
 import { meQueryOptions } from '@/features/auth/queries';
-import { ago, jamDate } from '@/lib/dates';
+import { ago, dayWordTitle, jamDate } from '@/lib/dates';
 import { jamQueryOptions, messageOf } from '@/features/sheet/queries';
 import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
@@ -340,7 +340,7 @@ function NextJamCard({ jam }: { jam: NonNullable<Home['next_jam']> }) {
     return (
         <section aria-labelledby="next-jam">
             <DeskHeading>
-                <span id="next-jam">{jam.status === 'in_session' ? 'Tonight' : 'Next jam'}</span>
+                <span id="next-jam">{jam.status === 'in_session' ? dayWordTitle(jam.day_word) : 'Next jam'}</span>
             </DeskHeading>
             <JamCard jam={jam} from="Home">
                 {jam.can_check_in && !jam.is_here ? (

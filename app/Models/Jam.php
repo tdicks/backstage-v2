@@ -77,6 +77,17 @@ class Jam extends Model
         return $this->start_time === null ? null : substr((string) $this->start_time, 0, 5);
     }
 
+    /**
+     * "tonight", or "today" for a jam starting before 17:00 (agreed 2026-12-28, mock-up
+     * https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j). Jams with no start time are evening jams.
+     *
+     * @return 'tonight'|'today'
+     */
+    public function dayWord(): string
+    {
+        return $this->start_time !== null && substr((string) $this->start_time, 0, 5) < '17:00' ? 'today' : 'tonight';
+    }
+
     /** The end time as people write it, e.g. "00:00". Earlier than the start means the next morning. Null when not set. */
     public function endTimeForPeople(): ?string
     {

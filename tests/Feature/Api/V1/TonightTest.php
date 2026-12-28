@@ -474,3 +474,16 @@ describe('ticking songs off like a pen', function (): void {
             ->and($heavy->fresh()->played_at)->toBeNull();
     });
 });
+
+it('calls a jam starting before 17:00 today, and any other tonight (agreed 2026-12-28)', function (?string $startTime, string $word): void {
+    $jam = Jam::factory()->create(['start_time' => $startTime]);
+
+    $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $jam))
+        ->assertJsonPath('data.day_word', $word);
+})->with([
+    'afternoon' => ['14:00', 'today'],
+    'just before five' => ['16:59', 'today'],
+    'five o’clock' => ['17:00', 'tonight'],
+    'evening' => ['20:00', 'tonight'],
+    'no start time' => [null, 'tonight'],
+]);

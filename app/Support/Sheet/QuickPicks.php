@@ -49,7 +49,7 @@ class QuickPicks
                 ->get(['slots.person_id', 'songs.title']);
 
             foreach ($tonight as $row) {
-                $reasons[$row->person_id] ??= Str::ucfirst($partName).' on '.$row->getAttribute('title').' tonight';
+                $reasons[$row->person_id] ??= Str::ucfirst($partName).' on '.$row->getAttribute('title').' '.$set->jam->dayWord();
             }
         }
 
@@ -95,8 +95,8 @@ class QuickPicks
                 ->whereNotNull('checked_in_at')
                 ->orderBy('checked_in_at')
                 ->pluck('person_id')
-                ->each(function (int $personId) use (&$reasons): void {
-                    $reasons[$personId] ??= 'Here tonight';
+                ->each(function (int $personId) use (&$reasons, $set): void {
+                    $reasons[$personId] ??= 'Here '.$set->jam?->dayWord();
                 });
         }
 

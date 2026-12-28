@@ -151,7 +151,7 @@ function Results({
                             detail={joined([
                                 set.is_yours ? 'Your set' : set.run_by ? `${set.run_by}'s set` : null,
                                 set.jam
-                                    ? `${set.jam.name}, ${set.when === 'tonight' ? 'tonight' : jamDate(set.jam.starts_on)}`
+                                    ? `${set.jam.name}, ${set.when === 'tonight' ? set.jam.day_word : jamDate(set.jam.starts_on)}`
                                     : set.when === 'looking'
                                       ? 'Looking for performers'
                                       : 'Planned',

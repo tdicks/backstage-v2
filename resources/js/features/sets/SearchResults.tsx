@@ -4,7 +4,7 @@ import { DeskHeading } from '@/components/DeskHeading';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
-import { jamDate } from '@/lib/dates';
+import { dayWordTitle, jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
 import type { ListedSet } from './queries';
 
@@ -69,7 +69,9 @@ function whenAndWhere(set: ListedSet): string {
             return 'On now';
         }
 
-        return set.place?.place ? `Tonight · ${ordinal(set.place.place)} up` : 'Tonight';
+        const day = dayWordTitle(set.jam.day_word);
+
+        return set.place?.place ? `${day} · ${ordinal(set.place.place)} up` : day;
     }
 
     return `${jamDate(set.jam.starts_on)} · ${set.jam.name}`;

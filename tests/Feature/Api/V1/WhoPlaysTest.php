@@ -303,6 +303,21 @@ describe('quick picks', function (): void {
             ->assertJsonPath('data.*.reason', ['Bass on Paranoid tonight', 'Plays bass']);
     });
 
+    it('says today, not tonight, for a jam that starts before 17:00 (agreed 2026-12-28)', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $set = $slot->setSong->set;
+        $set->jam->forceFill(['status' => JamStatus::InSession, 'starts_on' => now()->toDateString(), 'start_time' => '14:00'])->save();
+        $jo = member('Jo');
+        Attendance::factory()->checkedIn()->create(['jam_id' => $set->jam_id, 'person_id' => $jo->person->id]);
+        $steve = Person::factory()->guest()->create(['name' => 'Big Steve']);
+        Attendance::factory()->checkedIn()->create(['jam_id' => $set->jam_id, 'person_id' => $steve->id]);
+        $paranoid = SetSong::factory()->for($set)->create(['song_id' => Song::factory()->create(['title' => 'Paranoid'])->id]);
+        Slot::factory()->for($paranoid)->forPart('bass')->create(['person_id' => $steve->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.slots.picks', $slot))
+            ->assertJsonPath('data.*.reason', ['Bass on Paranoid today', 'Here today']);
+    });
+
     it('offers a guest who is going to this jam, but not guests from elsewhere', function (): void {
         [$slot, $sam] = samsBassSlot();
         $set = $slot->setSong->set;

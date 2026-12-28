@@ -23,7 +23,7 @@ function mySet(overrides: Partial<ListedSet> = {}): ListedSet {
         is_looking_for_performers: false,
         created_at: '2026-12-01T10:00:00+00:00',
         role: 'runs',
-        jam: { id: 4, name: 'Friday jam', starts_on: '2026-12-20' },
+        jam: { id: 4, name: 'Friday jam', starts_on: '2026-12-20', day_word: 'tonight' },
         place: { state: 'to_come', place: 3 },
         run_by: null,
         helpers: [],
@@ -101,7 +101,13 @@ describe('Sets', () => {
     it('lists coming up sets by date, then your planned sets, which open on their own page', async () => {
         await renderSets(
             [
-                mySet({ id: 5, name: 'Soul corner', when: 'coming_up', place: null, jam: { id: 6, name: 'January jam', starts_on: '2027-01-08' } }),
+                mySet({
+                    id: 5,
+                    name: 'Soul corner',
+                    when: 'coming_up',
+                    place: null,
+                    jam: { id: 6, name: 'January jam', starts_on: '2027-01-08', day_word: 'tonight' },
+                }),
                 mySet({
                     id: 8,
                     name: 'Funk ideas',
@@ -133,7 +139,13 @@ describe('Sets', () => {
     it("puts sets in sections that fold in place, remembering what was folded, with your own looking set beside everyone else's (agreed 2026-12-26)", async () => {
         window.localStorage.clear();
         const sets = [
-            mySet({ id: 5, name: 'Soul corner', when: 'coming_up', place: null, jam: { id: 6, name: 'January jam', starts_on: '2027-01-08' } }),
+            mySet({
+                id: 5,
+                name: 'Soul corner',
+                when: 'coming_up',
+                place: null,
+                jam: { id: 6, name: 'January jam', starts_on: '2027-01-08', day_word: 'tonight' },
+            }),
             mySet({ id: 7, name: 'Alter Bridge', when: 'looking', role: 'none', run_by: 'Sofie', place: null, jam: null, is_looking_for_performers: true }),
             mySet({ id: 9, name: 'Mine, looking', when: 'planned', place: null, jam: null, is_looking_for_performers: true }),
             mySet({ id: 8, name: 'Funk ideas', when: 'planned', place: null, jam: null }),
@@ -179,7 +191,7 @@ describe('Sets', () => {
                 name: 'Soul corner',
                 when: 'coming_up',
                 place: null,
-                jam: { id: 6, name: 'Jazz night', starts_on: '2027-01-15' },
+                jam: { id: 6, name: 'Jazz night', starts_on: '2027-01-15', day_word: 'tonight' },
                 created_at: '2026-12-20T10:00:00+00:00',
             }),
         ];
@@ -239,7 +251,7 @@ describe('Sets', () => {
                 role: 'none',
                 run_by: 'Sam',
                 place: null,
-                jam: { id: 9, name: 'Old jam', starts_on: '2026-11-14' },
+                jam: { id: 9, name: 'Old jam', starts_on: '2026-11-14', day_word: 'tonight' },
                 played_count: 1,
             });
         const calls = await renderSets([past(7), past(8)], { pastCount: 60, filter: 'past' });
@@ -263,7 +275,7 @@ describe('Sets', () => {
                               role: 'none',
                               run_by: 'Priya',
                               place: null,
-                              jam: { id: 9, name: 'Old jam', starts_on: '2026-11-14' },
+                              jam: { id: 9, name: 'Old jam', starts_on: '2026-11-14', day_word: 'tonight' },
                               songs: [{ id: 30, title: 'Valerie', artist: 'Amy Winehouse', part_count: 3, free_parts: [], your_parts: [] }],
                           }),
                       ]

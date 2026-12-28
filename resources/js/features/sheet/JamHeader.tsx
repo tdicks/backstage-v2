@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Confirmation } from '@/components/Confirmation';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import { jamDate, startTime, timeSpan } from '@/lib/dates';
+import { dayWordTitle, jamDate, startTime, timeSpan } from '@/lib/dates';
 import { jamStatus } from '@/lib/status';
 import { JamOptions } from './JamOptions';
 import { messageOf, useDeleteJam, type JamSheet } from './queries';
@@ -121,7 +121,7 @@ export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; t
                 >
                     <span className="flex min-w-0 flex-1 flex-col">
                         <Fact Icon={isLive ? ClockIcon : CalendarFactIcon}>
-                            <b className="font-semibold">{isLive ? 'Tonight' : when}</b>
+                            <b className="font-semibold">{isLive ? dayWordTitle(sheet.day_word) : when}</b>
                             {isLive && sheet.start_time ? ` · started ${startTime(sheet.start_time)}` : null}
                             {!isLive && sheet.start_time ? ` · ${timeSpan(sheet.start_time, sheet.end_time)}` : null}
                             {away ? <span className="text-muted">{` · ${away}`}</span> : null}

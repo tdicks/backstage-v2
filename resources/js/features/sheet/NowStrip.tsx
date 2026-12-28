@@ -5,6 +5,7 @@ import { filledButton } from '@/components/buttons';
 import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
+import { dayWordTitle } from '@/lib/dates';
 import type { JamSheet, SheetSet } from './queries';
 import {
     freeJamName,
@@ -188,7 +189,7 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
     }
 
     return (
-        <section aria-label={isLive ? 'Now' : 'Tonight'} data-theme="night" className="rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink">
+        <section aria-label={isLive ? 'Now' : dayWordTitle(sheet.day_word)} data-theme="night" className="rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink">
             {isLive ? (
                 freeJam ? (
                     <FreeJam
@@ -294,7 +295,7 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
     return (
         <section
             ref={lineRef}
-            aria-label={isLive ? 'Now' : 'Tonight'}
+            aria-label={isLive ? 'Now' : dayWordTitle(sheet.day_word)}
             data-theme="night"
             className="flex items-center gap-2.5 rounded-[4px] bg-live py-2 pr-2 pl-3.5 text-live-ink shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]"
         >
@@ -330,7 +331,7 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
     );
 }
 
-function rowNote(set: SheetSet, tonight: SetTonight): string {
+function rowNote(set: SheetSet, tonight: SetTonight, day: JamSheet['day_word']): string {
     const played = set.songs.filter((song) => song.played_at !== null).length;
     const songs = `${set.songs.length} ${set.songs.length === 1 ? 'song' : 'songs'}`;
 
@@ -340,7 +341,7 @@ function rowNote(set: SheetSet, tonight: SetTonight): string {
         case 'played':
             return played > 0 ? `${set.owner.name} · ${played} played` : `${set.owner.name} · played`;
         case 'skipped':
-            return 'Skipped tonight';
+            return `Skipped ${day}`;
         default:
             return `${set.owner.name} · ${songs}`;
     }
@@ -408,6 +409,8 @@ export function RunningOrderList({
     const notGoingRows = active.filter(({ set }) => notGoing.has(set.id));
     // "Not going" before the jam, "Not coming" once check-in opens (agreed 2026-12-28).
     const word = goingWord(sheet);
+    // "Not tonight", or "Not today" for a jam in the day (agreed 2026-12-28).
+    const notDay = `Not ${sheet.day_word}`;
     const order = shown.map(({ set }) => set.id);
     // Sets slide to their new places, and the one moved glows (agreed 2026-12-24).
     const [lastMovedId, setLastMovedId] = useState<number | null>(null);
@@ -462,7 +465,7 @@ export function RunningOrderList({
     const notTonight = (set: SheetSet) => {
         setUnfoldedSetId(null);
         void write({ kind: 'skip-set', setId: set.id }).then(
-            (answer) => answer && offerUndo({ message: `${set.name} not tonight`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
+            (answer) => answer && offerUndo({ message: `${set.name} not ${sheet.day_word}`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
         );
     };
 
@@ -495,7 +498,7 @@ export function RunningOrderList({
         { label: 'To play', rows: going.filter(({ tonight }) => tonight.state === 'to_come') },
         { label: `Not ${word}`, rows: notGoingRows },
         { label: 'Played', rows: played },
-        { label: 'Not tonight', rows: skipped },
+        { label: notDay, rows: skipped },
     ];
 
     // A free jam is on the stage, not in the running order: it shows above it (agreed 2026-12-24).
@@ -548,7 +551,7 @@ export function RunningOrderList({
             ) : null,
             canArrange && isActive ? (
                 <button key="not-tonight" type="button" className={paperWord} onClick={() => notTonight(set)}>
-                    Not tonight
+                    Not {sheet.day_word}
                 </button>
             ) : null,
             canAim && isActive ? (
@@ -621,7 +624,7 @@ export function RunningOrderList({
                                 {set.owner.name}
                             </span>
                         ) : (
-                            <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>
+                            <span className="text-detail opacity-75">{rowNote(set, tonight, sheet.day_word)}</span>
                         )}
                         {detail ? <ChangingDetail facts={detail} /> : null}
                         {forYou ? (
@@ -731,7 +734,7 @@ export function RunningOrderList({
                     </>
                 ) : null}
                 {sections.flatMap(({ label, rows }) => {
-                    const isPast = label === 'Played' || label === 'Not tonight';
+                    const isPast = label === 'Played' || label === notDay;
                     const extras =
                         label === 'To play'
                             ? [

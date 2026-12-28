@@ -18,7 +18,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class SearchSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, run_by: string|null, is_yours: bool, jam: array{id: int, name: string, starts_on: string}|null, when: 'coming_up'|'tonight'|'past'|'planned'|'looking', open_parts: int}
+     * @return array{id: int, name: string, run_by: string|null, is_yours: bool, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, when: 'coming_up'|'tonight'|'past'|'planned'|'looking', open_parts: int}
      */
     public function toArray(Request $request): array
     {
@@ -27,7 +27,7 @@ class SearchSetResource extends JsonResource
             'name' => $this->name,
             'run_by' => $this->owner?->displayName(),
             'is_yours' => $this->owner_person_id === $request->user()->person->id,
-            'jam' => $this->jam === null ? null : ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString()],
+            'jam' => $this->jam === null ? null : ['id' => $this->jam->id, 'name' => $this->jam->name, 'starts_on' => $this->jam->starts_on->toDateString(), 'day_word' => $this->jam->dayWord()],
             'when' => $this->whenItIs(),
             'open_parts' => (int) $this->setSongs->whereNull('played_at')->sum(fn (SetSong $setSong): int => $setSong->slots->filter(fn (Slot $slot): bool => $slot->person_id === null && $slot->asks->isEmpty())->count()),
         ];

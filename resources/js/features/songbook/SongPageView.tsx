@@ -182,7 +182,7 @@ function WhoCanPlay({ song }: { song: SongPage }) {
                         ))}
                         {tonight !== null && !row.people.some((person) => isThere(person.id)) ? (
                             <span className="text-action-ink">
-                                {row.people.length > 0 ? ' · ' : null}nobody {at} tonight
+                                {row.people.length > 0 ? ' · ' : null}nobody {at} {tonight.day_word}
                             </span>
                         ) : null}
                     </dd>

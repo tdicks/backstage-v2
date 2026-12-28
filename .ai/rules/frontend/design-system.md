@@ -870,3 +870,11 @@ mock-up https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j). It covers the runnin
 set's tags, the owner tag, the box of what a set needs, a song's line, a slot's "Not going" and Who's
 here ("Coming, not here yet", and "Coming" / "Not coming" in Check someone in). Your own answer is
 always "Going" / "Not going". Sets are "To play", never "still to come": "come" is only about people.
+
+## Tonight and today (agreed 2026-12-28)
+
+A jam starting before 17:00 says "today" wherever an evening jam says "tonight": "Not today", "Skipped
+today", "Here today", "Played today in …", "Bass on Paranoid today", the jam header and cards. The
+server picks the word (`Jam::dayWord()`, sent as `day_word` on jams, sets' jams, the display, the
+songbook and song pages); the front end only capitalises it (`dayWordTitle` in `lib/dates.ts`). A jam
+with no start time is an evening jam. Mock-up https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j.

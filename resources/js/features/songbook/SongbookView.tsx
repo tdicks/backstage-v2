@@ -168,7 +168,7 @@ export function SongbookView({
                                 tab === each.tab ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
                             )}
                         >
-                            {each.label}
+                            {each.tab === 'tonight' && tonight?.day_word === 'today' ? 'Here today' : each.label}
                             {counts ? <span className="opacity-65">{counts[each.tab] ?? 0}</span> : null}
                         </button>
                     ))}

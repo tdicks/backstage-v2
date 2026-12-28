@@ -337,11 +337,12 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
                 onClick={() =>
                     void write({ kind: 'skip-set', setId: set.id }).then(
                         (answer) =>
-                            answer && offerUndo({ message: `${set.name} not tonight`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
+                            answer &&
+                            offerUndo({ message: `${set.name} not ${sheet.day_word}`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
                     )
                 }
             >
-                Not tonight
+                Not {sheet.day_word}
             </button>
         ) : null,
         onGoToSet ? (
