@@ -41,11 +41,11 @@ it('opens from Home, signs you up from a note that stays put, and sorts by peopl
 
     expect($keys->fresh()->person_id)->toBe($jo->person->id);
 
-    // Drums, most people first: Priya Shah's set (Sam and you) before Soul corner (nobody yet).
+    // Opened again: Superstition is gone now you're on it, so only Soul corner needs drums.
     visit('/parts?part='.Part::query()->where('key', 'drums')->value('id').'&order=most')
         ->on()->mobile()
         ->assertSee('Most people')
-        ->assertSeeIn('main article:first-of-type', "Priya Shah's set")
         ->assertSee('Hey Ya!')
+        ->assertDontSee('Superstition')
         ->assertNoJavaScriptErrors();
 });
