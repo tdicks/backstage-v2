@@ -35,7 +35,7 @@ Use the tokens, never raw colours, so meaning stays consistent.
 | emerald | Someone else's, or done | Another person's name; saved |
 | dark emerald | Live jam | Live view header, "now playing" |
 | purple | Worth knowing | A hint or tip; the example-sheet note |
-| red | Error or a problem to resolve | A slot that can't work (person not coming) |
+| red | Error or a problem to resolve | A slot that can't work (person not going) |
 
 New since you last looked: a small sky dot on the item.
 
@@ -260,7 +260,8 @@ now); everyone else sees how many songs. Status, the most pressing first, for th
 an owner not here yet keeps the set's time and place, "Sam not here yet" in amber ("Sam hasn't
 said" before check-in opens; maybe counts as going: the benefit of the doubt); an owner who said
 they aren't going moves the set under its own desk heading "Not going · 1", below Still to come, with
-no time and no ↑ ↓, "Sam isn't going" in red (agreed 2026-12-28, mock-up
+no time and no ↑ ↓, the owner's name in red and "Sam Reid not going" in red (full names, as for
+everyone missing; agreed 2026-12-28, mock-ups https://claude.ai/artifact/8w5KLXQj8iJx1UwpwKZj1g and
 https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW; members see these too), then "2 of 3 here",
 "12 open parts", otherwise "Ready" in green. There is no ⋯ and no drop-down menu: a set's tools unfold in place (below). On wide screens the view is two
 columns: what's on beside the running order. Once a jam has finished, admins find Not played at the foot of a played set's card instead. Estimated times come from the mock-up
@@ -291,8 +292,8 @@ place for running the night; the jam page stays the sign-up sheet. Hosts and adm
 titled "Run sheet"; everyone else sees the same place as "Running order", with no tools. At the top, the
 set on now with all its songs: a tick circle each for whoever can tick off, NOW on the song on now with
 its Lyrics · Tab · Play, who's on each song in plain words ("Dee drums · bass needed", "Bob lead guitar
-(not in yet)", "bass: Jane not coming" in red; words, not part notes, so nothing looks like it changes
-who plays; gaps as amber tags after NEEDS, agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH), and the box of what the rest of the set needs (since 2026-12-27 no "To call out" heading: one heading per group, "Open parts · 2", "Not coming", "Not in yet"), laid out to read from the stage: the open parts by part, biggest gap first, "Every song" when it's all of them, then Not coming (red) and Not in yet (grey), each person's parts on their own lines (the same box shows on a set still to come when it's unfolded, for the host's mic between sets; an unfolded set is outlined as a whole, header to call-out); under it one big amber "✓ War Pigs
+(not in yet)", "bass: Jane not going" in red; words, not part notes, so nothing looks like it changes
+who plays; gaps as amber tags after NEEDS, agreed 2026-12-25, mock-up https://claude.ai/artifact/T1pwMpPZexgYLnXNjDFQSH), and the box of what the rest of the set needs (since 2026-12-27 no "To call out" heading: one heading per group, "Open parts · 2", "Not going", "Not in yet"), laid out to read from the stage: the open parts by part, biggest gap first, "Every song" when it's all of them, then Not going (red) and Not in yet (grey), each person's parts on their own lines (the same box shows on a set still to come when it's unfolded, for the host's mic between sets; an unfolded set is outlined as a whole, header to call-out); under it one big amber "✓ War Pigs
 played" for the song on now, with Undo. It's headed "On stage" (agreed 2026-12-25, mock-up
 https://claude.ai/artifact/7kGF58kh2c7azCNBUEeEZg): a set stays on stage until the host says so, even with
 every song ticked; then the big button reads "Finished". Its ⌄ unfolds Finished · Off stage · Not tonight ·
@@ -312,8 +313,8 @@ by person and by song, with parts and songs in bold: "Jane isn't coming: bass on
 and Drink" (red; definite, shown any time, and those parts count as needed), "Bob hasn't checked in
 yet: lead guitar on Keelhauled" (grey; softer, they may have forgotten, only once the jam is on), then
 "Needs lead guitar and vocals on War Pigs" (amber). Folded, the host sees one tag each: "Jane not
-coming", "Bob not in yet", "2 open parts" ("1 open part"), or "All here" once it's on; a set whose owner isn't here says
-"Sam not here yet" or "Sam isn't going" instead, for everyone. Your own parts still show in blue. There's no
+going", "Bob not in yet", "2 open parts" ("1 open part"), or "All here" once it's on; a set whose owner isn't here says
+"Sam not here yet" or "Sam Reid not going" instead, for everyone. Your own parts still show in blue. There's no
 Reorder mode and no Mark as played (ticking does it).
 Dressed like every other page since 2026-12-26 (option A of https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV):
 the desk, a page title ("Run sheet" or "Running order") over "Friday jam · on now" with the red dot,

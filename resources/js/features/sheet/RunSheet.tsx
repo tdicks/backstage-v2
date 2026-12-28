@@ -96,7 +96,7 @@ export function NeedsList({ needs, label }: { needs: SetNeeds; label: string }) 
                     </ul>
                 </div>
             ) : null}
-            {needs.notComing.length > 0 ? <PeopleMissing heading="Not coming" people={needs.notComing} className="text-problem-ink" /> : null}
+            {needs.notComing.length > 0 ? <PeopleMissing heading="Not going" people={needs.notComing} className="text-problem-ink" /> : null}
             {needs.notInYet.length > 0 ? <PeopleMissing heading="Not in yet" people={needs.notInYet} className="opacity-75" /> : null}
         </div>
     );
@@ -109,7 +109,7 @@ const tagTones = {
     ready: 'bg-others-soft text-others-ink',
 } as const;
 
-/** A folded set's summary for the host: "Jane not coming", "Bob not in yet", "2 open parts" or, once it's on, "All here". */
+/** A folded set's summary for the host: "Jane not going", "Bob not in yet", "2 open parts" or, once it's on, "All here". */
 export function NeedsTags({ needs, isLive }: { needs: SetNeeds; isLive: boolean }) {
     const tags = needsSummary(needs, isLive);
 
@@ -136,7 +136,7 @@ export function WhoPlaysInWords({ song, isLive }: { song: SheetSong; isLive: boo
         if (slot.person.attendance === 'not_coming') {
             return (
                 <span className="text-problem-ink">
-                    {part}: {name} not coming
+                    {part}: {name} not going
                 </span>
             );
         }

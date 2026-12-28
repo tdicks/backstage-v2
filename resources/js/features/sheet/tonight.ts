@@ -165,14 +165,14 @@ export function openPartsCount(needs: SetNeeds): number {
     return needs.open.reduce((count, song) => count + song.parts.length, 0);
 }
 
-/** "Jane not coming", "Bob not in yet", "2 open parts", "All here": a folded set's summary for the host. */
+/** "Jane not going", "Bob not in yet", "2 open parts", "All here": a folded set's summary for the host. */
 export function needsSummary(needs: SetNeeds, isLive: boolean): { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] {
     const names = (people: { name: string }[]) => people.map((person) => person.name).join(', ');
     const needed = openPartsCount(needs);
     const tags: { words: string; tone: 'problem' | 'quiet' | 'open' | 'ready' }[] = [];
 
     if (needs.notComing.length > 0) {
-        tags.push({ words: `${names(needs.notComing)} not coming`, tone: 'problem' });
+        tags.push({ words: `${names(needs.notComing)} not going`, tone: 'problem' });
     }
 
     if (needs.notInYet.length > 0) {
@@ -296,15 +296,16 @@ export function minutesInWords(minutes: number): string {
  * here · Kim arrives around 10pm" (arrivals for the host and admins only). An owner not here yet
  * gets the benefit of the doubt (agreed 2026-12-28, mock-up https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW):
  * "Priya not here yet" ("Priya hasn't said" before check-in opens), in amber; one who said they
- * aren't going, "Dee isn't going", in red.
+ * aren't going, "Dee Walsh not going", in red. "Not going" everywhere, as on "Are you going?".
  */
 export function readiness(set: SheetSet, timing: SetTiming): { words: string; isReady: boolean; isProblem?: boolean } | null {
     if (timing.owner !== 'here') {
         const isYou = set.owner.kind === 'you';
-        const name = set.owner.name.split(' ')[0];
+        // Full names, as for everyone else who's missing ("Jane Smith not going").
+        const name = set.owner.name;
 
         if (timing.owner === 'not_going') {
-            return { words: isYou ? 'You aren’t going' : `${name} isn’t going`, isReady: false, isProblem: true };
+            return { words: isYou ? 'You aren’t going' : `${name} not going`, isReady: false, isProblem: true };
         }
 
         if (timing.counts === 'here') {

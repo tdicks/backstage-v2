@@ -734,7 +734,8 @@ describe('Estimated times in the running order', () => {
         // Under its own heading, after Still to come.
         expect(screen.getByText('Not going · 1').compareDocumentPosition(priyas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(priyas).not.toHaveTextContent('–');
-        expect(within(priyas).getByText('Jo isn’t going')).toHaveClass('bg-problem-soft');
+        expect(within(priyas).getByText('Jo not going')).toHaveClass('bg-problem-soft');
+        expect(within(priyas).getByText('Jo', { exact: true })).toHaveClass('text-problem-ink');
         expect(within(priyas).queryByRole('button', { name: /^Move / })).not.toBeInTheDocument();
     });
 
@@ -1230,7 +1231,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         await waitFor(() => expect(names()).toEqual(['Heavy hour', "Priya's set"]));
     });
 
-    it("groups what a set needs by person and by song: not coming is definite, not in yet only once it's on (agreed 2026-12-25)", () => {
+    it("groups what a set needs by person and by song: not going is definite, not in yet only once it's on (agreed 2026-12-25)", () => {
         const jane: Person = { id: 9, name: 'Jane', kind: 'someone', photo_url: null, attendance: 'not_coming', is_here: false };
         const bob: Person = { id: 10, name: 'Bob', kind: 'someone', photo_url: null, attendance: 'coming', is_here: false };
         const dee: Person = { id: 11, name: 'Dee', kind: 'someone', photo_url: null, attendance: 'coming', is_here: true };
@@ -1252,12 +1253,12 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
             },
         ]);
         expect(live.open).toEqual([{ song: 'Hangover', parts: ['vocals'] }]);
-        expect(needsSummary(live, true).map((tag) => tag.words)).toEqual(['Jane not coming', 'Bob not in yet', '1 open part']);
+        expect(needsSummary(live, true).map((tag) => tag.words)).toEqual(['Jane not going', 'Bob not in yet', '1 open part']);
 
         // Before it starts, only who isn't coming.
         const before = needsOf(alestorm, false);
         expect(before.notInYet).toEqual([]);
-        expect(needsSummary(before, false).map((tag) => tag.words)).toEqual(['Jane not coming', '1 open part']);
+        expect(needsSummary(before, false).map((tag) => tag.words)).toEqual(['Jane not going', '1 open part']);
         // By part for the mic, biggest gap first; "Every song" when it's all of them.
         const muse = needsOf(
             set(7, 'Muse', [
@@ -1284,7 +1285,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'expected' })?.words).toBe('Jo not here yet');
         expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'expected', counts: 'going' })?.words).toBe('Jo hasn’t said');
         expect(setStatus(priyas, { ...timing, is_owner_present: false, owner: 'not_going' })).toEqual({
-            words: 'Jo isn’t going',
+            words: 'Jo not going',
             isReady: false,
             isProblem: true,
         });

@@ -611,8 +611,9 @@ export function RunningOrderList({
                         <b className="text-heading">{set.name}</b>
                         {isActive ? (
                             // Each fact under the name says what it is (Icons: one meaning each, agreed 2026-12-27).
-                            <span className="flex items-center gap-1 text-detail opacity-75">
-                                <UserIcon className={factIcon} aria-hidden="true" />
+                            // Red when they said they aren't going, matching the red tag (agreed 2026-12-28).
+                            <span className={cn('flex items-center gap-1 text-detail', isNotGoing ? 'font-semibold text-problem-ink' : 'opacity-75')}>
+                                <UserIcon className={cn(factIcon, isNotGoing && 'text-problem-ink')} aria-hidden="true" />
                                 {set.owner.name}
                             </span>
                         ) : (
