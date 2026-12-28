@@ -1942,6 +1942,74 @@
                 }
             }
         },
+        "/jams/{jam}/going": {
+            "get": {
+                "operationId": "v1.jams.going",
+                "summary": "Who's going: everyone who said they're going to the jam, you first and then A\u2013Z, with the parts\nthey play and roughly when they'll arrive. Former members are left out",
+                "tags": [
+                    "JamGoing"
+                ],
+                "parameters": [
+                    {
+                        "name": "jam",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jam ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`JamGoingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/JamGoingResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me/parts": {
             "put": {
                 "operationId": "v1.me.parts.update",
@@ -9906,6 +9974,63 @@
                 ],
                 "title": "InviterResource"
             },
+            "JamGoingResource": {
+                "type": "object",
+                "properties": {
+                    "jam": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "starts_on": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "starts_on"
+                        ]
+                    },
+                    "people": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "person": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                },
+                                "parts": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "arriving_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "person",
+                                "parts",
+                                "arriving_at"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "jam",
+                    "people"
+                ],
+                "title": "JamGoingResource"
+            },
             "JamResource": {
                 "type": "object",
                 "properties": {
@@ -10009,16 +10134,31 @@
                             "count": {
                                 "type": "integer"
                             },
-                            "faces": {
+                            "people": {
                                 "type": "array",
                                 "items": {
-                                    "$ref": "#/components/schemas/PersonResource"
+                                    "type": "object",
+                                    "properties": {
+                                        "person": {
+                                            "$ref": "#/components/schemas/PersonResource"
+                                        },
+                                        "arriving_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "person",
+                                        "arriving_at"
+                                    ]
                                 }
                             }
                         },
                         "required": [
                             "count",
-                            "faces"
+                            "people"
                         ]
                     },
                     "your_sets": {
@@ -10556,16 +10696,32 @@
                                 "type": "integer",
                                 "minimum": 0
                             },
-                            "faces": {
+                            "people": {
                                 "type": "array",
+                                "description": "Ten of the others unfold in place under you (agreed 2026-12-28, mock-up https:claude.ai/artifact/XbaLSQaLkRvmsBgQqEHyU5).",
                                 "items": {
-                                    "$ref": "#/components/schemas/PersonResource"
+                                    "type": "object",
+                                    "properties": {
+                                        "person": {
+                                            "$ref": "#/components/schemas/PersonResource"
+                                        },
+                                        "arriving_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "person",
+                                        "arriving_at"
+                                    ]
                                 }
                             }
                         },
                         "required": [
                             "count",
-                            "faces"
+                            "people"
                         ]
                     },
                     "sets": {

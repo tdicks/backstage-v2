@@ -24,6 +24,9 @@ use Illuminate\Support\Facades\Gate;
  */
 class JamSheetResource extends JsonResource
 {
+    /** How many people a going line unfolds to; the rest are on Who's going. */
+    public const int GOING_UNFOLDED = 10;
+
     /**
      * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, day_word: 'tonight'|'today', end_time: string|null, venue: VenueResource|null, display: DisplayResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_arriving_at: string|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool, aim: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, going: array{count: int, faces: list<PersonResource>}, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
@@ -122,7 +125,7 @@ class JamSheetResource extends JsonResource
             ->filter(fn (Attendance $attendance): bool => $attendance->person !== null && ! $attendance->person->isAnonymised())
             ->sortBy(fn (Attendance $attendance): array => [$attendance->person_id === $personId ? 0 : 1, mb_strtolower($attendance->person->name)])
             ->values();
-        $person = fn (Attendance $attendance): PersonResource => new PersonResource($attendance->person->setRelation('attendances', collect([$attendance])));
+        $person = fn (Attendance $attendance): PersonResource => new PersonResource($attendance->person);
 
         return [
             'here' => $attendances
@@ -139,9 +142,10 @@ class JamSheetResource extends JsonResource
     }
 
     /**
-     * How many said they're going (you included), and a few of the others' faces for beside the count.
+     * How many said they're going (you included), and the first of the others A–Z, for the faces
+     * beside the count and the list they unfold to.
      *
-     * @return array{count: int, faces: list<PersonResource>}
+     * @return array{count: int, people: list<array{person: PersonResource, arriving_at: string|null}>}
      */
     private function going(?int $personId): array
     {
@@ -152,7 +156,7 @@ class JamSheetResource extends JsonResource
      * The same for any jam's attendances (with their people), as Home's next jam card shows it.
      *
      * @param  iterable<int, Attendance>  $attendances
-     * @return array{count: int, faces: list<PersonResource>}
+     * @return array{count: int, people: list<array{person: PersonResource, arriving_at: string|null}>}
      */
     public static function goingFrom(iterable $attendances, ?int $personId): array
     {
@@ -160,11 +164,15 @@ class JamSheetResource extends JsonResource
 
         return [
             'count' => $coming->count(),
-            'faces' => $coming
+            // Ten of the others unfold in place under you (agreed 2026-12-28, mock-up https://claude.ai/artifact/XbaLSQaLkRvmsBgQqEHyU5).
+            'people' => $coming
                 ->filter(fn (Attendance $attendance): bool => $attendance->person_id !== $personId && $attendance->person !== null && ! $attendance->person->isAnonymised())
                 ->sortBy(fn (Attendance $attendance): string => mb_strtolower($attendance->person->name))
-                ->take(3)
-                ->map(fn (Attendance $attendance): PersonResource => new PersonResource($attendance->person->setRelation('attendances', collect([$attendance]))))
+                ->take(self::GOING_UNFOLDED)
+                ->map(fn (Attendance $attendance): array => [
+                    'person' => new PersonResource($attendance->person),
+                    'arriving_at' => $attendance->arrivingAtForPeople(),
+                ])
                 ->values()
                 ->all(),
         ];

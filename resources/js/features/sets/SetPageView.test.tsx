@@ -109,7 +109,7 @@ function fridayJam(sets: SheetSet[]): JamSheet {
         your_arriving_at: null,
         your_check_in: null,
         door: null,
-        going: { count: 0, faces: [] },
+        going: { count: 0, people: [] },
         abilities: {
             set_attendance: false,
             check_in: false,
@@ -407,7 +407,7 @@ describe('Taking a set off its jam', () => {
             your_arriving_at: null,
             your_check_in: null,
             door: null,
-            going: { count: 0, faces: [] },
+            going: { count: 0, people: [] },
             abilities: {
                 set_attendance: false,
                 check_in: false,

@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\InviteController;
 use App\Http\Controllers\Api\V1\JamAttendanceController;
 use App\Http\Controllers\Api\V1\JamCalendarController;
 use App\Http\Controllers\Api\V1\JamController;
+use App\Http\Controllers\Api\V1\JamGoingController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MyPartsController;
 use App\Http\Controllers\Api\V1\NotificationSettingsController;
@@ -90,6 +91,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::patch('jams/{jam}', [JamController::class, 'update'])->name('jams.update');
         Route::delete('jams/{jam}', [JamController::class, 'destroy'])->name('jams.destroy');
         Route::get('jams/{jam}/calendar', JamCalendarController::class)->name('jams.calendar');
+        Route::get('jams/{jam}/going', [JamGoingController::class, 'show'])->name('jams.going');
         Route::put('jams/{jam}/attendance', JamAttendanceController::class)->name('jams.attendance.update');
         Route::put('jams/{jam}/here', [CheckInController::class, 'storeYou'])->name('jams.here.you.store');
         Route::delete('jams/{jam}/here', [CheckInController::class, 'destroyYou'])->name('jams.here.you.destroy');

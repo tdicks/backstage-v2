@@ -807,6 +807,8 @@ export function JamSheetView({
                     </div>
                 ) : (
                     <GoingLine
+                        jamId={sheet.id}
+                        from={sheet.name}
                         answer={sheet.your_attendance}
                         going={sheet.going}
                         isFinished={sheet.status === 'finished'}

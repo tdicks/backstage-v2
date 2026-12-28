@@ -103,7 +103,7 @@ class JamCards
     /**
      * Who's going, as attached: null for a finished jam, or one this class hasn't seen.
      *
-     * @return array{count: int, faces: list<PersonResource>}|null
+     * @return array{count: int, people: list<array{person: PersonResource, arriving_at: string|null}>}|null
      */
     public static function going(Jam $jam): ?array
     {

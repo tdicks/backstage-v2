@@ -103,7 +103,7 @@ describe('the jams list', function (): void {
 });
 
 describe("a jam's sheet", function (): void {
-    it("says how many are going, with a few of the others' faces", function (): void {
+    it("says how many are going, with the others A–Z and when they'll arrive", function (): void {
         $user = User::factory()->create();
         $jam = Jam::factory()->create();
         Attendance::factory()->for($jam)->for($user->person)->create();
@@ -115,7 +115,17 @@ describe("a jam's sheet", function (): void {
         $this->actingAs($user)->getJson(route('api.v1.jams.show', $jam))
             ->assertOk()
             ->assertJsonPath('data.going.count', 5)
-            ->assertJsonPath('data.going.faces.*.name', ['Ann', 'Bo', 'Cy']);
+            ->assertJsonPath('data.going.people.*.person.name', ['Ann', 'Bo', 'Cy', 'Zed'])
+            ->assertJsonPath('data.going.people.0.arriving_at', null);
+    });
+
+    it('sends at most ten of the others going, for the line to unfold to', function (): void {
+        $jam = Jam::factory()->create();
+        Attendance::factory()->count(12)->for($jam)->create();
+
+        $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.going.count', 12)
+            ->assertJsonCount(10, 'data.going.people');
     });
 
     it('shows the sets in order with their songs, slots and who is down', function (): void {
@@ -189,7 +199,7 @@ describe('the jam card', function (): void {
 
         $this->actingAs($user)->getJson(route('api.v1.jams.index'))
             ->assertJsonPath('data.0.going.count', 2)
-            ->assertJsonPath('data.0.going.faces.*.name', ['Priya'])
+            ->assertJsonPath('data.0.going.people.*.person.name', ['Priya'])
             ->assertJsonPath('data.0.your_sets.*.name', ['Heavy hour', 'Soul corner'])
             ->assertJsonPath('data.0.your_sets.*.run_by', [null, 'Jo'])
             ->assertJsonPath('data.0.your_sets.*.place', [1, 2])

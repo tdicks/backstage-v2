@@ -110,7 +110,7 @@ describe('Requests', () => {
         await renderHome(
             home({
                 next_jam: friday({
-                    going: { count: 14, faces: [priya] },
+                    going: { count: 14, people: [{ person: priya, arriving_at: null }] },
                     your_sets: [
                         { id: 2, name: 'Soul corner', run_by: 'Jo', place: 1, songs: [{ id: 7, title: 'Respect', parts: ['Bass'] }] },
                         { id: 3, name: 'Heavy hour', run_by: null, place: 2, songs: [{ id: 8, title: 'Paranoid', parts: ['Vocals'] }] },
@@ -169,7 +169,9 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
 describe('Next jam', () => {
     it('asks "Are you going?" like the sheet does, and folds once answered', async () => {
         const calls = fakeApi(() => new Response(null, { status: 204 }));
-        await renderHome(home({ next_jam: friday({ your_attendance: null, your_song_count: 0, going: { count: 3, faces: [priya] } }) }));
+        await renderHome(
+            home({ next_jam: friday({ your_attendance: null, your_song_count: 0, going: { count: 3, people: [{ person: priya, arriving_at: null }] } }) }),
+        );
 
         expect(screen.getByRole('heading', { name: 'Next jam' })).toBeInTheDocument();
         expect(screen.getByText('Sign-ups open')).toBeInTheDocument();
@@ -181,7 +183,7 @@ describe('Next jam', () => {
 
     it("offers I'm here on the night, in place of the question", async () => {
         fakeApi(() => json(200, {}));
-        await renderHome(home({ next_jam: friday({ status: 'in_session', can_check_in: true, going: { count: 3, faces: [] } }) }));
+        await renderHome(home({ next_jam: friday({ status: 'in_session', can_check_in: true, going: { count: 3, people: [] } }) }));
 
         expect(screen.getByRole('heading', { name: 'Tonight' })).toBeInTheDocument();
         expect(screen.getByText('On now')).toBeInTheDocument();

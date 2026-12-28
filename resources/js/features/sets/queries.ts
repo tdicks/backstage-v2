@@ -77,7 +77,7 @@ function standInSheet(set: SheetSet): JamSheet {
         timings: null,
         tonight: null,
         door: null,
-        going: { count: 0, faces: [] },
+        going: { count: 0, people: [] },
         sets: [set],
     };
 }

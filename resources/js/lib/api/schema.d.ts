@@ -447,6 +447,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jams/{jam}/going": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who's going: everyone who said they're going to the jam, you first and then A–Z, with the parts
+         *     they play and roughly when they'll arrive. Former members are left out
+         */
+        get: operations["v1.jams.going"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/parts": {
         parameters: {
             query?: never;
@@ -2104,6 +2124,19 @@ export interface components {
         InviterResource: {
             name: string;
         };
+        /** JamGoingResource */
+        JamGoingResource: {
+            jam: {
+                id: number;
+                name: string;
+                starts_on: string;
+            };
+            people: {
+                person: components["schemas"]["PersonResource"];
+                parts: string[];
+                arriving_at: string | null;
+            }[];
+        };
         /** JamResource */
         JamResource: {
             id: number;
@@ -2131,7 +2164,10 @@ export interface components {
             /** @description From JamCards: who's going and your songs by set, for jams not yet finished. */
             going: {
                 count: number;
-                faces: components["schemas"]["PersonResource"][];
+                people: {
+                    person: components["schemas"]["PersonResource"];
+                    arriving_at: string | null;
+                }[];
             } | null;
             your_sets: {
                 id: number;
@@ -2237,7 +2273,11 @@ export interface components {
             } | null;
             going: {
                 count: number;
-                faces: components["schemas"]["PersonResource"][];
+                /** @description Ten of the others unfold in place under you (agreed 2026-12-28, mock-up https:claude.ai/artifact/XbaLSQaLkRvmsBgQqEHyU5). */
+                people: {
+                    person: components["schemas"]["PersonResource"];
+                    arriving_at: string | null;
+                }[];
             };
             sets: components["schemas"]["SheetSetResource"][];
         };
@@ -4205,6 +4245,46 @@ export interface operations {
                 };
                 content: {
                     "text/calendar; charset=utf-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.jams.going": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamGoingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamGoingResource"];
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];

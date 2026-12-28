@@ -53,7 +53,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         },
         timings: null,
         tonight: null,
-        going: { count: 0, faces: [] },
+        going: { count: 0, people: [] },
         sets: [],
         ...overrides,
     };

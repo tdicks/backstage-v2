@@ -578,6 +578,15 @@ under a name carries an icon saying what kind of fact it is. Heroicons outline, 
   page ›" to the sheet on your songs. One card's drawer open at a time on Jams. On the night Home
   puts I'm here in `children`, in place of going. Finished jams keep one row, "You’re on 4 songs ›".
 - The server sends `going` and `your_sets` on each jam still to come (`App\Support\JamCards`).
+- Lists of people unfold in place (agreed 2026-12-28, mock-ups https://claude.ai/artifact/PrKKroM6F977Xfk9xULkK8
+  and https://claude.ai/artifact/XbaLSQaLkRvmsBgQqEHyU5): the faces and count are one button with a
+  ⌄ ("13 going ⌄"), never a tray. Unfolded (`PeopleUnfold`): two columns, you first ("You"), then
+  A–Z, at most ten names, each opening their card (former members plain). Past ten, "All 13 going ›"
+  in ink opens **Who’s going** (`/jams/$jamId/going`): you first then A–Z, a row each with face,
+  name, the parts they play under it and "from about 9pm" on the right; pills Everyone then each
+  part by how many going play it, one at a time, kept in the address. Not going and Maybe aren't
+  listed. `going.people` sends ten of the others (you left out) with their times; the page fetches
+  everyone (`api.v1.jams.going`). Sets get the same pattern, "All 22 playing ›" to **Who’s playing**.
 - The card stays paper on the night; green is for the live tray. Finished jams keep their short rows.
 
 ## Set card facts (agreed 2026-12-23, mock-up https://claude.ai/artifact/4XYPc9jiUGWBdyZz38ddng)

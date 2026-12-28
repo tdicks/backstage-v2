@@ -88,7 +88,7 @@ describe('your next jam', function (): void {
             ->assertJsonPath('data.your_parts.*.is_your_set', [false, true]);
     });
 
-    it("says how many are going to your next jam, with a few of the others' faces", function (): void {
+    it('says how many are going to your next jam, with the others A–Z', function (): void {
         $jo = homeMember('Jo');
         $jam = Jam::factory()->create(['starts_on' => now()->addDays(3)->toDateString()]);
         Attendance::factory()->for($jam)->for($jo->person)->create(['status' => AttendanceStatus::Coming]);
@@ -98,7 +98,7 @@ describe('your next jam', function (): void {
 
         $this->actingAs($jo)->getJson(route('api.v1.home'))
             ->assertJsonPath('data.next_jam.going.count', 3)
-            ->assertJsonPath('data.next_jam.going.faces.*.name', ['Ana', 'Priya']);
+            ->assertJsonPath('data.next_jam.going.people.*.person.name', ['Ana', 'Priya']);
     });
 
     it("falls back to the next jam on the sheet you haven't said no to", function (): void {

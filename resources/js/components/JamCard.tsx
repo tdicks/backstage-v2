@@ -139,7 +139,7 @@ function YourSongs({ jam, from, isOpen, onToggle }: { jam: JamSummary; from: Pla
 }
 
 /** Are you going? on the card, the same line as at the top of the jam (agreed 2026-12-24). */
-function CardGoingLine({ jam }: { jam: JamSummary }) {
+function CardGoingLine({ jam, from }: { jam: JamSummary; from: Place }) {
     const { tell } = useUndo();
     const setAttendance = useSetAttendance(jam.id, tell);
 
@@ -150,6 +150,8 @@ function CardGoingLine({ jam }: { jam: JamSummary }) {
     return (
         <div className="pb-1">
             <GoingLine
+                jamId={jam.id}
+                from={from}
                 answer={jam.your_attendance}
                 going={jam.going}
                 isFinished={false}
@@ -221,7 +223,7 @@ export function JamCard({
                 </span>
                 <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />
             </Link>
-            {children ?? (isFinished ? null : <CardGoingLine jam={jam} />)}
+            {children ?? (isFinished ? null : <CardGoingLine jam={jam} from={from} />)}
             {hasSongs ? (
                 <YourSongs jam={jam} from={from} isOpen={isSongsOpen ?? isOpenHere} onToggle={onSongsToggle ?? (() => setIsOpenHere(!isOpenHere))} />
             ) : null}

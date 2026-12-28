@@ -43,7 +43,7 @@ const sheet: JamSheet = {
     your_arriving_at: null,
     your_check_in: null,
     door: null,
-    going: { count: 0, faces: [] },
+    going: { count: 0, people: [] },
     abilities: {
         set_attendance: true,
         check_in: false,

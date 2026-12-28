@@ -369,3 +369,13 @@ export function useAddVenue() {
             queryClient.setQueryData<Venue[]>(sheetKeys.venues(), (venues) => [venue, ...(venues ?? []).filter((saved) => saved.id !== venue.id)]),
     });
 }
+
+export type JamGoing = components['schemas']['JamGoingResource'];
+
+/** Who's going to a jam, for the page "All N going ›" opens (agreed 2026-12-28). */
+export function jamGoingQueryOptions(jamId: number) {
+    return queryOptions({
+        queryKey: [...sheetKeys.jam(jamId), 'going'] as const,
+        queryFn: async (): Promise<JamGoing> => unwrap(await api.GET('/jams/{jam}/going', { params: { path: { jam: jamId } } })).data,
+    });
+}

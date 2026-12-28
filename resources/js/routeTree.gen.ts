@@ -33,6 +33,7 @@ import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
 import { Route as AppYouPeopleRouteImport } from './routes/_app/you_.people'
 import { Route as AppYouPlaysRouteImport } from './routes/_app/you_.plays'
+import { Route as AppJamsJamIdGoingRouteImport } from './routes/_app/jams/$jamId_.going'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -153,6 +154,11 @@ const AppYouPlaysRoute = AppYouPlaysRouteImport.update({
   path: '/you/plays',
   getParentRoute: () => AppRoute,
 } as any)
+const AppJamsJamIdGoingRoute = AppJamsJamIdGoingRouteImport.update({
+  id: '/jams/$jamId_/going',
+  path: '/jams/$jamId/going',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/jams/': typeof AppJamsIndexRoute
   '/sets/': typeof AppSetsIndexRoute
   '/songbook/': typeof AppSongbookIndexRoute
+  '/jams/$jamId/going': typeof AppJamsJamIdGoingRoute
 }
 export interface FileRoutesByTo {
   '/confirm-email': typeof ConfirmEmailRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/jams': typeof AppJamsIndexRoute
   '/sets': typeof AppSetsIndexRoute
   '/songbook': typeof AppSongbookIndexRoute
+  '/jams/$jamId/going': typeof AppJamsJamIdGoingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/_app/jams/': typeof AppJamsIndexRoute
   '/_app/sets/': typeof AppSetsIndexRoute
   '/_app/songbook/': typeof AppSongbookIndexRoute
+  '/_app/jams/$jamId_/going': typeof AppJamsJamIdGoingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/jams/'
     | '/sets/'
     | '/songbook/'
+    | '/jams/$jamId/going'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/confirm-email'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/jams'
     | '/sets'
     | '/songbook'
+    | '/jams/$jamId/going'
   id:
     | '__root__'
     | '/_app'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/_app/jams/'
     | '/_app/sets/'
     | '/_app/songbook/'
+    | '/_app/jams/$jamId_/going'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -490,6 +502,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppYouPlaysRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/jams/$jamId_/going': {
+      id: '/_app/jams/$jamId_/going'
+      path: '/jams/$jamId/going'
+      fullPath: '/jams/$jamId/going'
+      preLoaderRoute: typeof AppJamsJamIdGoingRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -511,6 +530,7 @@ interface AppRouteChildren {
   AppJamsIndexRoute: typeof AppJamsIndexRoute
   AppSetsIndexRoute: typeof AppSetsIndexRoute
   AppSongbookIndexRoute: typeof AppSongbookIndexRoute
+  AppJamsJamIdGoingRoute: typeof AppJamsJamIdGoingRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -531,6 +551,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppJamsIndexRoute: AppJamsIndexRoute,
   AppSetsIndexRoute: AppSetsIndexRoute,
   AppSongbookIndexRoute: AppSongbookIndexRoute,
+  AppJamsJamIdGoingRoute: AppJamsJamIdGoingRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

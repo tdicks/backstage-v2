@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useId, useState } from 'react';
+import { cameFrom } from '@/components/BackLink';
+import { PEOPLE_UNFOLDED, PeopleUnfold, UnfoldChevron } from '@/components/PeopleUnfold';
 import { PersonFace } from '@/components/PersonFace';
+import { meQueryOptions } from '@/features/auth/queries';
 import { cn } from '@/lib/cn';
 import { startTime as timeWords } from '@/lib/dates';
 import type { Attendance, AttendanceAnswer, JamSheet } from './queries';
@@ -7,14 +12,14 @@ import type { Attendance, AttendanceAnswer, JamSheet } from './queries';
 export type Going = JamSheet['going'];
 
 /** A few faces beside a count: "(S)(P)(L) 14 going". */
-function Faces({ people }: { people: Going['faces'] }) {
+function Faces({ people }: { people: Going['people'] }) {
     if (people.length === 0) {
         return null;
     }
 
     return (
         <span className="inline-flex" aria-hidden="true">
-            {people.map((person, index) => (
+            {people.slice(0, 3).map(({ person }, index) => (
                 <PersonFace
                     key={person.id}
                     name={person.name}
@@ -108,9 +113,12 @@ function ArrivalChoices({
  * "Are you going?" is the one thing to do at the top of a jam, so it's the boldest thing until it's
  * answered: Going filled, Not going plain. Answered, it folds to one line with who else is going and a
  * small Change (agreed 2026-12-22, "not an ePOS handheld"). The same on Home's next jam card
- * (agreed 2026-12-23), so answering in either place is the same thing.
+ * (agreed 2026-12-23), so answering in either place is the same thing. The faces and count unfold
+ * to the names, and past ten "All N going ›" opens Who's going (agreed 2026-12-28).
  */
 export function GoingLine({
+    jamId,
+    from,
     answer: attendance,
     going,
     isFinished,
@@ -120,6 +128,9 @@ export function GoingLine({
     startTime = null,
     endTime = null,
 }: {
+    jamId: number;
+    /** The place you're on, for the back link of a card or Who's going ("‹ Home"). */
+    from: string;
     answer: JamSheet['your_attendance'];
     going: Going;
     isFinished: boolean;
@@ -146,16 +157,58 @@ export function GoingLine({
         />
     );
     const answer = attendance === 'coming' || attendance === 'not_coming' ? attendance : null;
-    const { count, faces } = going;
-    const others = (
-        <span className="inline-flex items-center gap-1.5 text-detail text-muted">
-            <Faces people={faces} />
-            {count > 0 ? `${count} ${isFinished ? 'went' : 'going'}` : 'Nobody’s said yet'}
-        </span>
-    );
+    const { count, people } = going;
+    const [isOpen, setIsOpen] = useState(false);
+    const unfoldId = useId();
+    const { data: me } = useQuery({ ...meQueryOptions(), enabled: isOpen && attendance === 'coming' });
+    const word = isFinished ? 'went' : 'going';
+    const youOnList = attendance === 'coming' ? { name: me?.name ?? 'You', photoUrl: me?.photo_url ?? null } : null;
+    const others =
+        count > 0 ? (
+            <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={unfoldId}
+                onClick={() => setIsOpen(!isOpen)}
+                className="-my-1 inline-flex min-h-11 items-center gap-1.5 rounded-[2px] text-detail text-muted focus-visible:outline-2 focus-visible:outline-ink"
+            >
+                <Faces people={people} />
+                {`${count} ${word}`}
+                <UnfoldChevron isOpen={isOpen} />
+            </button>
+        ) : (
+            <span className="text-detail text-muted">Nobody’s said yet</span>
+        );
+    const unfolded = isOpen ? (
+        <div className="line-open">
+            <PeopleUnfold
+                id={unfoldId}
+                people={people.map(({ person }) => person)}
+                you={youOnList}
+                from={from}
+                more={
+                    count > PEOPLE_UNFOLDED ? (
+                        <Link
+                            to="/jams/$jamId/going"
+                            params={{ jamId }}
+                            state={cameFrom(from)}
+                            className="flex min-h-11 items-center text-body font-semibold text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                        >
+                            {`All ${count} ${word} ›`}
+                        </Link>
+                    ) : null
+                }
+            />
+        </div>
+    ) : null;
 
     if (!canAnswer) {
-        return count > 0 ? <div className="flex min-h-10 items-center border-t border-rule pt-2">{others}</div> : null;
+        return count > 0 ? (
+            <>
+                <div className="flex min-h-10 items-center border-t border-rule pt-2">{others}</div>
+                {unfolded}
+            </>
+        ) : null;
     }
 
     if (answer !== null && !isChanging) {
@@ -181,6 +234,7 @@ export function GoingLine({
                         Change
                     </button>
                 </div>
+                {unfolded}
                 {answer === 'coming' && isAskingWhen ? whenChoices : null}
             </>
         );
@@ -214,7 +268,8 @@ export function GoingLine({
                 </button>
             </span>
             {answer === 'coming' ? whenChoices : null}
-            {others}
+            <span>{others}</span>
+            {unfolded}
         </div>
     );
 }

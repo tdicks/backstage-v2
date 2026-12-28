@@ -58,13 +58,13 @@ describe('JamList', () => {
         await renderWithProviders(
             <JamList
                 jams={[
-                    jam({ id: 1, your_song_count: 1, going: { count: 2, faces: [] }, your_attendance: 'coming', your_sets: yours(1, 'Respect') }),
+                    jam({ id: 1, your_song_count: 1, going: { count: 2, people: [] }, your_attendance: 'coming', your_sets: yours(1, 'Respect') }),
                     jam({
                         id: 2,
                         name: 'Spring jam',
                         starts_on: '2027-03-05',
                         your_song_count: 1,
-                        going: { count: 0, faces: [] },
+                        going: { count: 0, people: [] },
                         your_sets: yours(2, 'Valerie'),
                     }),
                 ]}
@@ -92,7 +92,7 @@ describe('JamList', () => {
                         your_song_count: 4,
                         your_attendance: 'coming',
                         free_parts_count: 6,
-                        going: { count: 3, faces: [] },
+                        going: { count: 3, people: [] },
                         your_sets: setOf(4),
                     }),
                     jam({
@@ -207,7 +207,7 @@ describe('JamList for admins', () => {
         your_arriving_at: null,
         your_check_in: null,
         door: null,
-        going: { count: 0, faces: [] },
+        going: { count: 0, people: [] },
         abilities: {
             set_attendance: true,
             check_in: false,
