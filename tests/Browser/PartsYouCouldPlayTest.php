@@ -29,7 +29,7 @@ it('opens from Home, signs you up from a note that stays put, and sorts by peopl
 
     $page = visit('/')
         ->on()->mobile()
-        ->click('1 more ›')
+        ->click('All 4 ›')
         ->assertSee('Parts you could play')
         ->assertSee('Friday jam')
         ->assertSee('Sam Reid')

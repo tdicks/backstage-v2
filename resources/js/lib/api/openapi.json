@@ -9671,50 +9671,6 @@
                 ],
                 "title": "ForgotPasswordRequest"
             },
-            "GapResource": {
-                "type": "object",
-                "properties": {
-                    "slot_id": {
-                        "type": "integer"
-                    },
-                    "version": {
-                        "type": "integer"
-                    },
-                    "part": {
-                        "type": "string"
-                    },
-                    "song": {
-                        "type": "string"
-                    },
-                    "set_id": {
-                        "type": "integer"
-                    },
-                    "set": {
-                        "type": "string"
-                    },
-                    "jam_id": {
-                        "type": "integer"
-                    },
-                    "jam": {
-                        "type": "string"
-                    },
-                    "starts_on": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "slot_id",
-                    "version",
-                    "part",
-                    "song",
-                    "set_id",
-                    "set",
-                    "jam_id",
-                    "jam",
-                    "starts_on"
-                ],
-                "title": "GapResource"
-            },
             "HandOverSetRequest": {
                 "type": "object",
                 "description": "Who a set is handed over to, and on Undo whether the person handing it back stays a collaborator.",
@@ -9733,6 +9689,148 @@
                     "person_id"
                 ],
                 "title": "HandOverSetRequest"
+            },
+            "HomeGapsResource": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "sets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "run_by": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/PersonResource"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "jam": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "starts_on": {
+                                            "type": "string"
+                                        },
+                                        "day_word": {
+                                            "type": "string",
+                                            "enum": [
+                                                "tonight",
+                                                "today"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "starts_on",
+                                        "day_word"
+                                    ]
+                                },
+                                "people": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PersonResource"
+                                    }
+                                },
+                                "songs": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer"
+                                            },
+                                            "title": {
+                                                "type": "string"
+                                            },
+                                            "artist": {
+                                                "type": "string"
+                                            },
+                                            "open": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "slot_id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "version": {
+                                                            "type": "integer"
+                                                        },
+                                                        "part_id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "part": {
+                                                            "type": "string"
+                                                        },
+                                                        "short_part": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "slot_id",
+                                                        "version",
+                                                        "part_id",
+                                                        "part",
+                                                        "short_part"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "id",
+                                            "title",
+                                            "artist",
+                                            "open"
+                                        ]
+                                    }
+                                },
+                                "more_songs": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "run_by",
+                                "jam",
+                                "people",
+                                "songs",
+                                "more_songs"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "total",
+                    "sets"
+                ],
+                "title": "HomeGapsResource"
             },
             "HomeResource": {
                 "type": "object",
@@ -9761,30 +9859,8 @@
                         }
                     },
                     "gaps": {
-                        "type": "object",
-                        "properties": {
-                            "total": {
-                                "type": "integer"
-                            },
-                            "jam_ids": {
-                                "type": "array",
-                                "description": "Which jams the gaps are at, so \"9 more\" can open the one sheet they're all on.",
-                                "items": {
-                                    "type": "integer"
-                                }
-                            },
-                            "shown": {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/GapResource"
-                                }
-                            }
-                        },
-                        "required": [
-                            "total",
-                            "jam_ids",
-                            "shown"
-                        ]
+                        "description": "Grouped by set as on Parts you could play (agreed 2026-12-28); `total` counts parts, for \"All 9\".",
+                        "$ref": "#/components/schemas/HomeGapsResource"
                     },
                     "since": {
                         "type": "array",
@@ -11190,6 +11266,9 @@
                                             "open"
                                         ]
                                     }
+                                },
+                                "more_songs": {
+                                    "type": "integer"
                                 }
                             },
                             "required": [
@@ -11198,7 +11277,8 @@
                                 "run_by",
                                 "jam",
                                 "people",
-                                "songs"
+                                "songs",
+                                "more_songs"
                             ]
                         }
                     }

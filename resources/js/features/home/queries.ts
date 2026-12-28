@@ -5,7 +5,6 @@ import { sheetKeys } from '@/features/sheet/queries';
 
 export type Home = components['schemas']['HomeResource'];
 export type NeedsYou = components['schemas']['NeedsYouResource'];
-export type Gap = components['schemas']['GapResource'];
 
 export const homeKeys = {
     home: () => ['home'] as const,

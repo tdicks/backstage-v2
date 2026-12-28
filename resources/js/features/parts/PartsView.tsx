@@ -2,7 +2,7 @@ import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { CalendarIcon, UserIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { cameFrom } from '@/components/BackLink';
 import { DeskHeading } from '@/components/DeskHeading';
 import { Fact } from '@/components/Fact';
@@ -10,12 +10,9 @@ import { FilterPills } from '@/components/FilterPills';
 import { PersonFace } from '@/components/PersonFace';
 import { PersonLink } from '@/components/PersonLink';
 import { Placeholder } from '@/components/Placeholder';
-import { Slot } from '@/components/Slot';
-import { useUndo } from '@/components/UndoToast';
-import { useHomeWrite } from '@/features/home/queries';
-import { messageOf } from '@/features/sheet/queries';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
+import { OpenSongs, useSignUpInPlace } from './OpenSongs';
 import { openPartsQueryOptions, type OpenParts, type OpenSet, type OpenSlot, type OpenSong } from './queries';
 
 export type PartsOrder = 'jam' | 'most' | 'fewest';
@@ -67,10 +64,7 @@ export function PartsView({
 }) {
     const { data, isPending } = useQuery(openPartsQueryOptions());
     const [isChoosingOrder, setIsChoosingOrder] = useState(false);
-    // Parts you've taken while here: they stay put as "You" (slot id → its version now, for Undo).
-    const [taken, setTaken] = useState<Record<number, number>>({});
-    const write = useHomeWrite();
-    const { tell, offerUndo } = useUndo();
+    const { taken, signUp, isBusy } = useSignUpInPlace();
 
     if (isPending || data === undefined) {
         return <Placeholder label="Finding parts" rows={3} shape="card" />;
@@ -83,34 +77,7 @@ export function PartsView({
     const isByJam = order === 'jam';
     const orderLabel = orders.find((each) => each.order === order)?.label ?? 'By jam';
 
-    const signUp = (set: OpenSet, song: OpenSong, slot: OpenSlot) => {
-        const jamId = set.jam?.id ?? null;
-
-        write.mutate(
-            { kind: 'sign-up', slotId: slot.slot_id, version: slot.version, jamId },
-            {
-                onSuccess: (updated) => {
-                    setTaken((was) => ({ ...was, [slot.slot_id]: updated.version }));
-                    offerUndo({
-                        message: `You're on ${slot.part.toLowerCase()} for ${song.title}`,
-                        onUndo: () =>
-                            write.mutate(
-                                { kind: 'take-off', slotId: slot.slot_id, version: updated.version, jamId },
-                                {
-                                    onSuccess: (back) => {
-                                        slot.version = back.version;
-                                        setTaken(({ [slot.slot_id]: _gone, ...rest }) => rest);
-                                    },
-                                },
-                            ),
-                    });
-                },
-                onError: (error) => tell(messageOf(error, "Couldn't put your name down. Try again.")),
-            },
-        );
-    };
-
-    const card = (set: OpenSet) => <SetCardWithParts key={set.id} set={set} isJamShown={!isByJam} taken={taken} onSignUp={signUp} isBusy={write.isPending} />;
+    const card = (set: OpenSet) => <SetCardWithParts key={set.id} set={set} isJamShown={!isByJam} taken={taken} onSignUp={signUp} isBusy={isBusy} />;
 
     const onJams = sets.filter((set) => set.jam !== null);
     const looking = sets.filter((set) => set.jam === null);
@@ -268,34 +235,7 @@ function SetCardWithParts({
             ) : (
                 <p className="mt-2 text-detail text-muted">Nobody on it yet</p>
             )}
-            <ul aria-label={`Songs in ${set.name}`} className="mt-2">
-                {set.songs.map((song) => (
-                    <li key={song.id} className="flex items-center justify-between gap-3 border-t border-rule py-2">
-                        <span className="min-w-0">
-                            <b className="block font-semibold">{song.title}</b>
-                            <span className="text-detail text-muted">{song.artist}</span>
-                        </span>
-                        <span className="flex flex-none gap-1.5">
-                            {song.open.map((slot) => (
-                                <Fragment key={slot.slot_id}>
-                                    {slot.slot_id in taken ? (
-                                        <Slot part={slot.part} shortPart={slot.short_part} state="you" className="min-w-[4.5rem]" />
-                                    ) : (
-                                        <Slot
-                                            part={slot.part}
-                                            shortPart={slot.short_part}
-                                            state="free"
-                                            actionLabel={`Sign up for ${slot.part.toLowerCase()} on ${song.title}`}
-                                            onPress={isBusy ? undefined : () => onSignUp(set, song, slot)}
-                                            className="min-w-[4.5rem]"
-                                        />
-                                    )}
-                                </Fragment>
-                            ))}
-                        </span>
-                    </li>
-                ))}
-            </ul>
+            <OpenSongs set={set} taken={taken} onSignUp={onSignUp} isBusy={isBusy} className="mt-2" />
         </article>
     );
 }

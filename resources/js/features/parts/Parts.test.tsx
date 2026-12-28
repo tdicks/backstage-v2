@@ -19,6 +19,7 @@ function openSet(id: number, name: string, people: number, songs: OpenSet['songs
         jam: onJam ? jam : null,
         people: Array.from({ length: people }, (_, index) => person(200 + id * 10 + index, `Player ${id}-${index}`)),
         songs,
+        more_songs: 0,
     };
 }
 

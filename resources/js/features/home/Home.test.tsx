@@ -5,7 +5,7 @@ import { UndoProvider } from '@/components/UndoToast';
 import { authKeys, type Me } from '@/features/auth/queries';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
-import { HomeView } from './HomeView';
+import { HomeView, peopleInWords } from './HomeView';
 import type { Home, NeedsYou } from './queries';
 
 const swapAsk: NeedsYou = {
@@ -29,7 +29,7 @@ function home(changes: Partial<Home> = {}): Home {
         needs_you: [],
         next_jam: null,
         your_parts: [],
-        gaps: { total: 0, jam_ids: [], shown: [] },
+        gaps: { total: 0, sets: [] },
         since: [],
         ...changes,
     };
@@ -245,35 +245,61 @@ describe('Notifications', () => {
     });
 });
 
-describe('Parts you could play', () => {
-    it('puts your name down in one tap, with Undo', async () => {
-        const calls = fakeApi(() => json(200, slotBack));
-        await renderHome(
-            home({
-                gaps: {
-                    total: 4,
-                    jam_ids: [4],
-                    shown: [
-                        {
-                            slot_id: 5,
-                            version: 2,
-                            part: 'Bass',
-                            song: 'Superstition',
-                            set_id: 2,
-                            set: "Priya's set",
-                            jam_id: 4,
-                            jam: 'Friday jam',
-                            starts_on: '2027-01-08',
-                        },
-                    ],
-                },
-            }),
-        );
+describe('Parts you could play (agreed 2026-12-28)', () => {
+    const person = (id: number, name: string) => ({ id, name, kind: 'someone' as const, photo_url: null, attendance: null, is_here: false });
+    const gaps: Home['gaps'] = {
+        total: 9,
+        sets: [
+            {
+                id: 2,
+                name: "Priya's set",
+                run_by: person(1, 'Priya Shah'),
+                jam: { id: 4, name: 'Friday jam', starts_on: '2027-01-08', day_word: 'tonight' },
+                people: [person(1, 'Priya Shah'), person(2, 'Sam Reid'), person(3, 'Dee Walsh'), person(4, 'Ollie Park')],
+                songs: [
+                    { id: 21, title: 'Superstition', artist: 'Stevie Wonder', open: [{ slot_id: 5, version: 2, part_id: 3, part: 'Bass', short_part: null }] },
+                ],
+                more_songs: 1,
+            },
+            {
+                id: 3,
+                name: 'Motown medley',
+                run_by: null,
+                jam: null,
+                people: [],
+                songs: [
+                    { id: 31, title: 'My Girl', artist: 'The Temptations', open: [{ slot_id: 6, version: 1, part_id: 3, part: 'Bass', short_part: null }] },
+                ],
+                more_songs: 0,
+            },
+        ],
+    };
 
-        expect(screen.getByRole('link', { name: '3 more ›' })).toHaveAttribute('href', '/parts');
-        expect(screen.getByText("Priya's set · Friday jam, Fri 8 Jan 2027")).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Put your name down for bass on Superstition' }));
+    it('says who is on each set in first names', () => {
+        expect(peopleInWords([])).toBe('Nobody on it yet');
+        expect(peopleInWords([{ name: 'Priya Shah' }])).toBe('Priya');
+        expect(peopleInWords([{ name: 'Priya Shah' }, { name: 'Sam Reid' }])).toBe('Priya and Sam');
+        expect(peopleInWords([{ name: 'Priya Shah' }, { name: 'Sam Reid' }, { name: 'Dee Walsh' }])).toBe('Priya, Sam and 1 other');
+    });
+
+    it('groups parts by set, links to them all, and names the jam only when it is not your next one', async () => {
+        await renderHome(home({ gaps }));
+
+        expect(screen.getByRole('link', { name: 'All 9 ›' })).toHaveAttribute('href', '/parts');
+        expect(screen.getByRole('link', { name: /Priya's set/ })).toHaveAttribute('href', '/sets/2');
+        expect(screen.getByText('Priya, Sam and 2 others')).toBeInTheDocument();
+        expect(screen.getByText('Friday jam, Fri 8 Jan 2027')).toBeInTheDocument();
+        expect(screen.getByText('Looking for performers')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '1 more song' })).toHaveAttribute('href', '/sets/2');
+    });
+
+    it('signs you up from the note, which stays put as yours, and Undo makes it free again', async () => {
+        const calls = fakeApi(() => json(200, slotBack));
+        await renderHome(home({ gaps }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for bass on Superstition' }));
         expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/5/sign-up'))?.body).toEqual({ version: 2 });
+        expect(await screen.findByRole('group', { name: 'Bass, You' })).toBeInTheDocument();
 
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
         await waitFor(() => expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/5/take-name-off'))?.body).toEqual({ version: 3 }));

@@ -2046,18 +2046,6 @@ export interface components {
             /** Format: email */
             email: string;
         };
-        /** GapResource */
-        GapResource: {
-            slot_id: number;
-            version: number;
-            part: string;
-            song: string;
-            set_id: number;
-            set: string;
-            jam_id: number;
-            jam: string;
-            starts_on: string;
-        };
         /**
          * HandOverSetRequest
          * @description Who a set is handed over to, and on Undo whether the person handing it back stays a collaborator.
@@ -2067,18 +2055,44 @@ export interface components {
             previous_owner_stays?: boolean;
             undo?: boolean;
         };
+        /** HomeGapsResource */
+        HomeGapsResource: {
+            total: number;
+            sets: {
+                id: number;
+                name: string;
+                run_by: components["schemas"]["PersonResource"] | null;
+                jam: {
+                    id: number;
+                    name: string;
+                    starts_on: string;
+                    /** @enum {string} */
+                    day_word: "tonight" | "today";
+                } | null;
+                people: components["schemas"]["PersonResource"][];
+                songs: {
+                    id: number;
+                    title: string;
+                    artist: string;
+                    open: {
+                        slot_id: number;
+                        version: number;
+                        part_id: number;
+                        part: string;
+                        short_part: string | null;
+                    }[];
+                }[];
+                more_songs: number;
+            }[];
+        };
         /** HomeResource */
         HomeResource: {
             needs_you: components["schemas"]["NeedsYouResource"][];
             next_jam: components["schemas"]["JamResource"] | null;
             /** @description Who else is going, for the same going line as the jam's sheet (agreed 2026-12-23). */
             your_parts: components["schemas"]["YourPartResource"][];
-            gaps: {
-                total: number;
-                /** @description Which jams the gaps are at, so "9 more" can open the one sheet they're all on. */
-                jam_ids: number[];
-                shown: components["schemas"]["GapResource"][];
-            };
+            /** @description Grouped by set as on Parts you could play (agreed 2026-12-28); `total` counts parts, for "All 9". */
+            gaps: components["schemas"]["HomeGapsResource"];
             since: components["schemas"]["NoticeResource"][];
         };
         /** InviteResource */
@@ -2393,6 +2407,7 @@ export interface components {
                         short_part: string | null;
                     }[];
                 }[];
+                more_songs: number;
             }[];
         };
         /** PartResource */

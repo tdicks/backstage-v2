@@ -18,13 +18,13 @@ use Illuminate\Support\Collection;
 class OpenPartsResource extends JsonResource
 {
     /**
-     * @return array{parts: list<array{id: int, name: string, open: int, is_yours: bool}>, sets: list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>}>}
+     * @return array{parts: list<array{id: int, name: string, open: int, is_yours: bool}>, sets: list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>, more_songs: int}>}
      */
     public function toArray(Request $request): array
     {
         return [
             'parts' => $this->parts($this->resource['slots'], $this->resource['your_part_ids']),
-            'sets' => $this->sets($this->resource['slots'], $request->user()?->person?->id),
+            'sets' => self::setsFrom($this->resource['slots'], $request->user()?->person?->id),
         ];
     }
 
@@ -51,14 +51,17 @@ class OpenPartsResource extends JsonResource
     }
 
     /**
+     * One entry per set, its songs and open parts in the order the slots came. Home uses it too,
+     * with only the first `$songsShown` songs and how many more there are.
+     *
      * @param  Collection<int, Slot>  $slots
-     * @return list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>}>
+     * @return list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>, more_songs: int}>
      */
-    private function sets(Collection $slots, ?int $me): array
+    public static function setsFrom(Collection $slots, ?int $me, ?int $songsShown = null): array
     {
         return $slots
             ->groupBy(fn (Slot $slot): int => $slot->setSong->set_id)
-            ->map(function (Collection $open) use ($me): array {
+            ->map(function (Collection $open) use ($me, $songsShown): array {
                 /** @var Set $set */
                 $set = $open->first()->setSong->set;
 
@@ -75,6 +78,7 @@ class OpenPartsResource extends JsonResource
                     'people' => PersonResource::collection(self::peopleOn($set, $me))->resolve(),
                     'songs' => $open
                         ->groupBy('set_song_id')
+                        ->take($songsShown)
                         ->map(fn (Collection $songSlots): array => [
                             'id' => $songSlots->first()->setSong->id,
                             'title' => $songSlots->first()->setSong->song->title,
@@ -89,6 +93,7 @@ class OpenPartsResource extends JsonResource
                         ])
                         ->values()
                         ->all(),
+                    'more_songs' => $songsShown === null ? 0 : max(0, $open->unique('set_song_id')->count() - $songsShown),
                 ];
             })
             ->values()
@@ -101,7 +106,7 @@ class OpenPartsResource extends JsonResource
      *
      * @return Collection<int, Person>
      */
-    private static function peopleOn(Set $set, ?int $me): Collection
+    public static function peopleOn(Set $set, ?int $me): Collection
     {
         return collect([$set->owner])
             ->concat($set->setSongs->sortBy('position')->flatMap(fn ($setSong) => $setSong->slots->sortBy('position')->pluck('person')))

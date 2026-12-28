@@ -132,16 +132,42 @@ describe('gaps you could fill', function (): void {
 
         $this->actingAs($jo)->getJson(route('api.v1.home'))
             ->assertJsonPath('data.gaps.total', 2)
-            ->assertJsonPath('data.gaps.jam_ids', [$soon->id, $later->id])
-            ->assertJsonPath('data.gaps.shown.*.slot_id', [$first->id, $wanted->id])
-            ->assertJsonPath('data.gaps.shown.0.set', "Priya's set")
-            ->assertJsonPath('data.gaps.shown.0.song', 'Superstition');
+            ->assertJsonPath('data.gaps.sets.*.name', ["Priya's set", $wanted->setSong->set->name])
+            ->assertJsonPath('data.gaps.sets.0.songs.0.title', 'Superstition')
+            ->assertJsonPath('data.gaps.sets.0.songs.0.open.0.slot_id', $first->id);
+    });
+
+    it('shows two sets, your next jam first with the most people, two songs each (agreed 2026-12-28)', function (): void {
+        $jo = homeMember('Jo', ['keys']);
+        $next = Jam::factory()->create(['starts_on' => now()->addDay()->toDateString()]);
+        Attendance::factory()->for($next)->for($jo->person)->create();
+        $later = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+        Slot::factory()->for(songOnSet(Set::factory()->for($later)->create(['name' => 'Later']), 'Rehab'))->forPart('keys')->free()->create();
+        $quiet = Set::factory()->for($next)->create(['name' => 'Quiet', 'position' => 1]);
+        Slot::factory()->for(songOnSet($quiet, 'Hey Ya!'))->forPart('keys')->free()->create();
+        $busy = Set::factory()->for($next)->create(['name' => 'Busy', 'position' => 2]);
+        foreach (['Valerie', 'Superstition', 'Respect'] as $position => $title) {
+            $song = songOnSet($busy, $title, $position + 1);
+            Slot::factory()->for($song)->forPart('keys')->free()->create();
+            Slot::factory()->for($song)->forPart('drums')->takenBy(homeMember("Player {$position}")->person)->create();
+        }
+        $onIt = songOnSet($busy, 'Already on', 4);
+        Slot::factory()->for($onIt)->forPart('keys')->free()->create();
+        Slot::factory()->for($onIt)->forPart('vocals')->takenBy($jo->person)->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.gaps.total', 5)
+            ->assertJsonPath('data.gaps.sets.*.name', ['Busy', 'Quiet'])
+            ->assertJsonPath('data.gaps.sets.0.songs.*.title', ['Valerie', 'Superstition'])
+            ->assertJsonPath('data.gaps.sets.0.more_songs', 1)
+            ->assertJsonCount(4, 'data.gaps.sets.0.people') // whoever runs it, and the three drummers
+            ->assertJsonPath('data.gaps.sets.1.more_songs', 0);
     });
 
     it('lists none when you have not said what you play', function (): void {
         Slot::factory()->for(songOnSet(Set::factory()->create(), 'Valerie'))->forPart('bass')->free()->create();
 
-        $this->actingAs(homeMember('Jo'))->getJson(route('api.v1.home'))->assertJsonPath('data.gaps', ['total' => 0, 'jam_ids' => [], 'shown' => []]);
+        $this->actingAs(homeMember('Jo'))->getJson(route('api.v1.home'))->assertJsonPath('data.gaps', ['total' => 0, 'sets' => []]);
     });
 });
 

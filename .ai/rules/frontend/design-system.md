@@ -749,9 +749,14 @@ latest three, then "2 more" in place; similar ones aren't grouped yet (left for 
 jam is the jam header in miniature: status dot, name, when and where ("in 4 days"), › to its sheet,
 then the shared `GoingLine` (the same "Are you going?" as the sheet), and "You're on 4 songs ›" to
 the sheet on `?show=yours`; your parts aren't listed on Home. On the night the heading is "Tonight",
-"I'm here" is the one button, then "Next for you" in the Now strip's words. Gaps: up to 3 rows with
-a plain "Sign up" (in place, with Undo), naming the jam only when it isn't your next one, and "N
-more ›" to Parts you could play (below). The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
+"I'm here" is the one button, then "Next for you" in the Now strip's words. Parts you could play
+(grouped by set since 2026-12-28, mock-up https://claude.ai/artifact/7BnZdKcrWbq5o2QXGaEwJq): your
+parts only, the same sets as the page below; up to two sets, the ones at your next jam first with the
+most people first, then later jams, then sets looking for performers; up to two songs each with the
+sheet's free notes, then "1 more song" (to the set). Each set's top (name ›, the jam only when it
+isn't your next one, a face stack with "Priya, Sam and 2 others") is one tap to the set, so names
+there aren't links. The card keeps what it first showed: a note you take turns to "✓ You" in place
+until Home is opened again. "All 9 ›" (counting parts) opens the page. The Home tab shows the count as an amber dot-badge on its icon (`data-needs-you`).
 
 ## Parts you could play (agreed 2026-12-28, mock-up https://claude.ai/artifact/BjtoEmaR47L5eE58McgwNF)
 `/parts`, a subpage of Home ("‹ Home"). Every open part you could sign up for, the same rules as Home's

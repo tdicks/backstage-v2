@@ -11,7 +11,11 @@ import { ago, dayWordTitle, jamDate } from '@/lib/dates';
 import { jamQueryOptions, messageOf } from '@/features/sheet/queries';
 import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
-import { useClearSince, useHomeWrite, type Gap, type Home, type NeedsYou } from './queries';
+import { useClearSince, useHomeWrite, type Home, type NeedsYou } from './queries';
+import { OpenSongs, useSignUpInPlace } from '@/features/parts/OpenSongs';
+import { PersonFace } from '@/components/PersonFace';
+import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { cn } from '@/lib/cn';
 import { filledButton as primaryButton, plainButton } from '@/components/buttons';
 import { SearchEverythingField } from './SearchEverything';
 
@@ -358,24 +362,32 @@ function NextJamCard({ jam }: { jam: NonNullable<Home['next_jam']> }) {
     );
 }
 
-/** Open parts you play that you could put your name in now. Tapping "+ Free" signs you up, with Undo. */
-function GapsCard({ gaps, nextJamId }: { gaps: Home['gaps']; nextJamId: number | null }) {
-    const write = useHomeWrite();
-    const { tell, offerUndo } = useUndo();
-    const more = gaps.total - gaps.shown.length;
+/** "Priya, Sam and 2 others": first names for a set's people on Home (agreed 2026-12-28). */
+export function peopleInWords(people: { name: string }[]): string {
+    const first = (person: { name: string } | undefined) => person?.name.trim().split(/\s+/)[0] ?? '';
 
-    const signUp = (gap: Gap) =>
-        write.mutate(
-            { kind: 'sign-up', slotId: gap.slot_id, version: gap.version, jamId: gap.jam_id },
-            {
-                onSuccess: (slot) =>
-                    offerUndo({
-                        message: `You're on ${lower(gap.part)} for ${gap.song}`,
-                        onUndo: () => write.mutate({ kind: 'take-off', slotId: gap.slot_id, version: slot.version, jamId: gap.jam_id }),
-                    }),
-                onError: (error) => tell(messageOf(error, "Couldn't put your name down. Try again.")),
-            },
-        );
+    if (people.length === 0) {
+        return 'Nobody on it yet';
+    }
+
+    if (people.length <= 2) {
+        return people.map(first).join(' and ');
+    }
+
+    const others = people.length - 2;
+
+    return `${first(people[0])}, ${first(people[1])} and ${others} ${others === 1 ? 'other' : 'others'}`;
+}
+
+/**
+ * Parts you could play, grouped by set as on their own page (agreed 2026-12-28, mock-up
+ * https://claude.ai/artifact/7BnZdKcrWbq5o2QXGaEwJq): up to two sets, a couple of songs each, with
+ * the sheet's free-part notes. Tapping one signs you up with Undo; the card is kept as it first
+ * came, so the note turns to yours in place and nothing moves until Home is opened again.
+ */
+function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: number | null }) {
+    const [gaps] = useState(latest);
+    const { taken, signUp, isBusy } = useSignUpInPlace();
 
     if (gaps.total === 0) {
         return null;
@@ -385,38 +397,59 @@ function GapsCard({ gaps, nextJamId }: { gaps: Home['gaps']; nextJamId: number |
         <section aria-labelledby="gaps">
             <DeskHeading
                 action={
-                    more > 0 ? (
-                        // A page of its own, at one jam or several (agreed 2026-12-28).
-                        <Link to="/parts" state={cameFrom('Home')} className={deskLink}>
-                            {more} more ›
-                        </Link>
-                    ) : null
+                    <Link to="/parts" state={cameFrom('Home')} className={deskLink}>
+                        All {gaps.total} ›
+                    </Link>
                 }
             >
                 <span id="gaps">Parts you could play</span>
             </DeskHeading>
-            <ul className="paper rounded-[4px] px-4 py-1">
-                {gaps.shown.map((gap) => (
-                    <li key={gap.slot_id} className="flex items-center justify-between gap-3 border-t border-rule py-3 text-body first:border-t-0">
-                        <span>
-                            <b>{gap.part}</b> · {gap.song}
-                            {/* The jam only when it isn't your next one (agreed 2026-12-23). */}
-                            <span className="mt-1 block text-detail text-muted">
-                                {gap.jam_id === nextJamId ? gap.set : `${gap.set} · ${gap.jam}, ${jamDate(gap.starts_on)}`}
-                            </span>
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => signUp(gap)}
-                            disabled={write.isPending}
-                            aria-label={`Put your name down for ${lower(gap.part)} on ${gap.song}`}
-                            className="inline-flex min-h-11 shrink-0 items-center font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-45"
+            <div className="paper rounded-[4px] px-4">
+                {gaps.sets.map((set) => (
+                    <article key={set.id} aria-label={set.name} className="border-t border-rule pt-3 first:border-t-0">
+                        {/* The whole top is one tap to the set, as on a folded set card, so the names aren't links here. */}
+                        <Link
+                            to="/sets/$setId"
+                            params={{ setId: set.id }}
+                            state={cameFrom('Home')}
+                            className="-mx-1 block rounded-[2px] px-1 focus-visible:outline-2 focus-visible:outline-ink"
                         >
-                            Sign up
-                        </button>
-                    </li>
+                            <span className="flex items-start justify-between gap-2">
+                                <span className="text-heading">{set.name}</span>
+                                <ChevronRightIcon className="mt-0.5 size-5 flex-none text-muted" aria-hidden="true" />
+                            </span>
+                            {/* The jam only when it isn't your next one (agreed 2026-12-23). */}
+                            {set.jam?.id !== nextJamId || nextJamId === null ? (
+                                <span className="block text-detail text-muted">
+                                    {set.jam ? `${set.jam.name}, ${jamDate(set.jam.starts_on)}` : 'Looking for performers'}
+                                </span>
+                            ) : null}
+                            <span className="mt-2 flex items-center">
+                                {set.people.slice(0, 4).map((person) => (
+                                    <PersonFace
+                                        key={person.id}
+                                        name={person.name}
+                                        photoUrl={person.photo_url}
+                                        className="-ml-1.5 size-7 text-tag ring-2 ring-surface first:ml-0"
+                                    />
+                                ))}
+                                <span className={cn('text-detail text-muted', set.people.length > 0 && 'ml-2')}>{peopleInWords(set.people)}</span>
+                            </span>
+                        </Link>
+                        <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2" />
+                        {set.more_songs > 0 ? (
+                            <Link
+                                to="/sets/$setId"
+                                params={{ setId: set.id }}
+                                state={cameFrom('Home')}
+                                className="-mt-1 mb-1 flex min-h-11 items-center text-detail text-muted underline decoration-muted/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-ink"
+                            >
+                                {set.more_songs === 1 ? '1 more song' : `${set.more_songs} more songs`}
+                            </Link>
+                        ) : null}
+                    </article>
                 ))}
-            </ul>
+            </div>
         </section>
     );
 }

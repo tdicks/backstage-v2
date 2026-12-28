@@ -14,7 +14,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * What Home shows one person: asks waiting on their answer, their next jam and their parts in it,
@@ -23,8 +22,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class Home
 {
-    /** How many gaps Home lists; the rest are a count. */
-    public const int GAPS_SHOWN = 3;
+    public function __construct(private OpenParts $openParts) {}
+
+    /** Sets Home's "Parts you could play" shows (agreed 2026-12-28); the rest are on the page of their own. */
+    public const int GAP_SETS_SHOWN = 2;
+
+    /** Songs shown on each of those sets; the rest are "1 more song". */
+    public const int GAP_SONGS_SHOWN = 2;
 
     /** How many unseen notices Home lists. */
     private const int NOTICES_SHOWN = 20;
@@ -133,35 +137,20 @@ class Home
     }
 
     /**
-     * Open parts you play, on sets taking sign-ups at jams you haven't said "Not going" to, that
-     * you could put your name in now. Soonest jam first.
+     * Open parts you play that you could put your name in now, the same as Parts you could play
+     * (`OpenParts`) on your parts only: soonest jam first, then sets looking for performers.
      *
      * @return Collection<int, Slot>
      */
     public function gaps(User $user, Person $person): Collection
     {
-        $partIds = DB::table('person_parts')->where('person_id', $person->id)->pluck('part_id');
+        $partIds = DB::table('person_parts')->where('person_id', $person->id)->pluck('part_id')->map(fn ($id): int => (int) $id)->all();
 
-        if ($partIds->isEmpty()) {
+        if ($partIds === []) {
             return new Collection;
         }
 
-        return Slot::query()
-            ->whereNull('person_id')
-            ->whereIn('part_id', $partIds)
-            ->whereHas('setSong.set', fn (Builder $set) => $set
-                ->where('is_taking_names', true)
-                ->whereNull('played_at')
-                ->whereHas('jam', fn (Builder $jam) => $jam
-                    ->where('status', '!=', JamStatus::Finished)
-                    ->where('is_taking_names', true)
-                    ->where('starts_on', '>=', today()->toDateString())
-                    ->whereDoesntHave('attendances', fn (Builder $attendance) => $attendance->where('person_id', $person->id)->where('status', AttendanceStatus::NotComing))))
-            ->with(['part', 'asks', 'setSong.song', 'setSong.slots.part', 'setSong.set.jam', 'setSong.set.owner', 'setSong.set.collaborators'])
-            ->get()
-            ->filter(fn (Slot $slot): bool => Gate::forUser($user)->inspect('signUp', $slot)->allowed())
-            ->sortBy(fn (Slot $slot): array => [$slot->setSong->set->jam->starts_on->toDateString(), $slot->setSong->set->position, $slot->setSong->position, $slot->position])
-            ->values();
+        return new Collection($this->openParts->for($user, $person)->filter(fn (Slot $slot): bool => in_array($slot->part_id, $partIds, true))->values()->all());
     }
 
     /**
