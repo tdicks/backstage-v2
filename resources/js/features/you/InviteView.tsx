@@ -50,7 +50,7 @@ export function InviteView({ invite }: { invite: Invite }) {
             setSaid('Link copied. Paste into a message.');
         } catch (error) {
             if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                setSaid(`Couldn't share it. The link is ${invite.url}`);
+                setSaid(`Couldn't share the invite. The link is ${invite.url}`);
             }
         }
     };
@@ -72,7 +72,7 @@ export function InviteView({ invite }: { invite: Invite }) {
                     {said}
                 </p>
             ) : null}
-            <p className="text-detail text-muted">Works {timeLeft(invite.expires_at)}, for anyone you show it to.</p>
+            <p className="text-detail text-muted">Works {timeLeft(invite.expires_at)}, for anyone you show the link to.</p>
         </div>
     );
 }

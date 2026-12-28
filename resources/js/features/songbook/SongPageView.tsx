@@ -351,7 +351,7 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
             await task();
             onClose();
         } catch (problem) {
-            tell(messageOf(problem, "Couldn't add it."));
+            tell(messageOf(problem, "Couldn't add the song."));
         } finally {
             setIsBusy(false);
             void refresh();
@@ -368,11 +368,11 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
                         tone="go"
                         isDim={set.is_on_it}
                         isDisabled={set.is_on_it || isBusy}
-                        label={set.is_on_it ? `${set.name}: already on it` : `Add to ${set.name}`}
+                        label={set.is_on_it ? `${set.name}: already on the set` : `Add to ${set.name}`}
                         title={set.name}
                         detail={
                             (set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned, not scheduled yet') +
-                            (set.is_on_it ? ' · already on it' : set.also_on ? ` · also on ${set.also_on} there` : '')
+                            (set.is_on_it ? ' · already on the set' : set.also_on ? ` · also on ${set.also_on} there` : '')
                         }
                         onClick={() =>
                             void run(async () => {

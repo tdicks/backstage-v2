@@ -17,7 +17,7 @@ function playersSay(players: number | undefined): string {
         return '';
     }
 
-    return players === 1 ? '1 person plays it' : `${players} people play it`;
+    return players === 1 ? '1 person plays this' : `${players} people play this`;
 }
 
 /**

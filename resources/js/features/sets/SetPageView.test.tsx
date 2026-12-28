@@ -212,7 +212,7 @@ describe('Look for performers (agreed 2026-12-26)', () => {
         );
 
         await userEvent.click(await screen.findByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Who can see this set?Only the people on it' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Who can see this set?Only the people on this set' }));
         await userEvent.click(screen.getByRole('button', { name: 'Look for performers' }));
 
         expect(await screen.findByText('Soul corner is looking for performers')).toBeInTheDocument();
@@ -273,7 +273,7 @@ describe('A set on a jam', () => {
         const about = await screen.findByRole('region', { name: 'About Soul corner' });
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam · stays on, songs played' }));
-        expect(screen.getByText('Once anything on a set has been played or skipped, it stays on its jam.')).toBeInTheDocument();
+        expect(screen.getByText('Once anything on a set has been played or skipped, the set stays on its jam.')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Unschedule' })).not.toBeInTheDocument();
     });
 
@@ -321,7 +321,7 @@ describe('A set on a jam', () => {
 
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam · 2nd up of 2' }));
-        expect(screen.getByText('Take it off Friday jam? It keeps its songs and names.')).toBeInTheDocument();
+        expect(screen.getByText('Take this set off Friday jam? The songs and names stay.')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();

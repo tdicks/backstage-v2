@@ -84,7 +84,7 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                             mark(item, null);
                             write.mutate(
                                 { kind: 'take-back', swapAskId: item.id, jamId: item.jam_id },
-                                { onError: (error) => tell(messageOf(error, "Couldn't take it back.")) },
+                                { onError: (error) => tell(messageOf(error, "Couldn't take the part back.")) },
                             );
                         },
                     }),
@@ -153,7 +153,7 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                     ) : (
                                         <>
                                             <b>{item.from}</b> asked you to play {lower(item.part)} on <b>{item.song}</b>
-                                            {item.would_free ? <>. Taking it will free up your {item.would_free} on that song.</> : null}
+                                            {item.would_free ? <>. Taking the part will free up your {item.would_free} on that song.</> : null}
                                         </>
                                     )}
                                 </p>

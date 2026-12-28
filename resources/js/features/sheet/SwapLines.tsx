@@ -96,7 +96,7 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
                 {only.abilities.ask_to_swap && only.would_free.length > 0 ? (
                     <p className="mt-1 text-body text-muted">
                         You're on {listInWords(only.would_free.map((freed) => freed.part.toLowerCase()))} for this song. If {holder} says yes, you'll come off{' '}
-                        {only.would_free.length === 1 ? 'it' : 'those parts'}.
+                        {only.would_free.length === 1 ? 'that part' : 'those parts'}.
                     </p>
                 ) : null}
                 <TrayPair>
@@ -143,7 +143,7 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
                         tone="go"
                         title={slot.part.name}
                         label={`Ask ${holder} for ${slot.part.name.toLowerCase()} on ${songTitle}`}
-                        detail={`Ask ${holder} for it`}
+                        detail={`Ask ${holder} for the part`}
                         onClick={() => ask(slot)}
                     />
                 ))}

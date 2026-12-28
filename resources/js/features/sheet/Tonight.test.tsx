@@ -951,7 +951,7 @@ describe('A free jam', () => {
         await userEvent.click(within(strip).getByRole('button', { name: 'Rename' }));
         await userEvent.type(within(strip).getByRole('textbox', { name: 'Name' }), 'Birthday song for Jo');
         await userEvent.click(within(strip).getByRole('button', { name: 'Save' }));
-        await screen.findByText('Named it Birthday song for Jo');
+        await screen.findByText('Named the free jam Birthday song for Jo');
         expect(calls.find((call) => call.url.endsWith('/free-jam/name'))?.body).toEqual({ name: 'Birthday song for Jo' });
         expect(within(strip).getByText('Birthday song for Jo')).toBeInTheDocument();
 

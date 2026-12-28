@@ -124,7 +124,7 @@ async function renderSheet(sheet: JamSheet) {
 const bodies = (calls: Call[], method: string) => calls.filter((call) => call.method === method).map((call) => call.body);
 
 describe('A set’s description', () => {
-    it('shows under who runs it for everyone', async () => {
+    it('shows under who runs the set for everyone', async () => {
         fakeApi(() => json(200, {}));
         await renderSheet(
             sheetWith(

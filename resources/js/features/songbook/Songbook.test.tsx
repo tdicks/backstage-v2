@@ -377,7 +377,7 @@ describe("A song's page", () => {
         expect(screen.getByRole('button', { name: 'Not a standard' })).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: '+ Add to one of your sets' }));
-        expect(screen.getByRole('button', { name: 'Heavy hour: already on it' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Heavy hour: already on the set' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Add to Soul corner' })).toHaveTextContent('also on Heavy hour there');
         await userEvent.click(screen.getByRole('button', { name: 'Add to Soul corner' }));
 

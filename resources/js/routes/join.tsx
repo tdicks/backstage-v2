@@ -60,7 +60,7 @@ function JoinPage() {
                 />
             ) : inviteRanOut ? (
                 <>
-                    <Said>That invite has run out. Ask whoever gave it to you for tonight’s, or join on your own and confirm your email first.</Said>
+                    <Said>That invite has run out. Ask whoever gave you the invite for tonight’s, or join on your own and confirm your email first.</Said>
                     <button type="button" onClick={dropInvite} className={filledButton}>
                         Join on my own
                     </button>

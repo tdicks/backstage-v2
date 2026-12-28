@@ -65,7 +65,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
                     onCancel={() => setOpenRow(null)}
                     onSave={(changes) => {
                         setOpenRow(null);
-                        save(changes, changes.name ? `Renamed it ${changes.name}` : 'Saved the description');
+                        save(changes, changes.name ? `Renamed the jam ${changes.name}` : 'Saved the description');
                     }}
                 />
             </OptionRow>
@@ -80,7 +80,7 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
                     onCancel={() => setOpenRow(null)}
                     onSave={(changes) => {
                         setOpenRow(null);
-                        save(changes, 'Changed when it is');
+                        save(changes, 'Changed the jam’s time');
                     }}
                 />
             </OptionRow>

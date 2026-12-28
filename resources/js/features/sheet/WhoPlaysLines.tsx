@@ -289,7 +289,7 @@ export function SwapToLine({
         <Tray label={`Swap to ${part}?`}>
             <p className="mt-1 text-body">
                 You're on <strong className="font-semibold">{listInWords(freeing)}</strong> for this song. Taking {part} will{' '}
-                {freeing.length === 1 ? 'free it up' : 'free up those parts'} for someone else.
+                {freeing.length === 1 ? 'free up that part' : 'free up those parts'} for someone else.
             </p>
             {keeping.length > 0 ? <p className="text-detail text-muted">You'd keep {listInWords(keeping)}.</p> : null}
             <TrayPair>

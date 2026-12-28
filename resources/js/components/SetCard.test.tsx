@@ -6,7 +6,7 @@ import { SetSongRow } from './SetSongRow';
 import { Slot } from './Slot';
 
 describe('SetCard', () => {
-    it('shows the set, who runs it, and its songs with their slots, with no badge while sign-ups are open', () => {
+    it('shows the set, who runs the set, and its songs with their slots, with no badge while sign-ups are open', () => {
         render(
             <SetCard title="Early doors" organiser="Priya" isTakingNames>
                 <SetSongRow title="Valerie" artist="Amy Winehouse">
@@ -61,7 +61,7 @@ describe('SetCard', () => {
         expect(who).toHaveTextContent('Priya’s set, with you, Jo, Sam, Alex, Kerry and Dee');
     });
 
-    it('folds to its name, who runs it and the facts, and the name opens it', async () => {
+    it('folds to its name, who runs the set and the facts, and the name opens it', async () => {
         const toggle = vi.fn();
         const { rerender } = render(
             <SetCard

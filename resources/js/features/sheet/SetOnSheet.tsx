@@ -579,17 +579,17 @@ export function SetOnSheet({
             {set.is_planned && abilities.look_for_performers ? (
                 <OptionRow
                     label="Who can see this set?"
-                    detail={set.is_looking_for_performers ? 'Everyone · looking for performers' : 'Only the people on it'}
+                    detail={set.is_looking_for_performers ? 'Everyone · looking for performers' : 'Only the people on this set'}
                     isOpen={openRow === 'looking'}
                     onClick={() => toggleRow('looking')}
                 >
                     {set.is_looking_for_performers ? (
-                        <RowAction words="It’s on the Sets page for everyone. Names already on it stay if you stop." onClick={toggleLooking}>
+                        <RowAction words="This set is on the Sets page for everyone. Names already on the set stay if you stop." onClick={toggleLooking}>
                             Stop looking
                         </RowAction>
                     ) : (
                         <div className="-mt-1 pb-2">
-                            <p className="text-body">Shows it on the Sets page so anyone can sign up for its open parts.</p>
+                            <p className="text-body">Shows this set on the Sets page so anyone can sign up for the open parts.</p>
                             <button type="button" onClick={toggleLooking} className={cn(filledButton, 'mt-2')}>
                                 Look for performers
                             </button>
@@ -604,7 +604,7 @@ export function SetOnSheet({
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
-                    <RowAction words={`Take it off ${sheet?.name ?? 'the jam'}? It keeps its songs and names.`} onClick={unschedule}>
+                    <RowAction words={`Take this set off ${sheet?.name ?? 'the jam'}? The songs and names stay.`} onClick={unschedule}>
                         Unschedule
                     </RowAction>
                 </OptionRow>
@@ -617,7 +617,7 @@ export function SetOnSheet({
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
-                    <p className="text-body text-muted">Once anything on a set has been played or skipped, it stays on its jam.</p>
+                    <p className="text-body text-muted">Once anything on a set has been played or skipped, the set stays on its jam.</p>
                 </OptionRow>
             ) : null}
             {canResetPlayed ? (

@@ -778,7 +778,7 @@ until Home is opened again. "All 9 ›" (counting parts) opens the page. The Hom
 `/parts`, a subpage of Home ("‹ Home"). Every open part you could sign up for, the same rules as Home's
 gaps plus sets looking for performers, leaving out songs you're already on; anyone can take any part. Grouped **by set**, not by part, so
 nobody shows twice: one paper card per set with its name and › to the set, who runs it, everyone on
-it once (faces and name links) or "Nobody on it yet", then only the songs with a matching open part,
+it once (faces and name links) or "Nobody playing yet", then only the songs with a matching open part,
 each with the sheet's free `Slot` notes. Part pills in one sideways row: "Your parts" first and the
 default, then your parts, a thin rule, then the rest, each group most open first; one at a time, in
 the address (`?part=`). Count on the left ("3 sets · 5 parts"), order on the right: **By jam**
@@ -879,7 +879,7 @@ library.
   from the directory" carry over in the import.
 - Person card (`/people/:id`, a page; back goes where you came from, else People): face, name,
   "Plays vocals, keys" (left out when they haven't said), their few words on page colour,
-  Coming up (their sets on jams still to come: "Friday jam, Fri 9 Jan · runs it · vocals on 4
+  Coming up (their sets on jams still to come: "Friday jam, Fri 9 Jan · runs the set · vocals on 4
   songs"; planned sets stay private) and "On N sets since joining" (sets at jams that have
   happened; left out at 0). On your own card, what's missing is an amber "+" prompt to About you;
   About you ends with "See your card as others do ›". Guests' cards open; former members' don't.

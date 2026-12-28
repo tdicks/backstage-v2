@@ -20,7 +20,7 @@ type CardSet = PersonCard['sets'][number];
 function setInWords(set: CardSet): string {
     return [
         `${set.jam}, ${jamDate(set.starts_on)}`,
-        set.role === 'runs' ? 'runs it' : set.role === 'helps' ? 'helps run it' : null,
+        set.role === 'runs' ? 'runs the set' : set.role === 'helps' ? 'helps run the set' : null,
         set.parts.map((each) => `${each.part.toLowerCase()} on ${each.songs} ${each.songs === 1 ? 'song' : 'songs'}`).join(', ') || null,
     ]
         .filter(Boolean)

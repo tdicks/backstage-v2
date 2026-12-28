@@ -196,7 +196,7 @@ export function SetsView({
                         <p className="font-semibold">{filter === 'planned' ? 'No planned sets' : 'No sets yet'}</p>
                         <p className="mt-1 text-body text-muted">
                             {filter === 'planned'
-                                ? 'Plan a set before it’s scheduled. Only the people on it can see it until then.'
+                                ? 'Plan a set ahead of any jam. Only the people on a planned set can see the set.'
                                 : 'Sets you run, collaborate on or play in.'}
                         </p>
                     </div>

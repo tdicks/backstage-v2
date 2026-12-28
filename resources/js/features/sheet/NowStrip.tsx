@@ -115,7 +115,10 @@ export function useNight(sheet: JamSheet) {
         void write({ kind: 'name-free-jam', name }).then(
             (answer) =>
                 answer &&
-                offerUndo({ message: name ? `Named it ${name}` : 'Back to Free jam', onUndo: () => void write({ kind: 'name-free-jam', name: was }) }),
+                offerUndo({
+                    message: name ? `Named the free jam ${name}` : 'Back to Free jam',
+                    onUndo: () => void write({ kind: 'name-free-jam', name: was }),
+                }),
         );
     };
 

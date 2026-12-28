@@ -110,7 +110,7 @@ describe('What you play', () => {
         await screen.findByRole('button', { name: 'Vocals' });
         await userEvent.type(screen.getByLabelText(/^Something else/), 'sax');
         const matches = screen.getByRole('list', { name: 'Matching parts' });
-        expect(within(matches).getByText('4 people play it')).toBeInTheDocument();
+        expect(within(matches).getByText('4 people play this')).toBeInTheDocument();
         expect(within(matches).queryByText(/\+ Add/)).not.toBeInTheDocument();
         await userEvent.click(within(matches).getByRole('button', { name: /^Saxophone/ }));
 

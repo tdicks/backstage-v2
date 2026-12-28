@@ -432,7 +432,7 @@ describe('running a set, with a part that clashes with yours', () => {
         await userEvent.click(within(picker).getByRole('button', { name: 'Swap to drums' }));
 
         const line = screen.getByRole('group', { name: 'Swap to drums?' });
-        expect(line).toHaveTextContent("You're on lead guitar for this song. Taking drums will free it up for someone else.");
+        expect(line).toHaveTextContent("You're on lead guitar for this song. Taking drums will free up that part for someone else.");
         await userEvent.click(within(line).getByRole('button', { name: 'Swap to drums' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/slots/3/sign-up']);

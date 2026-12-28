@@ -84,7 +84,7 @@ describe('PersonCardView', () => {
         expect(screen.getByText('Plays vocals, keys')).toBeInTheDocument();
         expect(screen.getByText('Soul, funk and anything with a key change.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Soul corner/ })).toHaveAttribute('href', '/sets/9');
-        expect(screen.getByText(/runs it · vocals on 4 songs/)).toBeInTheDocument();
+        expect(screen.getByText(/runs the set · vocals on 4 songs/)).toBeInTheDocument();
         expect(screen.getByText('On 23 sets since joining')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: /Add a photo/ })).not.toBeInTheDocument();
     });

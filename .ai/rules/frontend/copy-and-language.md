@@ -35,13 +35,15 @@ technical; screens, notifications and error messages may not.
   name on Valerie".
 - Name the thing instead of "it": "this set", "this song", or just "this" when space is short
   ("Nobody knows this song yet", "Only the people on this set see this until scheduled"). Asked for in
-  issue #3, 2026-12-21.
+  issue #3, 2026-12-21, and swept again 2026-12-28 ("Nobody playing yet", "Ask Sam for the part",
+  "Take this set off Friday jam?", "runs the set"). Keep "it" only where it can't be misread, such
+  as "the link … tap it" in emails.
 - Who runs a set is one sentence with bold names: "**Your set**, with **Jo** and **Sam**",
   "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more" (you first; after three, "N more", which
   opens the rest on the sheet). Tapping a name removes nobody; removing a collaborator is under the set's options (the cog).
 - Settings (agreed 2026-12-27): a row's heading never changes; only its value does. The heading is a
   fixed question or noun ("Who can see this set?", "Which jam is this set for?", "Sign-ups",
-  "Venue"); the value says what's set, in a word or two ("Only the people on it", "Not scheduled
+  "Venue"); the value says what's set, in a word or two ("Only the people on this set", "Not scheduled
   yet", "Open"/"Closed", "Shown"/"Hidden", "None"). Explanations belong inside the opened row, if anywhere.
 - Controls are declarative: "Not played", "Not here", "Not going". No conversational phrasing such
   as "after all".

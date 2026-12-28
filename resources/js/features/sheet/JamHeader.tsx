@@ -30,7 +30,7 @@ const detailLink =
     'inline-flex min-h-11 items-center gap-2 text-body font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 function setsInWords(count: number): string {
-    return count === 1 ? 'Its set, and everyone’s names on it' : `All ${count} sets on it, and everyone’s names on them`;
+    return count === 1 ? 'The jam’s set, and everyone’s names on the set' : `All ${count} sets at the jam, and everyone’s names on them`;
 }
 
 /**

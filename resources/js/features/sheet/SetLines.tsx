@@ -116,7 +116,7 @@ export function NewSong({
             </label>
             <input id={artistId} autoFocus={writtenAs === null} value={artist} onChange={(event) => setArtist(event.target.value)} className={field} />
             <ArtistSuggestions typed={artist} onPick={setArtist} />
-            <p className="w-full text-body text-muted">It starts with vocals, guitar, bass and drums; change the parts on the sheet.</p>
+            <p className="w-full text-body text-muted">The song starts with vocals, guitar, bass and drums; change the parts on the sheet.</p>
             {addToSongbook.isError ? <p className="w-full text-body text-problem">{messageOf(addToSongbook.error, "Couldn't add the song.")}</p> : null}
             <span className="flex w-full items-center justify-end gap-4">
                 <button type="button" onClick={onCancel} className={plainButton}>

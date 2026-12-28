@@ -127,7 +127,7 @@ function Results({
                                 <>
                                     <Marked text={song.artist} typed={typed} />
                                     {song.you_on ? (
-                                        <span className="font-semibold text-you-ink"> · You're on it at {song.you_on}</span>
+                                        <span className="font-semibold text-you-ink"> · You're playing at {song.you_on}</span>
                                     ) : song.is_standard ? (
                                         ' · Standard'
                                     ) : null}
@@ -351,7 +351,7 @@ export function SearchEverythingLayer({ onClose }: { onClose: () => void }) {
                     {isNothing ? (
                         <div className="mt-6 flex flex-col gap-2 text-body">
                             <p className="font-semibold">Nothing called “{asked}” yet.</p>
-                            <p className="text-desk-muted">It isn’t a song in the songbook, a set, a jam or a member.</p>
+                            <p className="text-desk-muted">No song in the songbook, set, jam or member matches.</p>
                             <p>
                                 <Link
                                     to="/songbook"

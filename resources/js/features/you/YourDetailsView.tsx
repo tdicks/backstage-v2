@@ -36,7 +36,7 @@ function NameForm({ me }: { me: Me }) {
         <form onSubmit={save} noValidate className="flex flex-col gap-3">
             <AuthField
                 label="Your name"
-                hint="as it shows on the sheet"
+                hint="as your name shows on the sheet"
                 type="text"
                 autoComplete="name"
                 value={name}

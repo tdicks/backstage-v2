@@ -124,7 +124,7 @@ describe('Invite someone', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Share link' }));
 
         expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: invite.url }));
-        expect(screen.getByText(/Works for the next (2|3) hours, for anyone you show it to/)).toBeInTheDocument();
+        expect(screen.getByText(/Works for the next (2|3) hours, for anyone you show the link to/)).toBeInTheDocument();
     });
 
     it('says how long the link has left in hours, then minutes', () => {

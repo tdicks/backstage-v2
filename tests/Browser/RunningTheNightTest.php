@@ -251,7 +251,7 @@ it('puts on a free jam, names it, and starts the next set from it', function ():
         ->click('button:text-is("Rename")')
         ->type('input[aria-label="Name"]', 'Birthday song for Jo')
         ->click('button:text-is("Save")')
-        ->assertSee('Named it Birthday song for Jo')
+        ->assertSee('Named the free jam Birthday song for Jo')
         ->screenshot(filename: 'free-jam');
 
     expect($jam->fresh()->free_jam_name)->toBe('Birthday song for Jo');

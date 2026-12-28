@@ -213,7 +213,7 @@ export function SongbookView({
                     {settledSearch !== ''
                         ? 'Nothing in the songbook matches.'
                         : tab === 'yours'
-                          ? "Say what you can play on a song's page and it shows here."
+                          ? "Say what you can play on a song's page and the song shows here."
                           : 'Nothing here yet.'}
                 </p>
             ) : null}

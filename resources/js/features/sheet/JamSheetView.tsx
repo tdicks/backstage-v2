@@ -226,7 +226,7 @@ export function SongOnSheet({
                             tone="problem"
                             title={slot.part.name}
                             label={`Remove ${slot.part.name.toLowerCase()}`}
-                            detail={slot.person ? `${slot.person.kind === 'you' ? 'You come' : `${slot.person.name} comes`} off too` : 'Nobody’s on it'}
+                            detail={slot.person ? `${slot.person.kind === 'you' ? 'You come' : `${slot.person.name} comes`} off too` : 'Nobody’s on this part'}
                             onClick={() => rubOutPart(slot)}
                         />
                     ))}
@@ -841,7 +841,7 @@ export function JamSheetView({
                         ? 'You’re not on any sets yet.'
                         : filter === 'mine'
                           ? 'No open parts you play right now.'
-                          : 'No open parts. Every part has someone on it.'}
+                          : 'No open parts. Every part has someone.'}
                 </p>
             ) : null}
 

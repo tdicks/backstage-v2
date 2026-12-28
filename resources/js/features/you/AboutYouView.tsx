@@ -147,7 +147,7 @@ function Bio({ me }: { me: Me }) {
             <label htmlFor={id} className="block text-body font-bold">
                 A few words about you
             </label>
-            <p className="mb-2 text-detail text-muted">Bands you're in, what you like to play. Everyone in Backstage can see it.</p>
+            <p className="mb-2 text-detail text-muted">Bands you're in, what you like to play. Everyone in Backstage can see what you write.</p>
             <textarea
                 id={id}
                 name="bio"

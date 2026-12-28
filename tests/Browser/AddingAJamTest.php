@@ -76,7 +76,7 @@ it("changes a jam's start time from its cog, offered 6pm, without opening the da
         ->click('button:has-text("When")')
         ->assertValue('input[name="start_time"]', '18:00')
         ->click('button[type="submit"]:has-text("Save")')
-        ->assertSee('Changed when it is')
+        ->assertSee('Changed the jam’s time')
         ->assertSee('6pm')
         ->assertNoJavaScriptErrors();
 

@@ -162,7 +162,7 @@ export function PartsView({
                             <h2 id="looking" className="text-section text-desk-ink">
                                 Looking for performers
                             </h2>
-                            <p className="-mt-1 text-detail text-desk-muted">Not on a jam yet. You go with the set when it's put on one.</p>
+                            <p className="-mt-1 text-detail text-desk-muted">Not on a jam yet. You’ll play when the set is put on a jam.</p>
                             {looking.map(card)}
                         </section>
                     ) : null}

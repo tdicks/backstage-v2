@@ -79,7 +79,7 @@ function ConfirmEmailPage() {
             <Said>
                 {wasInvited ? 'It’s been two weeks since you joined. Tap the link we sent to ' : 'We sent a link to '}
                 <b className="text-ink">{me.email}</b>
-                {wasInvited ? ' and you’re back in.' : '. Tap it and you’re in.'}
+                {wasInvited ? ' and you’re back in.' : '. Tap the link and you’re in.'}
             </Said>
             <button
                 type="button"
