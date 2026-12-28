@@ -37,7 +37,8 @@ technical; screens, notifications and error messages may not.
   ("Nobody knows this song yet", "Only the people on this set see this until scheduled"). Asked for in
   issue #3, 2026-12-21, and swept again 2026-12-28 ("Nobody playing yet", "Ask Sam for the part",
   "Take this set off Friday jam?", "runs the set"). Keep "it" only where it can't be misread, such
-  as "the link … tap it" in emails.
+  as "the link … tap it" in emails. This applies to all future language, everywhere (agreed
+  2026-12-28); it's item 10 of the Design check.
 - Who runs a set is one sentence with bold names: "**Your set**, with **Jo** and **Sam**",
   "**Priya**'s set, with **you**, **Jo**, **Sam** and 4 more" (you first; after three, "N more", which
   opens the rest on the sheet). Tapping a name removes nobody; removing a collaborator is under the set's options (the cog).

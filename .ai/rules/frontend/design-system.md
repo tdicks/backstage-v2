@@ -24,6 +24,11 @@ rather than letting it through quietly.
 9. **Copy** (`copy-and-language.md`): a setting's heading never changes, only its value; values are a
    word or two; controls are declarative ("Not played"); "Delete" for sets and songs, "Remove" for
    parts and names; "Collaborator", never "helper"; leave out what someone hasn't filled in.
+10. **Name the thing, never "it"** (agreed 2026-12-28, a standing rule for all new copy: screens,
+   toasts, errors, server messages, back office and emails): "this set", "the part", "the jam",
+   "the song", "the invite" ("Take this set off Friday jam?", "Ask Sam for the part", "Nobody
+   playing yet"). Read every new line asking "what is 'it'?"; if the answer is a thing, write the
+   thing. "It" stays only where nothing else could be meant, such as "the link … tap it".
 
 ## Colours mean things
 Use the tokens, never raw colours, so meaning stays consistent.
