@@ -34,6 +34,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   who added or asked for what), then `RemoveMember` closes the other account. The kept account keeps
   its own name, email, password and permissions. Any new column pointing at a person must be added
   to `MovePersonHistory`.
+- Sets (2026-12-29, `SetResource`): every set, tabs Scheduled / Planned / Past / Deleted, including
+  planned sets the admin isn't on. Edit (UpdateSet, plus `RunTheNight::aim`), Collaborators (`Helpers`),
+  Move to a jam (`MoveSetToJam`, take off then put on), Delete / Bring back (`RubOutSet`), all with
+  `correcting: true`, so the `correct` rule (any admin) applies instead of the app's.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

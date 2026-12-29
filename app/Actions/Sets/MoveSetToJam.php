@@ -20,9 +20,10 @@ class MoveSetToJam
 {
     public function __construct(private Notices $notices) {}
 
-    public function putOn(User $user, Set $set, Jam $jam): Set
+    /** `$correcting`: an admin in the back office, onto any jam. */
+    public function putOn(User $user, Set $set, Jam $jam, bool $correcting = false): Set
     {
-        Gate::forUser($user)->authorize('putOnJam', [$set->loadMissing('collaborators'), $jam]);
+        Gate::forUser($user)->authorize(...($correcting ? ['correct', $set] : ['putOnJam', [$set->loadMissing('collaborators'), $jam]]));
 
         DB::transaction(function () use ($set, $jam): void {
             $set->forceFill([
@@ -46,9 +47,9 @@ class MoveSetToJam
         return Set::loadForSheet($set, $user->person);
     }
 
-    public function takeOff(User $user, Set $set): Set
+    public function takeOff(User $user, Set $set, bool $correcting = false): Set
     {
-        Gate::forUser($user)->authorize('takeOffJam', $set->loadMissing(['jam', 'collaborators']));
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'takeOffJam', $set->loadMissing(['jam', 'collaborators']));
 
         // Before it leaves: the host or an admin doing it tells the owner (agreed 2026-12-24), after
         // the jam has finished too.

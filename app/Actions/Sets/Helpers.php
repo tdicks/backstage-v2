@@ -18,9 +18,10 @@ class Helpers
 {
     public function __construct(private Notices $notices) {}
 
-    public function add(User $user, Set $set, Person $person): Set
+    /** `$correcting`: an admin in the back office, on any set. */
+    public function add(User $user, Set $set, Person $person, bool $correcting = false): Set
     {
-        Gate::forUser($user)->authorize('manageHelpers', $set->loadMissing(['jam', 'collaborators']));
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manageHelpers', $set->loadMissing(['jam', 'collaborators']));
 
         if ($person->isGuest() || $person->isAnonymised()) {
             throw ValidationException::withMessages(['person_id' => 'Only people with an account can collaborate on a set.']);
@@ -39,10 +40,10 @@ class Helpers
         return $set;
     }
 
-    public function remove(User $user, Set $set, Person $person): Set
+    public function remove(User $user, Set $set, Person $person, bool $correcting = false): Set
     {
         $set->loadMissing(['jam', 'collaborators']);
-        Gate::forUser($user)->authorize($person->id === $user->person->id ? 'leave' : 'manageHelpers', $set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : ($person->id === $user->person->id ? 'leave' : 'manageHelpers'), $set);
 
         $detached = $set->collaborators()->detach($person->id);
         $set->unsetRelation('collaborators');
