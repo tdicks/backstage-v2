@@ -2,6 +2,7 @@ import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { CheckIcon, QueueListIcon } from '@heroicons/react/24/outline';
 import { Children, useId, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { DeskHeading } from './DeskHeading';
 import { Fact } from './Fact';
 import { FreeParts } from './FreeParts';
 import { signUpsClosed, StatusDot } from '@/lib/status';
@@ -178,9 +179,9 @@ export function SetCard({
                     {options ? <div className="mt-2">{options}</div> : null}
                     {note}
                 </section>
-                <div className="-mb-1 flex items-baseline justify-between gap-3 text-desk-ink">
-                    <h2 className="text-body font-bold text-desk-muted">Songs</h2>
-                    <span className="text-detail text-desk-muted">{summary}</span>
+                {/* The same size as the desk headings elsewhere, one level under the set's name (agreed 2026-12-29). */}
+                <div className="-mb-1">
+                    <DeskHeading action={<span className="text-detail text-desk-muted">{summary}</span>}>Songs</DeskHeading>
                 </div>
                 {/* Editing someone else's set marks the songs too: Edit unlocks them as well (agreed 2026-12-24). */}
                 <article className={cn('paper rounded-[4px] px-4 py-1', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>

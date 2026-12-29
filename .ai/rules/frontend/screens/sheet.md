@@ -55,6 +55,8 @@ until tapped). After that it's changed under the jam's cog.
 - A desk heading (`DeskHeading`, h2) "Sets and songs" sits between the jam's box and the search field,
   always: before, on and after the night, and with no sets yet. No count beside it ("All sets 3"
   under it gives the number). Set names under it are h3, their songs h4.
+- On a set's own page, "Songs" is the same desk heading (h2, with "2 songs · 5 open parts" on its
+  right), under the set's name (h1) and over its songs (h3).
 
 ## Jam card (agreed 2026-12-23, mock-up https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY)
 - One `JamCard` for a jam coming up or on now, on Jams and Home. The name (no icon, › beside it),

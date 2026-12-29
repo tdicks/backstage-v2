@@ -137,6 +137,23 @@ afterEach(() => {
 });
 
 describe('A planned set', () => {
+    it('heads the songs "Songs" at the desk heading size, with headings that step down one level at a time (agreed 2026-12-29)', async () => {
+        const set = plannedSet();
+        fakeApi(() => json(200, { data: set }));
+        await renderWithProviders(
+            <UndoProvider>
+                <SetPageView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        expect(await screen.findByRole('heading', { level: 2, name: 'Songs' })).toHaveClass('text-section');
+        const levels = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((heading) => Number(heading.tagName[1]));
+        expect(levels[0]).toBe(1);
+        expect(levels).toContain(3);
+        levels.forEach((level, index) => expect(level - (levels[index - 1] ?? 0)).toBeLessThanOrEqual(1));
+    });
+
     it('shows who can see it, and puts it on the jam you pick', async () => {
         const set = plannedSet();
         const calls = fakeApi((call) => {
