@@ -22,6 +22,8 @@ const sam: Me = {
     can_invite: true,
     is_admin: false,
     is_guest: false,
+    tips: null,
+    tips_seen: [],
     person_id: 1,
     bio: null,
     photo_url: null,

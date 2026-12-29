@@ -6997,6 +6997,183 @@
                 }
             }
         },
+        "/me/tips": {
+            "put": {
+                "operationId": "v1.me.tips.update",
+                "summary": "Tips on or off",
+                "tags": [
+                    "Tips"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTipsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`MeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/me/tips/seen": {
+            "post": {
+                "operationId": "v1.me.tips.seen",
+                "summary": "One page's tips have been seen: put away, or read to the end",
+                "tags": [
+                    "Tips"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SeenTipsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`MeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.me.tips.again",
+                "summary": "\"Show all tips again\": every page shows its tips once more",
+                "tags": [
+                    "Tips"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`MeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/jams/{jam}/tonight/start": {
             "post": {
                 "operationId": "v1.tonight.start",
@@ -10930,6 +11107,16 @@
                                 "name"
                             ]
                         }
+                    },
+                    "tips": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "tips_seen": {
+                        "type": "array",
+                        "items": {}
                     }
                 },
                 "required": [
@@ -10949,7 +11136,9 @@
                     "bio",
                     "photo_url",
                     "show_in_people",
-                    "parts"
+                    "parts",
+                    "tips",
+                    "tips_seen"
                 ],
                 "title": "MeResource"
             },
@@ -12211,6 +12400,19 @@
                 ],
                 "title": "SearchSongResource"
             },
+            "SeenTipsRequest": {
+                "type": "object",
+                "description": "Marking one page's tips as seen.",
+                "properties": {
+                    "page": {
+                        "$ref": "#/components/schemas/TipPage"
+                    }
+                },
+                "required": [
+                    "page"
+                ],
+                "title": "SeenTipsRequest"
+            },
             "SetAttendanceRequest": {
                 "type": "object",
                 "description": "An answer to \"Are you going?\".",
@@ -13281,6 +13483,17 @@
                 ],
                 "title": "SwapBackRequest"
             },
+            "TipPage": {
+                "type": "string",
+                "description": "The pages that have intro tips (agreed 2026-12-29): the ones people land on most. The wording lives in the app (`resources/js/features/tips/tips.ts`); the server only remembers which pages' tips each person has seen.\n",
+                "enum": [
+                    "home",
+                    "jam",
+                    "set",
+                    "songbook"
+                ],
+                "title": "TipPage"
+            },
             "UpdateAboutYouRequest": {
                 "type": "object",
                 "properties": {
@@ -13504,6 +13717,19 @@
                     }
                 },
                 "title": "UpdateSongRequest"
+            },
+            "UpdateTipsRequest": {
+                "type": "object",
+                "description": "Turning intro tips on or off: the answer to Home's question, or the switch in You \u203a Preferences.",
+                "properties": {
+                    "on": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "on"
+                ],
+                "title": "UpdateTipsRequest"
             },
             "UpdateVenueRequest": {
                 "type": "object",

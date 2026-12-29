@@ -163,6 +163,10 @@ type SetOnSheetProps = {
     layout?: 'card' | 'page';
     /** Page: beside the name. */
     status?: ReactNode;
+    /** Page: right of the name (the tips question mark). */
+    titleAside?: ReactNode;
+    /** Page: under the name (intro tips). */
+    tips?: ReactNode;
     /** Page: where the set sits, first in its box. */
     where?: ReactNode;
     /** Card: "Manage set ›" or "View set ›", above the songs once it's open. */
@@ -202,6 +206,8 @@ export function SetOnSheet({
     note,
     layout = 'card',
     status,
+    titleAside,
+    tips,
     where,
     openLink,
     isOpen,
@@ -641,6 +647,8 @@ export function SetOnSheet({
         <SetCard
             layout={layout}
             status={status}
+            titleAside={titleAside}
+            tips={tips}
             where={where}
             openLink={openLink}
             isOpen={isOpen}

@@ -5,6 +5,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Count } from '@/lib/status';
 import { useUndo } from '@/components/UndoToast';
 import { DeskHeading } from '@/components/DeskHeading';
+import { TitleWithTips, usePageTips } from '@/features/tips/PageTips';
 import { JamCard } from '@/components/JamCard';
 import { meQueryOptions } from '@/features/auth/queries';
 import { ago, dayWordTitle, jamDate } from '@/lib/dates';
@@ -509,12 +510,16 @@ export function HomeView({ home, onSearch }: { home: Home; onSearch?: () => void
     // The app shell has already loaded who you are; Home only reads it.
     const { data: me } = useQuery({ ...meQueryOptions(), enabled: false });
     const firstName = me?.name.trim().split(/\s+/)[0];
+    const tips = usePageTips('home');
     const isEmpty = home.needs_you.length === 0 && home.since.length === 0 && home.next_jam === null && home.gaps.total === 0;
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
             {/* A greeting as the page's header, like the other places' titles (agreed 2026-12-21). */}
-            <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
+            <TitleWithTips button={tips.button}>
+                <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
+            </TitleWithTips>
+            {tips.note}
             {onSearch ? <SearchEverythingField onOpen={onSearch} /> : null}
             <NeedsYouCard items={home.needs_you} />
             <SinceCard since={home.since} />

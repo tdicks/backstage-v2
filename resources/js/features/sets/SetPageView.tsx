@@ -34,6 +34,7 @@ import { ordinal, tonightBySet } from '@/features/sheet/tonight';
 import { ApiError } from '@/lib/api/client';
 import { jamDate } from '@/lib/dates';
 import { setStatus, StatusDot } from '@/lib/status';
+import { usePageTips } from '@/features/tips/PageTips';
 import { listInWords } from '@/lib/words';
 import { plannedSetOptions, useMoveSet } from './queries';
 
@@ -190,6 +191,7 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
     const isPlanned = set.jam_id === null;
     const tonight = isPlanned ? undefined : tonightBySet(sheet).get(set.id);
     const isLive = sheet.status === 'in_session';
+    const pageTips = usePageTips('set', { isPaused: isLive });
     const now = sheet.tonight?.now ?? null;
     const place = sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1;
 
@@ -251,6 +253,8 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
                 isJamTakingNames={isPlanned ? false : sheet.is_taking_names && sheet.status !== 'finished'}
                 tonight={tonight}
                 isEditing={isEditing}
+                titleAside={pageTips.button}
+                tips={pageTips.note}
                 status={
                     <StatusDot
                         status={setStatus(

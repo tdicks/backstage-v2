@@ -14,6 +14,7 @@ import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
 import { RowSign, rowList, rowTap } from '@/components/Row';
+import { TitleWithTips, usePageTips } from '@/features/tips/PageTips';
 import {
     songbookListOptions,
     songbookPageKeys,
@@ -86,6 +87,7 @@ export function SongbookView({
 }) {
     const [typed, setTyped] = useState(search);
     const [isChoosingOrder, setIsChoosingOrder] = useState(false);
+    const tips = usePageTips('songbook');
     // The lookup waits for typing to pause; the address follows every key, so opening a song
     // straight after typing still comes back to the same search.
     const settledSearch = useDebouncedValue(typed.trim());
@@ -142,7 +144,10 @@ export function SongbookView({
 
     return (
         <section className="flex flex-col gap-3">
-            <h1 className="text-title text-desk-ink">Songbook</h1>
+            <TitleWithTips button={tips.button}>
+                <h1 className="text-title text-desk-ink">Songbook</h1>
+            </TitleWithTips>
+            {tips.note}
             <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
                 <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
                 <span className="sr-only">Find a song</span>

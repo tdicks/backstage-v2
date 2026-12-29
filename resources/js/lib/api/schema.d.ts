@@ -1491,6 +1491,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/tips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tips on or off */
+        put: operations["v1.me.tips.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/tips/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One page's tips have been seen: put away, or read to the end */
+        post: operations["v1.me.tips.seen"];
+        /** "Show all tips again": every page shows its tips once more */
+        delete: operations["v1.me.tips.again"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jams/{jam}/tonight/start": {
         parameters: {
             query?: never;
@@ -2332,6 +2367,8 @@ export interface components {
                 id: number;
                 name: string;
             }[];
+            tips: boolean | null;
+            tips_seen: unknown[];
         };
         /**
          * MoveOnRequest
@@ -2659,6 +2696,13 @@ export interface components {
             you_on: string | null;
         };
         /**
+         * SeenTipsRequest
+         * @description Marking one page's tips as seen.
+         */
+        SeenTipsRequest: {
+            page: components["schemas"]["TipPage"];
+        };
+        /**
          * SetAttendanceRequest
          * @description An answer to "Are you going?".
          */
@@ -2915,6 +2959,12 @@ export interface components {
             version: number;
             freed: number[];
         };
+        /**
+         * TipPage
+         * @description The pages that have intro tips (agreed 2026-12-29): the ones people land on most. The wording lives in the app (`resources/js/features/tips/tips.ts`); the server only remembers which pages' tips each person has seen.
+         * @enum {string}
+         */
+        TipPage: "home" | "jam" | "set" | "songbook";
         /** UpdateAboutYouRequest */
         UpdateAboutYouRequest: {
             bio?: string | null;
@@ -2989,6 +3039,13 @@ export interface components {
         UpdateSongRequest: {
             title?: string;
             artist?: string;
+        };
+        /**
+         * UpdateTipsRequest
+         * @description Turning intro tips on or off: the answer to Home's question, or the switch in You › Preferences.
+         */
+        UpdateTipsRequest: {
+            on: boolean;
         };
         /**
          * UpdateVenueRequest
@@ -7114,6 +7171,121 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.tips.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTipsRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.tips.seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenTipsRequest"];
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.tips.again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

@@ -33,6 +33,7 @@ import { Route as AppYouInviteRouteImport } from './routes/_app/you_.invite'
 import { Route as AppYouNotificationsRouteImport } from './routes/_app/you_.notifications'
 import { Route as AppYouPeopleRouteImport } from './routes/_app/you_.people'
 import { Route as AppYouPlaysRouteImport } from './routes/_app/you_.plays'
+import { Route as AppYouPreferencesRouteImport } from './routes/_app/you_.preferences'
 import { Route as AppJamsJamIdGoingRouteImport } from './routes/_app/jams/$jamId_.going'
 import { Route as AppSetsSetIdPlayingRouteImport } from './routes/_app/sets/$setId_.playing'
 
@@ -155,6 +156,11 @@ const AppYouPlaysRoute = AppYouPlaysRouteImport.update({
   path: '/you/plays',
   getParentRoute: () => AppRoute,
 } as any)
+const AppYouPreferencesRoute = AppYouPreferencesRouteImport.update({
+  id: '/you_/preferences',
+  path: '/you/preferences',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJamsJamIdGoingRoute = AppJamsJamIdGoingRouteImport.update({
   id: '/jams/$jamId_/going',
   path: '/jams/$jamId/going',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/you/notifications': typeof AppYouNotificationsRoute
   '/you/people': typeof AppYouPeopleRoute
   '/you/plays': typeof AppYouPlaysRoute
+  '/you/preferences': typeof AppYouPreferencesRoute
   '/jams/': typeof AppJamsIndexRoute
   '/sets/': typeof AppSetsIndexRoute
   '/songbook/': typeof AppSongbookIndexRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/you/notifications': typeof AppYouNotificationsRoute
   '/you/people': typeof AppYouPeopleRoute
   '/you/plays': typeof AppYouPlaysRoute
+  '/you/preferences': typeof AppYouPreferencesRoute
   '/jams': typeof AppJamsIndexRoute
   '/sets': typeof AppSetsIndexRoute
   '/songbook': typeof AppSongbookIndexRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/_app/you_/notifications': typeof AppYouNotificationsRoute
   '/_app/you_/people': typeof AppYouPeopleRoute
   '/_app/you_/plays': typeof AppYouPlaysRoute
+  '/_app/you_/preferences': typeof AppYouPreferencesRoute
   '/_app/jams/': typeof AppJamsIndexRoute
   '/_app/sets/': typeof AppSetsIndexRoute
   '/_app/songbook/': typeof AppSongbookIndexRoute
@@ -272,6 +281,7 @@ export interface FileRouteTypes {
     | '/you/notifications'
     | '/you/people'
     | '/you/plays'
+    | '/you/preferences'
     | '/jams/'
     | '/sets/'
     | '/songbook/'
@@ -299,6 +309,7 @@ export interface FileRouteTypes {
     | '/you/notifications'
     | '/you/people'
     | '/you/plays'
+    | '/you/preferences'
     | '/jams'
     | '/sets'
     | '/songbook'
@@ -327,6 +338,7 @@ export interface FileRouteTypes {
     | '/_app/you_/notifications'
     | '/_app/you_/people'
     | '/_app/you_/plays'
+    | '/_app/you_/preferences'
     | '/_app/jams/'
     | '/_app/sets/'
     | '/_app/songbook/'
@@ -514,6 +526,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppYouPlaysRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/you_/preferences': {
+      id: '/_app/you_/preferences'
+      path: '/you/preferences'
+      fullPath: '/you/preferences'
+      preLoaderRoute: typeof AppYouPreferencesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jams/$jamId_/going': {
       id: '/_app/jams/$jamId_/going'
       path: '/jams/$jamId/going'
@@ -546,6 +565,7 @@ interface AppRouteChildren {
   AppYouNotificationsRoute: typeof AppYouNotificationsRoute
   AppYouPeopleRoute: typeof AppYouPeopleRoute
   AppYouPlaysRoute: typeof AppYouPlaysRoute
+  AppYouPreferencesRoute: typeof AppYouPreferencesRoute
   AppJamsIndexRoute: typeof AppJamsIndexRoute
   AppSetsIndexRoute: typeof AppSetsIndexRoute
   AppSongbookIndexRoute: typeof AppSongbookIndexRoute
@@ -568,6 +588,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppYouNotificationsRoute: AppYouNotificationsRoute,
   AppYouPeopleRoute: AppYouPeopleRoute,
   AppYouPlaysRoute: AppYouPlaysRoute,
+  AppYouPreferencesRoute: AppYouPreferencesRoute,
   AppJamsIndexRoute: AppJamsIndexRoute,
   AppSetsIndexRoute: AppSetsIndexRoute,
   AppSongbookIndexRoute: AppSongbookIndexRoute,

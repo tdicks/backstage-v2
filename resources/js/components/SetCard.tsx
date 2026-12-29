@@ -57,6 +57,10 @@ export type SetCardProps = {
     layout?: 'card' | 'page';
     /** Page: beside the name, e.g. "● Sign-ups open". */
     status?: ReactNode;
+    /** Page: right of the name, e.g. the page's tips question mark. */
+    titleAside?: ReactNode;
+    /** Page: under the name and status, e.g. the page's intro tips. */
+    tips?: ReactNode;
     /** Page: the box's first lines, which jam and when (`Fact`s). Card: under the description, e.g. on Sets. */
     where?: ReactNode;
     /** Card: at the right above the songs once it's open, e.g. "Manage set ›". */
@@ -95,6 +99,8 @@ export function SetCard({
     options,
     layout = 'card',
     status,
+    titleAside,
+    tips,
     where,
     openLink,
     isOpen = true,
@@ -135,10 +141,14 @@ export function SetCard({
                     ) : null}
                     {/* The status sits under the title, never beside it (agreed 2026-12-28). */}
                     <div className="flex flex-col items-start gap-1">
-                        <div className="min-w-0">{heading ?? <h1 className="text-title text-desk-ink">{title}</h1>}</div>
+                        <div className="flex min-w-0 items-center gap-1">
+                            <div className="min-w-0">{heading ?? <h1 className="text-title text-desk-ink">{title}</h1>}</div>
+                            {titleAside}
+                        </div>
                         {status}
                     </div>
                 </div>
+                {tips}
                 <section
                     aria-label={`About ${title}`}
                     className={cn('paper relative rounded-[4px] px-4 py-3', isFeatured && 'ring-2 ring-feature', editingBar && 'ring-[2.5px] ring-action')}

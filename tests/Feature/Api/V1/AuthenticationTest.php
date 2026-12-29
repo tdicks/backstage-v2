@@ -28,6 +28,8 @@ it('logs in with a valid email and password', function (): void {
             'photo_url' => null,
             'show_in_people' => true,
             'parts' => [],
+            'tips' => null,
+            'tips_seen' => [],
         ]]);
 
     $this->assertAuthenticatedAs($user, 'web');

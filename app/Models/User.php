@@ -42,6 +42,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'invited_by_user_id' => null,
         'can_invite' => true,
         'removed_at' => null,
+        'tips' => null,
+        'tips_seen' => null,
     ];
 
     /** @use HasFactory<UserFactory> */
@@ -61,6 +63,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'is_admin' => 'boolean',
             'can_invite' => 'boolean',
             'notification_settings' => 'array',
+            'tips' => 'boolean',
+            'tips_seen' => 'array',
         ];
     }
 

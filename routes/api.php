@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\V1\SongPartController;
 use App\Http\Controllers\Api\V1\SwapAskController;
 use App\Http\Controllers\Api\V1\SwapBackController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
+use App\Http\Controllers\Api\V1\TipsController;
 use App\Http\Controllers\Api\V1\TonightController;
 use App\Http\Controllers\Api\V1\VenueController;
 use App\Http\Controllers\Api\V1\WhoPlaysController;
@@ -81,6 +82,9 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('open-parts', [OpenPartsController::class, 'show'])->name('open-parts');
         Route::get('me/notifications', [NotificationSettingsController::class, 'show'])->name('me.notifications.show');
         Route::put('me/notifications', [NotificationSettingsController::class, 'update'])->name('me.notifications.update');
+        Route::put('me/tips', [TipsController::class, 'update'])->name('me.tips.update');
+        Route::post('me/tips/seen', [TipsController::class, 'seen'])->name('me.tips.seen');
+        Route::delete('me/tips/seen', [TipsController::class, 'again'])->name('me.tips.again');
         Route::post('me/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('me.push-subscriptions.store');
         Route::delete('me/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('me.push-subscriptions.destroy');
 

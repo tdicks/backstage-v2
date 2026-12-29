@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { dayWordTitle, jamDate, startTime, timeSpan } from '@/lib/dates';
 import { jamStatus } from '@/lib/status';
 import { JamOptions } from './JamOptions';
+import { TitleWithTips, usePageTips } from '@/features/tips/PageTips';
 import { messageOf, useDeleteJam, type JamSheet } from './queries';
 
 /** "today", "tomorrow" or "in 4 days" for a jam in the next fortnight; nothing otherwise. */
@@ -64,6 +65,8 @@ export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; t
 
     const when = jamDate(sheet.starts_on);
     const isLive = sheet.status === 'in_session';
+    // No tips while the jam is on (agreed 2026-12-29): the question mark still brings them back.
+    const tips = usePageTips('jam', { isPaused: isLive });
     const away = sheet.status === 'upcoming' ? daysAway(sheet.starts_on) : null;
     const host = sheet.host ? (sheet.host.kind === 'you' ? 'you' : sheet.host.name) : null;
     const hasOptions = canChange || sheet.abilities.delete;
@@ -75,7 +78,9 @@ export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; t
         <>
             {/* The status sits under the title, never beside it (agreed 2026-12-28). */}
             <div className="flex flex-col items-start gap-1 text-desk-ink">
-                <h1 className="text-title">{sheet.name}</h1>
+                <TitleWithTips button={tips.button}>
+                    <h1 className="text-title">{sheet.name}</h1>
+                </TitleWithTips>
                 <span className="inline-flex items-center gap-2 text-detail font-semibold">
                     <span className={cn('size-2 rounded-full', status.dot, status.isLive && 'ring-3 ring-on-air/25')} aria-hidden="true" />
                     {status.label}
@@ -93,6 +98,7 @@ export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; t
                     ) : null}
                 </span>
             </div>
+            {tips.note}
             {/* On the jam's day, the one line with Run sheet › (agreed 2026-12-25). */}
             {tonightLine}
             <header className="paper relative flex flex-col rounded-[4px] px-4 pt-1 pb-3">

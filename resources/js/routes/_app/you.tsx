@@ -69,6 +69,12 @@ function YouPage() {
                         <RowSign kind="page" />
                     </Link>
                 </li>
+                <li>
+                    <Link to="/you/preferences" className={rowTap}>
+                        <RowWords title="Preferences" detail={me && me.tips !== null ? (me.tips ? 'Tips on' : 'Tips off') : undefined} />
+                        <RowSign kind="page" />
+                    </Link>
+                </li>
                 {me?.is_admin && me.email_confirmed ? (
                     <li>
                         {/* The back office is a separate (Filament) app, so a full page load, not a router Link. */}

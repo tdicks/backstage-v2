@@ -925,3 +925,15 @@ today", "Here today", "Played today in …", "Bass on Paranoid today", the jam h
 server picks the word (`Jam::dayWord()`, sent as `day_word` on jams, sets' jams, the display, the
 songbook and song pages); the front end only capitalises it (`dayWordTitle` in `lib/dates.ts`). A jam
 with no start time is an evening jam. Mock-up https://claude.ai/artifact/FyPpFnj3j6HqF1TA3TA87j.
+
+## Intro tips (agreed 2026-12-29)
+- Mock-up https://claude.ai/artifact/D8EP6yKQvtgkDhha6fMUha; wording doc https://claude.ai/artifact/MUGA369GERkdDhKQzNYuwe.
+- Only the pages people land on most have tips: Home, a jam, a set, the songbook. Wording lives in
+  `resources/js/features/tips/tips.ts`; a new page also needs a case in `App\Enums\TipPage`.
+- Tips are plain words about what someone can do, never the names of buttons or parts of the screen.
+- `usePageTips(page)` gives the page a `note` (under the title, the purple hint note, one at a time,
+  Next amber, Got it plain) and a `button` (the ? beside the title, shown whenever the note isn't).
+- Home asks once (`tips` null); No thanks says where tips live, once. With tips on, a page shows its
+  tips the first time; Got it or the last tip marks the page seen on the account. The ? never marks.
+- No tips by themselves on a jam or set while the jam is on. You › Preferences: Tips switch and
+  "Show all tips again".
