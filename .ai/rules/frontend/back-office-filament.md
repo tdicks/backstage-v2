@@ -57,6 +57,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - Songbook › New song goes through `AddToSongbook` and refuses a song that's already there (the
   same once normalised) instead of quietly reusing it. Delete (`DeleteSong`) is only for a song
   that has never been on a set, deleted ones included; otherwise the answer is "Same song as…".
+- Songs › Suggested as standards is the queue of open suggestions (members' and Backstage's own),
+  counted on the Songs menu item. Who suggested shows under the title. Mark as a standard
+  (`MarkStandard`) accepts them and tells the members who suggested; Not now
+  (`AnswerSuggestions::notNow`) answers them without telling anyone.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.
