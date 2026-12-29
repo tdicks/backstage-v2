@@ -69,7 +69,11 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
 - Writes made offline are queued on the device and replayed in order when the connection returns.
   Each queued write keeps its `version`, so a conflicting replay gets a 409 like any other.
 - A quiet connection marker near the jam's name shows "Saving…" or "Offline, will save when you're
-  back" only while something is waiting. Never a blocking dialog or banner.
+  back" only while something is waiting. Never a blocking dialog or banner. A save still going
+  after 10s says "Still saving · slow signal" (`STILL_SAVING_MS`, agreed 2026-12-29).
+- A slow save never flips back on screen: while any save is waiting, a refresh that comes back
+  is kept back (`structuralSharing` in `lib/query-client.ts`), and the pages fetch again once
+  nothing is waiting. The app's own writes into the cache (`setQueryData`) always show.
 - When a write finally fails, the sheet says which change didn't save and puts the slot back as
   the server has it.
 - Pages opened this visit stay readable offline (from the in-memory query cache). Nothing keeps

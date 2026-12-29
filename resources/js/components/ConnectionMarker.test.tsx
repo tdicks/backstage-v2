@@ -2,7 +2,7 @@ import { onlineManager, QueryClientProvider, useMutation } from '@tanstack/react
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestQueryClient } from '@/lib/test/render';
-import { ConnectionMarker, SAVING_DELAY_MS } from './ConnectionMarker';
+import { ConnectionMarker, SAVING_DELAY_MS, STILL_SAVING_MS } from './ConnectionMarker';
 
 function Saver({ ms }: { ms: number }) {
     const save = useMutation({ mutationFn: () => new Promise<void>((resolve) => setTimeout(resolve, ms)) });
@@ -56,6 +56,20 @@ describe('ConnectionMarker', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Saving…');
 
         await act(() => vi.advanceTimersByTimeAsync(2000));
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    it('says the signal is slow when a save is still going after a while (agreed 2026-12-29)', async () => {
+        renderMarker(STILL_SAVING_MS + 5000);
+
+        act(() => screen.getByRole('button', { name: 'Save' }).click());
+        await act(() => vi.advanceTimersByTimeAsync(STILL_SAVING_MS - 1));
+        expect(screen.getByRole('status')).toHaveTextContent('Saving…');
+
+        await act(() => vi.advanceTimersByTimeAsync(1));
+        expect(screen.getByRole('status')).toHaveTextContent('Still saving · slow signal');
+
+        await act(() => vi.advanceTimersByTimeAsync(5001));
         expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
