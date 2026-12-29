@@ -65,6 +65,8 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   for an answer on sets still to play. Cancel goes through `AskToSwap::cancel` (as if the asker
   stopped asking; nobody is told) and `ChooseWhoPlays::withdraw(correcting: true)` (whoever runs the
   set is told). Filament title-cases page titles from labels: set `$title` in sentence case.
+- People › Notices is read-only: who was told what, in the words they saw (`NoticeType::text`),
+  and whether they cleared it. Notices are only ever sent by `App\Support\Notices`.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.
