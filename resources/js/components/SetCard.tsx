@@ -203,7 +203,7 @@ export function SetCard({
         >
             {editingBar}
             {/* The name gets the whole width, with only the ⌄ beside it; the facts go under the description (agreed 2026-12-24). */}
-            <header className={cn('pb-2', isOpen && 'border-b-[1.5px] border-ink')}>
+            <header className={cn('pb-2', isOpen && 'border-b border-rule')}>
                 {isFeatured ? (
                     <p className="text-tag font-bold tracking-[0.05em] text-action-ink uppercase">
                         <span aria-hidden="true" className="text-feature">
@@ -290,11 +290,11 @@ export function SetCard({
                 ) : null}
             </header>
             <div id={songsId} hidden={!isOpen}>
-                {isOpen && openLink ? <div className="flex justify-end border-b border-rule py-1">{openLink}</div> : null}
                 {options}
                 {note}
                 {isOpen ? <ol>{children}</ol> : null}
                 {isOpen ? footer : null}
+                {isOpen && openLink ? <div className="border-t border-rule">{openLink}</div> : null}
             </div>
         </article>
     );

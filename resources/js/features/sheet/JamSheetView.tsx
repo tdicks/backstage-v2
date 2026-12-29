@@ -5,6 +5,7 @@ import { XMarkIcon } from '@heroicons/react/20/solid';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cameFrom } from '@/components/BackLink';
 import { SetSongRow } from '@/components/SetSongRow';
+import { rowTap, RowWords, RowSign } from '@/components/Row';
 import { SongLinks } from '@/components/SongLinks';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
@@ -978,9 +979,10 @@ function OpenSetLink({ set, from }: { set: SheetSet; from: string }) {
             params={{ setId: set.id }}
             state={cameFrom(from)}
             aria-label={`${canManage ? 'Manage' : 'View'} ${set.name}`}
-            className="-my-2 -mr-1 inline-flex min-h-11 shrink-0 items-center px-1 text-body font-semibold whitespace-nowrap text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+            className={rowTap}
         >
-            {canManage ? 'Manage' : 'View'} set&nbsp;›
+            <RowWords title={`${canManage ? 'Manage' : 'View'} set`} />
+            <RowSign kind="page" />
         </Link>
     );
 }

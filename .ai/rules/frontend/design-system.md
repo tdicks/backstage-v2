@@ -146,8 +146,11 @@ without going further than that (no handwriting, no torn edges).
 - Set header (agreed 2026-12-24, mock-up https://claude.ai/artifact/RFv6Luvqtpj9WWy8VUNAAj): the
   name gets the whole width with only the ⌄ beside it; who runs the set under it, as a sentence;
   the description (two lines at most while folded); then the facts with the list icon, "14 songs ·
-  47 open parts" (`FreeParts`), and "✓ You're on 2 songs" in blue on a line of its own. "Manage set ›"
-  or "View set ›" sits at the right above the songs once the set is open, never on the name's line.
+  47 open parts" (`FreeParts`), and "✓ You're on 2 songs" in blue on a line of its own. Once the set
+  is open, "Manage set" or "View set" is the last row, after the songs: a full-width `Row` with › at
+  the right edge, as at the foot of a Material card (changed 2026-12-29, mock-up
+  https://claude.ai/artifact/RCPDppAHo2x2cvqfAvYArh). Never on the name's line, and not above the
+  songs, where it read as one more song.
   "Open parts" is the same words as the filter. Open means nobody's on it and nobody's asked. The count is an amber tag at any
   count (red only means a problem, agreed 2026-12-23); "Full" (green) once nothing is. No count with no parts, on a closed jam, or on a
   finished one. A closed set shows the status "Sign-ups closed" in that place, but only when that differs from the jam
@@ -164,7 +167,8 @@ without going further than that (no handwriting, no torn edges).
 - The jam page and the Jams list are capped at about 720px wide, centred on the desk.
 - Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part
   labels on slots are full strength.
-- A firm ink rule under the set name; a faint ruled line (`border-rule`) between songs.
+- One faint ruled line (`border-rule`) inside a set: under its facts once open, between songs and
+  above its last row. No firm ink rule: it looked out of place (changed 2026-12-29).
 - Taken and asked-you slots are filled notes (`note` shadow) with no outline; their fill carries the
   colour. Free and asked slots are dashed blanks on the paper.
 - Your own set is marked by the "You" chip, not an outline.

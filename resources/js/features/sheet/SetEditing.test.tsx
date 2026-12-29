@@ -1008,7 +1008,18 @@ describe("The jam's host or an admin editing someone else's set", () => {
         const theirs = yourSet({ owner: jo, abilities: { ...yourSet().abilities, manage: false, rename: false, manage_helpers: false, hand_over: false } });
         await renderSheet(sheetWith([theirs]));
 
-        expect(screen.getByRole('link', { name: "View Sam's set" })).toHaveTextContent('View set ›');
+        expect(screen.getByRole('link', { name: "View Sam's set" })).toHaveTextContent('View set');
+    });
+
+    it('puts View set › after the songs, as the last row of the open set (agreed 2026-12-29)', async () => {
+        fakeApi(() => json(200, {}));
+        const theirs = yourSet({ owner: jo, abilities: { ...yourSet().abilities, manage: false, rename: false, manage_helpers: false, hand_over: false } });
+        await renderSheet(sheetWith([theirs]));
+
+        const set = screen.getByRole('article', { name: theirs.name });
+        const songs = within(set).getAllByRole('listitem');
+        const link = within(set).getByRole('link', { name: "View Sam's set" });
+        expect(songs.at(-1)!.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('lists a featured set first on the jam without moving it in the running order', async () => {

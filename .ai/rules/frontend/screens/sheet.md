@@ -237,8 +237,8 @@ from that jam's sheet (`jamQueryOptions`, inside `LiveSheetProvider`), so change
 arrive live; a planned set reads its own one-set sheet, with a lock line saying who can see it
 ("Only you and Jo can see this set until scheduled", counting people asked) and "Schedule for a
 jam" (in Options). Scheduling or unscheduling stays on the page, with Undo. On a jam each set has "Manage set ›"
-(sets you can change, or the host or an admin can) or "View set ›" (agreed 2026-12-23) at the end
-of its name's line, opening its page with "‹ Friday jam" to come back.
+(sets you can change, or the host or an admin can) or "View set ›" (agreed 2026-12-23), the last row
+of the open set after its songs (changed 2026-12-29), opening its page with "‹ Friday jam" to come back.
 
 The set itself is changed only on its page (agreed 2026-12-23, controls mock-up
 https://claude.ai/artifact/JrJg2t5UEzLRdpyCDCzhnK): on a jam a set's card is about who plays what,
