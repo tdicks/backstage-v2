@@ -161,6 +161,8 @@ type SetOnSheetProps = {
 
     /** On the jam's sheet (`card`) or on the set's own page (`page`): see SetCard. */
     layout?: 'card' | 'page';
+    /** Card: the name's heading level (see SetCard). */
+    level?: 2 | 3;
     /** Page: beside the name. */
     status?: ReactNode;
     /** Page: right of the name (the tips question mark). */
@@ -205,6 +207,7 @@ export function SetOnSheet({
     onEditingChange,
     note,
     layout = 'card',
+    level,
     status,
     titleAside,
     tips,
@@ -646,6 +649,7 @@ export function SetOnSheet({
     return (
         <SetCard
             layout={layout}
+            level={level}
             status={status}
             titleAside={titleAside}
             tips={tips}

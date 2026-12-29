@@ -264,6 +264,16 @@ describe('JamSheetView', () => {
         expect(screen.getByText('Nothing on this jam matches “zzz”.')).toBeInTheDocument();
     });
 
+    it('heads the sets "Sets and songs", with headings that step down one level at a time (agreed 2026-12-29)', async () => {
+        await renderSheet();
+
+        expect(screen.getByRole('heading', { level: 2, name: 'Sets and songs' })).toBeInTheDocument();
+        const levels = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((heading) => Number(heading.tagName[1]));
+        expect(levels[0]).toBe(1);
+        expect(levels).toContain(3);
+        levels.forEach((level, index) => expect(level - (levels[index - 1] ?? 0)).toBeLessThanOrEqual(1));
+    });
+
     it('has no search with fewer than three sets', async () => {
         await renderSheet();
 

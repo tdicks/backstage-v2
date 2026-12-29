@@ -55,6 +55,8 @@ export type SetCardProps = {
      * saying `where` it sits with what it's about and who runs it, then a Songs heading over the songs.
      */
     layout?: 'card' | 'page';
+    /** Card: the name's heading level, one under the heading the cards sit beneath (3 under the jam page's "Sets and songs"). */
+    level?: 2 | 3;
     /** Page: beside the name, e.g. "● Sign-ups open". */
     status?: ReactNode;
     /** Page: right of the name, e.g. the page's tips question mark. */
@@ -98,6 +100,7 @@ export function SetCard({
     description,
     options,
     layout = 'card',
+    level = 2,
     status,
     titleAside,
     tips,
@@ -114,6 +117,8 @@ export function SetCard({
 
     const runBy = isYours || organiser;
     const songCount = allSongCount ?? Children.count(children);
+
+    const CardHeading = level === 3 ? 'h3' : 'h2';
 
     if (layout === 'page') {
         const summary = [
@@ -211,7 +216,7 @@ export function SetCard({
                     <div className="min-w-0 flex-1">
                         {heading ??
                             (onToggle ? (
-                                <h2 className="text-heading">
+                                <CardHeading className="text-heading">
                                     <button
                                         type="button"
                                         onClick={onToggle}
@@ -232,9 +237,9 @@ export function SetCard({
                                             aria-hidden="true"
                                         />
                                     </button>
-                                </h2>
+                                </CardHeading>
                             ) : (
-                                <h2 className="text-heading">{title}</h2>
+                                <CardHeading className="text-heading">{title}</CardHeading>
                             ))}
                     </div>
                     {onToggle && action ? <span className="absolute top-0 right-8">{action}</span> : action}

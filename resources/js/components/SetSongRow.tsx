@@ -31,6 +31,8 @@ export type SetSongRowProps = {
     note?: ReactNode;
     /** The song's name is shown elsewhere (a Sets page card's song toggle), so only its notes and lines show. */
     isTitleHidden?: boolean;
+    /** The song title's heading level: one under its set's name (4 on the jam page, where sets are 3). */
+    level?: 3 | 4;
     /** A note on this song is saving: taps on its notes wait until the sheet has the answer. */
     isSaving?: boolean;
 };
@@ -58,12 +60,14 @@ export function SetSongRow({
     note,
     isSaving = false,
     isTitleHidden = false,
+    level = 3,
 }: SetSongRowProps) {
+    const SongHeading = level === 4 ? 'h4' : 'h3';
     const isPlayed = playedAt !== null;
     const name = (
         <>
             {isNow ? <span className="self-center rounded-[3px] bg-live px-2 text-tag tracking-wide text-live-ink">NOW</span> : null}
-            <h3 className="font-semibold">{title}</h3>
+            <SongHeading className="font-semibold">{title}</SongHeading>
             {artist ? <span className="text-body text-muted">{artist}</span> : null}
             {alsoOn ? <span className="rounded-[3px] border border-action-quiet px-2 text-tag text-action-ink">{alsoOn}</span> : null}
             {isPlayed ? (

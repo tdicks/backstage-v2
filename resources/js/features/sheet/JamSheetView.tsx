@@ -27,6 +27,7 @@ import { SheetWithNowStrip, TonightLine } from './NowStrip';
 import { FilterPills, type FilterPill } from '@/components/FilterPills';
 import { FilteredNote } from '@/components/FilteredNote';
 import { SearchBox } from '@/components/SearchBox';
+import { DeskHeading } from '@/components/DeskHeading';
 import { filledButton } from '@/components/buttons';
 import { otherSetsWith } from './sameSong';
 import { goingWord, tonightBySet, type GoingWord } from './tonight';
@@ -92,6 +93,8 @@ type SongProps = {
     alsoOn?: string | null;
     /** Just the notes and their lines, for a song opened on a Sets page card. */
     isTitleHidden?: boolean;
+    /** The song title's heading level (see SetSongRow). */
+    level?: 3 | 4;
     /**
      * The jam's host or an admin has the cog on for someone else's set: they choose who plays each
      * part, and nothing else (agreed 2026-12-24).
@@ -113,6 +116,7 @@ export function SongOnSheet({
     goingWord: word = 'going',
     alsoOn = null,
     isTitleHidden = false,
+    level = 3,
     isEditingWhoPlays = false,
 }: SongProps) {
     const { offerUndo, tell } = useUndo();
@@ -326,6 +330,7 @@ export function SongOnSheet({
             below={below}
             isSaving={isSaving}
             isTitleHidden={isTitleHidden}
+            level={level}
             playedAt={song.played_at}
             isSkipped={song.is_skipped}
             isNow={isNow}
@@ -821,6 +826,8 @@ export function JamSheetView({
                 )}
             </JamHeader>
 
+            {/* Between the jam's details and its sets (agreed 2026-12-29, mock-up https://claude.ai/artifact/5ePejczAdDEfyiHikhQsWj). */}
+            <DeskHeading id="jam-sets">Sets and songs</DeskHeading>
             {sheet.sets.length >= 3 ? (
                 <SearchBox label="Find a set or a song" value={search} onChange={changeSearch} placeholder="Find a set or a song" />
             ) : null}
@@ -856,6 +863,7 @@ export function JamSheetView({
                     <div key={set.id} id={`set-${set.id}`} className={sheet.tonight ? 'scroll-mt-20 lg:scroll-mt-4' : 'scroll-mt-4'}>
                         <Arrives>
                             <SetOnSheet
+                                level={3}
                                 jamId={sheet.id}
                                 set={set}
                                 isJamTakingNames={sheet.is_taking_names && sheet.status !== 'finished'}
@@ -889,6 +897,7 @@ export function JamSheetView({
                                             goingWord={goingWord(sheet)}
                                             alsoOn={alsoOnFor(set, song)}
                                             isEditingWhoPlays={isEditingSet}
+                                            level={4}
                                         />
                                     ))}
                             </SetOnSheet>

@@ -2,7 +2,7 @@
 
 Jams, sets and parts as they show on a jam, a set's page and the cards for them. Before the night; the night itself is in `live.md`. The look and shared building blocks (Slot, Person chip, Status) are in `../design-system.md`.
 
-Contents: Jam header · Jam card · Jam card facts · Set card facts · Asking to swap · Taking a part that clashes · Starting and running a set · Sets · Going and coming.
+Contents: Jam header · Sets and songs heading · Jam card · Jam card facts · Set card facts · Asking to swap · Taking a part that clashes · Starting and running a set · Sets · Going and coming.
 
 ## Jam header
 
@@ -50,6 +50,11 @@ defaults to the weekday ("Friday jam") and the admin hosts. No field takes the f
 saved list (name and address) picked as one-tap chips; "+ New venue" asks for "Address, for the map".
 The details show the venue with Maps, a plain Google Maps search link (no key, nothing loaded
 until tapped). After that it's changed under the jam's cog.
+
+## Sets and songs heading (agreed 2026-12-29, mock-up https://claude.ai/artifact/5ePejczAdDEfyiHikhQsWj)
+- A desk heading (`DeskHeading`, h2) "Sets and songs" sits between the jam's box and the search field,
+  always: before, on and after the night, and with no sets yet. No count beside it ("All sets 3"
+  under it gives the number). Set names under it are h3, their songs h4.
 
 ## Jam card (agreed 2026-12-23, mock-up https://claude.ai/artifact/6uvdciSdwxvmSQBreMxbVY)
 - One `JamCard` for a jam coming up or on now, on Jams and Home. The name (no icon, › beside it),

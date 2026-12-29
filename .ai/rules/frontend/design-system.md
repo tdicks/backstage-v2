@@ -242,6 +242,10 @@ right of the page (beside "Sets"; on a jam's page on the "‹ Jams" row). It ope
 none on a finished jam.
 
 ## Text styles (agreed 2026-12-23)
+Heading levels step down one at a time, largest first: the page title is h1, a section on the desk h2,
+cards under it h3, their songs h4. Never skip a level (agreed 2026-12-29). `SetCard`, `SetOnSheet`,
+`SetSongRow` and `SongOnSheet` take a `level` for this; a test checks the order on the jam page.
+
 Six styles, named by job. Each sets size, line spacing and, where it has one, weight and font;
 colour stays separate. Defined as `@utility` in `app.css`, registered with tailwind-merge in
 `lib/cn.ts` (so `cn('text-detail', 'text-muted')` keeps both).

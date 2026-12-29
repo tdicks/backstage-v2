@@ -1190,7 +1190,7 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         await renderSheet(skipped());
 
         // On the sheet, a skipped song keeps its parts.
-        const row = screen.getByRole('heading', { level: 3, name: 'Enter Sandman' }).closest('li')!;
+        const row = screen.getByRole('heading', { level: 4, name: 'Enter Sandman' }).closest('li')!;
         expect(row).toHaveTextContent('Skipped');
         expect(row).toHaveTextContent('Drums');
 
