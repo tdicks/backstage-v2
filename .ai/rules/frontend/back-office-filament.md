@@ -46,6 +46,8 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - Move to another set (`MoveSongToSet`, 2026-12-29) is back office only: the app has no way to
   do it. The song goes to the end of the other set with its parts, names and note; the owners of
   both sets are told, planned sets included.
+- Jams › New jam (2026-12-29) goes through `AddJam`, so members are told as in the app; a Host
+  picked there is set with `UpdateJam` straight after. It opens the new jam's page.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

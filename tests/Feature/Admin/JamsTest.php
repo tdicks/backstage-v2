@@ -213,3 +213,19 @@ it('adds songs and parts, and takes parts and songs off', function (): void {
 it('keeps the back office to admins', function (): void {
     $this->actingAs(User::factory()->create())->get(route('filament.admin.resources.jams.index'))->assertForbidden();
 });
+
+it('adds a new jam through the app’s action, named after its weekday and hosted by whoever is picked', function (): void {
+    $host = User::factory()->create(['name' => 'Sofie Wren']);
+    $venue = Venue::factory()->create();
+
+    Livewire::test(ListJams::class)
+        ->callAction('create', data: ['starts_on' => '2027-02-05', 'start_time' => '19:30', 'venue_id' => $venue->id, 'host_person_id' => $host->person->id])
+        ->assertHasNoFormErrors();
+
+    $jam = Jam::query()->latest('id')->first();
+    expect($jam->name)->toBe('Friday jam')
+        ->and($jam->starts_on->toDateString())->toBe('2027-02-05')
+        ->and($jam->venue_id)->toBe($venue->id)
+        ->and($jam->host_person_id)->toBe($host->person->id)
+        ->and($jam->is_taking_names)->toBeTrue();
+});
