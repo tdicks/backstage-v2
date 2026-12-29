@@ -35,6 +35,9 @@ async function renderPage(page: TipPage, me: Partial<Me>, isPaused = false): Pro
     return calls;
 }
 
+/** A page's tip by its place, as the page shows it. */
+const tip = (page: TipPage, index: number): string => pageTips[page][index] ?? '';
+
 const sent = (calls: Call[], method: string, path: string) => calls.find((call) => call.method === method && new URL(call.url).pathname.endsWith(path));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -47,11 +50,11 @@ describe('Intro tips', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Yes please' }));
 
         await waitFor(() => expect(sent(calls, 'PUT', '/me/tips')?.body).toEqual({ on: true }));
-        expect(screen.getByText(pageTips.home[0])).toBeInTheDocument();
+        expect(screen.getByText(tip('home', 0))).toBeInTheDocument();
         expect(screen.getByText('1 of 2')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-        expect(screen.getByText(pageTips.home[1])).toBeInTheDocument();
+        expect(screen.getByText(tip('home', 1))).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Got it' }));
 
         await waitFor(() => expect(sent(calls, 'POST', '/me/tips/seen')?.body).toEqual({ page: 'home' }));
@@ -79,7 +82,7 @@ describe('Intro tips', () => {
 
     it('shows a page’s tips the first time, and not once seen', async () => {
         await renderPage('set', { tips: true, tips_seen: ['home'] });
-        expect(screen.getByText(pageTips.set[0])).toBeInTheDocument();
+        expect(screen.getByText(tip('set', 0))).toBeInTheDocument();
     });
 
     it('stays quiet on a seen page until the question mark is tapped, without marking anything', async () => {
@@ -87,7 +90,7 @@ describe('Intro tips', () => {
 
         expect(screen.queryByRole('note')).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Tips for this page' }));
-        expect(screen.getByText(pageTips.set[0])).toBeInTheDocument();
+        expect(screen.getByText(tip('set', 0))).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Got it' }));
 
         expect(screen.queryByRole('note')).not.toBeInTheDocument();
