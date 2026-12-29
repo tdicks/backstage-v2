@@ -1,9 +1,15 @@
 <?php
 
+use App\Filament\Resources\Jams\Pages\EditJam;
+use App\Filament\Resources\Jams\RelationManagers\SetSongsRelationManager;
 use App\Filament\Resources\Sets\Pages\ManageSets;
+use App\Filament\Resources\Sets\Pages\ViewSet;
+use App\Filament\Resources\Sets\RelationManagers\SongsRelationManager;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
+use App\Models\SetSong;
+use App\Models\Song;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
@@ -105,4 +111,39 @@ it('deletes a set and brings it back', function (): void {
 
     Livewire::test(ManageSets::class)->set('activeTab', 'deleted')->callAction(TestAction::make('bringBack')->table($set));
     expect($set->fresh()->trashed())->toBeFalse();
+});
+
+it('opens a planned set’s page, adds a song, and moves and notes the songs', function (): void {
+    $set = Set::factory()->create(['jam_id' => null, 'name' => 'Pop punk']);
+    $first = SetSong::factory()->for($set)->create(['position' => 1]);
+    $second = SetSong::factory()->for($set)->create(['position' => 2]);
+    $song = Song::factory()->create(['title' => 'Basket Case']);
+
+    $this->get(route('filament.admin.resources.sets.view', $set))->assertOk()->assertSee('Pop punk')->assertSee('Planned, not on a jam');
+
+    $songs = fn () => Livewire::test(SongsRelationManager::class, ['ownerRecord' => $set, 'pageClass' => ViewSet::class]);
+
+    $songs()->callAction(TestAction::make('addSong')->table(), data: ['song_id' => $song->id])->assertNotified('Added Basket Case to Pop punk');
+    $songs()->callAction(TestAction::make('moveUp')->table($second));
+    $songs()->callAction(TestAction::make('note')->table($first), data: ['note' => 'Capo 2'])->assertNotified('Saved');
+
+    expect($set->setSongs()->orderBy('position')->pluck('id')->take(2)->all())->toBe([$second->id, $first->id])
+        ->and($first->fresh()->notes)->toBe('Capo 2')
+        ->and($set->setSongs()->where('song_id', $song->id)->exists())->toBeTrue();
+
+    $songs()->assertActionHidden(TestAction::make('markPlayed')->table($first));
+});
+
+it('ticks songs off on a jam’s Songs tab, after the night too', function (): void {
+    $jam = Jam::factory()->finished()->create();
+    $set = Set::factory()->for($jam)->create();
+    $setSong = SetSong::factory()->for($set)->create();
+
+    Livewire::test(SetSongsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('markPlayed')->table($setSong));
+    expect($setSong->fresh()->played_at)->not->toBeNull();
+
+    Livewire::test(SetSongsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('markNotPlayed')->table($setSong));
+    expect($setSong->fresh()->played_at)->toBeNull();
 });

@@ -18,9 +18,10 @@ class TickOffSong
 {
     public function __construct(private StandardSuggestions $standardSuggestions) {}
 
-    public function handle(User $user, SetSong $setSong, bool $played): SetSong
+    /** `$correcting`: an admin in the back office, on a set on any jam, before or after the night. */
+    public function handle(User $user, SetSong $setSong, bool $played, bool $correcting = false): SetSong
     {
-        Gate::forUser($user)->authorize('tickOff', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'tickOff', $setSong->loadMissing(['set.jam', 'set.collaborators'])->set);
 
         if ($played !== ($setSong->played_at !== null)) {
             $setSong->forceFill(['played_at' => $played ? now() : null])->save();

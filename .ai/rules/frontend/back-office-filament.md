@@ -38,6 +38,11 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   planned sets the admin isn't on. Edit (UpdateSet, plus `RunTheNight::aim`), Collaborators (`Helpers`),
   Move to a jam (`MoveSetToJam`, take off then put on), Delete / Bring back (`RubOutSet`), all with
   `correcting: true`, so the `correct` rule (any admin) applies instead of the app's.
+- A set's page (`ViewSet`) lists its songs, so planned sets' songs can be reached. Its view check
+  is the admin-only `correct` rule, not the app's `view` rule, which keeps planned sets private.
+  The song menu is shared (`Sets\SongActions::menu()`) between that page and a jam's Songs tab:
+  Who plays, parts, Move up / Move down, the note, Played / Not played (sets on a jam only),
+  Delete / Bring back. Add new song actions there, not to one table.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

@@ -13,10 +13,11 @@ class MoveSong
 {
     public function __construct(private Notices $notices) {}
 
-    public function handle(User $user, SetSong $setSong, string $direction): void
+    /** `$correcting`: an admin in the back office, at any time. */
+    public function handle(User $user, SetSong $setSong, string $direction, bool $correcting = false): void
     {
         $set = $setSong->loadMissing(['set.jam', 'set.collaborators'])->set;
-        Gate::forUser($user)->authorize('manage', $set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $set);
 
         DB::transaction(function () use ($set, $setSong, $direction): void {
             $ids = $set->setSongs()->orderBy('id')->get()->sortBy('position')->pluck('id')->values()->all();

@@ -12,10 +12,11 @@ class WriteSongNote
 {
     public function __construct(private Notices $notices) {}
 
-    public function handle(User $user, SetSong $setSong, ?string $note): void
+    /** `$correcting`: an admin in the back office, at any time. */
+    public function handle(User $user, SetSong $setSong, ?string $note, bool $correcting = false): void
     {
         $set = $setSong->loadMissing(['set.jam', 'set.collaborators', 'song'])->set;
-        Gate::forUser($user)->authorize('manage', $set);
+        Gate::forUser($user)->authorize($correcting ? 'correct' : 'manage', $set);
 
         $note = $note === null || trim($note) === '' ? null : trim($note);
 

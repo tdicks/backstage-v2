@@ -13,6 +13,8 @@ use App\Filament\Resources\Jams\Schemas\SheetPickers;
 use App\Filament\Resources\Refusal;
 use App\Filament\Resources\SavedSince;
 use App\Filament\Resources\Sets\Pages\ManageSets;
+use App\Filament\Resources\Sets\Pages\ViewSet;
+use App\Filament\Resources\Sets\RelationManagers\SongsRelationManager;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
@@ -25,19 +27,25 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 /**
  * Back office › Sets: every set, scheduled or planned, including planned sets an admin isn't on.
  * Edit what the set's Options do in the app, who collaborates, and which jam it's on, through the
- * app's actions as corrections (agreed 2026-12-29). Songs on a set are on the jam's Songs tab.
+ * app's actions as corrections (agreed 2026-12-29). A set's page lists its songs, planned sets' too.
  */
 class SetResource extends Resource
 {
@@ -51,9 +59,30 @@ class SetResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** A set's page: what it is and where it is, then its songs. */
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make()
+                    ->columns(['md' => 2])
+                    ->schema([
+                        TextEntry::make('jam.name')
+                            ->label('Jam')
+                            ->placeholder('Planned, not on a jam')
+                            ->state(fn (Set $record): ?string => $record->jam === null ? null : "{$record->jam->name} · {$record->jam->starts_on->format('D j M Y')}"),
+                        TextEntry::make('owner.name')->label('Run by'),
+                        TextEntry::make('collaborators.name')->label('Collaborators')->placeholder('—')->listWithLineBreaks(),
+                        TextEntry::make('description')->label('About the set')->placeholder('—'),
+                    ]),
+            ])
+            ->columns(1);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
+            ->recordUrl(fn (Set $record): ?string => $record->trashed() ? null : self::getUrl('view', ['record' => $record]))
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['jam', 'owner', 'collaborators'])->withCount('setSongs'))
             ->defaultSort('updated_at', 'desc')
             ->columns([
@@ -100,7 +129,7 @@ class SetResource extends Resource
     }
 
     /** What the set's Options change in the app: name, about, who runs it, taking names, featured, looking for performers, aimed time. */
-    private static function edit(): Action
+    public static function edit(): Action
     {
         return Action::make('edit')
             ->label('Edit')
@@ -161,7 +190,7 @@ class SetResource extends Resource
     }
 
     /** Who collaborates: they can do everything the owner can, and are told when added or removed. */
-    private static function collaborators(): Action
+    public static function collaborators(): Action
     {
         return Action::make('collaborators')
             ->label('Collaborators')
@@ -200,7 +229,7 @@ class SetResource extends Resource
     }
 
     /** Onto another jam, or off its jam back to planned. Its songs and names go with it. */
-    private static function move(): Action
+    public static function move(): Action
     {
         return Action::make('move')
             ->label('Move to a jam')
@@ -245,10 +274,25 @@ class SetResource extends Resource
             });
     }
 
+    /**
+     * The back office opens any set, planned sets nobody asked the admin onto included: the app's
+     * `view` rule keeps those private, so this checks the admin-only `correct` rule instead.
+     */
+    public static function getViewAuthorizationResponse(Model $record): Response
+    {
+        return Gate::inspect('correct', $record);
+    }
+
+    public static function getRelations(): array
+    {
+        return [SongsRelationManager::class];
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ManageSets::route('/'),
+            'view' => ViewSet::route('/{record}'),
         ];
     }
 }
