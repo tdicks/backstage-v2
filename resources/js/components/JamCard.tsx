@@ -1,7 +1,7 @@
-import { CalendarIcon, MapPinIcon, QueueListIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, MapPinIcon, QueueListIcon, StarIcon } from '@heroicons/react/24/outline';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { Link } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type SVGProps } from 'react';
 import { cameFrom } from '@/components/BackLink';
 import { Fact } from '@/components/Fact';
 import { useUndo } from '@/components/UndoToast';
@@ -19,27 +19,14 @@ function songs(count: number): string {
     return count === 1 ? '1 song' : `${count} songs`;
 }
 
-/** "4 sets · 2 parts free" while sign-ups are open, or "4 sets, featuring Soul corner". */
-function SetsLine({ jam }: { jam: JamSummary }) {
-    if (jam.sets_count === 0) {
-        return <>No sets yet</>;
-    }
+/** "4 sets", or "No sets yet". */
+function setsInWords(count: number): string {
+    return count === 0 ? 'No sets yet' : count === 1 ? '1 set' : `${count} sets`;
+}
 
-    const sets = jam.sets_count === 1 ? '1 set' : `${jam.sets_count} sets`;
-    const isOpen = jam.status !== 'in_session' && jam.is_taking_names && jam.free_parts_count > 0;
-
-    return (
-        <>
-            {sets}
-            {jam.featured_sets.length > 0 ? `, featuring ${listInWords([...jam.featured_sets])}` : null}
-            {isOpen ? (
-                <>
-                    {' · '}
-                    <span className="font-semibold text-action-ink">{jam.free_parts_count === 1 ? '1 part free' : `${jam.free_parts_count} parts free`}</span>
-                </>
-            ) : null}
-        </>
-    );
+/** A gold star, like a featured set's own mark. */
+function FeaturedStar(props: SVGProps<SVGSVGElement>) {
+    return <StarIcon {...props} className={cn(props.className, 'text-feature')} />;
 }
 
 /** A finished jam’s "You’re on 4 songs · Going": the jams still to come say going on its own line. */
@@ -216,9 +203,9 @@ export function JamCard({
                             {away ? <span className="text-muted">{` · ${away}`}</span> : null}
                         </Fact>
                         {jam.venue_name ? <Fact Icon={MapPinIcon}>{jam.venue_name}</Fact> : null}
-                        <Fact Icon={QueueListIcon}>
-                            <SetsLine jam={jam} />
-                        </Fact>
+                        {/* One fact per line (agreed 2026-12-29, mock-up https://claude.ai/artifact/ECWxFJD4ruaFvH9hegq6uN): how many sets, then the featured ones. No count of free parts. */}
+                        <Fact Icon={QueueListIcon}>{setsInWords(jam.sets_count)}</Fact>
+                        {jam.featured_sets.length > 0 ? <Fact Icon={FeaturedStar}>{listInWords([...jam.featured_sets])}</Fact> : null}
                     </span>
                 </span>
                 <ChevronRightIcon className="size-5 flex-none text-muted" aria-hidden="true" />

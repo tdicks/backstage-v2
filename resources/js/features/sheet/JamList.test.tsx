@@ -37,7 +37,6 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         status: 'upcoming',
         is_taking_names: true,
         sets_count: 3,
-        free_parts_count: 0,
         played_songs_count: 0,
         featured_sets: [],
         your_song_count: 0,
@@ -91,7 +90,6 @@ describe('JamList', () => {
                         name: 'Friday jam',
                         your_song_count: 4,
                         your_attendance: 'coming',
-                        free_parts_count: 6,
                         going: { count: 3, people: [] },
                         your_sets: setOf(4),
                     }),
@@ -117,7 +115,7 @@ describe('JamList', () => {
         // Going has its own line now, as on Home (agreed 2026-12-24).
         expect(within(upcoming).getByRole('button', { name: 'You’re on 4 songs' })).toBeInTheDocument();
         expect(within(upcoming).getByText('✓ Going')).toBeInTheDocument();
-        expect(within(upcoming).getByText('6 parts free')).toBeInTheDocument();
+        expect(within(upcoming).queryByText(/parts? free/)).not.toBeInTheDocument();
 
         const finished = screen.getByRole('region', { name: 'Finished' });
         expect(within(finished).getByRole('link', { name: /Christmas special.*14 songs · you played 3/ })).toBeInTheDocument();
@@ -148,7 +146,9 @@ describe('JamList', () => {
     it('names the featured sets on a coming jam', async () => {
         await renderWithProviders(<JamList jams={[jam({ featured_sets: ['Soul corner', 'Big band night'] })]} />);
 
-        expect(screen.getByRole('article', { name: 'Friday jam' })).toHaveTextContent('sets, featuring Soul corner and Big band night');
+        // On a line of their own, after the number of sets (agreed 2026-12-29).
+        expect(screen.getByRole('article', { name: 'Friday jam' })).toHaveTextContent('Soul corner and Big band night');
+        expect(screen.getByRole('article', { name: 'Friday jam' })).not.toHaveTextContent('featuring');
     });
 
     it('says "you were on" where nothing was marked played, and the year above earlier years', async () => {

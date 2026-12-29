@@ -937,3 +937,8 @@ with no start time is an evening jam. Mock-up https://claude.ai/artifact/FyPpFnj
   tips the first time; Got it or the last tip marks the page seen on the account. The ? never marks.
 - No tips by themselves on a jam or set while the jam is on. You › Preferences: Tips switch and
   "Show all tips again".
+
+## Jam card facts (agreed 2026-12-29)
+- One fact per line, each with its icon: status, date and time, venue, "4 sets", then the featured
+  sets' names after a gold star (left out when none). No count of free parts: Sign-ups open already
+  says the jam wants names, and Parts you could play lists the gaps that fit you.

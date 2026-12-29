@@ -75,7 +75,6 @@ function jam(id: number, name: string, startsOn: string, status: JamSummary['sta
         status,
         is_taking_names: true,
         sets_count: 0,
-        free_parts_count: 0,
         played_songs_count: 0,
         featured_sets: [],
         your_song_count: 0,

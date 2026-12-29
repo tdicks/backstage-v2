@@ -83,7 +83,6 @@ describe('your next jam', function (): void {
             ->assertJsonPath('data.next_jam.name', 'Friday jam')
             ->assertJsonPath('data.next_jam.your_attendance', 'coming')
             ->assertJsonPath('data.next_jam.your_song_count', 2)
-            ->assertJsonPath('data.next_jam.free_parts_count', 1)
             ->assertJsonPath('data.your_parts.*.song', ['Valerie', 'Black Dog'])
             ->assertJsonPath('data.your_parts.*.is_your_set', [false, true]);
     });

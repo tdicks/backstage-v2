@@ -7,7 +7,6 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
-use App\Models\SlotAsk;
 use App\Models\Song;
 use App\Models\User;
 
@@ -48,7 +47,6 @@ describe('the jams list', function (): void {
                 'status' => 'upcoming',
                 'is_taking_names' => true,
                 'sets_count' => 2,
-                'free_parts_count' => 1,
                 'played_songs_count' => 0,
                 'featured_sets' => [],
                 'your_song_count' => 2,
@@ -59,18 +57,13 @@ describe('the jams list', function (): void {
             ]]]);
     });
 
-    it('counts free parts only on sets taking names, leaving out asked and rubbed-out parts', function (): void {
+    it('leaves out a count of free parts (agreed 2026-12-29)', function (): void {
         $jam = Jam::factory()->create();
-        $open = SetSong::factory()->for(Set::factory()->for($jam))->create();
-        Slot::factory()->for($open)->forPart('bass')->free()->create();
-        Slot::factory()->for($open)->forPart('drums')->free()->create();
-        Slot::factory()->for($open)->forPart('keys')->free()->create()->delete();
-        SlotAsk::factory()->for(Slot::factory()->for($open)->forPart('vocals')->free()->create())->create();
-        Slot::factory()->for(SetSong::factory()->for($open->set))->forPart('keys')->takenBy(Person::factory()->account()->create())->create();
-        Slot::factory()->for(SetSong::factory()->for(Set::factory()->for($jam)->create(['is_taking_names' => false])))->forPart('bass')->free()->create();
+        Slot::factory()->for(SetSong::factory()->for(Set::factory()->for($jam)))->forPart('bass')->free()->create();
 
         $this->actingAs(User::factory()->create())->getJson(route('api.v1.jams.index'))
-            ->assertJsonPath('data.0.free_parts_count', 2);
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.free_parts_count');
     });
 
     it('counts the songs played at a finished jam', function (): void {

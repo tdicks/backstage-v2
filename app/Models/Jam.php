@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /** One night at a venue. A jam has one sheet: its sets, their songs and slots. */
@@ -123,8 +122,7 @@ class Jam extends Model
     }
 
     /**
-     * Adds `free_parts_count` (parts nobody's on or asked for, on sets taking names) and
-     * `played_songs_count`, and loads the featured sets' names, for the Jams list and Home.
+     * Adds `played_songs_count`, and loads the featured sets' names, for the Jams list and Home.
      *
      * @param  Builder<Jam>  $query
      */
@@ -133,14 +131,6 @@ class Jam extends Model
     {
         $query->with('featuredSets:id,jam_id,name,position');
         $query->addSelect([
-            'free_parts_count' => DB::table('slots')
-                ->join('set_songs', 'set_songs.id', '=', 'slots.set_song_id')
-                ->join('sets', 'sets.id', '=', 'set_songs.set_id')
-                ->whereColumn('sets.jam_id', 'jams.id')
-                ->where('sets.is_taking_names', true)
-                ->whereNull(['slots.person_id', 'slots.deleted_at', 'set_songs.deleted_at', 'sets.deleted_at'])
-                ->whereNotExists(fn (QueryBuilder $asks) => $asks->from('slot_asks')->whereColumn('slot_asks.slot_id', 'slots.id')->whereNull('slot_asks.deleted_at'))
-                ->selectRaw('count(*)'),
             'played_songs_count' => DB::table('set_songs')
                 ->join('sets', 'sets.id', '=', 'set_songs.set_id')
                 ->whereColumn('sets.jam_id', 'jams.id')

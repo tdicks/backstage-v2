@@ -10332,9 +10332,6 @@
                     "sets_count": {
                         "type": "integer"
                     },
-                    "free_parts_count": {
-                        "type": "integer"
-                    },
                     "played_songs_count": {
                         "type": "integer"
                     },
@@ -10481,7 +10478,6 @@
                     "status",
                     "is_taking_names",
                     "sets_count",
-                    "free_parts_count",
                     "played_songs_count",
                     "featured_sets",
                     "your_song_count",

@@ -2208,7 +2208,6 @@ export interface components {
             status: "upcoming" | "in_session" | "finished";
             is_taking_names: boolean;
             sets_count: number;
-            free_parts_count: number;
             played_songs_count: number;
             featured_sets: string[];
             your_song_count: number;
