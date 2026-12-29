@@ -61,6 +61,22 @@ class AskToSwap
         return $this->fresh($slot);
     }
 
+    /**
+     * An admin cancelling an ask from the back office (agreed 2026-12-29): it goes as if the asker
+     * had said "Stop asking", and nobody is told.
+     */
+    public function cancel(User $user, SwapAsk $ask): Slot
+    {
+        $slot = Slot::loadForSheet(Slot::withTrashed()->findOrFail($ask->slot_id));
+        Gate::forUser($user)->authorize('correct', $slot->setSong->set);
+
+        if (! $ask->trashed()) {
+            $this->drop($ask, $slot);
+        }
+
+        return $this->fresh($slot);
+    }
+
     /** Undo for "Stop asking" or "Keep it", while the same person still holds the part. */
     public function restore(User $user, SwapAsk $ask): Slot
     {

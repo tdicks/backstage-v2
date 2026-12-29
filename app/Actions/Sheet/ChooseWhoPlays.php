@@ -225,11 +225,11 @@ class ChooseWhoPlays
         return $this->fresh($slot);
     }
 
-    /** "Stop asking Jo". Undo puts the ask back with `askAgain`. */
-    public function withdraw(User $user, SlotAsk $ask): Slot
+    /** "Stop asking Jo". Undo puts the ask back with `askAgain`. `$correcting`: an admin in the back office. */
+    public function withdraw(User $user, SlotAsk $ask, bool $correcting = false): Slot
     {
         $slot = Slot::loadForSheet($ask->slot);
-        Gate::forUser($user)->authorize('manage', $slot);
+        Gate::forUser($user)->authorize(...($correcting ? ['correct', $slot->setSong->set] : ['manage', $slot]));
 
         DB::transaction(function () use ($ask, $slot): void {
             $ask->delete();

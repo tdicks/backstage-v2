@@ -61,6 +61,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   counted on the Songs menu item. Who suggested shows under the title. Mark as a standard
   (`MarkStandard`) accepts them and tells the members who suggested; Not now
   (`AnswerSuggestions::notNow`) answers them without telling anyone.
+- Jams › Asks for a part (`SwapAsk`) and Asks to play (`SlotAsk`) list only asks still waiting
+  for an answer on sets still to play. Cancel goes through `AskToSwap::cancel` (as if the asker
+  stopped asking; nobody is told) and `ChooseWhoPlays::withdraw(correcting: true)` (whoever runs the
+  set is told). Filament title-cases page titles from labels: set `$title` in sentence case.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.
