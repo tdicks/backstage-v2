@@ -49,7 +49,7 @@ class Notices
             'person_id' => $to->id,
             'type' => $type,
             'key' => $key,
-            'data' => ['actor' => $actor?->displayName(), ...$data],
+            'data' => ['actor' => $actor?->displayName(), 'actor_id' => $actor?->id, ...$data],
         ]);
 
         $this->toPhone($to, $type->group(), PhoneNotice::forNotice($notice, $this->where($data), $notice->url()));
@@ -105,7 +105,7 @@ class Notices
         $about = self::about($slot);
         $set = $slot->setSong->set;
         $key = NoticeType::SignedUp->value.':set:'.$set->id;
-        $signUp = ['name' => $who->displayName(), 'part' => $about['part'], 'song' => $about['song']];
+        $signUp = ['name' => $who->displayName(), 'person_id' => $who->id, 'part' => $about['part'], 'song' => $about['song']];
         $freedParts = Slot::partsInWords($freed);
 
         if ($freedParts !== '') {
@@ -181,7 +181,7 @@ class Notices
             }
 
             if ($notice === null) {
-                $data = ['jam' => $jam->name, 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => $set->name, 'songs' => [$song->title]]]];
+                $data = ['actor_id' => $actor->id, 'jam' => $jam->name, 'jam_id' => $jam->id, 'sets' => [['id' => $set->id, 'name' => $set->name, 'songs' => [$song->title]]]];
                 $notice = Notice::query()->create(['person_id' => $person->id, 'type' => NoticeType::SetsAdded, 'key' => $key, 'data' => $data]);
                 $this->toPhone($person, NoticeGroup::Jams, PhoneNotice::forNotice($notice, $jam->name, $notice->url()));
 
@@ -197,7 +197,7 @@ class Notices
                 $sets = $sets->replace([$index => [...$sets[$index], 'songs' => [...$sets[$index]['songs'], $song->title]]]);
             }
 
-            $notice->data = [...$notice->data, 'sets' => $sets->values()->all()];
+            $notice->data = [...$notice->data, 'actor_id' => $actor->id, 'sets' => $sets->values()->all()];
             $notice->save();
         }
     }
@@ -242,6 +242,7 @@ class Notices
             $owner = $set->owner?->displayName() ?? 'Someone';
             $data = [
                 'actor' => $actor->displayName(),
+                'actor_id' => $actor->id,
                 'owner' => $owner,
                 'set' => $setName,
                 'set_id' => $set->id,
@@ -303,7 +304,7 @@ class Notices
             'person_id' => $owner->id,
             'type' => NoticeType::SetChanged,
             'key' => $key,
-            'data' => ['actor' => $user->person?->displayName(), ...$data],
+            'data' => ['actor' => $user->person?->displayName(), 'actor_id' => $user->person?->id, ...$data],
         ]);
 
         $this->toPhone($owner, NoticeGroup::Sets, PhoneNotice::forNotice($notice, $this->where($data), $notice->url()));

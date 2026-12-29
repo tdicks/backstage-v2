@@ -111,6 +111,27 @@ export function ago(isoDateTime: string, now: Date = new Date()): string {
     return jamDate(local, now);
 }
 
+/** When you last visited, briefly: "21:40" today, "Mon 21:40" this week, then "Fri 9 Jan" (agreed 2026-12-29). */
+export function visitTime(isoDateTime: string, now: Date = new Date()): string {
+    const then = new Date(isoDateTime);
+    const days = Math.round(
+        (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(then.getFullYear(), then.getMonth(), then.getDate()).getTime()) /
+            86_400_000,
+    );
+
+    if (days < 1) {
+        return clockTime(isoDateTime);
+    }
+
+    if (days < 7) {
+        return `${new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(then)} ${clockTime(isoDateTime)}`;
+    }
+
+    const local = `${then.getFullYear()}-${String(then.getMonth() + 1).padStart(2, '0')}-${String(then.getDate()).padStart(2, '0')}`;
+
+    return jamDate(local, now);
+}
+
 /** "21:40": the time something happened, on the viewer's clock, as a 24-hour time. */
 export function clockTime(isoDateTime: string): string {
     return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(isoDateTime));

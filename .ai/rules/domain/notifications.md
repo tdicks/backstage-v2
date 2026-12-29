@@ -10,6 +10,9 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   your part and asks to play, on sets not yet played. Nothing is stored for it, so an answered or
   withdrawn ask simply isn't there. The Home tab shows the count. Answered on Home with the
   sheet's words and Undo; an answered line stays, in words, until you leave Home.
+- Every notice stores who did it (`actor_id`; for grouped sign-ups each sign-up's `person_id`, the
+  latest shown), for their face on Home's timeline (`Notice::actorId`, `NoticeResource::who`).
+  Seen notices (`read_at`) show under "Earlier"; the latest `read_at` is "your last visit".
 - **Notices** (`notices` table, `App\Models\Notice`, `App\Enums\NoticeType`) are the news that
   needs no answer, shown under "Notifications" until "Clear" (`POST home/seen`). Words
   are written from the stored data when shown, so grouped notices can grow.

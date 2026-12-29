@@ -12,9 +12,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Something someone was told about, shown under "Since you last looked" on Home until they clear
- * it. `key` names what it's about (e.g. "part.taken-off:slot:12") so an Undo can take it back and
+ * Something someone was told about, shown on Home: new until they leave Home, then under "Earlier".
+ * `key` names what it's about (e.g. "part.taken-off:slot:12") so an Undo can take it back and
  * quick runs of the same news can be grouped. Sent only by `App\Support\Notices`.
+ *
+ * @property-read Person|null $actor Loaded by `withCurrentNames`.
+ * @property-read Set|null $aboutSet Loaded by `withCurrentNames`.
  */
 #[Fillable(['person_id', 'type', 'key', 'data'])]
 class Notice extends Model
@@ -72,6 +75,34 @@ class Notice extends Model
         $query->whereNull('read_at');
     }
 
+    /**
+     * Who did it, for their face on Home (agreed 2026-12-29): the actor, or for grouped sign-ups
+     * the latest to sign up. Notices from before 2026-12-29 have only the name.
+     */
+    public function actorId(): ?int
+    {
+        $id = $this->data['actor_id'] ?? null;
+
+        if ($id === null && $this->type === NoticeType::SignedUp) {
+            $signUps = $this->data['sign_ups'] ?? [];
+            $id = $signUps === [] ? null : (end($signUps)['person_id'] ?? null);
+        }
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** The actor's name as the notice has it, for a face without a person to look up. */
+    public function actorName(): ?string
+    {
+        if ($this->type === NoticeType::SignedUp) {
+            $signUps = $this->data['sign_ups'] ?? [];
+
+            return $signUps === [] ? null : (end($signUps)['name'] ?? null);
+        }
+
+        return $this->data['actor'] ?? null;
+    }
+
     public function text(): string
     {
         return $this->type->text($this->data);
@@ -80,7 +111,8 @@ class Notice extends Model
     /**
      * Gives the notices the names their jams and sets have now, so a rename after the notice was
      * sent shows (agreed 2026-12-21). Only in memory; a jam or set that's gone keeps the name it
-     * had. Notices are stored with ids (`jam_id`, `set_id`, and `sets[].id` for new sets).
+     * had. Notices are stored with ids (`jam_id`, `set_id`, and `sets[].id` for new sets). Also
+     * loads who did each (`actor`) and the set it's about (`aboutSet`), for Home's timeline.
      *
      * @param  Collection<int, Notice>  $notices
      * @return Collection<int, Notice>
@@ -92,10 +124,15 @@ class Notice extends Model
             ->merge($notices->flatMap(fn (Notice $notice): array => array_column($notice->data['sets'] ?? [], 'id')))
             ->filter()->unique()->values();
         $jams = $jamIds->isEmpty() ? collect() : Jam::query()->whereKey($jamIds)->pluck('name', 'id');
-        $sets = $setIds->isEmpty() ? collect() : Set::query()->whereKey($setIds)->pluck('name', 'id');
+        $setModels = $setIds->isEmpty() ? collect() : Set::query()->whereKey($setIds)->get(['id', 'name', 'owner_person_id'])->keyBy('id');
+        $sets = $setModels->map(fn (Set $set): string => $set->name);
+        $actorIds = $notices->map(fn (Notice $notice): ?int => $notice->actorId())->filter()->unique()->values();
+        $actors = $actorIds->isEmpty() ? collect() : Person::query()->whereKey($actorIds)->get()->keyBy('id');
 
-        return $notices->each(function (Notice $notice) use ($jams, $sets): void {
+        return $notices->each(function (Notice $notice) use ($jams, $sets, $setModels, $actors): void {
             $data = $notice->data;
+            $notice->setRelation('actor', $actors->get($notice->actorId() ?? 0));
+            $notice->setRelation('aboutSet', isset($data['set_id']) ? $setModels->get($data['set_id']) : null);
 
             if (isset($data['jam_id'], $jams[$data['jam_id']])) {
                 $data['jam'] = $jams[$data['jam_id']];

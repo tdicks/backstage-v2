@@ -13,8 +13,13 @@ Jams): "Requests" + amber count badge, then a card with each ask as a sentence w
 "Let Sam have bass") and the other as a plain word (agreed 2026-12-23, mock-up
 https://claude.ai/artifact/CehhCLdfr4hzKLu2YUUbrW, "not an ePOS handheld"). With nothing waiting there's no Requests
 section at all (user decision); any empty part of Home isn't shown, and a Home with nothing at all
-says "No jams on the sheet yet." Notifications: who and what in bold (`bold` from the API), the
-latest three, then "2 more" in place; similar ones aren't grouped yet (left for later). Your next
+says "No jams on the sheet yet." Notifications are a timeline (agreed 2026-12-29, board D of
+https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu): "Since your last visit · Mon 21:40" over the new
+ones (up to five, then "2 more" in place), then "Earlier" over the latest two already seen, faded.
+Each has the face of who did it on the line (`who`; a calendar for jam news), the notice with who
+and what in bold (`bold`), and under it what it's about ("Your set · Heavy hour" in blue, or
+"Heavy hour · Friday jam") and when. No colour dots, no Clear: leaving Home, or putting the app
+away, marks what it showed as seen (`useSeenOnLeavingHome`, `up_to` the newest shown). Your next
 jam is the jam header in miniature: name, status, when and where ("in 4 days"), › to its sheet,
 then the shared `GoingLine` (the same "Are you going?" as the sheet), and "You're on 4 songs ›" to
 the sheet on `?show=yours`; your parts aren't listed on Home. On the night the heading is "Tonight",

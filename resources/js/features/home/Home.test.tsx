@@ -31,6 +31,8 @@ function home(changes: Partial<Home> = {}): Home {
         your_parts: [],
         gaps: { total: 0, sets: [] },
         since: [],
+        earlier: [],
+        last_visit_at: null,
         ...changes,
     };
 }
@@ -200,49 +202,88 @@ describe('An empty Home', () => {
     });
 });
 
-describe('Notifications', () => {
-    it('lists what changed and clears it', async () => {
-        const calls = fakeApi(() => new Response(null, { status: 204 }));
+describe('Notifications (a timeline since 2026-12-29)', () => {
+    const notice = (id: number, changes: Partial<Home['since'][number]> = {}): Home['since'][number] => ({
+        id,
+        text: `Notice ${id}`,
+        bold: [],
+        jam_id: null,
+        song_id: null,
+        set_id: null,
+        who: null,
+        set: null,
+        jam: null,
+        is_your_set: false,
+        created_at: new Date().toISOString(),
+        ...changes,
+    });
+
+    it('shows what’s new since your last visit, with who did it and what it’s about, then Earlier', async () => {
+        fakeApi(() => new Response(null, { status: 204 }));
+        const visited = new Date();
+        visited.setHours(9, 5, 0, 0);
         await renderHome(
             home({
+                last_visit_at: visited.toISOString(),
                 since: [
-                    {
-                        id: 1,
-                        text: 'Priya removed you from keys on Valerie',
-                        bold: ['Priya', 'keys', 'Valerie'],
-                        jam_id: 4,
-                        song_id: null,
-                        set_id: null,
-                        created_at: new Date().toISOString(),
-                    },
+                    notice(2, {
+                        text: 'Priya signed up for lead guitar on Enter Sandman',
+                        bold: ['Priya', 'lead guitar', 'Enter Sandman'],
+                        set_id: 7,
+                        who: { name: 'Priya', photo_url: null },
+                        set: 'Heavy hour',
+                        jam: 'Friday jam',
+                        is_your_set: true,
+                    }),
+                    notice(1, { text: 'Friday jam moved to Sat 2 Jan', jam_id: 4, jam: 'Friday jam' }),
                 ],
+                earlier: [notice(0, { text: 'Sam removed you from bass on Paranoid', who: { name: 'Sam', photo_url: null }, set: 'Pop hour', jam: 'Friday jam' })],
             }),
         );
 
-        const notice = screen.getByRole('link', { name: 'Priya removed you from keys on Valerie' });
-        expect([...notice.querySelectorAll('b')].map((bold) => bold.textContent)).toEqual(['Priya', 'keys', 'Valerie']);
-        await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
-
-        await waitFor(() => expect(posted(calls, '/home/seen')).toBe(true));
+        expect(screen.getByRole('heading', { level: 3, name: 'Since your last visit · 09:05' })).toBeInTheDocument();
+        const signUp = screen.getByRole('link', { name: 'Priya signed up for lead guitar on Enter Sandman' });
+        expect([...signUp.querySelectorAll('b')].map((bold) => bold.textContent)).toEqual(['Priya', 'lead guitar', 'Enter Sandman']);
+        expect(signUp.closest('li')).toHaveTextContent('Your set · Heavy hour');
+        expect(screen.getByRole('link', { name: 'Friday jam moved to Sat 2 Jan' }).closest('li')).toHaveTextContent('Friday jam');
+        expect(screen.getByRole('heading', { level: 3, name: 'Earlier' })).toBeInTheDocument();
+        expect(screen.getByText('Sam removed you from bass on Paranoid').closest('li')).toHaveTextContent('Pop hour · Friday jam');
+        expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
     });
 
-    it('shows the latest three, then the rest on "2 more"', async () => {
-        fakeApi(() => json(200, {}));
-        const notice = (id: number) => ({
-            id,
-            text: `Notice ${id}`,
-            bold: [],
-            jam_id: null,
-            song_id: null,
-            set_id: null,
-            created_at: new Date().toISOString(),
-        });
-        await renderHome(home({ since: [1, 2, 3, 4, 5].map(notice) }));
+    it('marks what it showed as seen on leaving Home, up to the newest one', async () => {
+        const calls = fakeApi(() => new Response(null, { status: 204 }));
+        const { unmount } = await renderWithProviders(
+            <UndoProvider>
+                <HomeView home={home({ since: [notice(9), notice(8)] })} />
+            </UndoProvider>,
+        );
+        expect(posted(calls, '/home/seen')).toBe(false);
 
-        expect(screen.getByText('Notice 3')).toBeInTheDocument();
-        expect(screen.queryByText('Notice 4')).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: '2 more' }));
+        unmount();
+
+        await waitFor(() => expect(calls.filter((call) => new URL(call.url).pathname.endsWith('/home/seen')).map((call) => call.body)).toContainEqual({ up_to: 9 }));
+    });
+
+    it('marks them seen when the app is put away too', async () => {
+        const calls = fakeApi(() => new Response(null, { status: 204 }));
+        await renderHome(home({ since: [notice(3)] }));
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        await waitFor(() => expect(posted(calls, '/home/seen')).toBe(true));
+        visibility.mockRestore();
+    });
+
+    it('shows the latest five new ones, then the rest on "2 more"', async () => {
+        fakeApi(() => json(200, {}));
+        await renderHome(home({ since: [1, 2, 3, 4, 5, 6, 7].map((id) => notice(id)) }));
+
         expect(screen.getByText('Notice 5')).toBeInTheDocument();
+        expect(screen.queryByText('Notice 6')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: '2 more' }));
+        expect(screen.getByText('Notice 7')).toBeInTheDocument();
     });
 });
 

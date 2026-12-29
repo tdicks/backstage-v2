@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\NoticeType;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Part;
@@ -41,4 +42,34 @@ it('answers an ask from Home, sees what changed, and the Home tab counts what ne
 
     expect($bass->fresh()->person_id)->toBe($sam->person->id)
         ->and(Notice::query()->where('person_id', $sam->person->id)->sole()->text())->toBe('Jo let you have bass on Valerie');
+});
+
+it('shows notifications as a timeline, and moves what you saw under Earlier once you leave Home (agreed 2026-12-29)', function (): void {
+    $jo = User::factory()->create();
+    $jo->person->update(['name' => 'Jo']);
+    $priya = User::factory()->create();
+    $priya->person->update(['name' => 'Priya']);
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'owner_person_id' => $jo->person->id]);
+    Notice::factory()->for($jo->person)->create(['type' => NoticeType::SignedUp, 'data' => [
+        'set' => 'Heavy hour', 'set_id' => $set->id, 'jam' => 'Friday jam', 'jam_id' => $jam->id,
+        'sign_ups' => [['name' => 'Priya', 'person_id' => $priya->person->id, 'part' => 'Lead guitar', 'song' => 'Enter Sandman']],
+    ]]);
+    $this->actingAs($jo);
+
+    $page = visit('/')
+        ->on()->mobile()
+        ->assertSee('SINCE YOUR LAST VISIT')
+        ->assertSee('Priya signed up for lead guitar on Enter Sandman')
+        ->assertSee('Your set · Heavy hour')
+        ->assertDontSee('Clear')
+        ->screenshot(filename: 'home-timeline')
+        ->click('nav a[href="/sets"]:visible')
+        ->assertPathIs('/sets')
+        ->click('nav a[href="/"]:visible')
+        ->assertSee('EARLIER')
+        ->assertSee('Priya signed up for lead guitar on Enter Sandman')
+        ->assertNoJavaScriptErrors();
+
+    expect(Notice::query()->where('person_id', $jo->person->id)->sole()->read_at)->not->toBeNull();
 });

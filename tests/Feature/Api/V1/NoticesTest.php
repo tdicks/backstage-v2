@@ -100,7 +100,8 @@ describe('your parts', function (): void {
         $jo = noticeMember('Jo');
 
         $this->actingAs($priya)->postJson(route('api.v1.slots.put-on', $slot), ['version' => $slot->version, 'person_id' => $jo->person->id])->assertOk();
-        expect(toldTo($jo))->toBe(['Priya put you on bass on Valerie']);
+        expect(toldTo($jo))->toBe(['Priya put you on bass on Valerie'])
+            ->and(Notice::query()->where('person_id', $jo->person->id)->sole()->actorId())->toBe($priya->person->id);
 
         Notice::query()->update(['read_at' => now()]);
         $this->actingAs($priya)->postJson(route('api.v1.slots.take-name-off', $slot), ['version' => $slot->fresh()->version])->assertOk();
@@ -167,7 +168,8 @@ describe('your sets', function (): void {
 
         $this->actingAs(noticeMember('Ana'))->postJson(route('api.v1.slots.sign-up', $drums), ['version' => $drums->version])->assertOk();
         $this->actingAs(noticeMember('Kit'))->postJson(route('api.v1.slots.sign-up', $keys), ['version' => $keys->version])->assertOk();
-        expect(toldTo($priya))->toBe(["Jo, Ana and Kit signed up on Priya's set"]);
+        expect(toldTo($priya))->toBe(["Jo, Ana and Kit signed up on Priya's set"])
+            ->and(Notice::query()->where('person_id', $priya->person->id)->sole()->actorName())->toBe('Kit');
 
         Notice::query()->update(['read_at' => now()]);
         $this->actingAs(User::query()->whereHas('person', fn ($query) => $query->where('name', 'Ana'))->sole())

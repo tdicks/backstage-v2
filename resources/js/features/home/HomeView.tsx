@@ -8,15 +8,15 @@ import { DeskHeading } from '@/components/DeskHeading';
 import { TitleWithTips, usePageTips } from '@/features/tips/PageTips';
 import { JamCard } from '@/components/JamCard';
 import { meQueryOptions } from '@/features/auth/queries';
-import { ago, dayWordTitle, jamDate } from '@/lib/dates';
+import { ago, dayWordTitle, jamDate, visitTime } from '@/lib/dates';
 import { jamQueryOptions, messageOf } from '@/features/sheet/queries';
 import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
-import { useClearSince, useHomeWrite, type Home, type NeedsYou } from './queries';
+import { useHomeWrite, useSeenOnLeavingHome, type Home, type NeedsYou } from './queries';
 import { OpenSongs, useSignUpInPlace } from '@/features/parts/OpenSongs';
 import { PEOPLE_UNFOLDED, PeopleUnfold, UnfoldChevron } from '@/components/PeopleUnfold';
 import { PersonFace } from '@/components/PersonFace';
-import { ChevronRightIcon } from '@heroicons/react/20/solid';
+import { CalendarIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { cn } from '@/lib/cn';
 import { filledButton as primaryButton, plainButton } from '@/components/buttons';
 import { SearchEverythingField } from './SearchEverything';
@@ -205,8 +205,10 @@ function SetLink({ setId, children }: { setId: number; children: ReactNode }) {
     );
 }
 
-/** How many notifications show before "2 more" (agreed 2026-12-23). */
-const NOTICES_SHOWN = 3;
+/** New notifications shown before "2 more" (agreed 2026-12-29: up to five). */
+const NOTICES_SHOWN = 5;
+
+type Notice = Home['since'][number];
 
 /** A notice with who and what in bold: "**Priya** signed up for **keys** on **Jolene**". */
 export function WithBold({ text, bold }: { text: string; bold: readonly string[] }) {
@@ -221,78 +223,134 @@ export function WithBold({ text, bold }: { text: string; bold: readonly string[]
     return <>{text.split(pattern).map((piece, index) => (words.includes(piece) ? <b key={index}>{piece}</b> : piece))}</>;
 }
 
-/** What changed since you last looked: news that needs no answer. "Clear" marks it all seen. */
-function SinceCard({ since }: { since: Home['since'] }) {
-    const clear = useClearSince();
+/**
+ * Home's timeline (agreed 2026-12-29, mock-up https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu,
+ * board D): what's new since your last visit, then the latest seen ones under "Earlier", each
+ * with the face of whoever did it and what it's about. Leaving Home marks the new ones seen.
+ */
+function NotificationsCard({ since, earlier, lastVisitAt }: { since: Home['since']; earlier: Home['earlier']; lastVisitAt: string | null }) {
+    useSeenOnLeavingHome(since[0]?.id ?? null);
     const [isShowingAll, setIsShowingAll] = useState(false);
     const shown = isShowingAll ? since : since.slice(0, NOTICES_SHOWN);
     const more = since.length - shown.length;
 
-    if (since.length === 0) {
+    if (since.length === 0 && earlier.length === 0) {
         return null;
     }
 
     return (
-        <section aria-labelledby="since">
-            <DeskHeading
-                action={
-                    <button type="button" className={deskLink} onClick={() => clear.mutate()}>
-                        Clear
-                    </button>
-                }
-            >
-                <span id="since">Notifications</span>
+        <section aria-labelledby="notifications">
+            <DeskHeading>
+                <span id="notifications">Notifications</span>
             </DeskHeading>
-            <ul className="paper rounded-[4px] px-4 py-1">
-                {shown.map((notice) => (
-                    <li key={notice.id} className="border-t border-rule py-3 text-body first:border-t-0">
-                        {notice.set_id !== null ? (
-                            <Link
-                                to="/sets/$setId"
-                                state={cameFrom('Home')}
-                                params={{ setId: notice.set_id }}
-                                className="focus-visible:outline-2 focus-visible:outline-ink"
+            <div className="paper rounded-[4px] px-4 pb-1">
+                {since.length > 0 ? (
+                    <>
+                        <TimelineLabel isNew>{lastVisitAt ? `Since your last visit · ${visitTime(lastVisitAt)}` : 'Since your last visit'}</TimelineLabel>
+                        <ol>
+                            {shown.map((notice, index) => (
+                                <TimelineRow key={notice.id} notice={notice} isLast={index === shown.length - 1} />
+                            ))}
+                        </ol>
+                        {more > 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => setIsShowingAll(true)}
+                                className="mb-2 min-h-11 text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
                             >
-                                <WithBold text={notice.text} bold={notice.bold} />
-                            </Link>
-                        ) : notice.jam_id !== null ? (
-                            <Link
-                                to="/jams/$jamId"
-                                state={cameFrom('Home')}
-                                params={{ jamId: notice.jam_id }}
-                                className="focus-visible:outline-2 focus-visible:outline-ink"
-                            >
-                                <WithBold text={notice.text} bold={notice.bold} />
-                            </Link>
-                        ) : notice.song_id !== null ? (
-                            <Link
-                                to="/songbook/$songId"
-                                state={cameFrom('Home')}
-                                params={{ songId: notice.song_id }}
-                                className="focus-visible:outline-2 focus-visible:outline-ink"
-                            >
-                                <WithBold text={notice.text} bold={notice.bold} />
-                            </Link>
-                        ) : (
-                            <WithBold text={notice.text} bold={notice.bold} />
-                        )}
-                        <span className="ml-2 text-detail text-muted">{ago(notice.created_at)}</span>
-                    </li>
-                ))}
-                {more > 0 ? (
-                    <li className="border-t border-rule">
-                        <button
-                            type="button"
-                            onClick={() => setIsShowingAll(true)}
-                            className="min-h-11 text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
-                        >
-                            {more} more
-                        </button>
-                    </li>
+                                {more} more
+                            </button>
+                        ) : null}
+                    </>
                 ) : null}
-            </ul>
+                {earlier.length > 0 ? (
+                    <>
+                        <TimelineLabel>Earlier</TimelineLabel>
+                        <ol>
+                            {earlier.map((notice, index) => (
+                                <TimelineRow key={notice.id} notice={notice} isLast={index === earlier.length - 1} isSeen />
+                            ))}
+                        </ol>
+                    </>
+                ) : null}
+            </div>
         </section>
     );
+}
+
+function TimelineLabel({ isNew = false, children }: { isNew?: boolean; children: ReactNode }) {
+    return (
+        <h3 className={cn('flex items-center gap-2.5 pt-3 pb-2 text-tag font-bold tracking-wide uppercase', isNew ? 'text-action-ink' : 'text-muted')}>
+            <span className="whitespace-nowrap">{children}</span>
+            <span className="h-px flex-1 bg-rule" aria-hidden="true" />
+        </h3>
+    );
+}
+
+/** One notice on the timeline: a face on the line, the notice, then what it's about and when. */
+function TimelineRow({ notice, isLast, isSeen = false }: { notice: Notice; isLast: boolean; isSeen?: boolean }) {
+    const about = notice.is_your_set && notice.set ? (
+        <>
+            <span className={cn('font-semibold', isSeen ? undefined : 'text-you-ink')}>Your set</span> · {notice.set}
+        </>
+    ) : (
+        [notice.set, notice.jam].filter(Boolean).join(' · ')
+    );
+
+    return (
+        <li className="flex gap-3">
+            <div className={cn('flex w-9 flex-none flex-col items-center', isSeen && 'opacity-50')}>
+                {notice.who ? (
+                    <PersonFace name={notice.who.name} photoUrl={notice.who.photo_url} className="size-9 text-detail" />
+                ) : (
+                    <span className="grid size-9 flex-none place-items-center rounded-full bg-desk-bar text-desk-ink" aria-hidden="true">
+                        <CalendarIcon className="size-4" />
+                    </span>
+                )}
+                {isLast ? null : <span className="my-1 w-0.5 flex-1 bg-rule" aria-hidden="true" />}
+            </div>
+            <div className={cn('min-w-0 flex-1 pt-1.5 text-body', isLast ? 'pb-2' : 'pb-3.5', isSeen && 'text-muted')}>
+                <NoticeLink notice={notice}>
+                    <WithBold text={notice.text} bold={notice.bold} />
+                </NoticeLink>
+                <p className="mt-0.5 flex justify-between gap-2 text-detail text-muted">
+                    <span>{about}</span>
+                    <span className="whitespace-nowrap">{ago(notice.created_at)}</span>
+                </p>
+            </div>
+        </li>
+    );
+}
+
+/** Tapping a notice opens what it's about: the set's page, the jam, or the song. */
+function NoticeLink({ notice, children }: { notice: Notice; children: ReactNode }) {
+    const className = 'focus-visible:outline-2 focus-visible:outline-ink';
+
+    if (notice.set_id !== null) {
+        return (
+            <Link to="/sets/$setId" state={cameFrom('Home')} params={{ setId: notice.set_id }} className={className}>
+                {children}
+            </Link>
+        );
+    }
+
+    if (notice.jam_id !== null) {
+        return (
+            <Link to="/jams/$jamId" state={cameFrom('Home')} params={{ jamId: notice.jam_id }} className={className}>
+                {children}
+            </Link>
+        );
+    }
+
+    if (notice.song_id !== null) {
+        return (
+            <Link to="/songbook/$songId" state={cameFrom('Home')} params={{ songId: notice.song_id }} className={className}>
+                {children}
+            </Link>
+        );
+    }
+
+    return <>{children}</>;
 }
 
 /** "I'm here" on the day, one tap from opening the app (agreed 2026-12-20). */
@@ -511,7 +569,7 @@ export function HomeView({ home, onSearch }: { home: Home; onSearch?: () => void
     const { data: me } = useQuery({ ...meQueryOptions(), enabled: false });
     const firstName = me?.name.trim().split(/\s+/)[0];
     const tips = usePageTips('home');
-    const isEmpty = home.needs_you.length === 0 && home.since.length === 0 && home.next_jam === null && home.gaps.total === 0;
+    const isEmpty = home.needs_you.length === 0 && home.since.length === 0 && home.earlier.length === 0 && home.next_jam === null && home.gaps.total === 0;
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
@@ -522,7 +580,7 @@ export function HomeView({ home, onSearch }: { home: Home; onSearch?: () => void
             {tips.note}
             {onSearch ? <SearchEverythingField onOpen={onSearch} /> : null}
             <NeedsYouCard items={home.needs_you} />
-            <SinceCard since={home.since} />
+            <NotificationsCard since={home.since} earlier={home.earlier} lastVisitAt={home.last_visit_at} />
             {home.next_jam ? <NextJamCard jam={home.next_jam} /> : null}
             <GapsCard gaps={home.gaps} nextJamId={home.next_jam?.id ?? null} />
             {isEmpty ? <p className="px-1 text-body text-desk-muted">No jams on the sheet yet. The next one will show here.</p> : null}

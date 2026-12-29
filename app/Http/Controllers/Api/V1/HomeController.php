@@ -25,15 +25,24 @@ class HomeController extends Controller
             'next_jam' => $home->nextJam($person),
             'gaps' => $home->gaps($user, $person),
             'since' => $home->since($person),
+            'earlier' => $home->earlier($person),
+            'last_visit_at' => $home->lastVisitAt($person),
         ]);
     }
 
     /**
-     * "Clear": everything under "Since you last looked" has been seen.
+     * Leaving Home: the notices it showed have been seen, and move under "Earlier" (agreed
+     * 2026-12-29). `up_to` is the newest one shown, so news that came in meanwhile stays new.
      */
     public function seen(Request $request): Response
     {
-        Notice::query()->where('person_id', $request->user()->person->id)->unread()->update(['read_at' => now()]);
+        $validated = $request->validate(['up_to' => ['sometimes', 'integer', 'min:1']]);
+
+        Notice::query()
+            ->where('person_id', $request->user()->person->id)
+            ->unread()
+            ->when(isset($validated['up_to']), fn ($query) => $query->where('id', '<=', $validated['up_to']))
+            ->update(['read_at' => now()]);
 
         return response()->noContent();
     }

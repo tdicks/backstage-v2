@@ -1280,10 +1280,25 @@
         "/home/seen": {
             "post": {
                 "operationId": "v1.home.seen",
-                "summary": "\"Clear\": everything under \"Since you last looked\" has been seen",
+                "summary": "Leaving Home: the notices it showed have been seen, and move under \"Earlier\" (agreed\n2026-12-29). `up_to` is the newest one shown, so news that came in meanwhile stays new",
                 "tags": [
                     "Home"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "up_to": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "204": {
                         "description": "No content"
@@ -1306,6 +1321,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -9918,6 +9936,19 @@
                         "items": {
                             "$ref": "#/components/schemas/NoticeResource"
                         }
+                    },
+                    "earlier": {
+                        "type": "array",
+                        "description": "Already seen (agreed 2026-12-29): the latest two, under \"Earlier\".",
+                        "items": {
+                            "$ref": "#/components/schemas/NoticeResource"
+                        }
+                    },
+                    "last_visit_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -9925,7 +9956,9 @@
                     "next_jam",
                     "your_parts",
                     "gaps",
-                    "since"
+                    "since",
+                    "earlier",
+                    "last_visit_at"
                 ],
                 "title": "HomeResource"
             },
@@ -11215,6 +11248,43 @@
                         ],
                         "description": "The set's own page, for news about one set (not once it's deleted)."
                     },
+                    "who": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Home's timeline (agreed 2026-12-29): who did it, as a face, and what it's about.",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "photo_url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "photo_url"
+                        ]
+                    },
+                    "set": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "jam": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_your_set": {
+                        "type": "boolean"
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -11226,6 +11296,10 @@
                     "jam_id",
                     "song_id",
                     "set_id",
+                    "who",
+                    "set",
+                    "jam",
+                    "is_your_set",
                     "created_at"
                 ],
                 "title": "NoticeResource"

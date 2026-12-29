@@ -11,6 +11,7 @@ use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\SwapAsk;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,9 @@ class Home
 
     /** How many unseen notices Home lists. */
     private const int NOTICES_SHOWN = 20;
+
+    /** Seen notices shown under "Earlier" (agreed 2026-12-29). */
+    private const int EARLIER_SHOWN = 2;
 
     /**
      * Asks for your part and asks to play, oldest first, on sets not yet played.
@@ -161,5 +165,23 @@ class Home
     public function since(Person $person): Collection
     {
         return Notice::withCurrentNames(Notice::query()->where('person_id', $person->id)->unread()->latest('id')->limit(self::NOTICES_SHOWN)->get());
+    }
+
+    /**
+     * The latest notices already seen, for "Earlier" under the new ones (agreed 2026-12-29).
+     *
+     * @return Collection<int, Notice>
+     */
+    public function earlier(Person $person): Collection
+    {
+        return Notice::withCurrentNames(Notice::query()->where('person_id', $person->id)->whereNotNull('read_at')->latest('id')->limit(self::EARLIER_SHOWN)->get());
+    }
+
+    /** When they last left Home, which marks what they saw there as seen: "Since your last visit · Mon 21:40". */
+    public function lastVisitAt(Person $person): ?CarbonImmutable
+    {
+        $at = Notice::query()->where('person_id', $person->id)->max('read_at');
+
+        return $at === null ? null : CarbonImmutable::parse($at);
     }
 }

@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { sheetKeys } from '@/features/sheet/queries';
@@ -69,25 +70,49 @@ export function useHomeWrite() {
     });
 }
 
-/** "Clear": everything under "Since you last looked" has been seen. */
-export function useClearSince() {
+/**
+ * Leaving Home marks the notices it showed as seen, so next time they're under "Earlier" (agreed
+ * 2026-12-29): on going to another page, or when the app is put away. `newestId` is the newest one
+ * shown, so news that came in meanwhile stays new. Not a mutation, so it never holds back refreshes.
+ */
+export function useSeenOnLeavingHome(newestId: number | null) {
     const queryClient = useQueryClient();
+    const unseen = useRef(newestId);
+    unseen.current = newestId;
 
-    return useMutation({
-        mutationKey: ['home', 'seen'],
-        mutationFn: async () => {
-            await ensureCsrfCookie();
-            const { error, response } = await api.POST('/home/seen');
+    useEffect(() => {
+        let isOnHome = true;
+        const markSeen = () => {
+            const upTo = unseen.current;
 
-            if (error !== undefined || !response.ok) {
-                throw new Error("Couldn't clear that.");
+            if (upTo === null) {
+                return;
             }
-        },
-        onMutate: () => {
-            queryClient.setQueryData<Home>(homeKeys.home(), (home) => (home ? { ...home, since: [] } : home));
-        },
-        onSettled: () => void queryClient.invalidateQueries({ queryKey: homeKeys.home() }),
-    });
+
+            unseen.current = null;
+            void ensureCsrfCookie()
+                .then(() => api.POST('/home/seen', { body: { up_to: upTo }, keepalive: true }))
+                .catch(() => undefined)
+                .finally(() => void queryClient.invalidateQueries({ queryKey: homeKeys.home() }));
+        };
+        const onHidden = () => {
+            if (document.visibilityState === 'hidden') {
+                markSeen();
+            }
+        };
+        document.addEventListener('visibilitychange', onHidden);
+
+        return () => {
+            isOnHome = false;
+            document.removeEventListener('visibilitychange', onHidden);
+            // React runs effects twice while developing; only a real leave marks them seen.
+            setTimeout(() => {
+                if (!isOnHome) {
+                    markSeen();
+                }
+            }, 0);
+        };
+    }, [queryClient]);
 }
 
 export type SearchResults = components['schemas']['SearchResource'];

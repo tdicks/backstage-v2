@@ -171,7 +171,7 @@ describe('gaps you could fill', function (): void {
 });
 
 describe('since you last looked', function (): void {
-    it('lists unseen notices newest first, and Clear marks them seen', function (): void {
+    it('lists unseen notices newest first, and leaving Home marks them seen', function (): void {
         $jo = homeMember('Jo');
         Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Priya', 'part' => 'Keys', 'song' => 'Valerie', 'jam_id' => 4]]);
         Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Dan', 'part' => 'Bass', 'song' => 'Hey Ya!', 'jam_id' => null]]);
@@ -184,6 +184,54 @@ describe('since you last looked', function (): void {
 
         $this->actingAs($jo)->postJson(route('api.v1.home.seen'))->assertNoContent();
         $this->actingAs($jo)->getJson(route('api.v1.home'))->assertJsonPath('data.since', []);
+    });
+
+    it('moves seen notices under Earlier, the latest two, and says when you last visited (agreed 2026-12-29)', function (): void {
+        $jo = homeMember('Jo');
+        $this->travelTo(now()->subDay());
+        Notice::factory()->for($jo->person)->count(3)->create();
+        $this->actingAs($jo)->postJson(route('api.v1.home.seen'))->assertNoContent();
+        $visited = now()->toIso8601String();
+        $this->travelBack();
+        Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Dan', 'part' => 'Bass', 'song' => 'Hey Ya!', 'jam_id' => null]]);
+
+        $home = $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.since.*.text', ['Dan removed you from bass on Hey Ya!'])
+            ->assertJsonCount(2, 'data.earlier');
+        expect($home->json('data.last_visit_at'))->toBe($visited);
+    });
+
+    it('only marks seen what Home showed, so news that came in meanwhile stays new', function (): void {
+        $jo = homeMember('Jo');
+        $shown = Notice::factory()->for($jo->person)->create();
+        $meanwhile = Notice::factory()->for($jo->person)->create();
+
+        $this->actingAs($jo)->postJson(route('api.v1.home.seen'), ['up_to' => $shown->id])->assertNoContent();
+
+        expect($shown->fresh()->read_at)->not->toBeNull()
+            ->and($meanwhile->fresh()->read_at)->toBeNull();
+    });
+
+    it('says who did it, with their photo, and what it is about, for the timeline (agreed 2026-12-29)', function (): void {
+        $jo = homeMember('Jo');
+        $priya = homeMember('Priya');
+        $jam = Jam::factory()->create(['name' => 'Friday jam']);
+        $yours = Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'owner_person_id' => $jo->person->id]);
+        Notice::factory()->for($jo->person)->create(['type' => NoticeType::SignedUp, 'data' => [
+            'set' => 'Heavy hour', 'set_id' => $yours->id, 'jam' => 'Friday jam', 'jam_id' => $jam->id,
+            'sign_ups' => [['name' => 'Priya', 'person_id' => $priya->person->id, 'part' => 'Lead guitar', 'song' => 'Enter Sandman']],
+        ]]);
+        Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Dan', 'part' => 'Bass', 'song' => 'Hey Ya!', 'jam_id' => null]]);
+        Notice::factory()->for($jo->person)->create(['type' => NoticeType::JamAnnounced, 'data' => ['jam' => 'Friday jam', 'jam_id' => $jam->id]]);
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.since.0.who', null)
+            ->assertJsonPath('data.since.0.jam', 'Friday jam')
+            ->assertJsonPath('data.since.1.who', ['name' => 'Dan', 'photo_url' => null])
+            ->assertJsonPath('data.since.1.is_your_set', false)
+            ->assertJsonPath('data.since.2.who.name', 'Priya')
+            ->assertJsonPath('data.since.2.set', 'Heavy hour')
+            ->assertJsonPath('data.since.2.is_your_set', true);
     });
 
     it('is for people with an account', function (): void {

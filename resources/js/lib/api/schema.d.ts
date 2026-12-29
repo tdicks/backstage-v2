@@ -324,7 +324,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** "Clear": everything under "Since you last looked" has been seen */
+        /**
+         * Leaving Home: the notices it showed have been seen, and move under "Earlier" (agreed
+         *     2026-12-29). `up_to` is the newest one shown, so news that came in meanwhile stays new
+         */
         post: operations["v1.home.seen"];
         delete?: never;
         options?: never;
@@ -2117,6 +2120,9 @@ export interface components {
             /** @description Grouped by set as on Parts you could play (agreed 2026-12-28); `total` counts parts, for "All 9". */
             gaps: components["schemas"]["HomeGapsResource"];
             since: components["schemas"]["NoticeResource"][];
+            /** @description Already seen (agreed 2026-12-29): the latest two, under "Earlier". */
+            earlier: components["schemas"]["NoticeResource"][];
+            last_visit_at: string | null;
         };
         /** InviteResource */
         InviteResource: {
@@ -2407,6 +2413,14 @@ export interface components {
             song_id: number | null;
             /** @description The set's own page, for news about one set (not once it's deleted). */
             set_id: number | null;
+            /** @description Home's timeline (agreed 2026-12-29): who did it, as a face, and what it's about. */
+            who: {
+                name: string;
+                photo_url: string | null;
+            } | null;
+            set: string | null;
+            jam: string | null;
+            is_your_set: boolean;
             created_at: string;
         };
         /** NotificationSettingResource */
@@ -3907,7 +3921,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    up_to?: number;
+                };
+            };
+        };
         responses: {
             /** @description No content */
             204: {
@@ -3917,6 +3937,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
