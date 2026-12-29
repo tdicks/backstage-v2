@@ -22,6 +22,12 @@ class SongPolicy
         return $user->is_admin ? Response::allow() : Response::deny('Only admins choose the standards.');
     }
 
+    /** Deleting a song from the songbook: admins, in the back office. */
+    public function delete(User $user, Song $song): Response
+    {
+        return $user->is_admin ? Response::allow() : Response::deny('Only admins delete songs from the songbook.');
+    }
+
     /** Anyone with an account, for a song that isn't a standard and that they haven't suggested already. */
     public function suggestStandard(User $user, Song $song): Response
     {

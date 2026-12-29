@@ -163,3 +163,44 @@ it("won't fix a title into a song that's already in the songbook", function (): 
 
     expect($typo->fresh()->title)->toBe('Valerei');
 });
+
+it('adds a new song to the songbook, as a standard with its usual parts', function (): void {
+    $bass = Part::query()->where('is_active', true)->first() ?? Part::factory()->create();
+
+    Livewire::test(ManageSongs::class)
+        ->callAction('create', data: ['title' => 'Valerie', 'artist' => 'Amy Winehouse', 'is_standard' => true, 'usual_parts' => [$bass->id]])
+        ->assertHasNoFormErrors();
+
+    $song = Song::query()->where('title', 'Valerie')->sole();
+    expect($song->artist)->toBe('Amy Winehouse')
+        ->and($song->is_standard)->toBeTrue()
+        ->and($song->usualParts->pluck('id')->all())->toBe([$bass->id]);
+});
+
+it('won’t add a song that’s already in the songbook', function (): void {
+    Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+
+    Livewire::test(ManageSongs::class)
+        ->callAction('create', data: ['title' => 'valerie', 'artist' => 'Amy Winehouse'])
+        ->assertNotified('“Valerie” by Amy Winehouse is already in the songbook.');
+
+    expect(Song::query()->count())->toBe(1);
+});
+
+it('deletes a song nobody has put on a set, and refuses one that has been', function (): void {
+    $mistake = Song::factory()->create(['title' => 'Valerei']);
+    $used = Song::factory()->create(['title' => 'Respect']);
+    $setSong = SetSong::factory()->for(Set::factory()->for(Jam::factory()))->for($used)->create();
+    $setSong->delete();
+
+    Livewire::test(ManageSongs::class)
+        ->callAction(TestAction::make('delete')->table($mistake))
+        ->assertNotified('Deleted “Valerei”');
+
+    Livewire::test(ManageSongs::class)
+        ->callAction(TestAction::make('delete')->table($used))
+        ->assertNotified('“Respect” is on a set. Merge “Respect” into another song instead.');
+
+    expect(Song::query()->whereKey($mistake->id)->exists())->toBeFalse()
+        ->and(Song::query()->whereKey($used->id)->exists())->toBeTrue();
+});

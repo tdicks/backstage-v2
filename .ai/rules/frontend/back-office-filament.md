@@ -54,6 +54,9 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - A jam's Who was there tab: Set someone's answer and Change answer answer "Are you going?" for a
   member through `SetAttendance` with `for:` (admins only, via the jam's `update` rule). Guests
   have no answer to change; they're checked in or not.
+- Songbook › New song goes through `AddToSongbook` and refuses a song that's already there (the
+  same once normalised) instead of quietly reusing it. Delete (`DeleteSong`) is only for a song
+  that has never been on a set, deleted ones included; otherwise the answer is "Same song as…".
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

@@ -2,18 +2,50 @@
 
 namespace App\Filament\Resources\Songs\Pages;
 
+use App\Actions\Sets\AddToSongbook;
+use App\Actions\Songbook\MarkStandard;
+use App\Actions\Songbook\UpdateSong;
 use App\Filament\Resources\Songs\SongResource;
 use App\Models\Song;
+use Filament\Actions\CreateAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Songs are added from the app's search (Deezer or typed), so there's no "New song" here.
+ * The songbook. New song goes through the app's `AddToSongbook`, so a song that's already there
+ * (the same once normalised) is never doubled: the back office says so instead.
  */
 class ManageSongs extends ManageRecords
 {
     protected static string $resource = SongResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make()
+                ->label('New song')
+                ->using(function (CreateAction $action, array $data, AddToSongbook $songbook, MarkStandard $standards, UpdateSong $songs): Song {
+                    $song = $songbook->handle(auth()->user(), (string) $data['title'], (string) $data['artist']);
+
+                    if (! $song->wasRecentlyCreated) {
+                        Notification::make()->title("“{$song->title}” by {$song->artist} is already in the songbook.")->danger()->send();
+                        $action->halt();
+                    }
+
+                    if ((bool) ($data['is_standard'] ?? false)) {
+                        $standards->handle(auth()->user(), $song, true);
+                    }
+
+                    if (filled($data['usual_parts'] ?? null)) {
+                        $songs->usualParts(auth()->user(), $song, array_map('intval', array_values($data['usual_parts'])));
+                    }
+
+                    return $song;
+                }),
+        ];
+    }
 
     /**
      * @return array<string, Tab>

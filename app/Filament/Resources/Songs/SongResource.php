@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Songs;
 
+use App\Actions\Songbook\DeleteSong;
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\MergeSongs;
 use App\Actions\Songbook\UpdateSong;
@@ -145,6 +146,17 @@ class SongResource extends Resource
                             $kept = Song::query()->findOrFail($data['kept_song_id']);
                             app(MergeSongs::class)->handle($kept, collect([$record]));
                             Notification::make()->title("Merged into {$kept->title}")->success()->send();
+                        }),
+                    Action::make('delete')
+                        ->label('Delete')
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Song $record): string => "Delete “{$record->title}”")
+                        ->modalDescription('Only for a song that has never been on a set. Who can play it and its usual parts go too, and there is no Bring back.')
+                        ->action(function (Action $action, Song $record, DeleteSong $songs): void {
+                            Refusal::show($action, fn () => $songs->handle(auth()->user(), $record));
+                            Notification::make()->title("Deleted “{$record->title}”")->success()->send();
                         }),
                 ]),
             ])
