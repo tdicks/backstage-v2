@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users\Tables;
 use App\Actions\People\BringBackMember;
 use App\Actions\People\HideMember;
 use App\Actions\People\MemberPermissions;
+use App\Actions\People\MergeMembers;
 use App\Actions\People\PeoplePhotos;
 use App\Actions\People\RemoveMember;
 use App\Filament\Resources\Refusal;
@@ -13,6 +14,7 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -120,6 +122,26 @@ class UsersTable
                         ->action(function (User $record): void {
                             app(PeoplePhotos::class)->forget($record->person);
                             Notification::make()->title('Photo removed.')->success()->send();
+                        }),
+                    Action::make('mergeInto')
+                        ->label('Same person as…')
+                        ->icon('heroicon-o-arrows-pointing-in')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->isNot(auth()->user()))
+                        ->modalHeading(fn (User $record): string => "Merge {$record->name} into another account")
+                        ->modalDescription(fn (User $record): string => "For someone with two accounts. Everything {$record->name} has moves to the account you pick: parts on sets, the sets they run, jams they host, going, notices and what they play. Then this account ({$record->email}) is removed. The kept account keeps its own name, email, password and permissions.")
+                        ->schema([
+                            Select::make('kept_user_id')
+                                ->label('Keep')
+                                ->required()
+                                ->searchable()
+                                ->options(fn (User $record): array => User::query()->whereNull('removed_at')->whereKeyNot($record->id)->orderBy('name')->get()
+                                    ->mapWithKeys(fn (User $user): array => [$user->id => "{$user->name} ({$user->email})"])->all()),
+                        ])
+                        ->modalSubmitActionLabel('Merge')
+                        ->action(function (User $record, array $data, Action $action, MergeMembers $members): void {
+                            $kept = User::query()->findOrFail($data['kept_user_id']);
+                            $moved = Refusal::show($action, fn (): int => $members->handle(auth()->user(), $kept, $record));
+                            Notification::make()->title("Merged into {$kept->name}")->body($moved === 1 ? '1 part on a set moved.' : "{$moved} parts on sets moved.")->success()->send();
                         }),
                     Action::make('remove')
                         ->label('Remove from Backstage…')

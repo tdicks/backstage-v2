@@ -29,6 +29,11 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   admin enters (counted as confirmed, so only an address known to be theirs), with their past sets
   and jams; their old details, bio, photo, parts and freed upcoming parts stay gone. A link to
   choose a password goes to the email.
+- Same person as… (2026-12-29, `MergeMembers`): someone with two accounts keeps one. `MovePersonHistory`
+  moves everything (slots, sets they run, jams they host, going, notices, suggestions, what they play,
+  who added or asked for what), then `RemoveMember` closes the other account. The kept account keeps
+  its own name, email, password and permissions. Any new column pointing at a person must be added
+  to `MovePersonHistory`.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

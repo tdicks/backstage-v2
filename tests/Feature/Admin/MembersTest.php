@@ -1,8 +1,11 @@
 <?php
 
+use App\Actions\People\MergeMembers;
 use App\Actions\People\RemoveMember;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
+use App\Models\Attendance;
+use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Part;
 use App\Models\Person;
@@ -16,6 +19,7 @@ use App\Notifications\Account\ConfirmEmail;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -245,4 +249,34 @@ it("won't bring a member back with an email another account has", function (): v
         ->assertNotified("There's already an account for taken@example.com.");
 
     expect($sam->fresh()->isRemoved())->toBeTrue();
+});
+
+it('merges a member’s second account into the one they keep', function (): void {
+    $old = adminMember(['name' => 'Sam T', 'email' => 'sam.old@example.com']);
+    $kept = adminMember(['name' => 'Sam Taylor', 'email' => 'sam@example.com']);
+    $jam = Jam::factory()->create(['host_person_id' => $old->person->id]);
+    $set = Set::factory()->for($jam)->create(['owner_person_id' => $old->person->id]);
+    $slot = Slot::factory()->for(SetSong::factory()->for($set))->forPart('drums')->create(['person_id' => $old->person->id]);
+    Attendance::factory()->for($jam)->for($old->person)->create();
+    $old->person->parts()->attach(Part::query()->where('key', 'drums')->sole());
+
+    Livewire::test(ListUsers::class)
+        ->callAction(TestAction::make('mergeInto')->table($old), data: ['kept_user_id' => $kept->id])
+        ->assertNotified('Merged into Sam Taylor');
+
+    expect($slot->fresh()->person_id)->toBe($kept->person->id)
+        ->and($set->fresh()->owner_person_id)->toBe($kept->person->id)
+        ->and($jam->fresh()->host_person_id)->toBe($kept->person->id)
+        ->and($kept->person->attendances()->where('jam_id', $jam->id)->exists())->toBeTrue()
+        ->and($kept->person->parts()->pluck('key')->all())->toBe(['drums'])
+        ->and($old->fresh()->isRemoved())->toBeTrue()
+        ->and($kept->fresh()->email)->toBe('sam@example.com');
+});
+
+it('won’t merge away the account you’re using, or merge an account into itself', function (): void {
+    $sam = adminMember();
+
+    Livewire::test(ListUsers::class)->assertActionHidden(TestAction::make('mergeInto')->table(auth()->user()));
+    expect(fn () => app(MergeMembers::class)->handle(auth()->user(), $sam, $sam))->toThrow(ValidationException::class);
+    expect(fn () => app(MergeMembers::class)->handle(auth()->user(), $sam, auth()->user()))->toThrow(ValidationException::class);
 });

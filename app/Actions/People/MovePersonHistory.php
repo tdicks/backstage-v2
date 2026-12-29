@@ -7,8 +7,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Moves everything on the sheet from one person to another: slots, "Are you going?", asks, "I can
- * play this", what they play. Rows that would then be duplicates are dropped (or, for a slot, left
- * free). The person moved from keeps their row, pointing at the one they became.
+ * play this", what they play, and for members also the sets they run, the jams they host, their
+ * notices and suggestions, and who added or asked for what. Rows that would then be duplicates are
+ * dropped (or, for a slot, left free). The person moved from keeps their row, pointing at the one
+ * they became.
  */
 class MovePersonHistory
 {
@@ -39,6 +41,17 @@ class MovePersonHistory
             $this->repoint('set_collaborators', 'person_id', ['set_id'], $from->id, $to->id);
             DB::table('slot_asks')->where('person_id', $from->id)->update(['person_id' => $to->id]);
             DB::table('swap_asks')->where('holder_person_id', $from->id)->update(['holder_person_id' => $to->id]);
+            DB::table('swap_asks')->where('person_id', $from->id)->update(['person_id' => $to->id]);
+            $this->repoint('standard_suggestions', 'person_id', ['song_id'], $from->id, $to->id);
+            DB::table('sets')->where('owner_person_id', $from->id)->update(['owner_person_id' => $to->id]);
+            DB::table('set_collaborators')->whereIn('set_id', DB::table('sets')->where('owner_person_id', $to->id)->select('id'))->where('person_id', $to->id)->delete();
+            DB::table('jams')->where('host_person_id', $from->id)->update(['host_person_id' => $to->id]);
+            DB::table('notices')->where('person_id', $from->id)->update(['person_id' => $to->id]);
+            DB::table('slot_asks')->where('asked_by_person_id', $from->id)->update(['asked_by_person_id' => $to->id]);
+            DB::table('set_songs')->where('asked_by_person_id', $from->id)->update(['asked_by_person_id' => $to->id]);
+            DB::table('songs')->where('added_by_person_id', $from->id)->update(['added_by_person_id' => $to->id]);
+            DB::table('parts')->where('added_by_person_id', $from->id)->update(['added_by_person_id' => $to->id]);
+            DB::table('attendances')->where('written_in_by_person_id', $from->id)->update(['written_in_by_person_id' => $to->id]);
             DB::table('legacy_imports')->where('model_type', $from->getMorphClass())->where('model_id', $from->id)->update(['model_id' => $to->id]);
             DB::table('people')->where('merged_into_person_id', $from->id)->update(['merged_into_person_id' => $to->id]);
 
