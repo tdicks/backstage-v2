@@ -93,16 +93,19 @@ office.
   in, then who's here (`PartCoverage::tonightPeople`). It lists songs anyone there can play, most
   of them first; badges count only them, and the last line says "full band" or "needs drums and
   keys". `meta.tonight` says how many and which way it's counting.
-- A song's page (`GET songs/{song}`): Lyrics, Tab, "+ Add to one of your sets" (sets you run at
-  upcoming jams or planned; ones it's on are greyed; "+ Start a new set" at the next jam taking
-  names), the standard control, "I can play this" (chips for the parts listed on the song only, or
-  the default parts if it has none; user decision 2026-12-19. A part you'd already said you play
-  that isn't listed stays as a chip so you can take it off; the API refuses any other), usual
-  parts, "Who can play it" (shown to everyone, user decision; on the day of a jam people there get
-  a "here" or "going" tag and a usual part nobody there can play says so, from `tonight`), and
-  Played (count, since, last 5).
-- Whoever added the song and admins (`SongPolicy::edit`) fix the title and artist in place and add
-  or rub out usual parts. A fix that matches another song is refused: that's a back-office merge.
+- A song's page (`GET songs/{song}`; layout in `frontend/screens/pages.md`): Lyrics, Tab, "+ Add to
+  one of your sets" (sets you run at upcoming jams or planned; ones it's on are greyed; "+ Start a
+  new set" at the next jam taking names), "Suggest as a standard" for members, What you play (chips
+  for the parts listed on the song only, or the default parts if it has none; user decision
+  2026-12-19. A part you'd already said you play that isn't listed stays as a chip so you can take
+  it off; the API refuses any other), "Who knows this song" (shown to everyone, user decision; on
+  the day of a jam people there get a "Here" or "Going" tag and a usual part nobody there can play
+  says so, from `tonight`), and Sets: `coming_up` (sets at jams not finished, in jam order, then
+  planned sets the viewer may see, by `SetPolicy::view`) and `played` (count, since, and every set it
+  was played in, newest first; the page shows five and "See all N" unfolds the rest).
+- Fixing a song's title, artist and usual parts, and marking standards, is back-office work (Songs),
+  not on the song's page (user decision 2026-12-29: "see how we get on"). The API endpoints are still
+  there (`SongPolicy::edit`). A fix that matches another song is refused: that's a back-office merge.
 
 ## The same song twice at one jam
 Agreed 2026-12-20 (mock-up https://claude.ai/artifact/Af2TLZK2paJburAZDairsa): nothing blocks it, it's

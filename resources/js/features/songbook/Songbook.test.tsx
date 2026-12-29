@@ -104,7 +104,8 @@ function page(overrides: Partial<SongPage> = {}): SongPage {
         your_parts: [],
         offered_parts: [{ id: 3, name: 'Bass' }],
         players: [{ part: { id: 3, name: 'Bass' }, people: [{ id: 9, name: 'Kerry', kind: 'someone', photo_url: null, attendance: null, is_here: false }] }],
-        played: { count: 7, since: '2025-03-07T21:00:00Z', recent: [{ jam_id: 4, jam: 'Friday jam', set: 'Soul corner', played_at: '2026-10-03T21:00:00Z' }] },
+        played: { count: 7, since: '2025-03-07T21:00:00Z', sets: [{ set_id: 40, jam_id: 4, jam: 'Friday jam', set: 'Soul corner', played_at: '2026-10-03T21:00:00Z' }] },
+        coming_up: [],
         suggestion: null,
         you_suggested: false,
         your_sets: [],
@@ -317,14 +318,57 @@ describe("A song's page", () => {
         expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ part_ids: [3] }, { part_ids: [] }]);
     });
 
-    it('shows who knows this song and when it was played', async () => {
+    it('shows who knows this song, with names that open their cards, and the sets it was played in', async () => {
         fakeApi(() => json(200, { data: page() }));
         await renderSong(page());
 
-        expect(within(screen.getByRole('region', { name: 'Who knows this song' })).getByText('Kerry')).toBeInTheDocument();
+        expect(within(screen.getByRole('region', { name: 'Who knows this song' })).getByRole('link', { name: 'Kerry' })).toHaveAttribute('href', '/people/9');
         expect(screen.queryByText(/tonight/)).not.toBeInTheDocument();
-        expect(within(screen.getByRole('region', { name: 'Played' })).getByText('7')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Friday jam · Soul corner' })).toBeInTheDocument();
+        const sets = screen.getByRole('region', { name: 'Sets' });
+        expect(sets).toHaveTextContent('Played 7 times since Mar 2025');
+        expect(within(sets).getByRole('link', { name: /Soul corner/ })).toHaveAttribute('href', '/sets/40');
+        expect(within(sets).getByRole('link', { name: /Soul corner/ })).toHaveTextContent('Friday jam');
+    });
+
+    it('lists the sets coming up, then the last five played with See all unfolding the rest (agreed 2026-12-29)', async () => {
+        const played = Array.from({ length: 7 }, (_, index) => ({
+            set_id: 50 + index,
+            jam_id: 4,
+            jam: 'Friday jam',
+            set: `Set ${index + 1}`,
+            played_at: '2026-10-03T21:00:00Z',
+        }));
+        const busy = page({
+            played: { count: 7, since: '2025-03-07T21:00:00Z', sets: played },
+            coming_up: [
+                { set_id: 8, set: 'Heavy hour', jam_id: 4, jam: 'January jam', starts_on: '2027-01-08' },
+                { set_id: 9, set: 'Soul corner', jam_id: null, jam: null, starts_on: null },
+            ],
+        });
+        fakeApi(() => json(200, { data: busy }));
+        await renderSong(busy);
+
+        const sets = screen.getByRole('region', { name: 'Sets' });
+        expect(within(sets).getByRole('heading', { level: 3, name: 'Coming up' })).toBeInTheDocument();
+        expect(within(sets).getByRole('link', { name: /Heavy hour/ })).toHaveTextContent('January jam');
+        expect(within(sets).getByRole('link', { name: /Soul corner/ })).toHaveTextContent('Planned · not on a jam yet');
+        expect(within(sets).getAllByRole('link', { name: /^Set / })).toHaveLength(5);
+
+        await userEvent.click(within(sets).getByRole('button', { name: 'See all 7' }));
+
+        expect(within(sets).getAllByRole('link', { name: /^Set / })).toHaveLength(7);
+        expect(within(sets).queryByRole('button', { name: 'See all 7' })).not.toBeInTheDocument();
+    });
+
+    it('says when a song is on no sets yet, and leaves fixing it to the back office', async () => {
+        const fresh = page({ played: { count: 0, since: null, sets: [] }, abilities: { edit: true, mark_standard: false, suggest_standard: true } });
+        fakeApi(() => json(200, { data: fresh }));
+        await renderSong(fresh);
+
+        expect(screen.getByRole('region', { name: 'Sets' })).toHaveTextContent('Not on any sets yet.');
+        expect(screen.getByRole('heading', { level: 1, name: 'Superstition' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Superstition|Stevie Wonder/ })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Parts for this song/)).not.toBeInTheDocument();
     });
 
     it("marks who's at tonight's jam, and a part nobody there can play", async () => {
@@ -333,7 +377,7 @@ describe("A song's page", () => {
         await renderSong(tonight);
 
         const who = screen.getByRole('region', { name: 'Who knows this song' });
-        expect(within(who).getByText('Kerry').parentElement).toHaveTextContent('Kerryhere');
+        expect(within(who).getByText('Kerry').parentElement).toHaveTextContent('KerryHere');
         expect(within(who).getByText('nobody here tonight')).toBeInTheDocument();
         expect(within(who).getByText('Vocals')).toBeInTheDocument();
     });
@@ -355,7 +399,7 @@ describe("A song's page", () => {
         expect(writes(calls)).toEqual(['POST /api/v1/songs/5/suggestions']);
     });
 
-    it('lets an admin mark it as a standard, and adds it to one of your sets', async () => {
+    it('leaves marking standards to the back office for admins, and adds it to one of your sets', async () => {
         const admin = page({
             abilities: { edit: true, mark_standard: true, suggest_standard: true },
             your_sets: [
@@ -372,9 +416,7 @@ describe("A song's page", () => {
         });
         await renderSong(admin);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Mark as a standard' }));
-        expect(await screen.findByText('Superstition is a standard')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Not a standard' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /standard/ })).not.toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('button', { name: '+ Add to one of your sets' }));
         expect(screen.getByRole('button', { name: 'Heavy hour: already on the set' })).toBeDisabled();
@@ -382,6 +424,6 @@ describe("A song's page", () => {
         await userEvent.click(screen.getByRole('button', { name: 'Add to Soul corner' }));
 
         expect(await screen.findByText('Added Superstition to Soul corner · also on Heavy hour')).toBeInTheDocument();
-        expect(writes(calls)).toEqual(['PUT /api/v1/songs/5/standard', 'POST /api/v1/sets/7/songs']);
+        expect(writes(calls)).toEqual(['POST /api/v1/sets/7/songs']);
     });
 });

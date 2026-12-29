@@ -1,45 +1,57 @@
 import { SongLinks } from '@/components/SongLinks';
-import { CheckIcon } from '@heroicons/react/20/solid';
+import { CheckIcon, StarIcon } from '@heroicons/react/20/solid';
+import { ClockIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
+import { DeskHeading } from '@/components/DeskHeading';
+import { Fact } from '@/components/Fact';
+import { PersonFace } from '@/components/PersonFace';
+import { PersonLink, PersonName } from '@/components/PersonLink';
+import { rowList, RowSign, rowTap, RowWords } from '@/components/Row';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
-import { field, lineButton, minutes } from '@/features/sheet/SetLines';
-import { partsOptions } from '@/features/sheet/setQueries';
+import { lineButton, minutes } from '@/features/sheet/SetLines';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
+import { Tag } from '@/lib/status';
 import { addToSet, rubOutSet, rubOutSetSong, songbookPageKeys, songPageOptions, startSetWith, useSongWrite, type SongPage, type SongWrite } from './queries';
 import { Tray, TrayRow, TrayRows } from '@/features/sheet/Tray';
-import { QuietStandard } from './SongbookView';
 import { ToolWord } from '@/components/ToolWord';
 
 const chip =
     'inline-flex min-h-11 items-center gap-1 rounded-[3px] border-[1.5px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
+/** How many played sets show before "See all" (agreed 2026-12-29). */
+const PLAYED_SHOWN = 5;
+
 type Part = { id: number; name: string };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A section on the desk: its heading, then its paper card (agreed 2026-12-29). */
+function DeskSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+    const id = useId();
+
     return (
-        <section className="border-t border-rule pt-3" aria-label={title}>
-            <h2 className="mb-2 text-body font-bold text-muted">{title}</h2>
+        <section aria-labelledby={id} className="mt-3 flex flex-col gap-2">
+            <DeskHeading id={id} action={action}>
+                {title}
+            </DeskHeading>
             {children}
         </section>
     );
 }
 
-/** "September 2025". */
 function monthYear(iso: string): string {
-    return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date(iso));
+    return new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
 /**
- * A song's page in the songbook: Lyrics and Tab, adding it to one of your sets, what you can play on
- * it, its usual parts, who can play it and when it was played. Whoever added it and admins fix the
- * title and artist in place; admins choose the standards, everyone else suggests them. Every change
- * has Undo.
+ * A song's page (agreed 2026-12-29, mock-up https://claude.ai/artifact/7KkwJd1ypK51739nALnt8J), laid
+ * out like a set's page: the title and artist on the desk, a box of facts and links, then What you
+ * play, Who knows this song and Sets. Fixing the title, artist, usual parts and standards is back
+ * office work; members can suggest a standard.
  */
 export function SongPageView({ songId }: { songId: number }) {
     const { data: song, isPending, error } = useQuery(songPageOptions(songId));
@@ -61,100 +73,66 @@ export function SongPageView({ songId }: { songId: number }) {
                 offerUndo({ message, onUndo: () => write.mutate(undo, { onError: (problem) => tell(messageOf(problem, "Couldn't undo that.")) }) }),
             onError: (problem) => tell(messageOf(problem, "Couldn't save that.")),
         });
+    const canAdd = song.your_sets.length > 0 || song.new_set_jam !== null;
 
     return (
-        <article className="paper flex flex-col gap-4 rounded-[4px] p-4 sm:p-5">
+        <>
             <header>
-                <EditableText
-                    label="Song"
-                    value={song.title}
-                    canEdit={song.abilities.edit}
-                    className="text-title"
-                    onSave={(title) => change({ kind: 'update', title }, `Changed to “${title}”`, { kind: 'update', title: song.title })}
-                    as="h1"
-                />
-                <p className="mt-1 flex flex-wrap items-center gap-x-2 text-body text-muted">
-                    <EditableText
-                        label="Artist"
-                        value={song.artist}
-                        canEdit={song.abilities.edit}
-                        onSave={(artist) => change({ kind: 'update', artist }, `Changed to ${artist}`, { kind: 'update', artist: song.artist })}
-                    />
-                    {song.duration_seconds ? <span>· {minutes(song.duration_seconds)}</span> : null}
-                    {song.is_standard ? <QuietStandard /> : null}
-                    {song.added_by ? <span>· added by {song.added_by.kind === 'you' ? 'you' : song.added_by.name}</span> : null}
-                </p>
+                <h1 className="text-title text-desk-ink">{song.title}</h1>
+                <p className="mt-1 text-body text-desk-muted">{song.artist}</p>
             </header>
 
-            <div className="flex flex-wrap gap-2">
-                <SongLinks song={song} />
-                {song.your_sets.length > 0 || song.new_set_jam !== null ? (
+            <section aria-label={`About ${song.title}`} className="paper flex flex-col gap-3 rounded-[4px] px-4 py-3">
+                {song.is_standard || song.duration_seconds || song.added_by ? (
+                    <div className="flex flex-col">
+                        {song.is_standard ? (
+                            <Fact Icon={StarIcon} className="[&_svg]:text-feature">
+                                Standard
+                            </Fact>
+                        ) : null}
+                        {song.duration_seconds ? <Fact Icon={ClockIcon}>{minutes(song.duration_seconds)}</Fact> : null}
+                        {song.added_by ? (
+                            <Fact Icon={UserIcon}>
+                                Added by {song.added_by.kind === 'you' ? <span className="font-semibold text-you-ink">you</span> : <PersonName person={song.added_by} from={song.title} />}
+                            </Fact>
+                        ) : null}
+                    </div>
+                ) : null}
+                <SongLinks song={song}>
+                    <SuggestStandard song={song} change={change} />
+                </SongLinks>
+                {canAdd ? (
                     <button
                         type="button"
                         aria-expanded={line === 'add-to-set'}
                         data-tray-opener=""
                         onClick={() => setLine(line === 'add-to-set' ? null : 'add-to-set')}
-                        className={cn(lineButton, 'border-dashed border-action-quiet text-action-ink')}
+                        className={cn(lineButton, 'min-h-12 w-full justify-center border-dashed border-action-quiet text-action-ink')}
                     >
                         + Add to one of your sets
                     </button>
                 ) : null}
-                <StandardControl song={song} change={change} />
-            </div>
-
-            {line === 'add-to-set' ? <AddToSetLine song={song} onClose={() => setLine(null)} /> : null}
-            {song.suggestion && !song.is_standard ? <SuggestedNote suggestion={song.suggestion} /> : null}
+                {line === 'add-to-set' ? <AddToSetLine song={song} onClose={() => setLine(null)} /> : null}
+                {song.suggestion && !song.is_standard ? <SuggestedNote suggestion={song.suggestion} /> : null}
+            </section>
 
             <YourParts song={song} change={change} />
-            <UsualParts song={song} change={change} />
 
-            <Section title="Who knows this song">
+            <DeskSection title="Who knows this song">
                 <WhoCanPlay song={song} />
-            </Section>
+            </DeskSection>
 
-            <Section title="Played">
-                {song.played.count === 0 ? (
-                    <p className="text-body text-muted">Not played yet.</p>
-                ) : (
-                    <>
-                        <p className="mb-2 flex items-baseline gap-2">
-                            <span className="text-title">{song.played.count}</span>
-                            <span className="text-body text-muted">
-                                {song.played.count === 1 ? 'time' : 'times'}
-                                {song.played.since ? ` since ${monthYear(song.played.since)}` : ''}
-                            </span>
-                        </p>
-                        <ul className="flex flex-col gap-1 text-body">
-                            {song.played.recent.map((play) => (
-                                <li key={`${play.played_at}-${play.set}`} className="flex justify-between gap-3">
-                                    {play.jam_id !== null ? (
-                                        <Link
-                                            to="/jams/$jamId"
-                                            params={{ jamId: play.jam_id }}
-                                            state={cameFrom(song.title)}
-                                            className="focus-visible:outline-2 focus-visible:outline-ink"
-                                        >
-                                            {play.jam} · {play.set}
-                                        </Link>
-                                    ) : (
-                                        <span>{play.set}</span>
-                                    )}
-                                    <span className="flex-none text-muted">{jamDate(play.played_at.slice(0, 10))}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </>
-                )}
-            </Section>
-        </article>
+            <SongSets song={song} />
+        </>
     );
 }
 
 type Change = (next: SongWrite, message: string, undo: SongWrite) => void;
 
 /**
- * Who said they can play each part. On the day of a jam, people at it get a "here" (or "going")
- * tag, and a usual part nobody there can play says so.
+ * Who said they can play each part, a row each: their faces, then their names, which open their
+ * cards. On the day of a jam, people at it get a "Here" (or "Going") tag, and a usual part nobody
+ * there can play says so.
  */
 function WhoCanPlay({ song }: { song: SongPage }) {
     const tonight = song.tonight;
@@ -164,20 +142,45 @@ function WhoCanPlay({ song }: { song: SongPage }) {
     const rows = [...song.players, ...(tonight === null ? [] : song.usual_parts.filter((part) => !listed.has(part.id)).map((part) => ({ part, people: [] })))];
 
     if (rows.length === 0) {
-        return <p className="text-body text-muted">Nobody's said yet.</p>;
+        return <p className="paper rounded-[4px] px-4 py-3 text-body text-muted">Nobody's said yet.</p>;
     }
 
     return (
-        <dl className="grid grid-cols-[minmax(0,8em)_minmax(0,1fr)] gap-x-3 gap-y-1 text-body">
+        <ul className={cn('paper rounded-[4px] px-4', rowList)}>
             {rows.map((row) => (
-                <div key={row.part.id} className="contents">
-                    <dt className="text-muted">{row.part.name}</dt>
-                    <dd>
+                <li key={row.part.id} className="flex min-h-13 items-center gap-3 py-2.5 text-body">
+                    <span className="w-28 flex-none text-muted">{row.part.name}</span>
+                    {row.people.length > 0 ? (
+                        <span aria-hidden="true" className="flex flex-none">
+                            {row.people.slice(0, 3).map((person, index) => (
+                                <PersonFace
+                                    key={person.id}
+                                    name={person.name}
+                                    photoUrl={person.photo_url}
+                                    isYou={person.kind === 'you'}
+                                    className={cn('size-7 text-tag ring-2 ring-surface', index > 0 && '-ml-1.5')}
+                                />
+                            ))}
+                        </span>
+                    ) : null}
+                    <span className="min-w-0">
                         {row.people.map((person, index) => (
                             <span key={person.id}>
-                                {index > 0 ? ', ' : null}
-                                {person.kind === 'you' ? 'You' : person.name}
-                                {isThere(person.id) ? <span className="ml-1 rounded-[3px] border border-live px-1 text-tag text-live">{at}</span> : null}
+                                {index === 0 ? null : index === row.people.length - 1 ? ' and ' : ', '}
+                                {person.kind === 'you' ? (
+                                    <span className="font-semibold text-you-ink">You</span>
+                                ) : person.kind === 'former' ? (
+                                    person.name
+                                ) : (
+                                    <PersonLink personId={person.id} from={song.title}>
+                                        {person.name}
+                                    </PersonLink>
+                                )}
+                                {isThere(person.id) ? (
+                                    <Tag tone="done" className="ml-1.5">
+                                        {at === 'here' ? 'Here' : 'Going'}
+                                    </Tag>
+                                ) : null}
                             </span>
                         ))}
                         {tonight !== null && !row.people.some((person) => isThere(person.id)) ? (
@@ -185,25 +188,91 @@ function WhoCanPlay({ song }: { song: SongPage }) {
                                 {row.people.length > 0 ? ' · ' : null}nobody {at} {tonight.day_word}
                             </span>
                         ) : null}
-                    </dd>
-                </div>
+                    </span>
+                </li>
             ))}
-        </dl>
+        </ul>
     );
 }
 
-/** Admins mark or unmark a standard; everyone else suggests one. */
-function StandardControl({ song, change }: { song: SongPage; change: Change }) {
-    if (song.abilities.mark_standard) {
-        return song.is_standard ? (
-            <ToolWord onClick={() => change({ kind: 'standard', isStandard: false }, `${song.title} isn't a standard`, { kind: 'standard', isStandard: true })}>
-                Not a standard
-            </ToolWord>
-        ) : (
-            <ToolWord onClick={() => change({ kind: 'standard', isStandard: true }, `${song.title} is a standard`, { kind: 'standard', isStandard: false })}>
-                Mark as a standard
-            </ToolWord>
+/**
+ * The sets the song is on (agreed 2026-12-29): coming up, then played, newest first, each row opening
+ * the set's page. Played shows five and unfolds the rest in place.
+ */
+function SongSets({ song }: { song: SongPage }) {
+    const [isAllPlayed, setIsAllPlayed] = useState(false);
+    const { count, since, sets: played } = song.played;
+    const shownPlayed = isAllPlayed ? played : played.slice(0, PLAYED_SHOWN);
+    const timesPlayed =
+        count === 0 ? null : (
+            <span className="text-detail text-desk-muted">
+                Played {count === 1 ? 'once' : `${count} times`}
+                {since ? ` since ${monthYear(since)}` : ''}
+            </span>
         );
+
+    return (
+        <DeskSection title="Sets" action={timesPlayed}>
+            {song.coming_up.length === 0 && played.length === 0 ? <p className="text-body text-desk-muted">Not on any sets yet.</p> : null}
+            {song.coming_up.length > 0 ? (
+                <div>
+                    <DeskHeading level={3}>Coming up</DeskHeading>
+                    <ul className={cn('paper rounded-[4px] px-4', rowList)}>
+                        {song.coming_up.map((set) => (
+                            <li key={set.set_id}>
+                                <SetRow
+                                    setId={set.set_id}
+                                    name={set.set}
+                                    from={song.title}
+                                    detail={set.jam !== null && set.starts_on !== null ? `${set.jam} · ${jamDate(set.starts_on)}` : 'Planned · not on a jam yet'}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ) : null}
+            {played.length > 0 ? (
+                <div className={cn(song.coming_up.length > 0 && 'mt-2')}>
+                    <DeskHeading level={3}>Played</DeskHeading>
+                    <ul className={cn('paper rounded-[4px] px-4', rowList)}>
+                        {shownPlayed.map((play) => (
+                            <li key={`${play.set_id}-${play.played_at}`}>
+                                <SetRow
+                                    setId={play.set_id}
+                                    name={play.set}
+                                    from={song.title}
+                                    detail={[play.jam, jamDate(play.played_at.slice(0, 10))].filter(Boolean).join(' · ')}
+                                />
+                            </li>
+                        ))}
+                        {!isAllPlayed && played.length > PLAYED_SHOWN ? (
+                            <li>
+                                <button type="button" aria-expanded={false} onClick={() => setIsAllPlayed(true)} className={rowTap}>
+                                    <RowWords title={`See all ${played.length}`} />
+                                    <RowSign kind="open" />
+                                </button>
+                            </li>
+                        ) : null}
+                    </ul>
+                </div>
+            ) : null}
+        </DeskSection>
+    );
+}
+
+function SetRow({ setId, name, detail, from }: { setId: number; name: string; detail: string; from: string }) {
+    return (
+        <Link to="/sets/$setId" params={{ setId }} state={cameFrom(from)} className={rowTap}>
+            <RowWords title={name} detail={detail} />
+            <RowSign kind="page" />
+        </Link>
+    );
+}
+
+/** Members suggest a standard; admins choose the standards in the back office (agreed 2026-12-29). */
+function SuggestStandard({ song, change }: { song: SongPage; change: Change }) {
+    if (song.abilities.mark_standard || song.is_standard) {
+        return null;
     }
 
     if (song.you_suggested) {
@@ -228,7 +297,7 @@ function SuggestedNote({ suggestion }: { suggestion: NonNullable<SongPage['sugge
     );
 }
 
-/** "I can play this": the parts listed on the song as chips, one tap each. */
+/** What you play: the parts listed on the song as chips, one tap each, blue with a tick when you can. */
 function YourParts({ song, change }: { song: SongPage; change: Change }) {
     const toggle = (part: Part) => {
         const has = song.your_parts.includes(part.id);
@@ -242,8 +311,10 @@ function YourParts({ song, change }: { song: SongPage; change: Change }) {
     };
 
     return (
-        <Section title="I know this song on:">
-            <div className="flex flex-wrap gap-2">
+        <DeskSection title="What you play">
+            <div className="paper rounded-[4px] px-4 py-3">
+                <p className="mb-2 text-detail text-muted">Tap each part you can play on this song.</p>
+                <div className="flex flex-wrap gap-2">
                 {song.offered_parts.map((part) => {
                     const isYours = song.your_parts.includes(part.id);
 
@@ -261,84 +332,11 @@ function YourParts({ song, change }: { song: SongPage; change: Change }) {
                     );
                 })}
             </div>
-        </Section>
-    );
-}
-
-/** The parts a new set starts with. Whoever added the song and admins add or rub out parts. */
-function UsualParts({ song, change }: { song: SongPage; change: Change }) {
-    const [isAdding, setIsAdding] = useState(false);
-    const { data: allParts = [] } = useQuery({ ...partsOptions(), enabled: isAdding });
-    const ids = song.usual_parts.map((part) => part.id);
-    const canEdit = song.abilities.edit;
-
-    return (
-        <Section title={canEdit ? 'Parts for this song, tap one to remove' : 'Parts for this song'}>
-            {song.usual_parts.length === 0 ? <p className="mb-2 text-body text-muted">The default parts.</p> : null}
-            <div className="flex flex-wrap gap-2">
-                {song.usual_parts.map((part) =>
-                    canEdit ? (
-                        <button
-                            key={part.id}
-                            type="button"
-                            aria-label={`Remove ${part.name}`}
-                            onClick={() =>
-                                change({ kind: 'usual-parts', partIds: ids.filter((id) => id !== part.id) }, `Removed ${part.name.toLowerCase()}`, {
-                                    kind: 'usual-parts',
-                                    partIds: ids,
-                                })
-                            }
-                            className={cn(chip, 'border-muted/45')}
-                        >
-                            {part.name}
-                        </button>
-                    ) : (
-                        <span key={part.id} className={cn(chip, 'border-muted/30 font-medium')}>
-                            {part.name}
-                        </span>
-                    ),
-                )}
-                {canEdit ? (
-                    <button
-                        type="button"
-                        aria-expanded={isAdding}
-                        data-tray-opener=""
-                        onClick={() => setIsAdding(!isAdding)}
-                        className={cn(chip, 'border-dashed border-action-quiet text-action-ink')}
-                    >
-                        + Add a part
-                    </button>
-                ) : null}
             </div>
-            {isAdding ? (
-                <Tray label="Add to the usual parts" pointAt="opener">
-                    <TrayRows>
-                        {allParts
-                            .filter((part) => !ids.includes(part.id))
-                            .map((part) => (
-                                <TrayRow
-                                    key={part.id}
-                                    mark="+"
-                                    tone="go"
-                                    title={part.name}
-                                    label={`Add ${part.name.toLowerCase()}`}
-                                    onClick={() => {
-                                        change({ kind: 'usual-parts', partIds: [...ids, part.id] }, `Added ${part.name.toLowerCase()}`, {
-                                            kind: 'usual-parts',
-                                            partIds: ids,
-                                        });
-                                        setIsAdding(false);
-                                    }}
-                                />
-                            ))}
-                    </TrayRows>
-                </Tray>
-            ) : null}
-        </Section>
+        </DeskSection>
     );
 }
 
-/** "Add Superstition to": the sets you run that haven't happened yet, one tap each, with Undo. */
 function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }) {
     const queryClient = useQueryClient();
     const { offerUndo, tell } = useUndo();
@@ -407,68 +405,3 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
     );
 }
 
-/** Text that whoever can edit taps to write over (dashed underline, like a set's name). */
-function EditableText({
-    label,
-    value,
-    canEdit,
-    onSave,
-    className,
-    as: Tag = 'span',
-}: {
-    label: string;
-    value: string;
-    canEdit: boolean;
-    onSave: (value: string) => void;
-    className?: string;
-    as?: 'h1' | 'span';
-}) {
-    const [draft, setDraft] = useState<string | null>(null);
-
-    if (!canEdit) {
-        return <Tag className={className}>{value}</Tag>;
-    }
-
-    if (draft !== null) {
-        const save = () => {
-            const next = draft.trim();
-            setDraft(null);
-
-            if (next !== '' && next !== value) {
-                onSave(next);
-            }
-        };
-
-        return (
-            <input
-                aria-label={label}
-                autoFocus
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onBlur={save}
-                onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                        save();
-                    }
-                    if (event.key === 'Escape') {
-                        setDraft(null);
-                    }
-                }}
-                className={cn(field, Tag === 'h1' ? 'text-title' : 'max-w-xs')}
-            />
-        );
-    }
-
-    return (
-        <Tag className={className}>
-            <button
-                type="button"
-                aria-label={`${label}: ${value}. Tap to change`}
-                onClick={() => setDraft(value)}
-                className="border-b-[1.5px] border-dashed border-action-quiet text-left focus-visible:outline-2 focus-visible:outline-ink"
-            >
-                {value}
-            </button>
-        </Tag>
-    );
-}

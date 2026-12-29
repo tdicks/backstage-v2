@@ -230,6 +230,29 @@ describe('part badges and tonight', function (): void {
 });
 
 describe("a song's page", function (): void {
+    it('lists the sets it is coming up on and every set it was played in, newest first (agreed 2026-12-29)', function (): void {
+        $user = User::factory()->create();
+        $song = Song::factory()->create();
+        $later = Jam::factory()->create(['name' => 'February jam', 'starts_on' => today()->addWeeks(5)]);
+        $sooner = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
+        SetSong::factory()->for(Set::factory()->for($later)->create(['name' => 'Late show']))->create(['song_id' => $song->id]);
+        SetSong::factory()->for(Set::factory()->for($sooner)->create(['name' => 'Heavy hour']))->create(['song_id' => $song->id]);
+        SetSong::factory()->for(Set::factory()->planned()->create(['owner_person_id' => $user->person->id, 'name' => 'Soul corner']))->create(['song_id' => $song->id]);
+        SetSong::factory()->for(Set::factory()->planned()->create(['name' => 'Someone else’s plan']))->create(['song_id' => $song->id]);
+        SetSong::factory()->for(Set::factory()->for(Jam::factory()->finished())->create(['name' => 'Not played']))->create(['song_id' => $song->id]);
+        foreach (['Older' => 3, 'Newer' => 1] as $name => $weeksAgo) {
+            SetSong::factory()->for(Set::factory()->for(Jam::factory()->finished())->create(['name' => $name]))->create(['song_id' => $song->id, 'played_at' => now()->subWeeks($weeksAgo)]);
+        }
+
+        $this->actingAs($user)->getJson(route('api.v1.songs.show', $song))
+            ->assertOk()
+            ->assertJsonPath('data.coming_up.*.set', ['Heavy hour', 'Late show', 'Soul corner'])
+            ->assertJsonPath('data.coming_up.0.jam', 'Friday jam')
+            ->assertJsonPath('data.coming_up.2.jam_id', null)
+            ->assertJsonPath('data.played.count', 2)
+            ->assertJsonPath('data.played.sets.*.set', ['Newer', 'Older']);
+    });
+
     it('shows who can play it, when it was played and the sets you could add it to', function (): void {
         $user = User::factory()->create();
         $song = Song::factory()->create(['title' => 'Superstition']);

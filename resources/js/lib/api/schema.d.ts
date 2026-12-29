@@ -2854,13 +2854,21 @@ export interface components {
             played: {
                 count: number;
                 since: string | null;
-                recent: {
+                sets: {
+                    set_id: number;
                     jam_id: number | null;
                     jam: string | null;
                     set: string;
                     played_at: string;
                 }[];
             };
+            coming_up: {
+                set_id: number;
+                set: string;
+                jam_id: number | null;
+                jam: string | null;
+                starts_on: string | null;
+            }[];
             suggestion: {
                 by: string[];
                 by_backstage: boolean;

@@ -12,6 +12,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Song;
 use App\Support\Songbook\PartCoverage;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -21,14 +22,14 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * A song's page in the songbook: links out, its usual parts, what you can play on it, who else can,
- * when it was played, its standard suggestion, and the sets you could add it to.
+ * the sets it's coming up on and was played in, its standard suggestion, and the sets you could add it to.
  *
  * @mixin Song
  */
 class SongPageResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, play_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>}, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>, day_word: 'tonight'|'today'}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
+     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, play_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, sets: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, played_at: string}>}, coming_up: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, starts_on: string|null}>, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>, day_word: 'tonight'|'today'}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
      */
     public function toArray(Request $request): array
     {
@@ -57,6 +58,7 @@ class SongPageResource extends JsonResource
             'offered_parts' => $this->offeredParts($yours),
             'players' => $this->players($capabilities, $usualParts, $viewer?->id),
             'played' => $this->played(),
+            'coming_up' => $this->comingUp($gate),
             'suggestion' => $request->user()->is_admin ? SongbookSongResource::suggestion($open) : null,
             'you_suggested' => $open->contains('person_id', $viewer?->id),
             'your_sets' => $this->yourSets($viewer),
@@ -132,7 +134,11 @@ class SongPageResource extends JsonResource
             ->all();
     }
 
-    /** @return array{count: int, since: string|null, recent: list<array{jam_id: int|null, jam: string|null, set: string, played_at: string}>} */
+    /**
+     * Every set it was played in, newest first; the page shows five and unfolds the rest (agreed 2026-12-29).
+     *
+     * @return array{count: int, since: string|null, sets: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, played_at: string}>}
+     */
     private function played(): array
     {
         $plays = SetSong::query()
@@ -144,13 +150,43 @@ class SongPageResource extends JsonResource
         return [
             'count' => (clone $plays)->count(),
             'since' => (clone $plays)->min('played_at') === null ? null : $this->asIso((clone $plays)->min('played_at')),
-            'recent' => (clone $plays)->latest('played_at')->limit(5)->get()->map(fn (SetSong $setSong): array => [
+            'sets' => (clone $plays)->latest('played_at')->get()->map(fn (SetSong $setSong): array => [
+                'set_id' => $setSong->set_id,
                 'jam_id' => $setSong->set->jam_id,
                 'jam' => $setSong->set->jam?->name,
                 'set' => $setSong->set->name,
                 'played_at' => $setSong->played_at->toIso8601String(),
             ])->all(),
         ];
+    }
+
+    /**
+     * The sets it's on that haven't played it yet: at a jam that hasn't finished, in jam order, then
+     * planned sets you can see (agreed 2026-12-29).
+     *
+     * @return list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, starts_on: string|null}>
+     */
+    private function comingUp(GateContract $gate): array
+    {
+        return SetSong::query()
+            ->where('song_id', $this->id)
+            ->whereNull('played_at')
+            ->whereHas('set', fn (Builder $set) => $set->whereNull('played_at')->where(fn (Builder $set) => $set->whereNull('jam_id')->orWhereHas('jam', fn (Builder $jam) => $jam
+                ->where('status', '!=', JamStatus::Finished->value)
+                ->where('starts_on', '>=', today()->toDateString()))))
+            ->with(['set.jam', 'set.collaborators'])
+            ->get()
+            ->filter(fn (SetSong $setSong): bool => $gate->allows('view', $setSong->set))
+            ->sortBy(fn (SetSong $setSong): array => [$setSong->set->jam?->starts_on->toDateString() ?? '9999', $setSong->set->position, $setSong->set_id])
+            ->map(fn (SetSong $setSong): array => [
+                'set_id' => $setSong->set_id,
+                'set' => $setSong->set->name,
+                'jam_id' => $setSong->set->jam_id,
+                'jam' => $setSong->set->jam?->name,
+                'starts_on' => $setSong->set->jam?->starts_on->toDateString(),
+            ])
+            ->values()
+            ->all();
     }
 
     private function asIso(mixed $value): string

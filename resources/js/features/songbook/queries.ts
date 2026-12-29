@@ -61,8 +61,6 @@ export function songPageOptions(songId: number) {
 }
 
 export type SongWrite =
-    | { kind: 'update'; title?: string; artist?: string }
-    | { kind: 'usual-parts'; partIds: number[] }
     | { kind: 'my-parts'; partIds: number[] }
     | { kind: 'standard'; isStandard: boolean }
     | { kind: 'suggest' }
@@ -75,10 +73,6 @@ async function send(songId: number, write: SongWrite): Promise<SongPage> {
     const path = { params: { path: { song: songId } } };
 
     switch (write.kind) {
-        case 'update':
-            return unwrap(await api.PATCH('/songs/{song}', { ...path, body: { title: write.title, artist: write.artist } })).data;
-        case 'usual-parts':
-            return unwrap(await api.PUT('/songs/{song}/usual-parts', { ...path, body: { part_ids: write.partIds } })).data;
         case 'my-parts':
             return unwrap(await api.PUT('/songs/{song}/my-parts', { ...path, body: { part_ids: write.partIds } })).data;
         case 'standard':

@@ -13031,11 +13031,14 @@
                                     "null"
                                 ]
                             },
-                            "recent": {
+                            "sets": {
                                 "type": "array",
                                 "items": {
                                     "type": "object",
                                     "properties": {
+                                        "set_id": {
+                                            "type": "integer"
+                                        },
                                         "jam_id": {
                                             "type": [
                                                 "integer",
@@ -13056,6 +13059,7 @@
                                         }
                                     },
                                     "required": [
+                                        "set_id",
                                         "jam_id",
                                         "jam",
                                         "set",
@@ -13067,8 +13071,47 @@
                         "required": [
                             "count",
                             "since",
-                            "recent"
+                            "sets"
                         ]
+                    },
+                    "coming_up": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "set_id": {
+                                    "type": "integer"
+                                },
+                                "set": {
+                                    "type": "string"
+                                },
+                                "jam_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "jam": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "starts_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "set_id",
+                                "set",
+                                "jam_id",
+                                "jam",
+                                "starts_on"
+                            ]
+                        }
                     },
                     "suggestion": {
                         "type": [
@@ -13241,6 +13284,7 @@
                     "offered_parts",
                     "players",
                     "played",
+                    "coming_up",
                     "suggestion",
                     "you_suggested",
                     "your_sets",

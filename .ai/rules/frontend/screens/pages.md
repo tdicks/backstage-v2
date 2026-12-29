@@ -2,7 +2,7 @@
 
 Home, Parts you could play, the Sets page, the songbook list, Search everything, About you and the intro tips. A jam's sheet and sets are in `sheet.md`; the look is in `../design-system.md`.
 
-Contents: Home · Parts you could play · Sets page sections · Sorting sets, and "see all" under a filter · Songbook list · Search everything · About you and faces · Intro tips.
+Contents: Home · Parts you could play · Sets page sections · Sorting sets, and "see all" under a filter · Songbook list · Song page · Search everything · About you and faces · Intro tips.
 
 ## Home
 "Hey, {first name}" as the title. Paper cards on the desk, desk headings above them (`text-desk-muted`, link or button on the right
@@ -91,6 +91,17 @@ comes "✓ You play bass and vocals" in your colour on its own line. The list ha
 no faces: you say what you play on the song's page. A–Z and Artist get a light letter rail listing
 only the letters present (`meta.letters`, with the page each starts on). Tapping a letter that
 isn't loaded yet loads the pages up to it, then scrolls there.
+
+## Song page (agreed 2026-12-29, mock-up https://claude.ai/artifact/7KkwJd1ypK51739nALnt8J)
+- Laid out like a set's page: the title (h1) and artist on the desk, then a paper box of facts, one a
+  line with its icon (★ Standard, length, Added by with the name opening their card), the Lyrics ·
+  Tab · Play words, "Suggest as a standard" for members, and "+ Add to one of your sets" full width.
+- Then desk headings (h2), each over its own card: What you play (multi-pick chips, blue with a tick
+  when yours, and "Tap each part you can play on this song."), Who knows this song (a row per part:
+  faces, then names that open cards, a filled "Here" or "Going" tag on a jam day), and Sets with
+  "Played 7 times since Mar 2025" on its right, grouped (h3) Coming up and Played. Each set is a
+  `Row` with › to its page. Played shows five; "See all N" with ⌄ unfolds the rest in place.
+- No title, artist, usual parts or Mark as a standard controls: the back office does those.
 
 ## Search everything (agreed 2026-12-26, mock-up https://claude.ai/artifact/B7v99jeczkwrtcT3T7dKTH)
 

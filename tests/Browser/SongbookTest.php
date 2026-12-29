@@ -34,7 +34,7 @@ it('finds a song, says what you can play on it and adds it to your set', functio
         ->screenshot(filename: 'songbook-list')
         ->click('a[href^="/songbook/"]:has-text("Superstition")')
         ->assertSee('Who knows this song')
-        ->click('[aria-label="I know this song on:"] button:text-is("Bass")')
+        ->click('section:has(h2:text-is("What you play")) button:text-is("Bass")')
         ->assertSee('You can play Superstition on bass')
         ->click('button:text-is("+ Add to one of your sets")')
         ->click('[aria-label="Add to Funk hour"]')
@@ -173,20 +173,20 @@ it('comes back to the same tab, search and place after opening a song', function
     expect(abs($page->script('Math.round(window.scrollY)') - $scrolledTo))->toBeLessThan(40);
 });
 
-it('adds to a song’s usual parts from a tray, leaving out the parts it already has', function (): void {
-    $this->actingAs(User::factory()->admin()->create());
+it('lists the sets a song is coming up on and was played in, and opens one (agreed 2026-12-29)', function (): void {
+    $this->actingAs(User::factory()->create());
     $song = Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder']);
-    $song->usualParts()->attach([Part::query()->where('key', 'vocals')->sole()->id => ['position' => 1]]);
+    SetSong::factory()->for(Set::factory()->for(Jam::factory()->create(['name' => 'January jam']))->create(['name' => 'Funk hour']))->create(['song_id' => $song->id]);
+    SetSong::factory()->for(Set::factory()->for(Jam::factory()->finished()->create(['name' => 'Friday jam']))->create(['name' => 'Soul corner']))
+        ->create(['song_id' => $song->id, 'played_at' => now()->subMonth()]);
 
     visit("/songbook/{$song->id}")
         ->on()->mobile()
-        ->click('button:text-is("+ Add a part")')
-        ->assertSee('Add to the usual parts')
-        ->assertMissing('button[aria-label="Add vocals"]')
-        ->click('button[aria-label="Add drums"]')
-        ->assertSee('Added drums')
-        ->assertDontSee('Add to the usual parts')
+        ->assertSee('Played once')
+        ->assertSee('Soul corner')
+        ->assertDontSee('Parts for this song')
+        ->click('a:has-text("Funk hour")')
+        ->assertPresent('[aria-label="About Funk hour"]')
+        ->assertPathBeginsWith('/sets/')
         ->assertNoJavaScriptErrors();
-
-    expect($song->fresh()->usualParts->pluck('key')->all())->toBe(['vocals', 'drums']);
 });
