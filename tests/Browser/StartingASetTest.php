@@ -13,7 +13,7 @@ it('lets a member start a set, name it, add a song and rub out a part', function
     $this->actingAs($user);
 
     $page = visit("/jams/{$jam->id}")
-        ->click('internal:text="+ Start a new set"s')
+        ->click('main button:has-text("Start a new set"):visible')
         ->type('[aria-label="Set name"]', 'Soul corner')
         ->click('button:text-is("Start set")')
         ->assertSee('Started Soul corner')

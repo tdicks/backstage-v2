@@ -79,3 +79,27 @@ it('opens the rest of the finished jams in place, and keeps them open after visi
         ->screenshot(filename: 'finished-jams')
         ->assertNoJavaScriptErrors();
 });
+
+it('puts the jam on the left and its sets on the right on a laptop, and keeps the phone order (agreed 2026-12-29)', function (): void {
+    $this->actingAs(User::factory()->create());
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    foreach (['Early doors', 'Late night', 'Closing set'] as $name) {
+        $set = Set::factory()->for($jam)->create(['name' => $name]);
+        Slot::factory()->for(SetSong::factory()->for($set)->for(Song::factory()->create())->create())->forPart('bass')->free()->create(['position' => 1]);
+    }
+    $where = <<<'JS'
+        (() => {
+            const box = (element) => element.getBoundingClientRect();
+            const sets = box(document.getElementById('jam-sets')), search = box(document.querySelector('input[placeholder="Find a set or a song"]'));
+            const title = box(document.querySelector('h1'));
+            return { setsBeside: sets.left > search.right, headingLevel: Math.abs(sets.top - title.top) < 24, searchUnderHeading: search.top > sets.bottom };
+        })()
+        JS;
+
+    $laptop = visit("/jams/{$jam->id}")->resize(1440, 900)->assertSee('Early doors')->assertSee('Start a new set');
+    expect($laptop->script($where))->toBe(['setsBeside' => true, 'headingLevel' => true, 'searchUnderHeading' => true]);
+    $laptop->click('main button:has-text("Start a new set"):visible')->assertSee('Start set')->assertNoJavaScriptErrors();
+
+    $phone = visit("/jams/{$jam->id}")->on()->mobile()->assertSee('Early doors');
+    expect($phone->script($where))->toBe(['setsBeside' => false, 'headingLevel' => false, 'searchUnderHeading' => true]);
+});

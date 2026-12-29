@@ -6,6 +6,13 @@ Contents: Jam header · Sets and songs heading · Jam card · Jam card facts · 
 
 ## Jam header
 
+On a laptop (agreed 2026-12-29, board F of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu), a jam
+that isn't on tonight is two columns: on the left ‹ Jams, the title, the details card, "Find a set
+or a song", the filters as a list under "Show" (`FilterPills isListOnWide`) and a full-width amber
+"+ Start a new set" in place of the corner + and the dashed button; on the right "Sets and songs",
+level with the title, and the sets. On the night the Now strip layout stays as it was. Phones are
+unchanged (one list, with `order` keeping the jam, the heading, search and filters, then the sets).
+
 Jam header (agreed 2026-12-22, mock-up https://claude.ai/artifact/1Qs8VMduVWB3BLf6fEeNTe, "not an
 ePOS handheld"): the jam's name is the page's h1 on the desk, with a small dot and words for where
 it stands ("Sign-ups open", "Sign-ups closed", "On now", "Finished"), no box. The dot and words
