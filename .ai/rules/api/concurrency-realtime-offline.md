@@ -72,11 +72,23 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   back" only while something is waiting. Never a blocking dialog or banner.
 - When a write finally fails, the sheet says which change didn't save and puts the slot back as
   the server has it.
-- The last loaded sheet stays readable offline.
+- Pages opened this visit stay readable offline (from the in-memory query cache). Nothing keeps
+  them across a reload yet: that needs a persistence package, not approved.
+- Never a blank page (agreed 2026-12-29, mock-up https://claude.ai/artifact/TqCT7ca3aLhtPZdEZoj88R):
+  - The code for every page is fetched quietly 3 s after the app starts (`lib/offline/pageCode.ts`),
+    so changing page never needs the network for code. Before this, a page's code failing to load
+    offline made the app (and TanStack's lazy loader) reload, leaving the browser's own error page.
+  - `onMissingCode` (`lib/newVersion.ts`) only reloads for a new build while the browser is online.
+  - A page that can't open shows `PageTrouble` (the router's `defaultErrorComponent`): the place's
+    heading and a red note. No signal: "Can't reach Backstage", tried again by itself on `online`.
+    The server's 404: "This page isn't here". Anything else: "This page didn't open" with Try again.
+  - With no signal a page's card placeholders (`Placeholder shape="card"`) show the same "Can't
+    reach Backstage" note, since its queries are paused until the signal's back.
 - Keep requests and responses small; the sheet is fetched once and then refreshed per set.
 
 ## Tests
 - API tests for 409 on stale versions and for two concurrent takes of the same slot.
 - Live updates: `LiveUpdatesTest` (which jams hear about a change, channel access, shell config)
   and `liveSheet.test.tsx` (tint, editing, deleted set, typing clash, connection notice, Undo).
-  Browser tests run without Reverb; an offline change replaying is still to come.
+  Browser tests run without Reverb; an offline change replaying is still to come. `PoorSignalTest`
+  opens a page with no signal (by firing the browser's `offline` event) and sees it load once back.

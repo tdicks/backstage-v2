@@ -2,7 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { PageTrouble } from './components/PageTrouble';
 import { watchForNewVersion } from './lib/newVersion';
+import { fetchEveryPageCode } from './lib/offline/pageCode';
 import { pageTransitionTypes } from './lib/motion';
 import { createQueryClient } from './lib/query-client';
 import { routeTree } from './routeTree.gen';
@@ -18,7 +20,11 @@ const router = createRouter({
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
     defaultViewTransition: { types: pageTransitionTypes },
+    // A page that can't open says so, never a blank page (agreed 2026-12-29).
+    defaultErrorComponent: PageTrouble,
 });
+
+fetchEveryPageCode(router);
 
 declare module '@tanstack/react-router' {
     interface Register {

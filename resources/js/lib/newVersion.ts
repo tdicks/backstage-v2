@@ -114,14 +114,26 @@ export function cameBack(now = Date.now()): void {
         .catch(() => undefined);
 }
 
+/**
+ * A screen's code didn't load. After a deploy that means the old build's files are gone, so load
+ * the new build. With no signal a reload can only show the browser's own error page, so the page
+ * says it can't reach Backstage instead (agreed 2026-12-29).
+ */
+export function onMissingCode(
+    event: Pick<Event, 'preventDefault'>,
+    isOnline = navigator.onLine,
+    storage: Pick<Storage, 'getItem' | 'setItem'> = window.sessionStorage,
+    reload: () => void = () => window.location.reload(),
+): void {
+    if (isOnline && reloadForNewVersion(storage, reload)) {
+        event.preventDefault();
+    }
+}
+
 export function watchForNewVersion(): void {
     setRunningBuild(document.querySelector<HTMLMetaElement>('meta[name="app-build"]')?.content ?? null);
 
-    window.addEventListener('vite:preloadError', (event) => {
-        if (reloadForNewVersion(window.sessionStorage, () => window.location.reload())) {
-            event.preventDefault();
-        }
-    });
+    window.addEventListener('vite:preloadError', (event) => onMissingCode(event));
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BUILD_HEADER, cameBack, isTyping, noteLiveBuild, reloadForNewVersion, setRunningBuild, useNewVersion } from './newVersion';
+import { BUILD_HEADER, cameBack, isTyping, noteLiveBuild, onMissingCode, reloadForNewVersion, setRunningBuild, useNewVersion } from './newVersion';
 
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
     const items = new Map<string, string>();
@@ -25,6 +25,22 @@ describe('reloadForNewVersion', () => {
         expect(reloadForNewVersion(storage, reload, 103_000)).toBe(false);
         expect(reloadForNewVersion(storage, reload, 120_000)).toBe(true);
         expect(reload).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('onMissingCode', () => {
+    it('reloads for the new build with signal, and never with none (agreed 2026-12-29)', () => {
+        const reload = vi.fn();
+        const offline = { preventDefault: vi.fn() };
+
+        onMissingCode(offline, false, memoryStorage(), reload);
+        expect(reload).not.toHaveBeenCalled();
+        expect(offline.preventDefault).not.toHaveBeenCalled();
+
+        const online = { preventDefault: vi.fn() };
+        onMissingCode(online, true, memoryStorage(), reload);
+        expect(reload).toHaveBeenCalledOnce();
+        expect(online.preventDefault).toHaveBeenCalledOnce();
     });
 });
 
