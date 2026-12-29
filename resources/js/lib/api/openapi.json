@@ -5430,7 +5430,7 @@
         "/songbook": {
             "get": {
                 "operationId": "v1.songbook.index",
-                "summary": "The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),\ntonight (songs the people at tonight's jam can play) and, for admins, suggested (songs\nsuggested as standards). Orders (agreed 2026-12-22): az by title, artist (then title), played\n(most performed first, ties to the latest), known (most people who can play it first; on\ntonight only the people there). Titles and artists sort without a leading \"The\", titles also\nwithout \"A\" or \"An\". `meta.counts` has each tab's size (suggested is null for everyone but\nadmins); `meta.letters` says which page each first letter starts on, for the letter rail",
+                "summary": "The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),\ntonight (songs the people at tonight's jam can play). Orders (agreed 2026-12-22): az by title, artist (then title), played\n(most performed first, ties to the latest), known (most people who can play it first; on\ntonight only the people there). Titles and artists sort without a leading \"The\", titles also\nwithout \"A\" or \"An\". `meta.counts` has each tab's size; `meta.letters` says which page each first letter starts on, for the letter rail",
                 "tags": [
                     "Songbook"
                 ],
@@ -5443,7 +5443,6 @@
                             "enum": [
                                 "all",
                                 "standards",
-                                "suggested",
                                 "yours",
                                 "tonight"
                             ]
@@ -5615,13 +5614,6 @@
                                                             "type": "integer",
                                                             "minimum": 0
                                                         },
-                                                        "suggested": {
-                                                            "type": [
-                                                                "integer",
-                                                                "null"
-                                                            ],
-                                                            "minimum": 0
-                                                        },
                                                         "tonight": {
                                                             "type": [
                                                                 "integer",
@@ -5634,7 +5626,6 @@
                                                         "all",
                                                         "standards",
                                                         "yours",
-                                                        "suggested",
                                                         "tonight"
                                                     ]
                                                 },
@@ -6053,7 +6044,7 @@
         "/songs/{song}/standard": {
             "put": {
                 "operationId": "v1.songs.standard",
-                "summary": "Marks the song as a standard (admins), answering its suggestions and telling who suggested it",
+                "summary": "Marks the song as a standard (admins)",
                 "tags": [
                     "Songbook"
                 ],
@@ -6116,265 +6107,7 @@
             },
             "delete": {
                 "operationId": "v1.songs.not-standard",
-                "summary": "Not a standard any more (admins). Soon after marking it (Undo), its suggestions reopen",
-                "tags": [
-                    "Songbook"
-                ],
-                "parameters": [
-                    {
-                        "name": "song",
-                        "in": "path",
-                        "required": true,
-                        "description": "The song ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`SongPageResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/SongPageResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/songs/{song}/suggestions": {
-            "post": {
-                "operationId": "v1.songs.suggestions.store",
-                "summary": "\"Suggest as a standard\"",
-                "tags": [
-                    "Songbook"
-                ],
-                "parameters": [
-                    {
-                        "name": "song",
-                        "in": "path",
-                        "required": true,
-                        "description": "The song ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`SongPageResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/SongPageResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "v1.songs.suggestions.destroy",
-                "summary": "Takes your suggestion back (also its Undo)",
-                "tags": [
-                    "Songbook"
-                ],
-                "parameters": [
-                    {
-                        "name": "song",
-                        "in": "path",
-                        "required": true,
-                        "description": "The song ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`SongPageResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/SongPageResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/songs/{song}/suggestions/not-now": {
-            "post": {
-                "operationId": "v1.songs.suggestions.not-now",
-                "summary": "\"Not now\" on a suggested standard (admins). Nobody is told",
-                "tags": [
-                    "Songbook"
-                ],
-                "parameters": [
-                    {
-                        "name": "song",
-                        "in": "path",
-                        "required": true,
-                        "description": "The song ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`SongPageResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/SongPageResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/songs/{song}/suggestions/reopen": {
-            "post": {
-                "operationId": "v1.songs.suggestions.reopen",
-                "summary": "Undo for \"Not now\": reopens the suggestions it just answered",
+                "summary": "Not a standard any more (admins)",
                 "tags": [
                     "Songbook"
                 ],
@@ -13113,37 +12846,6 @@
                             ]
                         }
                     },
-                    "suggestion": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
-                        "properties": {
-                            "by": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
-                            },
-                            "by_backstage": {
-                                "type": "boolean"
-                            },
-                            "reason": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        },
-                        "required": [
-                            "by",
-                            "by_backstage",
-                            "reason"
-                        ]
-                    },
-                    "you_suggested": {
-                        "type": "boolean"
-                    },
                     "your_sets": {
                         "type": "array",
                         "items": {
@@ -13257,15 +12959,11 @@
                             },
                             "mark_standard": {
                                 "type": "boolean"
-                            },
-                            "suggest_standard": {
-                                "type": "boolean"
                             }
                         },
                         "required": [
                             "edit",
-                            "mark_standard",
-                            "suggest_standard"
+                            "mark_standard"
                         ]
                     }
                 },
@@ -13285,8 +12983,6 @@
                     "players",
                     "played",
                     "coming_up",
-                    "suggestion",
-                    "you_suggested",
                     "your_sets",
                     "new_set_jam",
                     "tonight",
@@ -13420,34 +13116,6 @@
                             "integer",
                             "null"
                         ]
-                    },
-                    "suggestion": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
-                        "properties": {
-                            "by": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
-                            },
-                            "by_backstage": {
-                                "type": "boolean"
-                            },
-                            "reason": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        },
-                        "required": [
-                            "by",
-                            "by_backstage",
-                            "reason"
-                        ]
                     }
                 },
                 "required": [
@@ -13461,8 +13129,7 @@
                     "can_play",
                     "parts",
                     "sort_letter",
-                    "artist_song_count",
-                    "suggestion"
+                    "artist_song_count"
                 ],
                 "title": "SongbookSongResource"
             },

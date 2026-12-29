@@ -62,22 +62,14 @@ Normaliser rules are unit tested with real titles, including from v1 data. Every
 rule adds a test for a title it must change and one it must leave alone.
 
 ## Standards
-"Standard" is a flag on a Song with its usual parts. Admins mark standards with
-`App\Actions\Songbook\MarkStandard`, from the back office (Songs) and the app's songbook, with
-Undo. Anyone with an account suggests one ("Suggest as a standard", `SuggestStandard`); admins answer
-all of a song's open suggestions at once on the songbook's Suggested tab: "Mark as a standard" (tells
-each person who suggested it, `song.standard` notice in the Jams group) or "Not now" (tells nobody,
-`AnswerSuggestions`). Undo soon after either reopens the suggestions (and takes the notices back).
-
-Backstage suggests a song itself (`standard_suggestions` row with no person) once it has been played
-at 3 different jams in the last 12 months (`App\Support\Songbook\StandardSuggestions`, agreed
-2026-12-19): checked when a song is ticked off and daily (`songbook:suggest-standards`). It waits
-while the song has any open suggestion, and after "Not now" only suggests again once the song has been
-played at more jams than it had then. The threshold is a constant for now; it may move to the back
-office.
+"Standard" is a flag on a Song with its usual parts. Admins mark standards in the back office
+(Songs) with `App\Actions\Songbook\MarkStandard`, which tells nobody. There are no standard
+suggestions (removed 2026-12-29, user decision): organisers see what's worth becoming a standard from
+how often songs are played (Top performed order, the Played column). The `song.standard` notice type
+stays only so notices sent before then still show.
 
 ## The songbook page (agreed 2026-12-19, mock-up https://claude.ai/artifact/MLMtgFFv3McynutnAN3ZFC)
-- List (`GET songbook`): tabs All, Standards, You can play, and Suggested for admins; standards
+- List (`GET songbook`): tabs All, Standards, You can play, and Here tonight on a jam day; standards
   first then A to Z. Search matches normalised title or artist; under the matches come Deezer's
   and "+ Add “x” to the songbook".
 - Rows and part badges (agreed 2026-12-20, mock-up https://claude.ai/artifact/7QddUfbgHp4Wh9ghcD5cez):
@@ -95,7 +87,7 @@ office.
   keys". `meta.tonight` says how many and which way it's counting.
 - A song's page (`GET songs/{song}`; layout in `frontend/screens/pages.md`): Lyrics, Tab, "+ Add to
   one of your sets" (sets you run at upcoming jams or planned; ones it's on are greyed; "+ Start a
-  new set" at the next jam taking names), "Suggest as a standard" for members, What you play (chips
+  new set" at the next jam taking names), What you play (chips
   for the parts listed on the song only, or the default parts if it has none; user decision
   2026-12-19. A part you'd already said you play that isn't listed stays as a chip so you can take
   it off; the API refuses any other), "Who knows this song" (shown to everyone, user decision; on

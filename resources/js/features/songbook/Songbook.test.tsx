@@ -66,7 +66,6 @@ function row(overrides: Partial<SongbookSong> = {}): SongbookSong {
         ],
         sort_letter: 'V',
         artist_song_count: null,
-        suggestion: null,
         ...overrides,
     };
 }
@@ -76,7 +75,7 @@ function listOf(songs: SongbookSong[], meta: Record<string, unknown> = {}) {
     return json(200, {
         data: songs,
         meta: {
-            counts: { all: 2, standards: 1, yours: 1, suggested: null, tonight: null },
+            counts: { all: 2, standards: 1, yours: 1, tonight: null },
             tonight: null,
             letters: [...new Set(songs.map((song) => song.sort_letter))].filter(Boolean).map((letter) => ({ letter, page: 1 })),
             total: songs.length,
@@ -106,12 +105,10 @@ function page(overrides: Partial<SongPage> = {}): SongPage {
         players: [{ part: { id: 3, name: 'Bass' }, people: [{ id: 9, name: 'Kerry', kind: 'someone', photo_url: null, attendance: null, is_here: false }] }],
         played: { count: 7, since: '2025-03-07T21:00:00Z', sets: [{ set_id: 40, jam_id: 4, jam: 'Friday jam', set: 'Soul corner', played_at: '2026-10-03T21:00:00Z' }] },
         coming_up: [],
-        suggestion: null,
-        you_suggested: false,
         your_sets: [],
         new_set_jam: null,
         tonight: null,
-        abilities: { edit: false, mark_standard: false, suggest_standard: true },
+        abilities: { edit: false, mark_standard: false },
         ...overrides,
     };
 }
@@ -253,7 +250,7 @@ describe('The songbook list', () => {
     it('lists what the people here tonight know, and what each song still needs', async () => {
         fakeApi(() =>
             listOf([row({ can_play: 2, your_parts: ['Bass'] }), row({ id: 2, title: 'Rehab', can_play: 9, parts: [] })], {
-                counts: { all: 1, standards: 1, yours: 1, suggested: null, tonight: 1 },
+                counts: { all: 1, standards: 1, yours: 1, tonight: 1 },
                 tonight: { jam_id: 4, name: 'Friday jam', people: 11, counting: 'here' },
             }),
         );
@@ -361,7 +358,7 @@ describe("A song's page", () => {
     });
 
     it('says when a song is on no sets yet, and leaves fixing it to the back office', async () => {
-        const fresh = page({ played: { count: 0, since: null, sets: [] }, abilities: { edit: true, mark_standard: false, suggest_standard: true } });
+        const fresh = page({ played: { count: 0, since: null, sets: [] }, abilities: { edit: true, mark_standard: false } });
         fakeApi(() => json(200, { data: fresh }));
         await renderSong(fresh);
 
@@ -382,26 +379,16 @@ describe("A song's page", () => {
         expect(within(who).getByText('Vocals')).toBeInTheDocument();
     });
 
-    it('lets a member suggest it as a standard', async () => {
-        const calls = fakeApi((call) =>
-            json(200, {
-                data: page({
-                    you_suggested: call.method === 'POST',
-                    abilities: { edit: false, mark_standard: false, suggest_standard: call.method !== 'POST' },
-                }),
-            }),
-        );
+    it('has no way to suggest a standard (removed 2026-12-29)', async () => {
         await renderSong(page());
 
-        await userEvent.click(screen.getByRole('button', { name: 'Suggest as a standard' }));
-
-        expect(await screen.findByText('Suggested · waiting for an admin')).toBeInTheDocument();
-        expect(writes(calls)).toEqual(['POST /api/v1/songs/5/suggestions']);
+        expect(screen.queryByRole('button', { name: /standard/ })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Suggested/)).not.toBeInTheDocument();
     });
 
     it('leaves marking standards to the back office for admins, and adds it to one of your sets', async () => {
         const admin = page({
-            abilities: { edit: true, mark_standard: true, suggest_standard: true },
+            abilities: { edit: true, mark_standard: true },
             your_sets: [
                 { id: 7, name: 'Soul corner', jam_id: 4, jam: 'Friday jam', starts_on: '2027-01-09', is_on_it: false, also_on: 'Heavy hour' },
                 { id: 8, name: 'Heavy hour', jam_id: 4, jam: 'Friday jam', starts_on: '2027-01-09', is_on_it: true, also_on: null },

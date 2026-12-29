@@ -4,12 +4,12 @@ import type { components } from '@/lib/api/schema';
 
 export type SongbookSong = components['schemas']['SongbookSongResource'];
 export type SongPage = components['schemas']['SongPageResource'];
-export type SongbookTab = 'all' | 'tonight' | 'standards' | 'suggested' | 'yours';
+export type SongbookTab = 'all' | 'tonight' | 'standards' | 'yours';
 /** A–Z by title, by artist, most performed first, or best known first (agreed 2026-12-22). */
 export type SongbookOrder = 'az' | 'artist' | 'played' | 'known';
 /** A first letter in the list and the page it starts on, for the letter rail. */
 export type SongbookLetter = { letter: string; page: number };
-export type SongbookCounts = { all: number; standards: number; yours: number; suggested: number | null; tonight: number | null };
+export type SongbookCounts = { all: number; standards: number; yours: number; tonight: number | null };
 /** Tonight's jam, on its day: how many people it counts, and whether that's who's here or who's going. */
 export type SongbookTonight = { jam_id: number; name: string; people: number; counting: 'here' | 'going'; day_word: 'tonight' | 'today' };
 export type SongPart = SongbookSong['parts'][number];
@@ -63,10 +63,7 @@ export function songPageOptions(songId: number) {
 export type SongWrite =
     | { kind: 'my-parts'; partIds: number[] }
     | { kind: 'standard'; isStandard: boolean }
-    | { kind: 'suggest' }
-    | { kind: 'take-back' }
-    | { kind: 'not-now' }
-    | { kind: 'reopen' };
+;
 
 async function send(songId: number, write: SongWrite): Promise<SongPage> {
     await ensureCsrfCookie();
@@ -79,14 +76,6 @@ async function send(songId: number, write: SongWrite): Promise<SongPage> {
             return write.isStandard
                 ? unwrap(await api.PUT('/songs/{song}/standard', path)).data
                 : unwrap(await api.DELETE('/songs/{song}/standard', path)).data;
-        case 'suggest':
-            return unwrap(await api.POST('/songs/{song}/suggestions', path)).data;
-        case 'take-back':
-            return unwrap(await api.DELETE('/songs/{song}/suggestions', path)).data;
-        case 'not-now':
-            return unwrap(await api.POST('/songs/{song}/suggestions/not-now', path)).data;
-        case 'reopen':
-            return unwrap(await api.POST('/songs/{song}/suggestions/reopen', path)).data;
     }
 }
 

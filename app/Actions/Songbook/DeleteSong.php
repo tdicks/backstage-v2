@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Deletes a song from the songbook, for a mistake nobody has put on a set (agreed 2026-12-29). A
  * song that's been on a set, deleted ones included, is part of the sheet's history: merge it into
- * the right song instead. Its usual parts, who can play it and suggestions go with it.
+ * the right song instead. Its usual parts and who can play it go with it.
  */
 class DeleteSong
 {

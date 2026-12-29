@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Songs;
 
-use App\Actions\Songbook\AnswerSuggestions;
 use App\Actions\Songbook\DeleteSong;
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\MergeSongs;
@@ -12,8 +11,6 @@ use App\Filament\Resources\SavedSince;
 use App\Filament\Resources\Songs\Pages\ManageSongs;
 use App\Models\Part;
 use App\Models\Song;
-use App\Models\StandardSuggestion;
-use App\Support\Songbook\StandardSuggestions;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -69,14 +66,14 @@ class SongResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withPlays()->with(['usualParts', 'standardSuggestions' => fn ($suggestions) => $suggestions->open()->with('person')]))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withPlays()->with(['usualParts']))
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('is_standard')->orderBy('title'))
             ->columns([
                 TextColumn::make('title')
                     ->searchable(['title', 'artist'])
                     ->sortable()
                     ->weight('semibold')
-                    ->description(fn (Song $record): string => collect([$record->artist, self::suggestedBy($record)])->filter()->join(' · ')),
+                    ->description(fn (Song $record): string => $record->artist),
                 TextColumn::make('kind')
                     ->label('')
                     ->state(fn (Song $record): array => $record->is_standard ? ['Standard'] : [])
@@ -124,14 +121,6 @@ class SongResource extends Resource
                         ->label(fn (Song $record): string => $record->is_standard ? 'Not a standard' : 'Mark as a standard')
                         ->icon('heroicon-o-star')
                         ->action(fn (Song $record): Song => app(MarkStandard::class)->handle(auth()->user(), $record, ! $record->is_standard)),
-                    Action::make('notNow')
-                        ->label('Not now')
-                        ->icon('heroicon-o-clock')
-                        ->visible(fn (Song $record): bool => $record->standardSuggestions->isNotEmpty())
-                        ->action(function (Song $record, AnswerSuggestions $answers): void {
-                            $answers->notNow(auth()->user(), $record);
-                            Notification::make()->title("Not now for “{$record->title}”")->body('Nobody is told. Backstage suggests the song again once the song is played at more jams.')->success()->send();
-                        }),
                     Action::make('mergeInto')
                         ->label('Same song as…')
                         ->icon('heroicon-o-arrows-pointing-in')
@@ -211,42 +200,6 @@ class SongResource extends Resource
      * @param  Builder<Song>  $query
      * @return Builder<Song>
      */
-    /** Songs with a suggestion nobody has answered yet: from members, or from Backstage itself. */
-    public static function suggested(Builder $query): Builder
-    {
-        return $query->whereHas('standardSuggestions', fn (Builder $suggestions) => $suggestions->whereNull('answered_at'));
-    }
-
-    /** "Suggested by Sofie Wren and Backstage (played at 4 jams in the last year)", or null. */
-    private static function suggestedBy(Song $song): ?string
-    {
-        if ($song->standardSuggestions->isEmpty()) {
-            return null;
-        }
-
-        $names = $song->standardSuggestions->map(fn (StandardSuggestion $suggestion): string => $suggestion->person?->displayName()
-            ?? 'Backstage ('.lcfirst(StandardSuggestions::reason((int) $suggestion->jam_count)).')');
-
-        return 'Suggested by '.$names->unique()->join(', ', ' and ');
-    }
-
-    public static function getNavigationBadge(): ?string
-    {
-        $count = self::suggested(Song::query())->count();
-
-        return $count > 0 ? (string) $count : null;
-    }
-
-    public static function getNavigationBadgeColor(): string
-    {
-        return 'warning';
-    }
-
-    public static function getNavigationBadgeTooltip(): string
-    {
-        return 'Songs suggested as standards';
-    }
-
     public static function possibleDuplicates(Builder $query): Builder
     {
         return $query->whereExists(fn ($twin) => $twin

@@ -22,14 +22,14 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * A song's page in the songbook: links out, its usual parts, what you can play on it, who else can,
- * the sets it's coming up on and was played in, its standard suggestion, and the sets you could add it to.
+ * the sets it's coming up on and was played in, and the sets you could add it to.
  *
  * @mixin Song
  */
 class SongPageResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, play_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, sets: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, played_at: string}>}, coming_up: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, starts_on: string|null}>, suggestion: array{by: list<string>, by_backstage: bool, reason: string|null}|null, you_suggested: bool, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>, day_word: 'tonight'|'today'}|null, abilities: array{edit: bool, mark_standard: bool, suggest_standard: bool}}
+     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, play_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, sets: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, played_at: string}>}, coming_up: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, starts_on: string|null}>, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>, day_word: 'tonight'|'today'}|null, abilities: array{edit: bool, mark_standard: bool}}
      */
     public function toArray(Request $request): array
     {
@@ -41,7 +41,6 @@ class SongPageResource extends JsonResource
             ->whereHas('person', fn (Builder $person) => $person->whereNull('anonymised_at')->whereNull('merged_into_person_id'))
             ->get();
         $yours = $capabilities->where('person_id', $viewer?->id);
-        $open = $this->standardSuggestions()->open()->with('person')->get();
 
         return [
             'id' => $this->id,
@@ -59,15 +58,12 @@ class SongPageResource extends JsonResource
             'players' => $this->players($capabilities, $usualParts, $viewer?->id),
             'played' => $this->played(),
             'coming_up' => $this->comingUp($gate),
-            'suggestion' => $request->user()->is_admin ? SongbookSongResource::suggestion($open) : null,
-            'you_suggested' => $open->contains('person_id', $viewer?->id),
             'your_sets' => $this->yourSets($viewer),
             'new_set_jam' => $this->newSetJam($request),
             'tonight' => $this->tonight(),
             'abilities' => [
                 'edit' => $gate->allows('edit', $this->resource),
                 'mark_standard' => $gate->allows('markStandard', $this->resource),
-                'suggest_standard' => $gate->allows('suggestStandard', $this->resource),
             ],
         ];
     }

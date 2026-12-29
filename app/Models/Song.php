@@ -94,12 +94,6 @@ class Song extends Model
         return $this->hasMany(SetSong::class);
     }
 
-    /** @return HasMany<StandardSuggestion, $this> */
-    public function standardSuggestions(): HasMany
-    {
-        return $this->hasMany(StandardSuggestion::class);
-    }
-
     /**
      * Adds `played_count` and `last_played_at`. Only songs ticked off as played count: a song can
      * go unplayed even when its set or jam is over.

@@ -19,7 +19,7 @@ class SongbookRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tab' => ['sometimes', Rule::in(['all', 'standards', 'suggested', 'yours', 'tonight'])],
+            'tab' => ['sometimes', Rule::in(['all', 'standards', 'yours', 'tonight'])],
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
             'order' => ['sometimes', Rule::in(['az', 'artist', 'played', 'known'])],
             'page' => ['sometimes', 'integer', 'min:1'],

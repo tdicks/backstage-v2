@@ -95,7 +95,7 @@ isn't loaded yet loads the pages up to it, then scrolls there.
 ## Song page (agreed 2026-12-29, mock-up https://claude.ai/artifact/7KkwJd1ypK51739nALnt8J)
 - Laid out like a set's page: the title (h1) and artist on the desk, then a paper box of facts, one a
   line with its icon (★ Standard, length, Added by with the name opening their card), the Lyrics ·
-  Tab · Play words, "Suggest as a standard" for members, and "+ Add to one of your sets" full width.
+  Tab · Play words, and "+ Add to one of your sets" full width.
 - Then desk headings (h2), each over its own card: What you play (multi-pick chips, blue with a tick
   when yours, and "Tap each part you can play on this song."), Who knows this song (a row per part:
   faces, then names that open cards, a filled "Here" or "Going" tag on a jam day), and Sets with

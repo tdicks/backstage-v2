@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Moves everything on the sheet from one person to another: slots, "Are you going?", asks, "I can
  * play this", what they play, and for members also the sets they run, the jams they host, their
- * notices and suggestions, and who added or asked for what. Rows that would then be duplicates are
+ * notices, and who added or asked for what. Rows that would then be duplicates are
  * dropped (or, for a slot, left free). The person moved from keeps their row, pointing at the one
  * they became.
  */
@@ -42,7 +42,6 @@ class MovePersonHistory
             DB::table('slot_asks')->where('person_id', $from->id)->update(['person_id' => $to->id]);
             DB::table('swap_asks')->where('holder_person_id', $from->id)->update(['holder_person_id' => $to->id]);
             DB::table('swap_asks')->where('person_id', $from->id)->update(['person_id' => $to->id]);
-            $this->repoint('standard_suggestions', 'person_id', ['song_id'], $from->id, $to->id);
             DB::table('sets')->where('owner_person_id', $from->id)->update(['owner_person_id' => $to->id]);
             DB::table('set_collaborators')->whereIn('set_id', DB::table('sets')->where('owner_person_id', $to->id)->select('id'))->where('person_id', $to->id)->delete();
             DB::table('jams')->where('host_person_id', $from->id)->update(['host_person_id' => $to->id]);

@@ -206,31 +206,12 @@ it('deletes a song nobody has put on a set, and refuses one that has been', func
         ->and(Song::query()->whereKey($used->id)->exists())->toBeTrue();
 });
 
-it('lists songs suggested as standards, says who suggested them, and answers them', function (): void {
-    $suggested = Song::factory()->create(['title' => 'Valerie']);
-    $byBackstage = Song::factory()->create(['title' => 'Respect']);
-    $quiet = Song::factory()->create(['title' => 'Superstition']);
-    $sofie = User::factory()->create(['name' => 'Sofie Wren']);
-    $sofie->person->update(['name' => 'Sofie Wren']);
-    $suggested->standardSuggestions()->create(['person_id' => $sofie->person->id]);
-    $byBackstage->standardSuggestions()->create(['person_id' => null, 'jam_count' => 4]);
+it('has no Suggested as standards tab, badge or Not now (removed 2026-12-29)', function (): void {
+    $song = Song::factory()->create(['title' => 'Valerie']);
 
-    expect(SongResource::getNavigationBadge())->toBe('2');
+    expect(SongResource::getNavigationBadge())->toBeNull()
+        ->and(array_keys((new ManageSongs)->getTabs()))->not->toContain('suggested');
 
     Livewire::test(ManageSongs::class)
-        ->set('activeTab', 'suggested')
-        ->assertCanSeeTableRecords([$suggested, $byBackstage])
-        ->assertCanNotSeeTableRecords([$quiet])
-        ->assertSee('Suggested by Sofie Wren')
-        ->assertSee('Suggested by Backstage (played at 4 jams in the last year)')
-        ->callAction(TestAction::make('notNow')->table($byBackstage))
-        ->assertNotified('Not now for “Respect”');
-
-    Livewire::test(ManageSongs::class)
-        ->assertActionHidden(TestAction::make('notNow')->table($quiet))
-        ->callAction(TestAction::make('toggleStandard')->table($suggested));
-
-    expect($suggested->fresh()->is_standard)->toBeTrue()
-        ->and($byBackstage->fresh()->is_standard)->toBeFalse()
-        ->and(SongResource::getNavigationBadge())->toBeNull();
+        ->assertActionDoesNotExist(TestAction::make('notNow')->table($song));
 });

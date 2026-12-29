@@ -32,6 +32,7 @@ enum NoticeType: string
     case JoinedWithInvite = 'member.joined';
     case MemberLeft = 'member.left';
     case GuestMatched = 'member.guest-matched';
+    /** No longer sent: standard suggestions were removed (2026-12-29). Kept so earlier notices still show. */
     case StandardAccepted = 'song.standard';
 
     /**

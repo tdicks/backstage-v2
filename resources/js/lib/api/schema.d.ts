@@ -1207,12 +1207,10 @@ export interface paths {
         };
         /**
          * The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),
-         *     tonight (songs the people at tonight's jam can play) and, for admins, suggested (songs
-         *     suggested as standards). Orders (agreed 2026-12-22): az by title, artist (then title), played
+         *     tonight (songs the people at tonight's jam can play). Orders (agreed 2026-12-22): az by title, artist (then title), played
          *     (most performed first, ties to the latest), known (most people who can play it first; on
          *     tonight only the people there). Titles and artists sort without a leading "The", titles also
-         *     without "A" or "An". `meta.counts` has each tab's size (suggested is null for everyone but
-         *     admins); `meta.letters` says which page each first letter starts on, for the letter rail
+         *     without "A" or "An". `meta.counts` has each tab's size; `meta.letters` says which page each first letter starts on, for the letter rail
          */
         get: operations["v1.songbook.index"];
         put?: never;
@@ -1289,63 +1287,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Marks the song as a standard (admins), answering its suggestions and telling who suggested it */
+        /** Marks the song as a standard (admins) */
         put: operations["v1.songs.standard"];
         post?: never;
-        /** Not a standard any more (admins). Soon after marking it (Undo), its suggestions reopen */
+        /** Not a standard any more (admins) */
         delete: operations["v1.songs.not-standard"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/songs/{song}/suggestions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** "Suggest as a standard" */
-        post: operations["v1.songs.suggestions.store"];
-        /** Takes your suggestion back (also its Undo) */
-        delete: operations["v1.songs.suggestions.destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/songs/{song}/suggestions/not-now": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** "Not now" on a suggested standard (admins). Nobody is told */
-        post: operations["v1.songs.suggestions.not-now"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/songs/{song}/suggestions/reopen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Undo for "Not now": reopens the suggestions it just answered */
-        post: operations["v1.songs.suggestions.reopen"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2869,12 +2815,6 @@ export interface components {
                 jam: string | null;
                 starts_on: string | null;
             }[];
-            suggestion: {
-                by: string[];
-                by_backstage: boolean;
-                reason: string | null;
-            } | null;
-            you_suggested: boolean;
             your_sets: {
                 id: number;
                 name: string;
@@ -2899,7 +2839,6 @@ export interface components {
             abilities: {
                 edit: boolean;
                 mark_standard: boolean;
-                suggest_standard: boolean;
             };
         };
         /**
@@ -2936,11 +2875,6 @@ export interface components {
             }[];
             sort_letter: string | null;
             artist_song_count: number | null;
-            suggestion: {
-                by: string[];
-                by_backstage: boolean;
-                reason: string | null;
-            } | null;
         };
         /**
          * StartFreeJamRequest
@@ -6380,7 +6314,7 @@ export interface operations {
     "v1.songbook.index": {
         parameters: {
             query?: {
-                tab?: "all" | "standards" | "suggested" | "yours" | "tonight";
+                tab?: "all" | "standards" | "yours" | "tonight";
                 search?: string | null;
                 order?: "az" | "artist" | "played" | "known";
                 page?: number;
@@ -6427,7 +6361,6 @@ export interface operations {
                                 all: number;
                                 standards: number;
                                 yours: number;
-                                suggested: number | null;
                                 tonight: number | null;
                             };
                             letters: {
@@ -6673,162 +6606,6 @@ export interface operations {
         };
     };
     "v1.songs.not-standard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The song ID */
-                song: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `SongPageResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SongPageResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.songs.suggestions.store": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The song ID */
-                song: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `SongPageResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SongPageResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.songs.suggestions.destroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The song ID */
-                song: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `SongPageResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SongPageResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.songs.suggestions.not-now": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The song ID */
-                song: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `SongPageResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SongPageResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.songs.suggestions.reopen": {
         parameters: {
             query?: never;
             header?: never;

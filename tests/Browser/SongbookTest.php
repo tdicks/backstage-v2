@@ -7,7 +7,6 @@ use App\Models\Part;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Song;
-use App\Models\StandardSuggestion;
 use App\Models\User;
 
 it('finds a song, says what you can play on it and adds it to your set', function (): void {
@@ -46,22 +45,15 @@ it('finds a song, says what you can play on it and adds it to your set', functio
         ->and($set->setSongs()->sole()->song_id)->toBe($superstition->id);
 });
 
-it('lets an admin answer suggested standards', function (): void {
-    $admin = User::factory()->admin()->create();
-    $song = Song::factory()->create(['title' => 'Ace of Spades', 'artist' => 'Motörhead']);
-    StandardSuggestion::factory()->for($song)->byBackstage(4)->create();
-    $this->actingAs($admin);
+it('has no Suggested tab, even for admins (removed 2026-12-29)', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    Song::factory()->create(['title' => 'Ace of Spades', 'artist' => 'Motörhead']);
 
     visit('/songbook')
         ->on()->mobile()
-        ->click('[role="tab"]:has-text("Suggested")')
-        ->assertSee('Played at 4 jams in the last year')
-        ->screenshot(filename: 'songbook-suggested')
-        ->click('button:text-is("Mark as a standard")')
-        ->assertSee('Ace of Spades is a standard')
+        ->assertSee('Ace of Spades')
+        ->assertDontSee('Suggested')
         ->assertNoJavaScriptErrors();
-
-    expect($song->fresh()->is_standard)->toBeTrue();
 });
 
 it('says what you play under who knows it, and finds what the people here tonight know', function (): void {

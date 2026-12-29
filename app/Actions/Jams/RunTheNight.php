@@ -10,7 +10,6 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\User;
 use App\Support\RunningOrder;
-use App\Support\Songbook\StandardSuggestions;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -27,8 +26,6 @@ class RunTheNight
 {
     /** Ending a free jam: whatever goes on next, or nothing, it's over. */
     private const NoFreeJam = ['free_jam_started_at' => null, 'free_jam_name' => null];
-
-    public function __construct(private StandardSuggestions $standardSuggestions) {}
 
     public function start(User $user, Jam $jam): Jam
     {
@@ -84,7 +81,6 @@ class RunTheNight
     {
         $now = $this->nowFor($user, $jam, $from);
         $now->forceFill(['played_at' => now(), 'skipped_at' => null])->save();
-        $this->standardSuggestions->check($now->loadMissing('song')->song);
         $this->closeIfDone($jam, $now->set);
 
         return $jam;
@@ -331,8 +327,6 @@ class RunTheNight
             $ticked->each(fn (SetSong $setSong) => $setSong->forceFill(['played_at' => now(), 'skipped_at' => null])->save());
             $set->forceFill(['played_at' => now(), 'skipped_at' => null])->save();
         });
-
-        $ticked->each(fn (SetSong $setSong) => $this->standardSuggestions->check($setSong->loadMissing('song')->song));
 
         return $ticked->pluck('id')->all();
     }

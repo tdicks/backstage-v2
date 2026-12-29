@@ -165,10 +165,6 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::put('my-parts', 'myParts')->name('my-parts');
             Route::put('standard', 'markStandard')->name('standard');
             Route::delete('standard', 'notStandard')->name('not-standard');
-            Route::post('suggestions', 'suggest')->name('suggestions.store');
-            Route::delete('suggestions', 'takeBackSuggestion')->name('suggestions.destroy');
-            Route::post('suggestions/not-now', 'notNow')->name('suggestions.not-now');
-            Route::post('suggestions/reopen', 'reopenSuggestions')->name('suggestions.reopen');
         });
         Route::get('songs/deezer', [SongLookupController::class, 'songs'])->middleware('throttle:lookups')->name('songs.deezer');
         Route::get('artists', [SongLookupController::class, 'artists'])->middleware('throttle:lookups')->name('artists.index');

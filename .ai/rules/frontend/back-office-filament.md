@@ -57,10 +57,8 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - Songbook › New song goes through `AddToSongbook` and refuses a song that's already there (the
   same once normalised) instead of quietly reusing it. Delete (`DeleteSong`) is only for a song
   that has never been on a set, deleted ones included; otherwise the answer is "Same song as…".
-- Songs › Suggested as standards is the queue of open suggestions (members' and Backstage's own),
-  counted on the Songs menu item. Who suggested shows under the title. Mark as a standard
-  (`MarkStandard`) accepts them and tells the members who suggested; Not now
-  (`AnswerSuggestions::notNow`) answers them without telling anyone.
+- Songs: Mark as a standard and Not a standard (`MarkStandard`) tell nobody. There's no queue of
+  suggested standards (removed 2026-12-29).
 - Jams › Asks for a part (`SwapAsk`) and Asks to play (`SlotAsk`) list only asks still waiting
   for an answer on sets still to play. Cancel goes through `AskToSwap::cancel` (as if the asker
   stopped asking; nobody is told) and `ChooseWhoPlays::withdraw(correcting: true)` (whoever runs the

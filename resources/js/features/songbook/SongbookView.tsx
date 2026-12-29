@@ -1,14 +1,12 @@
 import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useUndo } from '@/components/UndoToast';
 import { messageOf } from '@/features/sheet/queries';
 import { DeezerMark, match, minutes, NewSong } from '@/features/sheet/SetLines';
 import { deezerSongsOptions, songSearchOptions, useAddToSongbook, type DeezerSong } from '@/features/sheet/setQueries';
-import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
@@ -17,7 +15,6 @@ import { RowSign, rowList, rowTap } from '@/components/Row';
 import { TitleWithTips, usePageTips } from '@/features/tips/PageTips';
 import {
     songbookListOptions,
-    songbookPageKeys,
     type SongbookCounts,
     type SongbookLetter,
     type SongbookOrder,
@@ -30,7 +27,6 @@ const tabs: { tab: SongbookTab; label: string }[] = [
     { tab: 'all', label: 'All' },
     { tab: 'tonight', label: 'Here tonight' },
     { tab: 'standards', label: 'Standards' },
-    { tab: 'suggested', label: 'Suggested' },
     { tab: 'yours', label: 'You can play' },
 ];
 
@@ -49,30 +45,12 @@ export function performedSay(count: number): string {
     return count === 0 ? 'Never performed' : count === 1 ? 'Performed once' : `Performed ${count} times`;
 }
 
-/** "Suggested by Priya and Sam", from the people and/or Backstage. */
-function suggestedBy(suggestion: NonNullable<SongbookSong['suggestion']>) {
-    const people = suggestion.by.length === 0 ? null : `Suggested by ${new Intl.ListFormat('en-GB').format(suggestion.by)}`;
-
-    return (
-        <span className="mt-1 flex flex-wrap items-center gap-2 text-detail text-muted">
-            {people}
-            {suggestion.by_backstage ? (
-                <>
-                    <span className="rounded-[3px] bg-hint-soft px-2 text-tag text-hint-ink">Backstage</span>
-                    {suggestion.reason}
-                </>
-            ) : null}
-        </span>
-    );
-}
-
 /**
  * Songbook (calmer style, agreed 2026-12-23, mock-up https://claude.ai/artifact/HqTMqjzVVNR7UPAicuZxRG):
  * the chips choose which songs, and a small "A–Z ▾" beside the count chooses their order. Songs
  * sit as rows on a card per letter (A–Z), per artist (Artist), or one card (the counted orders),
  * with a letter rail for the lettered orders. Search by song or who it's by; under the matches
- * come Deezer's and "+ Add “x” to the songbook", so a song isn't added twice. Admins answer
- * suggested standards straight from the Suggested tab.
+ * come Deezer's and "+ Add “x” to the songbook", so a song isn't added twice.
  */
 export function SongbookView({
     tab,
@@ -160,7 +138,7 @@ export function SongbookView({
             </label>
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Songbook">
                 {tabs
-                    .filter((each) => (each.tab !== 'suggested' && each.tab !== 'tonight') || (counts?.[each.tab] ?? null) !== null)
+                    .filter((each) => each.tab !== 'tonight' || (counts?.tonight ?? null) !== null)
                     .map((each) => (
                         <button
                             key={each.tab}
@@ -239,7 +217,6 @@ export function SongbookView({
                                             key={song.id}
                                             song={song}
                                             order={order}
-                                            isSuggestedTab={tab === 'suggested'}
                                             tonight={tab === 'tonight' ? tonight : null}
                                         />
                                     ))}
@@ -346,12 +323,10 @@ function groupsOf(songs: SongbookSong[], order: SongbookOrder): SongGroup[] {
 function SongRow({
     song,
     order,
-    isSuggestedTab,
     tonight,
 }: {
     song: SongbookSong;
     order: SongbookOrder;
-    isSuggestedTab: boolean;
     tonight: SongbookTonight | null;
 }) {
     const sortedBy = (isSorted: boolean, words: string) => (isSorted ? <span className="font-semibold text-ink">{words}</span> : words);
@@ -394,12 +369,6 @@ function SongRow({
                 </span>
                 <RowSign kind="page" />
             </Link>
-            {isSuggestedTab && song.suggestion ? (
-                <div className="pb-3">
-                    {suggestedBy(song.suggestion)}
-                    <SuggestionAnswers song={song} />
-                </div>
-            ) : null}
         </li>
     );
 }
@@ -415,46 +384,6 @@ export function QuietStandard() {
             </span>
             Standard
         </span>
-    );
-}
-
-/** An admin's answer on the Suggested tab, with Undo. */
-function SuggestionAnswers({ song }: { song: SongbookSong }) {
-    const queryClient = useQueryClient();
-    const { offerUndo, tell } = useUndo();
-
-    const send = async (write: 'standard' | 'not-standard' | 'not-now' | 'reopen') => {
-        await ensureCsrfCookie();
-        const path = { params: { path: { song: song.id } } };
-        const requests = {
-            standard: () => api.PUT('/songs/{song}/standard', path),
-            'not-standard': () => api.DELETE('/songs/{song}/standard', path),
-            'not-now': () => api.POST('/songs/{song}/suggestions/not-now', path),
-            reopen: () => api.POST('/songs/{song}/suggestions/reopen', path),
-        };
-        unwrap(await requests[write]());
-        await queryClient.invalidateQueries({ queryKey: songbookPageKeys.all() });
-    };
-
-    const answer = (accept: boolean) =>
-        send(accept ? 'standard' : 'not-now').then(
-            () =>
-                offerUndo({
-                    message: accept ? `${song.title} is a standard` : `Not now for ${song.title}`,
-                    onUndo: () => void send(accept ? 'not-standard' : 'reopen'),
-                }),
-            (error: unknown) => tell(messageOf(error, "Couldn't answer that.")),
-        );
-
-    return (
-        <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void answer(true)} className={cn(lineButton, 'border-dashed border-action-quiet text-action-ink')}>
-                Mark as a standard
-            </button>
-            <button type="button" onClick={() => void answer(false)} className={cn(lineButton, 'border-muted/45')}>
-                Not now
-            </button>
-        </div>
     );
 }
 

@@ -19,7 +19,6 @@ import { jamDate } from '@/lib/dates';
 import { Tag } from '@/lib/status';
 import { addToSet, rubOutSet, rubOutSetSong, songbookPageKeys, songPageOptions, startSetWith, useSongWrite, type SongPage, type SongWrite } from './queries';
 import { Tray, TrayRow, TrayRows } from '@/features/sheet/Tray';
-import { ToolWord } from '@/components/ToolWord';
 
 const chip =
     'inline-flex min-h-11 items-center gap-1 rounded-[3px] border-[1.5px] px-3 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -51,7 +50,7 @@ function monthYear(iso: string): string {
  * A song's page (agreed 2026-12-29, mock-up https://claude.ai/artifact/7KkwJd1ypK51739nALnt8J), laid
  * out like a set's page: the title and artist on the desk, a box of facts and links, then What you
  * play, Who knows this song and Sets. Fixing the title, artist, usual parts and standards is back
- * office work; members can suggest a standard.
+ * office work.
  */
 export function SongPageView({ songId }: { songId: number }) {
     const { data: song, isPending, error } = useQuery(songPageOptions(songId));
@@ -98,9 +97,7 @@ export function SongPageView({ songId }: { songId: number }) {
                         ) : null}
                     </div>
                 ) : null}
-                <SongLinks song={song}>
-                    <SuggestStandard song={song} change={change} />
-                </SongLinks>
+                <SongLinks song={song} />
                 {canAdd ? (
                     <button
                         type="button"
@@ -113,7 +110,6 @@ export function SongPageView({ songId }: { songId: number }) {
                     </button>
                 ) : null}
                 {line === 'add-to-set' ? <AddToSetLine song={song} onClose={() => setLine(null)} /> : null}
-                {song.suggestion && !song.is_standard ? <SuggestedNote suggestion={song.suggestion} /> : null}
             </section>
 
             <YourParts song={song} change={change} />
@@ -266,34 +262,6 @@ function SetRow({ setId, name, detail, from }: { setId: number; name: string; de
             <RowWords title={name} detail={detail} />
             <RowSign kind="page" />
         </Link>
-    );
-}
-
-/** Members suggest a standard; admins choose the standards in the back office (agreed 2026-12-29). */
-function SuggestStandard({ song, change }: { song: SongPage; change: Change }) {
-    if (song.abilities.mark_standard || song.is_standard) {
-        return null;
-    }
-
-    if (song.you_suggested) {
-        return <span className="inline-flex min-h-11 items-center px-1 text-detail font-medium text-muted">Suggested · waiting for an admin</span>;
-    }
-
-    return song.abilities.suggest_standard ? (
-        <ToolWord onClick={() => change({ kind: 'suggest' }, `Suggested ${song.title} as a standard`, { kind: 'take-back' })}>Suggest as a standard</ToolWord>
-    ) : null;
-}
-
-function SuggestedNote({ suggestion }: { suggestion: NonNullable<SongPage['suggestion']> }) {
-    const who = [suggestion.by.length > 0 ? new Intl.ListFormat('en-GB').format(suggestion.by) : null, suggestion.by_backstage ? 'Backstage' : null].filter(
-        Boolean,
-    );
-
-    return (
-        <p className="rounded-[3px] bg-hint-soft px-3 py-2 text-body text-hint-ink">
-            Suggested as a standard by {new Intl.ListFormat('en-GB').format(who as string[])}
-            {suggestion.reason ? ` (${suggestion.reason.toLowerCase()})` : ''}.
-        </p>
     );
 }
 

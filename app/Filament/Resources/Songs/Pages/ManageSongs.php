@@ -55,7 +55,6 @@ class ManageSongs extends ManageRecords
         $tabs = [
             'all' => ['All', fn (Builder $query): Builder => $query],
             'standards' => ['Standards', fn (Builder $query): Builder => $query->where('is_standard', true)],
-            'suggested' => ['Suggested as standards', fn (Builder $query): Builder => SongResource::suggested($query)],
             'duplicates' => ['Possible duplicates', fn (Builder $query): Builder => SongResource::possibleDuplicates($query)],
             'never_played' => ['Never played', fn (Builder $query): Builder => $query->whereDoesntHave('setSongs', fn (Builder $setSongs) => $setSongs->whereNotNull('played_at'))],
         ];

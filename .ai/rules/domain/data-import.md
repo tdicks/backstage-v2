@@ -24,7 +24,7 @@ v2 starts from a clean database and imports v1's data. Nobody re-registers or re
 | `jam_session_attendances`, `jam_session_sign_ins` | Attendance (one per person per jam) |
 | `jam_standard_user_slots` | "I can play this" |
 | `band_templates`, `band_template_slots` | Not imported: dropped now songs are crowdsourced (user decision 2026-12-19) |
-| `slot_assignments`, `song_requests`, `jam_standard_song_requests` | Swaps, asks, standard suggestions: pending ones for upcoming jams only; answered ones dropped |
+| `slot_assignments`, `song_requests`, `jam_standard_song_requests` | Swaps and asks: pending ones for upcoming jams only; answered ones dropped. Standard suggestions are not imported (removed 2026-12-29) |
 | `attachments` | Back burner (user decision 2026-12-19): lyrics and tabs come from the Genius and Songsterr searches |
 | `jam_sessions`, `sets` | Jam, Set (deleted ones dropped) |
 | `notifications`, `notices`, `notice_dismissals`, `notification_push_subscriptions` | Not imported |

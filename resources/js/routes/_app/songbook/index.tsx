@@ -5,7 +5,7 @@ import { waitBriefly } from '@/lib/motion';
 
 type SongbookSearch = { tab?: Exclude<SongbookTab, 'all'>; q?: string; order?: Exclude<SongbookOrder, 'az'> };
 
-const tabsInUrl: readonly string[] = ['tonight', 'standards', 'suggested', 'yours'];
+const tabsInUrl: readonly string[] = ['tonight', 'standards', 'yours'];
 const ordersInUrl: readonly string[] = ['artist', 'played', 'known'];
 
 export const Route = createFileRoute('/_app/songbook/')({

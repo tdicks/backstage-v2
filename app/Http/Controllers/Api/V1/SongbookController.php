@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Songbook\AnswerSuggestions;
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\SayICanPlay;
-use App\Actions\Songbook\SuggestStandard;
 use App\Actions\Songbook\UpdateSong;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\SongbookRequest;
@@ -29,12 +27,10 @@ class SongbookController extends Controller
 
     /**
      * The songbook, 50 songs a page. Tabs: all, standards, yours (songs you said you can play),
-     * tonight (songs the people at tonight's jam can play) and, for admins, suggested (songs
-     * suggested as standards). Orders (agreed 2026-12-22): az by title, artist (then title), played
+     * tonight (songs the people at tonight's jam can play). Orders (agreed 2026-12-22): az by title, artist (then title), played
      * (most performed first, ties to the latest), known (most people who can play it first; on
      * tonight only the people there). Titles and artists sort without a leading "The", titles also
-     * without "A" or "An". `meta.counts` has each tab's size (suggested is null for everyone but
-     * admins); `meta.letters` says which page each first letter starts on, for the letter rail.
+     * without "A" or "An". `meta.counts` has each tab's size; `meta.letters` says which page each first letter starts on, for the letter rail.
      */
     public function index(SongbookRequest $request, SongNormaliser $normaliser): AnonymousResourceCollection
     {
@@ -43,7 +39,6 @@ class SongbookController extends Controller
         $tonight = PartCoverage::tonightJam();
         $people = $tonight === null ? null : PartCoverage::tonightPeople($tonight);
         $tab = match (true) {
-            $request->tab() === 'suggested' && ! $user->is_admin => 'all',
             $request->tab() === 'tonight' && $people === null => 'all',
             default => $request->tab(),
         };
@@ -54,7 +49,6 @@ class SongbookController extends Controller
             'all' => fn (Builder $query): Builder => $query,
             'standards' => fn (Builder $query): Builder => $query->where('is_standard', true),
             'yours' => fn (Builder $query): Builder => $query->whereHas('capabilities', fn (Builder $capabilities) => $capabilities->where('person_id', $personId)),
-            'suggested' => fn (Builder $query): Builder => $query->whereHas('standardSuggestions', fn (Builder $suggestions) => $suggestions->whereNull('answered_at')),
             'tonight' => fn (Builder $query): Builder => $query->whereHas('capabilities', fn (Builder $capabilities) => $capabilities->whereIn('person_id', $hereIds)),
         ];
 
@@ -75,10 +69,7 @@ class SongbookController extends Controller
             ->select(DB::raw('count(distinct person_id)'))]);
 
         $songs = $inOrder($knownCount($listed()->withPlays()))
-            ->with([
-                'capabilities' => fn ($capabilities) => $capabilities->where('person_id', $personId)->with('part'),
-                ...($tab === 'suggested' ? ['standardSuggestions' => fn ($suggestions) => $suggestions->whereNull('answered_at')->with('person')] : []),
-            ])
+            ->with(['capabilities' => fn ($capabilities) => $capabilities->where('person_id', $personId)->with('part')])
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -103,7 +94,6 @@ class SongbookController extends Controller
             'all' => Song::query()->count(),
             'standards' => $tabs['standards'](Song::query())->count(),
             'yours' => $tabs['yours'](Song::query())->count(),
-            'suggested' => $user->is_admin ? $tabs['suggested'](Song::query())->count() : null,
             'tonight' => $people === null ? null : $tabs['tonight'](Song::query())->count(),
         ], 'letters' => $everyListed->values()
             ->map(fn (Song $song, int $index): array => ['letter' => $letterOf($song), 'page' => intdiv($index, self::PER_PAGE) + 1])
@@ -171,7 +161,7 @@ class SongbookController extends Controller
     }
 
     /**
-     * Marks the song as a standard (admins), answering its suggestions and telling who suggested it.
+     * Marks the song as a standard (admins).
      */
     public function markStandard(Request $request, Song $song, MarkStandard $markStandard): SongPageResource
     {
@@ -181,51 +171,11 @@ class SongbookController extends Controller
     }
 
     /**
-     * Not a standard any more (admins). Soon after marking it (Undo), its suggestions reopen.
+     * Not a standard any more (admins).
      */
     public function notStandard(Request $request, Song $song, MarkStandard $markStandard): SongPageResource
     {
         $markStandard->handle($request->user(), $song, false);
-
-        return $this->show($song);
-    }
-
-    /**
-     * "Suggest as a standard".
-     */
-    public function suggest(Request $request, Song $song, SuggestStandard $suggestStandard): SongPageResource
-    {
-        $suggestStandard->handle($request->user(), $song);
-
-        return $this->show($song);
-    }
-
-    /**
-     * Takes your suggestion back (also its Undo).
-     */
-    public function takeBackSuggestion(Request $request, Song $song, SuggestStandard $suggestStandard): SongPageResource
-    {
-        $suggestStandard->takeBack($request->user(), $song);
-
-        return $this->show($song);
-    }
-
-    /**
-     * "Not now" on a suggested standard (admins). Nobody is told.
-     */
-    public function notNow(Request $request, Song $song, AnswerSuggestions $answerSuggestions): SongPageResource
-    {
-        $answerSuggestions->notNow($request->user(), $song);
-
-        return $this->show($song);
-    }
-
-    /**
-     * Undo for "Not now": reopens the suggestions it just answered.
-     */
-    public function reopenSuggestions(Request $request, Song $song, AnswerSuggestions $answerSuggestions): SongPageResource
-    {
-        $answerSuggestions->reopen($request->user(), $song);
 
         return $this->show($song);
     }
