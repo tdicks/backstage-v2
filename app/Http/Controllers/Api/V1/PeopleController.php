@@ -8,6 +8,7 @@ use App\Http\Resources\V1\DirectoryPersonResource;
 use App\Http\Resources\V1\PersonCardResource;
 use App\Http\Resources\V1\PersonResource;
 use App\Models\Person;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class PeopleController extends Controller
@@ -21,6 +22,7 @@ class PeopleController extends Controller
         $people = Person::query()
             ->whereHas('user', fn ($users) => $users->notLockedOut())
             ->whereNull('anonymised_at')
+            ->seenBy($request->user())
             ->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $request->search()).'%')
             ->orderBy('name')
             ->limit(8)
@@ -34,10 +36,11 @@ class PeopleController extends Controller
      * People (You › People): everyone listed, A–Z, with what they play and their few words. The page
      * filters by part and searches on the phone.
      */
-    public function directory(): AnonymousResourceCollection
+    public function directory(Request $request): AnonymousResourceCollection
     {
         $people = Person::query()
             ->listed()
+            ->seenBy($request->user())
             ->with(['parts' => fn ($parts) => $parts->orderBy('position')])
             ->orderBy('name')
             ->get();

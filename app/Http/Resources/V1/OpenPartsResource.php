@@ -110,7 +110,7 @@ class OpenPartsResource extends JsonResource
     {
         return collect([$set->owner])
             ->concat($set->setSongs->sortBy('position')->flatMap(fn ($setSong) => $setSong->slots->sortBy('position')->pluck('person')))
-            ->filter(fn (?Person $person): bool => $person !== null && $person->id !== $me && ! $person->isAnonymised())
+            ->filter(fn (?Person $person): bool => $person !== null && $person->id !== $me && ! $person->isAnonymised() && ! $person->isHiddenFrom(auth()->user()))
             ->unique('id')
             ->values();
     }

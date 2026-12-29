@@ -112,6 +112,7 @@ class QuickPicks
                     ->where(fn (Builder $going) => $going->whereNotNull('checked_in_at')->orWhere('status', AttendanceStatus::Coming->value))))
             ->whereNull('anonymised_at')
             ->whereNull('merged_into_person_id')
+            ->seenBy($viewer->user)
             ->with(['attendances' => fn ($query) => $query->where('jam_id', $set->jam_id)])
             ->get()
             ->keyBy('id');

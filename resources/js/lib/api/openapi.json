@@ -9516,6 +9516,10 @@
                     "is_you": {
                         "type": "boolean"
                     },
+                    "is_hidden": {
+                        "type": "boolean",
+                        "description": "A test account hidden from lists: only admins get true, so they can tell (agreed 2026-12-28)."
+                    },
                     "photo_url": {
                         "type": [
                             "string",
@@ -9539,6 +9543,7 @@
                     "id",
                     "name",
                     "is_you",
+                    "is_hidden",
                     "photo_url",
                     "bio",
                     "parts"
@@ -11551,6 +11556,10 @@
                     "is_guest": {
                         "type": "boolean"
                     },
+                    "is_hidden": {
+                        "type": "boolean",
+                        "description": "A test account hidden from lists: only admins get true, so they can tell (agreed 2026-12-28)."
+                    },
                     "photo_url": {
                         "type": [
                             "string",
@@ -11658,6 +11667,7 @@
                     "name",
                     "is_you",
                     "is_guest",
+                    "is_hidden",
                     "photo_url",
                     "bio",
                     "parts",

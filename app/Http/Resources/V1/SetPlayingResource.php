@@ -30,7 +30,7 @@ class SetPlayingResource extends JsonResource
         $people = collect([$this->owner])
             ->concat($this->collaborators)
             ->concat($this->setSongs->flatMap(fn (SetSong $setSong) => $setSong->slots->pluck('person')))
-            ->filter(fn (?Person $person): bool => $person !== null && ! $person->isAnonymised())
+            ->filter(fn (?Person $person): bool => $person !== null && ! $person->isAnonymised() && ! $person->isHiddenFrom($request->user()))
             ->unique('id')
             ->sortBy(fn (Person $person): string => match (true) {
                 $person->id === $this->owner_person_id => '0',

@@ -57,6 +57,7 @@ export function PersonCardView({ personId }: { personId: number }) {
                 <PersonFace name={person.name} photoUrl={person.photo_url} isYou={person.is_you} className="size-28 text-title" />
                 <div className="flex flex-col gap-0.5">
                     <h1 className="font-display text-title">{person.name}</h1>
+                    {person.is_hidden ? <p className="text-detail text-muted">Hidden from lists · only admins see this account in them</p> : null}
                     {isEmpty && !person.is_guest ? null : (
                         <p className={cn('text-body', isEmpty ? 'text-muted' : 'font-semibold')}>{isEmpty ? 'A guest' : playsInWords(person.parts)}</p>
                     )}

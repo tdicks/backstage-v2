@@ -26,7 +26,7 @@ class JamGoingController extends Controller
             ->where('status', AttendanceStatus::Coming)
             ->with(['person.parts' => fn ($parts) => $parts->orderBy('position')])
             ->get()
-            ->filter(fn (Attendance $attendance): bool => $attendance->person !== null && ! $attendance->person->isAnonymised())
+            ->filter(fn (Attendance $attendance): bool => $attendance->person !== null && ! $attendance->person->isAnonymised() && ! $attendance->person->isHiddenFrom($request->user()))
             ->sortBy(fn (Attendance $attendance): string => ($attendance->person_id === $youId ? '0' : '1').mb_strtolower($attendance->person->name))
             ->values();
 

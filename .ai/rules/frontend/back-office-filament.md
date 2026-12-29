@@ -19,6 +19,12 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   and the app keep the same rules. Wrap the call in `Refusal::show($action, fn () => …)`: an action's
   `ValidationException` shows as a danger message and the form stays open. Backstage always keeps
   one admin (`MemberPermissions`). The gaps still to close are in the tracker, "Back office 2–6".
+- Members (2026-12-28): Edit details goes through `UpdateMember`, the same action as You (an admin's
+  email fix sends a confirm link to the new address). Hide from lists (`HideMember`, `people.hidden_at`)
+  is for test accounts: everyone but admins stops seeing them in People, going and playing lists
+  (counts too), name pickers and Search everything; they still show on any sheet they're on. Any new
+  list of people must use `Person::seenBy($viewer)` or `isHiddenFrom($viewer)`. Admins see "hidden from
+  lists" on the account's card and People row.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

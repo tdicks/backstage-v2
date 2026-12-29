@@ -197,3 +197,18 @@ it("won't give a member an email another account has, and saves nothing", functi
     expect($sam->fresh()->email)->toBe('sam@example.com')
         ->and($sam->fresh()->name)->toBe('Sam Taylor');
 });
+
+it('hides a test account from lists, and shows it again', function (): void {
+    $tester = adminMember(['name' => 'Test Tom']);
+
+    Livewire::test(ListUsers::class)
+        ->callAction(TestAction::make('toggleHidden')->table($tester))
+        ->set('activeTab', 'hidden')
+        ->assertCanSeeTableRecords([$tester]);
+
+    expect($tester->person->fresh()->isHidden())->toBeTrue();
+
+    Livewire::test(ListUsers::class)->callAction(TestAction::make('toggleHidden')->table($tester));
+
+    expect($tester->person->fresh()->isHidden())->toBeFalse();
+});

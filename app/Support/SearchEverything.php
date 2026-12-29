@@ -69,6 +69,7 @@ class SearchEverything
     {
         return Person::query()
             ->listed()
+            ->seenBy(auth()->user())
             ->whereRaw('lower(name) like ?', [$this->like($typed)])
             ->with(['parts' => fn ($parts) => $parts->orderBy('position')])
             ->orderByRaw('case when lower(name) like ? then 0 else 1 end', [$this->startsWith($typed)])

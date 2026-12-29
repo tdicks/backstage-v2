@@ -33,6 +33,8 @@ class PersonCardResource extends JsonResource
             'name' => $this->name,
             'is_you' => $this->id === $request->user()->person->id,
             'is_guest' => $this->isGuest(),
+            // A test account hidden from lists: only admins get true, so they can tell (agreed 2026-12-28).
+            'is_hidden' => $this->isHidden() && (bool) $request->user()?->is_admin,
             'photo_url' => $this->photoUrl(),
             'bio' => $this->bio,
             'parts' => $this->parts->map(fn (Part $part): string => $part->name)->values()->all(),

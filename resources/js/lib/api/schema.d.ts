@@ -2025,6 +2025,8 @@ export interface components {
             id: number;
             name: string;
             is_you: boolean;
+            /** @description A test account hidden from lists: only admins get true, so they can tell (agreed 2026-12-28). */
+            is_hidden: boolean;
             photo_url: string | null;
             bio: string | null;
             parts: string[];
@@ -2483,6 +2485,8 @@ export interface components {
             name: string;
             is_you: boolean;
             is_guest: boolean;
+            /** @description A test account hidden from lists: only admins get true, so they can tell (agreed 2026-12-28). */
+            is_hidden: boolean;
             photo_url: string | null;
             bio: string | null;
             parts: string[];

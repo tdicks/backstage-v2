@@ -28,6 +28,7 @@ class ListUsers extends ListRecords
             'unconfirmed' => fn (Builder $query): Builder => $present($query)->whereNull('email_verified_at'),
             'locked' => fn (Builder $query): Builder => $present($query)->whereNull('email_verified_at')->whereNot(fn (Builder $query) => $query->notLockedOut()),
             'cant_invite' => fn (Builder $query): Builder => $present($query)->where('can_invite', false),
+            'hidden' => fn (Builder $query): Builder => $present($query)->whereHas('person', fn (Builder $people): Builder => $people->whereNotNull('hidden_at')),
             'removed' => fn (Builder $query): Builder => $query->whereNotNull('removed_at'),
         ];
         $labels = [
@@ -36,6 +37,7 @@ class ListUsers extends ListRecords
             'unconfirmed' => 'Email not confirmed',
             'locked' => 'Locked out',
             'cant_invite' => "Can't invite",
+            'hidden' => 'Hidden',
             'removed' => 'Removed',
         ];
 

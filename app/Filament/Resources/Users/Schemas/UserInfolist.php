@@ -34,7 +34,11 @@ class UserInfolist
                         TextEntry::make('person.bio')->label('About them')->placeholder('Not said yet'),
                         TextEntry::make('person.show_in_people')
                             ->label('In People')
-                            ->formatStateUsing(fn (bool $state): string => $state ? 'Shown' : 'Hidden'),
+                            ->state(fn (User $record): string => match (true) {
+                                $record->person->isHidden() => 'Hidden from lists (a test account): only admins see them',
+                                $record->person->show_in_people => 'Shown',
+                                default => 'Turned off by them',
+                            }),
                         TextEntry::make('invited')
                             ->label('People they invited')
                             ->state(fn (User $record): string => User::query()->where('invited_by_user_id', $record->id)->orderBy('name')->pluck('name')->join(', '))

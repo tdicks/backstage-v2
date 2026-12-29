@@ -34,6 +34,7 @@ class Person extends Model
         return [
             'anonymised_at' => 'datetime',
             'show_in_people' => 'boolean',
+            'hidden_at' => 'datetime',
         ];
     }
 
@@ -116,6 +117,32 @@ class Person extends Model
     protected function listed(Builder $query): void
     {
         $query->whereHas('user', fn (Builder $users) => $users->notLockedOut())->whereNull('anonymised_at')->where('show_in_people', true);
+    }
+
+    /**
+     * Hidden accounts (test accounts, agreed 2026-12-28) are left out of every list of people for
+     * everyone but admins: People, going and playing lists, name pickers and Search everything.
+     * They still show on any sheet they're on.
+     *
+     * @param  Builder<Person>  $query
+     */
+    #[Scope]
+    protected function seenBy(Builder $query, ?User $viewer): void
+    {
+        if (! ($viewer?->is_admin ?? false)) {
+            $query->whereNull('people.hidden_at');
+        }
+    }
+
+    /** The same rule for people already loaded, such as a jam's attendances. */
+    public function isHiddenFrom(?User $viewer): bool
+    {
+        return $this->hidden_at !== null && ! ($viewer?->is_admin ?? false);
+    }
+
+    public function isHidden(): bool
+    {
+        return $this->hidden_at !== null;
     }
 
     #[Scope]

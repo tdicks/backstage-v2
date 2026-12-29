@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Actions\People\HideMember;
 use App\Actions\People\MemberPermissions;
 use App\Actions\People\PeoplePhotos;
 use App\Actions\People\RemoveMember;
@@ -89,6 +90,15 @@ class UsersTable
                         ->requiresConfirmation()
                         ->modalDescription(fn (User $record): string => "Only if you know {$record->email} is theirs.")
                         ->action(fn (User $record): bool => $record->markEmailAsVerified()),
+                    Action::make('toggleHidden')
+                        ->label(fn (User $record): string => $record->person?->isHidden() ? 'Show in lists' : 'Hide from lists')
+                        ->icon(fn (User $record): string => $record->person?->isHidden() ? 'heroicon-o-eye' : 'heroicon-o-eye-slash')
+                        ->visible(fn (User $record): bool => ! $record->isRemoved())
+                        ->requiresConfirmation(fn (User $record): bool => ! $record->person?->isHidden())
+                        ->modalHeading(fn (User $record): string => "Hide {$record->name} from lists?")
+                        ->modalDescription('For test accounts. Only admins will see them in People, going and playing lists, name pickers and Search everything. They still show on any sheet they’re on.')
+                        ->modalSubmitActionLabel('Hide')
+                        ->action(fn (User $record, HideMember $members): User => $record->person?->isHidden() ? $members->show($record) : $members->hide($record)),
                     Action::make('toggleInviting')
                         ->label(fn (User $record): string => $record->can_invite ? 'Turn off inviting' : 'Turn on inviting')
                         ->icon('heroicon-o-qr-code')
@@ -154,6 +164,10 @@ class UsersTable
 
         if (! $user->can_invite) {
             $statuses[] = "Can't invite";
+        }
+
+        if ($user->person?->isHidden()) {
+            $statuses[] = 'Hidden';
         }
 
         return $statuses;

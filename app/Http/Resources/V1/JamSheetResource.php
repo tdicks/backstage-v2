@@ -122,7 +122,7 @@ class JamSheetResource extends JsonResource
 
         $personId = $request->user()?->person?->id;
         $attendances = $this->attendances
-            ->filter(fn (Attendance $attendance): bool => $attendance->person !== null && ! $attendance->person->isAnonymised())
+            ->filter(fn (Attendance $attendance): bool => $attendance->person !== null && ! $attendance->person->isAnonymised() && ! $attendance->person->isHiddenFrom($request->user()))
             ->sortBy(fn (Attendance $attendance): array => [$attendance->person_id === $personId ? 0 : 1, mb_strtolower($attendance->person->name)])
             ->values();
         $person = fn (Attendance $attendance): PersonResource => new PersonResource($attendance->person);
@@ -160,7 +160,9 @@ class JamSheetResource extends JsonResource
      */
     public static function goingFrom(iterable $attendances, ?int $personId): array
     {
-        $coming = collect($attendances)->filter(fn (Attendance $attendance): bool => $attendance->status === AttendanceStatus::Coming);
+        // A hidden account isn't counted or shown, except to admins (agreed 2026-12-28); you always count yourself.
+        $coming = collect($attendances)->filter(fn (Attendance $attendance): bool => $attendance->status === AttendanceStatus::Coming
+            && ($attendance->person_id === $personId || $attendance->person === null || ! $attendance->person->isHiddenFrom(auth()->user())));
 
         return [
             'count' => $coming->count(),

@@ -7,16 +7,17 @@ import { PersonCardView } from './PersonCardView';
 import { peopleKeys, type DirectoryPerson, type PersonCard } from './queries';
 
 const people: DirectoryPerson[] = [
-    { id: 3, name: 'Lee Morgan', is_you: false, photo_url: null, bio: null, parts: [] },
+    { id: 3, name: 'Lee Morgan', is_you: false, is_hidden: false, photo_url: null, bio: null, parts: [] },
     {
         id: 2,
         name: 'Priya Shah',
         is_you: false,
+        is_hidden: false,
         photo_url: '/api/v1/people/2/photo?v=a',
         bio: 'Soul, funk and anything with a key change.',
         parts: ['Vocals', 'Keys'],
     },
-    { id: 1, name: 'Sam Okafor', is_you: true, photo_url: null, bio: null, parts: ['Bass', 'Vocals'] },
+    { id: 1, name: 'Sam Okafor', is_you: true, is_hidden: false, photo_url: null, bio: null, parts: ['Bass', 'Vocals'] },
 ];
 
 const priya: PersonCard = {
@@ -24,6 +25,7 @@ const priya: PersonCard = {
     name: 'Priya Shah',
     is_you: false,
     is_guest: false,
+    is_hidden: false,
     photo_url: null,
     bio: 'Soul, funk and anything with a key change.',
     parts: ['Vocals', 'Keys'],
@@ -106,6 +108,12 @@ describe('PersonCardView', () => {
         expect(screen.getByText('Since 20:15 · written in by Sam')).toBeInTheDocument();
     });
 
+    it('tells an admin when an account is hidden from lists', async () => {
+        await renderCard({ ...priya, is_hidden: true });
+
+        expect(screen.getByText('Hidden from lists · only admins see this account in them')).toBeInTheDocument();
+    });
+
     it('leaves out what they have not filled in, rather than saying so', async () => {
         await renderCard({ ...priya, id: 3, name: 'Lee Morgan', bio: null, parts: [], sets: [], sets_played: 0 });
 
@@ -116,7 +124,7 @@ describe('PersonCardView', () => {
     });
 
     it('turns what is missing on your own card into prompts that lead to About you', async () => {
-        await renderCard({ ...priya, id: 1, name: 'Sam Okafor', is_you: true, bio: null, parts: [] });
+        await renderCard({ ...priya, id: 1, name: 'Sam Okafor', is_you: true, is_hidden: false, bio: null, parts: [] });
 
         expect(screen.getByRole('link', { name: 'Add a photo' })).toHaveAttribute('href', '/you/about');
         expect(screen.getByRole('link', { name: 'A few words about you' })).toHaveAttribute('href', '/you/about');

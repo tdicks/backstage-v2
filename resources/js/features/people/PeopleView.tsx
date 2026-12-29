@@ -69,6 +69,7 @@ export function PeopleView() {
                                         <>
                                             {person.name}
                                             {person.is_you ? <span className="font-normal text-you-ink"> (you)</span> : null}
+                                            {person.is_hidden ? <span className="font-normal text-muted"> · hidden from lists</span> : null}
                                         </>
                                     }
                                     detail={person.parts.length > 0 ? person.parts.join(', ') : undefined}
