@@ -20,7 +20,7 @@ export function TroubleNote({ title, words, children }: { title: string; words: 
     );
 }
 
-const placeNames: Record<string, string> = { jams: 'Jams', sets: 'Sets', songbook: 'Songbook', you: 'You' };
+export const placeNames: Record<string, string | undefined> = { jams: 'Jams', sets: 'Sets', songbook: 'Songbook', you: 'You' };
 
 /**
  * Whether a page failed for want of signal: the browser says it's offline, or a request or the

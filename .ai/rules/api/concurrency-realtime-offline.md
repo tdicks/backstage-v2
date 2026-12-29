@@ -82,6 +82,8 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   - A page that can't open shows `PageTrouble` (the router's `defaultErrorComponent`): the place's
     heading and a red note. No signal: "Can't reach Backstage", tried again by itself on `online`.
     The server's 404: "This page isn't here". Anything else: "This page didn't open" with Try again.
+  - A tap is answered at once: a page whose data takes over 300ms shows `PagePending` (placeholders)
+    instead of leaving the old page up (`defaultPendingComponent`).
   - With no signal a page's card placeholders (`Placeholder shape="card"`) show the same "Can't
     reach Backstage" note, since its queries are paused until the signal's back.
 - Keep requests and responses small; the sheet is fetched once and then refreshed per set.

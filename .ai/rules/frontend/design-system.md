@@ -346,7 +346,9 @@ library.
   phone tab bar, the toast, the markers) carries a `.stays-put-*` class: only its new picture shows.
   Mark any new fixed bar the same way. Pages whose data loads after the change wait for it up to
   300ms on the way in (`waitBriefly` in the route's loader), so a quick load changes once with
-  content; a slow one changes straight away to its placeholders. `PageMotionTest` checks the motion.
+  content; a slow one changes straight away to its placeholders. A route whose loader waits for
+  its data (`ensureQueryData`) shows `PagePending` after the same 300ms (`defaultPendingMs`, agreed
+  2026-12-29): a place's heading, or none on a page inside one, over card placeholders. `PageMotionTest` checks the motion.
 - A `Line` grows open (`.line-open`); closing is immediate.
 - A note's colour eases when it changes, and the tick pops in when it becomes yours (not on load).
 - The toast slides up and fades as its time runs out (`.toast-life`, length from `UNDO_TIMEOUT_MS`).
