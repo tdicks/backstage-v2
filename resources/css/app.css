@@ -231,6 +231,35 @@ body {
 }
 
 /*
+ * With a mouse, everything you can click shows the pointing hand (agreed 2026-12-29). Tailwind v4
+ * leaves buttons on the arrow, so only links had it. Disabled controls keep the arrow.
+ */
+@layer base {
+    button,
+    summary,
+    select,
+    label:has(input[type='checkbox'], input[type='radio'], input[type='file']),
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    input[type='submit'],
+    input[type='button'],
+    [role='button'],
+    [role='tab'],
+    [role='option'],
+    [role='switch'],
+    [role='menuitem'] {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled='true'],
+    label:has(> :disabled) {
+        cursor: default;
+    }
+}
+
+/*
  * The Tab link's icon turns from a guitar to drums and back. Anyone who'd rather
  * no motion just sees the guitar.
  */

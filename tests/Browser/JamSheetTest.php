@@ -103,3 +103,20 @@ it('puts the jam on the left and its sets on the right on a laptop, and keeps th
     $phone = visit("/jams/{$jam->id}")->on()->mobile()->assertSee('Early doors');
     expect($phone->script($where))->toBe(['setsBeside' => false, 'headingLevel' => false, 'searchUnderHeading' => true]);
 });
+
+it('shows the pointing hand on everything you can click with a mouse, and not on what you type in (agreed 2026-12-29)', function (): void {
+    $this->actingAs(User::factory()->create());
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    foreach (['Early doors', 'Late night', 'Closing set'] as $name) {
+        $set = Set::factory()->for($jam)->create(['name' => $name]);
+        Slot::factory()->for(SetSong::factory()->for($set)->for(Song::factory()->create())->create())->forPart('bass')->free()->create(['position' => 1]);
+    }
+
+    $page = visit("/jams/{$jam->id}")->resize(1440, 900)->assertSee('Early doors');
+    $cursor = fn (string $selector): string => $page->script("getComputedStyle(document.querySelector('{$selector}')).cursor");
+
+    expect($cursor('main button[aria-expanded]'))->toBe('pointer')
+        ->and($cursor('[role="tab"]'))->toBe('pointer')
+        ->and($cursor('main a[href="/jams"]'))->toBe('pointer')
+        ->and($cursor('input[placeholder="Find a set or a song"]'))->not->toBe('pointer');
+});

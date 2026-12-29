@@ -338,6 +338,9 @@ carries meaning has an accessible label.
 ## Accessibility
 - Touch targets at least 44px. Nothing relies on hover.
 - Visible focus on everything interactive; full keyboard use on laptops.
+- With a mouse, everything clickable shows the pointing hand (`cursor: pointer`, agreed 2026-12-29): set once in
+  `resources/css/app.css` for buttons, `summary`, `select`, choice labels and button-like roles; disabled keeps the
+  arrow. Make clickable things buttons or links (never a `div` with `onClick`) and they get it for free.
 - Colour is never the only signal: slots also carry a word or icon.
 - Text contrast meets WCAG AA in both themes.
 
