@@ -246,7 +246,7 @@ pair. A dashed amber box always starts with "+": it adds something. `LineButton`
 Corner controls (agreed 2026-12-26, mock-up https://claude.ai/artifact/E8X4u2BrPiNW3CfxLk2AMV): one
 `CornerAction` (`components/CornerAction`) for everything at the top right of a page: desk amber, no
 box, no shadow, 44px tall. A sign only (+, with a label for screen readers), a sign and word (Edit),
-pressed as a filled "Done" while a mode is on, and the live kind (`LiveCorner`), always last on the right.
+pressed as a filled "Done" while a mode is on, and the live kind (`LiveCorner`). On phones the app shell owns the far right: Live on the night, then Search everything's magnifying glass last of all (agreed 2026-12-29); a page's own corner controls sit left of them (`--live-badge-room`, `roomForLiveBadge`).
 The + shortcut (`components/NewSetPlus`, a `CornerAction`): a thin desk-amber plus, no circle or outline, at the top
 right of the page (beside "Sets"; on a jam's page on the "‹ Jams" row). It opens "+ Plan a set" or
 "+ Start a new set" lower down and brings the card to the middle. Only for people who can start a set;

@@ -43,7 +43,7 @@ it('has no + on a finished jam', function (): void {
         ->assertMissing('button[aria-label="Start a new set"]');
 });
 
-it('puts the + at the top right of the page, on the row with Jams, whatever the name', function (): void {
+it('puts the + at the top right of the page, on the row with Jams, just left of Search everything, whatever the name', function (): void {
     $this->actingAs(User::factory()->create());
     $jam = Jam::factory()->create(['name' => 'Shred The Jamuary Blues', 'starts_on' => today()->addWeek()]);
 
@@ -54,10 +54,18 @@ it('puts the + at the top right of the page, on the row with Jams, whatever the 
             const plus = document.querySelector('button[aria-label="Start a new set"]').getBoundingClientRect();
             const back = [...document.querySelectorAll('a[href="/jams"]')].map((link) => link.getBoundingClientRect()).filter((box) => box.height > 0).sort((a, b) => a.top - b.top)[0];
             const middle = (box) => box.top + box.height / 2;
-            return { topGap: Math.abs(Math.round(middle(plus) - middle(back))), rightGap: Math.round(window.innerWidth - plus.right) };
+            const search = document.querySelector('.stays-put-live button[aria-label="Search everything"]').getBoundingClientRect();
+            return {
+                topGap: Math.abs(Math.round(middle(plus) - middle(back))),
+                searchTopGap: Math.abs(Math.round(middle(plus) - middle(search))),
+                gapToSearch: Math.round(search.left - plus.right),
+                rightGap: Math.round(window.innerWidth - search.right),
+            };
         })()
         JS);
 
     expect($place['topGap'])->toBeLessThan(10)
+        ->and($place['searchTopGap'])->toBeLessThan(10)
+        ->and($place['gapToSearch'])->toBeGreaterThanOrEqual(0)->toBeLessThan(16)
         ->and($place['rightGap'])->toBeLessThan(16);
 });
