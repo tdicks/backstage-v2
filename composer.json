@@ -13,7 +13,8 @@
         "laravel/reverb": "^1.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
-        "league/flysystem-aws-s3-v3": "^3.35"
+        "league/flysystem-aws-s3-v3": "^3.35",
+        "resend/resend-php": "^1.23"
     },
     "require-dev": {
         "dedoc/scramble": "^0.13.55",
