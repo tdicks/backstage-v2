@@ -2,17 +2,20 @@
 
 namespace App\Filament\Resources\Jams\RelationManagers;
 
+use App\Actions\Jams\RunTheNight;
 use App\Actions\Sets\AddSong;
 use App\Actions\Sets\RubOutSet;
 use App\Actions\Sets\StartSet;
 use App\Actions\Sets\UpdateSet;
 use App\Exceptions\StaleVersion;
 use App\Filament\Resources\Jams\Schemas\SheetPickers;
+use App\Filament\Resources\Refusal;
 use App\Filament\Resources\SavedSince;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\Song;
+use App\Support\RunningOrder;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Hidden;
@@ -42,7 +45,7 @@ class SetsRelationManager extends RelationManager
                 ->withoutGlobalScopes([SoftDeletingScope::class])
                 ->with('owner')
                 ->withCount('setSongs'))
-            ->defaultSort('position')
+            ->defaultSort(fn (Builder $query): Builder => $query->orderByRaw('running_order is null')->orderBy('running_order')->orderBy('position')->orderBy('id'))
             ->columns([
                 TextColumn::make('name')
                     ->weight('semibold')
@@ -82,6 +85,8 @@ class SetsRelationManager extends RelationManager
             ])
             ->recordActions([
                 ActionGroup::make([
+                    $this->moveInRunningOrder(-1),
+                    $this->moveInRunningOrder(1),
                     Action::make('edit')
                         ->label('Edit')
                         ->icon('heroicon-o-pencil-square')
@@ -140,6 +145,36 @@ class SetsRelationManager extends RelationManager
                         }),
                 ]),
             ]);
+    }
+
+    /** One place earlier (-1) or later (1) in the running order, through the app's action. */
+    private function moveInRunningOrder(int $step): Action
+    {
+        return Action::make($step < 0 ? 'moveEarlier' : 'moveLater')
+            ->label($step < 0 ? 'Move earlier' : 'Move later')
+            ->icon($step < 0 ? 'heroicon-o-arrow-up' : 'heroicon-o-arrow-down')
+            ->visible(function (Set $record) use ($step): bool {
+                if ($record->trashed()) {
+                    return false;
+                }
+
+                $order = RunningOrder::sets($this->jam()->load('sets'))->pluck('id');
+                $at = $order->search($record->id);
+
+                return $at !== false && $order->has($at + $step);
+            })
+            ->action(function (Action $action, Set $record, RunTheNight $night) use ($step): void {
+                $order = RunningOrder::sets($this->jam()->load('sets'))->pluck('id')->all();
+                $at = array_search($record->id, $order, true);
+
+                if ($at === false || ! isset($order[$at + $step])) {
+                    return;
+                }
+
+                [$order[$at], $order[$at + $step]] = [$order[$at + $step], $order[$at]];
+                Refusal::show($action, fn () => $night->arrange(auth()->user(), $this->jam(), $order, correcting: true));
+                Notification::make()->title("Moved {$record->name} ".($step < 0 ? 'earlier' : 'later'))->success()->send();
+            });
     }
 
     private function jam(): Jam

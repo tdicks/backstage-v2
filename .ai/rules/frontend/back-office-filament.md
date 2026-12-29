@@ -48,6 +48,9 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   both sets are told, planned sets included.
 - Jams › New jam (2026-12-29) goes through `AddJam`, so members are told as in the app; a Host
   picked there is set with `UpdateJam` straight after. It opens the new jam's page.
+- A jam's Sets tab is in running order. Move earlier / Move later go through
+  `RunTheNight::arrange(correcting: true)`, which checks the admin-only `update` rule instead of
+  the app's "on the day" rule.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

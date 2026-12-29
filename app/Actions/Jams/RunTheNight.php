@@ -244,11 +244,13 @@ class RunTheNight
     /**
      * The running order, as the jam's set ids in the order they play.
      *
+     * `$correcting`: an admin in the back office, on any day, after the jam too.
+     *
      * @param  list<int>  $setIds
      */
-    public function arrange(User $user, Jam $jam, array $setIds): Jam
+    public function arrange(User $user, Jam $jam, array $setIds, bool $correcting = false): Jam
     {
-        Gate::forUser($user)->authorize('arrange', $jam);
+        Gate::forUser($user)->authorize($correcting ? 'update' : 'arrange', $jam);
         $this->saveOrder($jam, $setIds);
 
         return $jam;

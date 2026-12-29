@@ -229,3 +229,22 @@ it('adds a new jam through the app’s action, named after its weekday and hoste
         ->and($jam->host_person_id)->toBe($host->person->id)
         ->and($jam->is_taking_names)->toBeTrue();
 });
+
+it('moves sets earlier and later in the running order, on any day', function (): void {
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()]);
+    $first = Set::factory()->for($jam)->create(['position' => 1, 'name' => 'Soul corner']);
+    $second = Set::factory()->for($jam)->create(['position' => 2]);
+    $third = Set::factory()->for($jam)->create(['position' => 3]);
+
+    Livewire::test(SetsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->assertActionHidden(TestAction::make('moveEarlier')->table($first))
+        ->callAction(TestAction::make('moveLater')->table($first))
+        ->assertNotified('Moved Soul corner later');
+
+    expect([$first->fresh()->running_order, $second->fresh()->running_order, $third->fresh()->running_order])->toBe([2, 1, 3]);
+
+    Livewire::test(SetsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('moveEarlier')->table($third));
+
+    expect([$first->fresh()->running_order, $third->fresh()->running_order])->toBe([3, 2]);
+});
