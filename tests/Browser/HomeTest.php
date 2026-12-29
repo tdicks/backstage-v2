@@ -73,3 +73,24 @@ it('shows notifications as a timeline, and moves what you saw under Earlier once
 
     expect(Notice::query()->where('person_id', $jo->person->id)->sole()->read_at)->not->toBeNull();
 });
+
+it('puts what’s happening down the right on a laptop, and keeps the phone order (agreed 2026-12-29)', function (): void {
+    $jo = User::factory()->create();
+    $jo->person->update(['name' => 'Jo']);
+    Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    Notice::factory()->for($jo->person)->create(['data' => ['actor' => 'Dan', 'part' => 'Drums', 'song' => 'Hey Ya!']]);
+    $this->actingAs($jo);
+    $where = <<<'JS'
+        (() => {
+            const box = (id) => document.getElementById(id).closest('section').getBoundingClientRect();
+            const happening = box('whats-happening'), next = box('next-jam');
+            return { beside: happening.left > next.right, above: happening.bottom <= next.top };
+        })()
+        JS;
+
+    $laptop = visit('/')->resize(1440, 900)->assertSee('What’s happening')->assertSee('Next jam');
+    expect($laptop->script($where))->toBe(['beside' => true, 'above' => false]);
+
+    $phone = visit('/')->on()->mobile()->assertSee('What’s happening')->assertNoJavaScriptErrors();
+    expect($phone->script($where))->toBe(['beside' => false, 'above' => true]);
+});

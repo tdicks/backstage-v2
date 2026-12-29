@@ -228,7 +228,17 @@ export function WithBold({ text, bold }: { text: string; bold: readonly string[]
  * board D): what's new since your last visit, then the latest seen ones under "Earlier", each
  * with the face of whoever did it and what it's about. Leaving Home marks the new ones seen.
  */
-function NotificationsCard({ since, earlier, lastVisitAt }: { since: Home['since']; earlier: Home['earlier']; lastVisitAt: string | null }) {
+function NotificationsCard({
+    since,
+    earlier,
+    lastVisitAt,
+    className,
+}: {
+    since: Home['since'];
+    earlier: Home['earlier'];
+    lastVisitAt: string | null;
+    className?: string;
+}) {
     useSeenOnLeavingHome(since[0]?.id ?? null);
     const [isShowingAll, setIsShowingAll] = useState(false);
     const shown = isShowingAll ? since : since.slice(0, NOTICES_SHOWN);
@@ -239,9 +249,9 @@ function NotificationsCard({ since, earlier, lastVisitAt }: { since: Home['since
     }
 
     return (
-        <section aria-labelledby="notifications">
+        <section aria-labelledby="whats-happening" className={className}>
             <DeskHeading>
-                <span id="notifications">Notifications</span>
+                <span id="whats-happening">What’s happening</span>
             </DeskHeading>
             <div className="paper rounded-[4px] px-4 pb-1">
                 {since.length > 0 ? (
@@ -545,7 +555,7 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
                             ) : null}
                         </Link>
                         <SetPeople set={set} />
-                        <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2" />
+                        <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-7" />
                         {set.more_songs > 0 ? (
                             <Link
                                 to="/parts"
@@ -572,17 +582,31 @@ export function HomeView({ home, onSearch }: { home: Home; onSearch?: () => void
     const isEmpty = home.needs_you.length === 0 && home.since.length === 0 && home.earlier.length === 0 && home.next_jam === null && home.gaps.total === 0;
 
     return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 lg:max-w-none">
             {/* A greeting as the page's header, like the other places' titles (agreed 2026-12-21). */}
             <TitleWithTips button={tips.button}>
                 <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
             </TitleWithTips>
             {tips.note}
             {onSearch ? <SearchEverythingField onOpen={onSearch} /> : null}
-            <NeedsYouCard items={home.needs_you} />
-            <NotificationsCard since={home.since} earlier={home.earlier} lastVisitAt={home.last_visit_at} />
-            {home.next_jam ? <NextJamCard jam={home.next_jam} /> : null}
-            <GapsCard gaps={home.gaps} nextJamId={home.next_jam?.id ?? null} />
+            {/* On laptops, what's happening runs down the right and the rest stays on the left (agreed
+                2026-12-29, board F of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu). On phones the left
+                column's wrapper steps aside (`contents`), so the order is the same as it always was. */}
+            <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-x-8">
+                <div className="contents lg:flex lg:flex-col lg:gap-3">
+                    <NeedsYouCard items={home.needs_you} />
+                    <div className="order-3 flex flex-col gap-3 lg:order-none">
+                        {home.next_jam ? <NextJamCard jam={home.next_jam} /> : null}
+                        <GapsCard gaps={home.gaps} nextJamId={home.next_jam?.id ?? null} />
+                    </div>
+                </div>
+                <NotificationsCard
+                    since={home.since}
+                    earlier={home.earlier}
+                    lastVisitAt={home.last_visit_at}
+                    className="order-2 lg:sticky lg:top-6 lg:order-none"
+                />
+            </div>
             {isEmpty ? <p className="px-1 text-body text-desk-muted">No jams on the sheet yet. The next one will show here.</p> : null}
         </div>
     );

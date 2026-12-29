@@ -13,7 +13,7 @@ Jams): "Requests" + amber count badge, then a card with each ask as a sentence w
 "Let Sam have bass") and the other as a plain word (agreed 2026-12-23, mock-up
 https://claude.ai/artifact/CehhCLdfr4hzKLu2YUUbrW, "not an ePOS handheld"). With nothing waiting there's no Requests
 section at all (user decision); any empty part of Home isn't shown, and a Home with nothing at all
-says "No jams on the sheet yet." Notifications are a timeline (agreed 2026-12-29, board D of
+says "No jams on the sheet yet." "What’s happening" (renamed from Notifications 2026-12-29; on laptops down the right of Home) is a timeline (agreed 2026-12-29, board D of
 https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu): "Since your last visit · Mon 21:40" over the new
 ones (up to five, then "2 more" in place), then "Earlier" over the latest two already seen, faded.
 Each has the face of who did it on the line (`who`; a calendar for jam news), the notice with who

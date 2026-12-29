@@ -165,6 +165,13 @@ without going further than that (no handwriting, no torn edges).
   `played_songs_count` from `Jam::withListCounts`; `your_played_song_count` from the Jams index).
 - Buttons on paper are outlined (1.5px `border-muted/45`, transparent); inputs are `bg-white/70`.
 - The jam page and the Jams list are capped at about 720px wide, centred on the desk.
+- Laptops (agreed 2026-12-29, board F of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu): phones
+  stay exactly as they are; wide layouts only start at `lg` (1024px), and the page is up to 1152px
+  (`max-w-6xl`). A page about one thing (a jam, a set, a song, a person) uses two columns: a narrow
+  one on the left for the thing itself (title, its details, its controls, search and filters, its
+  main button), and a wide one for what belongs to it (a jam's sets and songs). Home is the
+  exception: its cards on the left, What's happening down the right. On phones the columns stack
+  in the same order as before (`contents` wrappers and `order`, never a second copy).
 - Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part
   labels on slots are full strength.
 - One faint ruled line (`border-rule`) inside a set: under its facts once open, between songs and
