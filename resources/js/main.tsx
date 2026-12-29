@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PagePending, PAGE_PENDING_MS } from './components/PagePending';
+import { keepAppCode } from './lib/offline/keepCode';
 import { PageTrouble } from './components/PageTrouble';
 import { watchForNewVersion } from './lib/newVersion';
 import { fetchEveryPageCode } from './lib/offline/pageCode';
@@ -29,6 +30,7 @@ const router = createRouter({
 });
 
 fetchEveryPageCode(router);
+keepAppCode();
 
 declare module '@tanstack/react-router' {
     interface Register {

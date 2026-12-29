@@ -55,7 +55,7 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   if its notice still stands, and is worded with the names things have by then, so an Undo or a quick
   rename never reaches a phone (agreed 2026-12-21). Home shows notices with the jam's and set's
   current names too (`Notice::withCurrentNames`; one that's gone keeps its old name). Tapping one opens the set's own page (`/sets/{id}`) for news about one set, scheduled or planned (agreed 2026-12-23), or the jam for a deleted set or news about several, else the song or Home (`Notice::url`, `linkedSetId`; the phone link is the same). An old `/jams/{id}#set-{id}` link opens that set's page.
-- `public/sw.js` shows notifications and opens pages; it caches nothing. `public/manifest.webmanifest`
+- `public/sw.js` shows notifications and opens pages, and keeps the app's code (`/build/assets/`, see the offline rules); it caches no pages or API answers. `public/manifest.webmanifest`
   and `public/icons/` let iPhones add Backstage to the Home Screen, which iOS requires before push.
   Logging out signs that phone off. A phone belongs to one account at a time.
 - Tests: `Notification::fake()`; never send real pushes.

@@ -5,8 +5,14 @@ use App\Support\AppBuild;
 it('serves the app shell for the five places and deeper links', function (string $path): void {
     $this->withoutVite()->get($path)
         ->assertOk()
-        ->assertSee('<div id="app"></div>', escape: false);
+        ->assertSee('<div id="app">', escape: false);
 })->with(['/', '/jams', '/my-sets', '/sets', '/sets/5', '/songbook', '/you', '/jams/12/sets']);
+
+it('shows Backstage loading before the app’s code arrives, on the desk’s colour (agreed 2026-12-29)', function (): void {
+    $this->withoutVite()->get('/jams')
+        ->assertOk()
+        ->assertSeeInOrder(['<style>', 'background: #34567f', '</style>', '<div id="app">', 'class="first-load" role="status"', 'Backstage', 'Loading…'], escape: false);
+});
 
 it('does not serve the app shell for unknown api paths', function (): void {
     $this->getJson('/api/v1/nothing-here')->assertNotFound();

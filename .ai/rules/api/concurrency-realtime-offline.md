@@ -86,6 +86,11 @@ Everyone sees the same sheet, often on weak pub signal. These rules make that wo
   - A page that can't open shows `PageTrouble` (the router's `defaultErrorComponent`): the place's
     heading and a red note. No signal: "Can't reach Backstage", tried again by itself on `online`.
     The server's 404: "This page isn't here". Anything else: "This page didn't open" with Try again.
+  - The first load shows "Backstage · Loading…" on the desk's colour, written into
+    `app.blade.php` with its own styles, so it shows before the app's code arrives.
+  - `public/sw.js` keeps the app's code (`/build/assets/`, named by contents) once fetched, for
+    everyone (`lib/offline/keepCode.ts`): only the first visit after a new version waits for code.
+    The production host's own cache header for those files is 4 hours, which the repo can't change.
   - A tap is answered at once: a page whose data takes over 300ms shows `PagePending` (placeholders)
     instead of leaving the old page up (`defaultPendingComponent`).
   - With no signal a page's card placeholders (`Placeholder shape="card"`) show the same "Can't
