@@ -51,6 +51,9 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
 - A jam's Sets tab is in running order. Move earlier / Move later go through
   `RunTheNight::arrange(correcting: true)`, which checks the admin-only `update` rule instead of
   the app's "on the day" rule.
+- A jam's Who was there tab: Set someone's answer and Change answer answer "Are you going?" for a
+  member through `SetAttendance` with `for:` (admins only, via the jam's `update` rule). Guests
+  have no answer to change; they're checked in or not.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.

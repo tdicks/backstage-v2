@@ -3,11 +3,14 @@
 namespace App\Filament\Resources\Jams\RelationManagers;
 
 use App\Actions\Jams\CheckIn;
+use App\Actions\Jams\SetAttendance;
 use App\Enums\AttendanceStatus;
+use App\Filament\Resources\Jams\Schemas\SheetPickers;
 use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Person;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -38,11 +41,7 @@ class AttendancesRelationManager extends RelationManager
                     ->description(fn (Attendance $record): string => $record->person->isGuest() ? 'Guest' : 'Member'),
                 TextColumn::make('status')
                     ->label('Going?')
-                    ->formatStateUsing(fn (AttendanceStatus $state): string => match ($state) {
-                        AttendanceStatus::Coming => 'Going',
-                        AttendanceStatus::Maybe => 'Maybe',
-                        AttendanceStatus::NotComing => 'Not going',
-                    }),
+                    ->formatStateUsing(fn (AttendanceStatus $state): string => self::answerLabel($state)),
                 TextColumn::make('checked_in_at')
                     ->label('Checked in')
                     ->dateTime('H:i', (string) config('app.jam_timezone'))
@@ -58,6 +57,19 @@ class AttendancesRelationManager extends RelationManager
                     ),
             ])
             ->headerActions([
+                Action::make('setAnswer')
+                    ->label('Set someone’s answer')
+                    ->visible(fn (): bool => ! $this->jam()->trashed())
+                    ->modalDescription('Answers "Are you going?" for a member, as they would in the app.')
+                    ->schema([
+                        SheetPickers::member('person_id', 'Member')->required(),
+                        self::answer(),
+                    ])
+                    ->action(function (array $data, SetAttendance $attendances): void {
+                        $person = Person::query()->findOrFail($data['person_id']);
+                        $attendances->handle(auth()->user(), $this->jam(), AttendanceStatus::from($data['status']), for: $person);
+                        Notification::make()->title("{$person->name}: ".self::answerLabel(AttendanceStatus::from($data['status'])))->success()->send();
+                    }),
                 Action::make('checkSomeoneIn')
                     ->label('Check someone in')
                     ->visible(fn (): bool => $this->canCheckIn())
@@ -91,6 +103,17 @@ class AttendancesRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                Action::make('changeAnswer')
+                    ->label('Change answer')
+                    ->icon('heroicon-o-pencil-square')
+                    ->visible(fn (Attendance $record): bool => ! $this->jam()->trashed() && ! $record->person->isGuest())
+                    ->fillForm(fn (Attendance $record): array => ['status' => $record->status->value])
+                    ->schema([self::answer()])
+                    ->modalSubmitActionLabel('Save')
+                    ->action(function (Attendance $record, array $data, SetAttendance $attendances): void {
+                        $attendances->handle(auth()->user(), $this->jam(), AttendanceStatus::from($data['status']), for: $record->person);
+                        Notification::make()->title("{$record->person->name}: ".self::answerLabel(AttendanceStatus::from($data['status'])))->success()->send();
+                    }),
                 Action::make('checkIn')
                     ->label('Check in')
                     ->icon('heroicon-o-check')
@@ -102,6 +125,24 @@ class AttendancesRelationManager extends RelationManager
                     ->visible(fn (Attendance $record): bool => $record->checked_in_at !== null && $this->canCheckIn())
                     ->action(fn (Attendance $record) => app(CheckIn::class)->checkOut(auth()->user(), $this->jam(), $record->person)),
             ]);
+    }
+
+    private static function answer(): Radio
+    {
+        return Radio::make('status')
+            ->label('Going?')
+            ->required()
+            ->inline()
+            ->options(collect(AttendanceStatus::cases())->mapWithKeys(fn (AttendanceStatus $status): array => [$status->value => self::answerLabel($status)])->all());
+    }
+
+    private static function answerLabel(AttendanceStatus $status): string
+    {
+        return match ($status) {
+            AttendanceStatus::Coming => 'Going',
+            AttendanceStatus::Maybe => 'Maybe',
+            AttendanceStatus::NotComing => 'Not going',
+        };
     }
 
     private function jam(): Jam

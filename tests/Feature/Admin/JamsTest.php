@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Jams\SetAttendance;
+use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
 use App\Filament\Resources\Jams\Pages\EditJam;
 use App\Filament\Resources\Jams\Pages\ListJams;
@@ -17,6 +19,7 @@ use App\Models\Song;
 use App\Models\User;
 use App\Models\Venue;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -247,4 +250,30 @@ it('moves sets earlier and later in the running order, on any day', function ():
         ->callAction(TestAction::make('moveEarlier')->table($third));
 
     expect([$first->fresh()->running_order, $third->fresh()->running_order])->toBe([3, 2]);
+});
+
+it('sets a member’s answer to "Are you going?" and changes it', function (): void {
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()]);
+    $sofie = User::factory()->create(['name' => 'Sofie Wren']);
+    $sofie->person->update(['name' => 'Sofie Wren']);
+
+    Livewire::test(AttendancesRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('setAnswer')->table(), data: ['person_id' => $sofie->person->id, 'status' => 'coming'])
+        ->assertNotified('Sofie Wren: Going');
+
+    $attendance = Attendance::query()->where('jam_id', $jam->id)->where('person_id', $sofie->person->id)->sole();
+    expect($attendance->status)->toBe(AttendanceStatus::Coming);
+
+    Livewire::test(AttendancesRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
+        ->callAction(TestAction::make('changeAnswer')->table($attendance), data: ['status' => 'not_coming']);
+
+    expect($attendance->fresh()->status)->toBe(AttendanceStatus::NotComing);
+});
+
+it('only lets admins answer for someone else', function (): void {
+    $jam = Jam::factory()->create(['starts_on' => now()->addWeek()]);
+    $member = User::factory()->create();
+
+    expect(fn () => app(SetAttendance::class)->handle($member, $jam, AttendanceStatus::Coming, for: User::factory()->create()->person))
+        ->toThrow(AuthorizationException::class);
 });
