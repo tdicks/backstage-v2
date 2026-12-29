@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Actions\People\BringBackMember;
 use App\Actions\People\HideMember;
 use App\Actions\People\MemberPermissions;
 use App\Actions\People\PeoplePhotos;
@@ -126,7 +127,7 @@ class UsersTable
                         ->color('danger')
                         ->visible(fn (User $record): bool => ! $record->isRemoved() && $record->isNot(auth()->user()))
                         ->modalHeading(fn (User $record): string => "Remove {$record->name} from Backstage")
-                        ->modalDescription('Their name becomes "Former member" on every sheet, their email, password, devices and notices are cleared, and they can\'t log in again. Past sets keep their slots. This can\'t be undone.')
+                        ->modalDescription('Their name becomes "Former member" on every sheet, their email, password, devices and notices are cleared, and they can\'t log in again. Past sets keep their slots. Bring back can reopen the account later under a new name and email, but what\'s cleared stays gone.')
                         ->schema([
                             TextInput::make('confirm_name')
                                 ->label(fn (User $record): string => "Type {$record->name} to confirm")
@@ -138,6 +139,22 @@ class UsersTable
                         ->action(function (User $record): void {
                             app(RemoveMember::class)->handle($record);
                             Notification::make()->title('Removed. They show as "Former member" now.')->success()->send();
+                        }),
+                    Action::make('bringBack')
+                        ->label('Bring back…')
+                        ->icon('heroicon-o-arrow-uturn-left')
+                        ->visible(fn (User $record): bool => $record->isRemoved())
+                        ->modalHeading('Bring back a removed member')
+                        ->modalDescription('Their past sets and jams show under the name you enter. Their old details, bio, photo and the parts they play were cleared when they were removed, so they add those again. A link to choose a password goes to the email.')
+                        ->schema([
+                            TextInput::make('name')->required()->maxLength(60),
+                            TextInput::make('email')->required()->email()->maxLength(255)
+                                ->helperText('Only an address you know is theirs: it counts as confirmed.'),
+                        ])
+                        ->modalSubmitActionLabel('Bring back')
+                        ->action(function (User $record, array $data, Action $action, BringBackMember $members): void {
+                            Refusal::show($action, fn (): User => $members->handle($record, $data['name'], $data['email']));
+                            Notification::make()->title("{$data['name']} is back. A link to choose a password went to {$record->email}.")->success()->send();
                         }),
                 ]),
             ]);

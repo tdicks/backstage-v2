@@ -212,3 +212,37 @@ it('hides a test account from lists, and shows it again', function (): void {
 
     expect($tester->person->fresh()->isHidden())->toBeFalse();
 });
+
+it('brings back a removed member under a new name and email, with their past sets', function (): void {
+    $sam = adminMember(['name' => 'Sam Taylor', 'email' => 'sam@example.com']);
+    $played = Slot::factory()->for(SetSong::factory()->for(Set::factory()->create(['played_at' => now()->subWeek()])))->forPart('drums')->create(['person_id' => $sam->person->id]);
+    app(RemoveMember::class)->handle($sam);
+
+    Livewire::test(ListUsers::class)
+        ->set('activeTab', 'removed')
+        ->callAction(TestAction::make('bringBack')->table($sam), data: ['name' => 'Sam Rivers', 'email' => 'Sam.Rivers@example.com'])
+        ->assertHasNoFormErrors()
+        ->assertNotified('Sam Rivers is back. A link to choose a password went to sam.rivers@example.com.');
+
+    $sam->refresh();
+    expect($sam->isRemoved())->toBeFalse()
+        ->and($sam->isLockedOut())->toBeFalse()
+        ->and($sam->email)->toBe('sam.rivers@example.com')
+        ->and($sam->person->isAnonymised())->toBeFalse()
+        ->and($sam->person->displayName())->toBe('Sam Rivers')
+        ->and($played->fresh()->person_id)->toBe($sam->person->id);
+    Notification::assertSentTo($sam, ChooseNewPassword::class);
+});
+
+it("won't bring a member back with an email another account has", function (): void {
+    adminMember(['email' => 'taken@example.com']);
+    $sam = adminMember(['name' => 'Sam Taylor']);
+    app(RemoveMember::class)->handle($sam);
+
+    Livewire::test(ListUsers::class)
+        ->set('activeTab', 'removed')
+        ->callAction(TestAction::make('bringBack')->table($sam), data: ['name' => 'Sam Rivers', 'email' => 'taken@example.com'])
+        ->assertNotified("There's already an account for taken@example.com.");
+
+    expect($sam->fresh()->isRemoved())->toBeTrue();
+});

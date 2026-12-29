@@ -25,6 +25,10 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   (counts too), name pickers and Search everything; they still show on any sheet they're on. Any new
   list of people must use `Person::seenBy($viewer)` or `isHiddenFrom($viewer)`. Admins see "hidden from
   lists" on the account's card and People row.
+- Bring back (2026-12-29, `BringBackMember`): a removed member returns under the name and email the
+  admin enters (counted as confirmed, so only an address known to be theirs), with their past sets
+  and jams; their old details, bio, photo, parts and freed upcoming parts stay gone. A link to
+  choose a password goes to the email.
 
 ## Settled so far (2026-12-19)
 - There's a laptop at jams for back-office work, so Filament can take on more over time.
