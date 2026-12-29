@@ -1,17 +1,22 @@
 <?php
 
+use App\Actions\Sets\MoveSongToSet;
+use App\Enums\NoticeType;
 use App\Filament\Resources\Jams\Pages\EditJam;
 use App\Filament\Resources\Jams\RelationManagers\SetSongsRelationManager;
 use App\Filament\Resources\Sets\Pages\ManageSets;
 use App\Filament\Resources\Sets\Pages\ViewSet;
 use App\Filament\Resources\Sets\RelationManagers\SongsRelationManager;
 use App\Models\Jam;
+use App\Models\Notice;
 use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
+use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -146,4 +151,35 @@ it('ticks songs off on a jam’s Songs tab, after the night too', function (): v
     Livewire::test(SetSongsRelationManager::class, ['ownerRecord' => $jam, 'pageClass' => EditJam::class])
         ->callAction(TestAction::make('markNotPlayed')->table($setSong));
     expect($setSong->fresh()->played_at)->toBeNull();
+});
+
+it('moves a song to another set, with its parts, names and note, and tells whoever runs either set', function (): void {
+    $jam = Jam::factory()->create();
+    $from = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => memberNamed('Sofie Wren')->id]);
+    $to = Set::factory()->create(['jam_id' => null, 'name' => 'Pop punk', 'owner_person_id' => memberNamed('Ana Ruiz')->id]);
+    $moving = SetSong::factory()->for($from)->for(Song::factory()->create(['title' => 'Respect']))->create(['position' => 1, 'notes' => 'Capo 2']);
+    $staying = SetSong::factory()->for($from)->create(['position' => 2]);
+    SetSong::factory()->for($to)->create(['position' => 1]);
+    $lee = memberNamed('Lee Morgan');
+    $slot = Slot::factory()->for($moving)->forPart('drums')->create(['person_id' => $lee->id, 'position' => 1]);
+
+    Livewire::test(SongsRelationManager::class, ['ownerRecord' => $from, 'pageClass' => ViewSet::class])
+        ->callAction(TestAction::make('moveToSet')->table($moving), data: ['set_id' => $to->id])
+        ->assertNotified('Moved Respect to Pop punk');
+
+    $moving->refresh();
+    expect($moving->set_id)->toBe($to->id)
+        ->and($moving->position)->toBe(2)
+        ->and($moving->notes)->toBe('Capo 2')
+        ->and($slot->fresh()->person_id)->toBe($lee->id)
+        ->and($staying->fresh()->position)->toBe(1)
+        ->and(Notice::query()->where('type', NoticeType::SetChanged->value)->pluck('person_id')->sort()->values()->all())
+        ->toBe(collect([$from->owner_person_id, $to->owner_person_id])->sort()->values()->all());
+});
+
+it('won’t move a song onto the set it’s on', function (): void {
+    $setSong = SetSong::factory()->for(Set::factory()->for(Jam::factory()))->create();
+
+    expect(fn () => app(MoveSongToSet::class)->handle(User::query()->where('is_admin', true)->first(), $setSong, $setSong->set))
+        ->toThrow(ValidationException::class);
 });

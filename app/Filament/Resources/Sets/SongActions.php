@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Sets;
 
 use App\Actions\Sets\MoveSong;
+use App\Actions\Sets\MoveSongToSet;
 use App\Actions\Sets\Parts;
 use App\Actions\Sets\RubOutSong;
 use App\Actions\Sets\TickOffSong;
@@ -12,6 +13,7 @@ use App\Filament\Resources\Jams\Schemas\SheetPickers;
 use App\Filament\Resources\Refusal;
 use App\Models\Part;
 use App\Models\Person;
+use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use Filament\Actions\Action;
@@ -20,6 +22,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -37,6 +40,7 @@ class SongActions
             self::takePartOff(),
             self::move('up'),
             self::move('down'),
+            self::moveToSet(),
             self::note(),
             self::tickOff(true),
             self::tickOff(false),
@@ -112,6 +116,49 @@ class SongActions
                 Refusal::show($action, fn () => $moves->handle(auth()->user(), $record, $direction, correcting: true));
                 Notification::make()->title("Moved {$record->song->title} {$direction}")->success()->send();
             });
+    }
+
+    /** To the end of another set, with its parts, the names on them and its note. */
+    private static function moveToSet(): Action
+    {
+        return Action::make('moveToSet')
+            ->label('Move to another set')
+            ->icon('heroicon-o-arrows-right-left')
+            ->visible(fn (SetSong $record): bool => ! $record->trashed())
+            ->modalHeading(fn (SetSong $record): string => "Move {$record->song->title} to another set")
+            ->modalDescription('The song goes to the end of that set, with its parts, the names on them and its note. Whoever runs either set is told.')
+            ->schema(fn (SetSong $record): array => [
+                Select::make('set_id')
+                    ->label('Set')
+                    ->required()
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search): array => self::sets()
+                        ->whereKeyNot($record->set_id)
+                        ->where('sets.name', 'like', "%{$search}%")
+                        ->limit(20)
+                        ->get()
+                        ->mapWithKeys(fn (Set $set): array => [$set->id => self::setLabel($set)])
+                        ->all())
+                    ->getOptionLabelUsing(fn (mixed $value): ?string => ($set = Set::query()->with('jam')->find($value)) ? self::setLabel($set) : null)
+                    ->helperText('Type part of the set’s name. Planned sets and sets on other jams are included.'),
+            ])
+            ->modalSubmitActionLabel('Move')
+            ->action(function (Action $action, SetSong $record, array $data, MoveSongToSet $moves): void {
+                $to = Set::query()->findOrFail($data['set_id']);
+                Refusal::show($action, fn () => $moves->handle(auth()->user(), $record, $to));
+                Notification::make()->title("Moved {$record->song->title} to {$to->name}")->success()->send();
+            });
+    }
+
+    /** @return Builder<Set> */
+    private static function sets(): Builder
+    {
+        return Set::query()->with('jam')->orderByDesc('updated_at');
+    }
+
+    private static function setLabel(Set $set): string
+    {
+        return $set->name.' · '.($set->jam === null ? 'planned' : "{$set->jam->name}, {$set->jam->starts_on->format('j M Y')}");
     }
 
     /** A short note on the song in this set ("Capo 2", "Slow intro"). Empty rubs it out. */
