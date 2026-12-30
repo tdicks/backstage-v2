@@ -23,6 +23,8 @@ import { FilteredNote } from '@/components/FilteredNote';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
+import { Slot } from '@/components/Slot';
+import { useIsLaptop } from '@/lib/useIsLaptop';
 import { FilterPills } from '@/components/FilterPills';
 import { SearchBox } from '@/components/SearchBox';
 import { SearchResults } from './SearchResults';
@@ -406,8 +408,8 @@ function ComingUp({ sets }: { sets: ListedSet[] }) {
     );
 }
 
-/** Sets one under another on a phone, two across on a laptop (agreed 2026-12-30). */
-const setGrid = 'flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start';
+/** Sets one under another, on a laptop too, where each shows its first songs (agreed 2026-12-30, board S2). */
+const setGrid = 'flex flex-col gap-4';
 
 function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     return (
@@ -639,9 +641,58 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
             isOpen={false}
             songCount={set.song_count}
             yourSongCount={yourSongCount}
+            preview={<FirstSongs set={set} />}
         >
             {null}
         </SharedSetCard>
+    );
+}
+
+const SONGS_SHOWN = 3;
+
+/**
+ * On a laptop, under a set's facts (agreed 2026-12-30, board S2 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
+ * its first three songs, each with the parts you're on and the free ones, and how many are taken,
+ * then "9 more ›". Who's on the other parts is on the set's page; the whole card opens it.
+ */
+function FirstSongs({ set }: { set: ListedSet }) {
+    const isLaptop = useIsLaptop();
+
+    if (!isLaptop || set.songs.length === 0) {
+        return null;
+    }
+
+    const showsFree = set.jam === null || set.is_taking_names;
+    const more = set.song_count - Math.min(set.songs.length, SONGS_SHOWN);
+
+    return (
+        <div>
+            <ul aria-label={`Songs on ${set.name}`}>
+                {set.songs.slice(0, SONGS_SHOWN).map((song) => (
+                    <li key={song.id} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-4 border-t border-rule py-2.5">
+                        <span className="min-w-0">
+                            <span className="block truncate text-body font-semibold">{song.title}</span>
+                            <span className="block truncate text-detail text-muted">{song.artist}</span>
+                            <span className="block text-detail text-muted">
+                                {song.part_count - song.free_parts.length} of {song.part_count} taken
+                            </span>
+                        </span>
+                        <span className="flex flex-wrap gap-2">
+                            {song.your_parts.map((part) => (
+                                <Slot key={`you-${part}`} part={part} state="you" className="w-28" />
+                            ))}
+                            {showsFree ? song.free_parts.map((part) => <Slot key={`free-${part}`} part={part} state="free" className="w-28" />) : null}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            {more > 0 ? (
+                <p className="flex items-center gap-1 border-t border-rule py-2.5 text-body font-semibold text-muted">
+                    {more} more
+                    <ChevronRightIcon className="size-4" aria-hidden="true" />
+                </p>
+            ) : null}
+        </div>
     );
 }
 

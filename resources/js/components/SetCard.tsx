@@ -76,6 +76,8 @@ export type SetCardProps = {
     songCount?: number;
     /** Card: how many of its songs you're on, as "✓ You're on 2 songs" under the facts. */
     yourSongCount?: number;
+    /** Card, folded: under the facts, e.g. its first songs on Sets on a laptop. */
+    preview?: ReactNode;
 };
 
 /** A set on the sheet: its name, who runs it, what it's about, its facts (songs, open parts, you), and its songs. */
@@ -111,6 +113,7 @@ export function SetCard({
     onToggle,
     yourSongCount = 0,
     songCount: allSongCount,
+    preview,
 }: SetCardProps) {
     const songsId = useId();
     const isClosed = !isTakingNames && isJamTakingNames;
@@ -294,6 +297,7 @@ export function SetCard({
                     </Fact>
                 ) : null}
             </header>
+            {isOpen ? null : preview}
             <div id={songsId} hidden={!isOpen}>
                 {options}
                 {note}

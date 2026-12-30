@@ -140,25 +140,33 @@ it('finds sets by name and songs by title, each opening its set', function (): v
     expect($soul->exists)->toBeTrue();
 });
 
-it('lays Sets out in two columns on a laptop, finding and filters on the left and sets two across on the right, and stacks them on a phone (agreed 2026-12-30)', function (): void {
+it('lays Sets out in two columns on a laptop, each set showing its first songs and their free parts, and keeps the phone cards folded (agreed 2026-12-30, board S2)', function (): void {
     $me = User::factory()->create();
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'owner_person_id' => $me->person->id]);
+    foreach (['Paranoid', 'Iron Man', 'War Pigs', 'Black Dog'] as $title) {
+        SetSong::factory()->for($set)->for(Song::factory()->create(['title' => $title]))->create();
+    }
     Set::factory()->for($jam)->create(['name' => 'Early doors', 'owner_person_id' => $me->person->id]);
-    Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'owner_person_id' => $me->person->id]);
     $this->actingAs($me);
     $where = <<<'JS'
         (() => {
-            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-            const find = box('input[placeholder="Find a set or a song"]');
-            const cards = [...document.querySelectorAll('a[href^="/sets/"]')].filter((link) => link.closest('li')).map((link) => link.closest('li').getBoundingClientRect());
-            return { besideFind: cards[0].left > find.right, twoAcross: cards[1].left > cards[0].right && cards[1].top === cards[0].top };
+            const find = document.querySelector('input[placeholder="Find a set or a song"]').getBoundingClientRect();
+            const cards = [...document.querySelectorAll('article')].map((card) => card.getBoundingClientRect());
+            const songs = document.querySelector('ul[aria-label="Songs on Heavy hour"]');
+            return {
+                besideFind: cards[0].left > find.right,
+                oneColumn: cards[1].top > cards[0].bottom,
+                songsShown: songs !== null && songs.getBoundingClientRect().height > 0 ? songs.children.length : 0,
+            };
         })()
         JS;
 
-    $laptop = visit('/sets')->resize(1440, 900)->assertSee('Heavy hour');
-    expect($laptop->script($where))->toBe(['besideFind' => true, 'twoAcross' => true]);
+    $laptop = visit('/sets')->resize(1440, 900)->assertSee('Early doors');
+    expect($laptop->script($where))->toBe(['besideFind' => true, 'oneColumn' => true, 'songsShown' => 3])
+        ->and($laptop->script('document.body.innerText.includes("1 more")'))->toBeTrue();
 
-    $phone = visit('/sets')->on()->mobile()->assertSee('Heavy hour');
-    expect($phone->script($where))->toBe(['besideFind' => false, 'twoAcross' => false]);
+    $phone = visit('/sets')->on()->mobile()->assertSee('Early doors');
+    expect($phone->script($where))->toBe(['besideFind' => false, 'oneColumn' => true, 'songsShown' => 0]);
     $phone->assertNoJavaScriptErrors();
 });
