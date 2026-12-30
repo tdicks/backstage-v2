@@ -25,23 +25,29 @@ export function WhosGoingView({ jamId, part, onPart }: { jamId: number; part: st
 
     return (
         <>
-            <p className="-mt-2 text-body font-semibold text-desk-ink">{data.jam.name}</p>
-            {parts.length > 0 ? (
-                <FilterPills
-                    label="Parts"
-                    pills={[
-                        { value: '', label: 'Everyone', count: data.people.length },
-                        ...parts.map(([name, count]) => ({ value: name, label: name, count })),
-                    ]}
-                    value={chosen ?? ''}
-                    onChange={(value) => onPart(value === '' ? null : value)}
-                />
-            ) : null}
-            <p className="-mt-1 text-detail text-desk-muted">
-                {people.length} going{chosen === null ? '' : ` who play ${chosen.toLowerCase()}`}
-            </p>
+            <div className="flex flex-col gap-3 lg:col-start-1">
+                <p className="-mt-2 text-body font-semibold text-desk-ink">{data.jam.name}</p>
+                {parts.length > 0 ? (
+                    <FilterPills
+                        label="Parts"
+                        pills={[
+                            { value: '', label: 'Everyone', count: data.people.length },
+                            ...parts.map(([name, count]) => ({ value: name, label: name, count })),
+                        ]}
+                        value={chosen ?? ''}
+                        onChange={(value) => onPart(value === '' ? null : value)}
+                        isListOnWide
+                    />
+                ) : null}
+                <p className="-mt-1 text-detail text-desk-muted">
+                    {people.length} going{chosen === null ? '' : ` who play ${chosen.toLowerCase()}`}
+                </p>
+            </div>
             {people.length > 0 ? (
-                <ul className="paper flex flex-col rounded-[4px] px-4">
+                <ul
+                    aria-label="Going"
+                    className="paper flex flex-col rounded-[4px] px-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-8 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:[&>li:nth-child(2)]:border-t-0"
+                >
                     {people.map(({ person, parts: theirs, arriving_at }) => (
                         <li key={person.id} className="flex min-h-14 items-center gap-2.5 border-t border-rule py-1.5 first:border-t-0">
                             <PersonFace name={person.name} photoUrl={person.photo_url} isYou={person.kind === 'you'} className="size-7 text-tag" />

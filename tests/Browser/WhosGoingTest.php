@@ -41,3 +41,29 @@ it("unfolds who's going in place, then opens everyone on Who's going, filtered b
         ->click('button:has-text("Who’s going")')
         ->assertSee('2 going who play drums');
 });
+
+it("puts which parts on the left on a laptop and the people in two columns on the right, one column on a phone (agreed 2026-12-30, board Q)", function (): void {
+    $user = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    Attendance::factory()->for($jam)->for($user->person)->create();
+    foreach (['Ana Ruiz', 'Ben Ode', 'Cara Tan'] as $name) {
+        $person = Person::factory()->account()->create(['name' => $name]);
+        $person->parts()->attach(Part::query()->where('key', 'drums')->sole());
+        Attendance::factory()->for($jam)->for($person)->create();
+    }
+    $this->actingAs($user);
+    $where = <<<'JS'
+        (() => {
+            const parts = document.querySelector('[role="tablist"][aria-label="Parts"]').getBoundingClientRect();
+            const [first, second] = [...document.querySelectorAll('ul[aria-label="Going"] > li')].map((row) => row.getBoundingClientRect());
+            return { beside: first.left > parts.right, twoAcross: Math.abs(first.top - second.top) < 2 && second.left > first.right };
+        })()
+        JS;
+
+    $laptop = visit("/jams/{$jam->id}/going")->resize(1440, 900)->assertSee('Cara Tan');
+    expect($laptop->script($where))->toBe(['beside' => true, 'twoAcross' => true]);
+
+    $phone = visit("/jams/{$jam->id}/going")->on()->mobile()->assertSee('Cara Tan');
+    expect($phone->script($where))->toBe(['beside' => false, 'twoAcross' => false]);
+    $phone->assertNoJavaScriptErrors();
+});
