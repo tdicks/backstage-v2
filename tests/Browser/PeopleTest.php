@@ -31,7 +31,7 @@ it('finds who plays keys in People and opens their card, then one of their sets 
         ->assertDontSee('Lee Morgan')
         ->click("a[href=\"/people/{$priya->person->id}\"]")
         ->assertPresent("h1:text-is('Priya Shah')")
-        ->assertSee('Plays vocals, keys')
+        ->assertSee('Vocals, Keys')
         ->assertSee('Soul, funk and anything with a key change.')
         ->assertSee('Friday jam')
         ->click("a[href=\"/sets/{$set->id}\"]")

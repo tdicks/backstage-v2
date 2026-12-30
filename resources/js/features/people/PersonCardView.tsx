@@ -9,9 +9,9 @@ import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
 import { personCardQueryOptions, type PersonCard } from './queries';
 
-/** "Plays vocals, keys". */
+/** "Lead Vocals, Keys": the parts alone, as some aren't played (issue #8). */
 export function playsInWords(parts: string[]): string {
-    return `Plays ${parts.join(', ').toLowerCase()}`;
+    return parts.join(', ');
 }
 
 type CardSet = PersonCard['sets'][number];

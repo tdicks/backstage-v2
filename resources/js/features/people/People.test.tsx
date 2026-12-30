@@ -83,7 +83,7 @@ describe('PersonCardView', () => {
         await renderCard(priya);
 
         expect(screen.getByRole('heading', { name: 'Priya Shah' })).toBeInTheDocument();
-        expect(screen.getByText('Plays vocals, keys')).toBeInTheDocument();
+        expect(screen.getByText('Vocals, Keys')).toBeInTheDocument();
         expect(screen.getByText('Soul, funk and anything with a key change.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Soul corner/ })).toHaveAttribute('href', '/sets/9');
         expect(screen.getByText(/runs the set · vocals on 4 songs/)).toBeInTheDocument();

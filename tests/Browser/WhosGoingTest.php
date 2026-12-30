@@ -37,7 +37,7 @@ it("unfolds who's going in place, then opens everyone on Who's going, filtered b
         ->assertSee('2 going who play drums')
         ->assertDontSee('Ana Ruiz')
         ->click('a:text-is("Ned Vance")')
-        ->assertSee('Plays drums')
+        ->assertSee('Drums')
         ->click('button:has-text("Who’s going")')
         ->assertSee('2 going who play drums');
 });
