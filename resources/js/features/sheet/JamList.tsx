@@ -70,6 +70,9 @@ function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
 }
 
 /** The Jams place: on now, coming up by month, and finished. Admins add jams in place after the last month. */
+/** Jams one under another on a phone, two across on a laptop (agreed 2026-12-30, board P of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu). */
+const jamGrid = 'flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4';
+
 export function JamList({
     jams,
     canAddJam = false,
@@ -101,7 +104,7 @@ export function JamList({
             {live.length > 0 ? (
                 <section aria-labelledby="jams-live">
                     <DeskHeading id="jams-live">On now</DeskHeading>
-                    <div className="flex flex-col gap-3">
+                    <div className={jamGrid}>
                         {live.map((jam) => (
                             <JamCard key={jam.id} jam={jam} from="Jams" {...songsProps(jam.id)} />
                         ))}
@@ -113,7 +116,7 @@ export function JamList({
                 {byMonth(upcoming, (jam) => jam.starts_on).map(({ month, heading, items }) => (
                     <section key={month} aria-labelledby={`jams-${month}`}>
                         <DeskHeading id={`jams-${month}`}>{heading}</DeskHeading>
-                        <div className="flex flex-col gap-3">
+                        <div className={jamGrid}>
                             {items.map((jam) => (
                                 <JamCard key={jam.id} jam={jam} from="Jams" isUnderMonth {...songsProps(jam.id)} />
                             ))}

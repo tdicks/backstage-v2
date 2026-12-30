@@ -19,7 +19,7 @@ function JamsPage() {
     const navigate = Route.useNavigate();
 
     return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 lg:max-w-none">
             <h1 className="text-title text-desk-ink">Jams</h1>
             {jams.length > 0 || canAddJam ? (
                 <JamList

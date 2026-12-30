@@ -47,3 +47,23 @@ it('answers going on a jam card, and folds down the songs you are on', function 
         ->status->value->toBe('coming')
         ->arrivingAtForPeople()->toBe('21:00');
 });
+
+it('puts jams two across under each month on a laptop and one under another on a phone (agreed 2026-12-30, board P)', function (): void {
+    $this->actingAs(User::factory()->create());
+    $month = today()->addMonthNoOverflow()->startOfMonth();
+    Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => $month->copy()->addDays(2)]);
+    Jam::factory()->create(['name' => 'Blues night', 'starts_on' => $month->copy()->addDays(9)]);
+    $where = <<<'JS'
+        (() => {
+            const [first, second] = [...document.querySelectorAll('article')].map((card) => card.getBoundingClientRect());
+            return { twoAcross: Math.abs(first.top - second.top) < 2 && second.left > first.right };
+        })()
+        JS;
+
+    $laptop = visit('/jams')->resize(1440, 900)->assertSee('Blues night');
+    expect($laptop->script($where))->toBe(['twoAcross' => true]);
+
+    $phone = visit('/jams')->on()->mobile()->assertSee('Blues night');
+    expect($phone->script($where))->toBe(['twoAcross' => false]);
+    $phone->assertNoJavaScriptErrors();
+});
