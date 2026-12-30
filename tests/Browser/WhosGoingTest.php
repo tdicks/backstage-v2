@@ -42,7 +42,7 @@ it("unfolds who's going in place, then opens everyone on Who's going, filtered b
         ->assertSee('2 going who play drums');
 });
 
-it("puts which parts on the left on a laptop and the people in two columns on the right, one column on a phone (agreed 2026-12-30, board Q)", function (): void {
+it('puts which parts on the left on a laptop and the people in two columns on the right, one column on a phone (agreed 2026-12-30, board Q)', function (): void {
     $user = User::factory()->create();
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
     Attendance::factory()->for($jam)->for($user->person)->create();
