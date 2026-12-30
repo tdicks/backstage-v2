@@ -1,33 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { useUndo } from "@/components/UndoToast";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { meQueryOptions } from "@/features/auth/queries";
-import { HomeView } from "@/features/home/HomeView";
-import { ConfirmEmailNote } from "@/features/you/ConfirmEmailNote";
-import { homeQueryOptions } from "@/features/home/queries";
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { useUndo } from '@/components/UndoToast';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { meQueryOptions } from '@/features/auth/queries';
+import { HomeView } from '@/features/home/HomeView';
+import { ConfirmEmailNote } from '@/features/you/ConfirmEmailNote';
+import { homeQueryOptions } from '@/features/home/queries';
 
-type HomeSearch = {
-    welcome?: boolean;
-    confirmed?: boolean;
-    password?: "changed";
-};
+type HomeSearch = { welcome?: boolean; confirmed?: boolean; password?: 'changed' };
 
-export const Route = createFileRoute("/_app/")({
-    loader: ({ context }) =>
-        context.queryClient.ensureQueryData(homeQueryOptions()),
+export const Route = createFileRoute('/_app/')({
+    loader: ({ context }) => context.queryClient.ensureQueryData(homeQueryOptions()),
     validateSearch: (search: Record<string, unknown>): HomeSearch => ({
-        ...(search.welcome === true || search.welcome === "true"
-            ? { welcome: true }
-            : {}),
-        ...(search.confirmed === 1 ||
-        search.confirmed === "1" ||
-        search.confirmed === true
-            ? { confirmed: true }
-            : {}),
-        ...(search.password === "changed"
-            ? { password: "changed" as const }
-            : {}),
+        ...(search.welcome === true || search.welcome === 'true' ? { welcome: true } : {}),
+        ...(search.confirmed === 1 || search.confirmed === '1' || search.confirmed === true ? { confirmed: true } : {}),
+        ...(search.password === 'changed' ? { password: 'changed' as const } : {}),
     }),
     component: HomePage,
 });
@@ -44,14 +31,14 @@ function HomePage() {
             welcome && me
                 ? `Welcome to Backstage, ${me.name.trim().split(/\s+/)[0] ?? me.name}`
                 : confirmed
-                  ? "Email confirmed"
+                  ? 'Email confirmed'
                   : password
-                    ? "Password saved"
+                    ? 'Password saved'
                     : null;
 
         if (message) {
             tell(message);
-            void navigate({ to: "/", search: {}, replace: true });
+            void navigate({ to: '/', search: {}, replace: true });
         }
     }, [welcome, confirmed, password, me, tell, navigate]);
 

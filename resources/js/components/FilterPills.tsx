@@ -1,13 +1,8 @@
-import { Fragment } from "react";
-import { cn } from "@/lib/cn";
+import { Fragment } from 'react';
+import { cn } from '@/lib/cn';
 
 /** `isAfterRule`: a thin line before the pill, between two kinds (your parts, then the rest). */
-export type FilterPill<T extends string> = {
-    value: T;
-    label: string;
-    count?: number;
-    isAfterRule?: boolean;
-};
+export type FilterPill<T extends string> = { value: T; label: string; count?: number; isAfterRule?: boolean };
 
 /**
  * Filters on the desk as pills, the same on Sets and on a jam (agreed 2026-12-24): the chosen one
@@ -31,18 +26,14 @@ export function FilterPills<T extends string>({
     return (
         <>
             {isListOnWide ? (
-                <p
-                    className="mb-1.5 hidden px-4 text-tag font-bold tracking-wide text-desk-muted uppercase lg:block"
-                    aria-hidden="true"
-                >
+                <p className="mb-1.5 hidden px-4 text-tag font-bold tracking-wide text-desk-muted uppercase lg:block" aria-hidden="true">
                     {label}
                 </p>
             ) : null}
             <div
                 className={cn(
-                    "relative -mx-1 flex gap-2 overflow-x-auto px-1 pb-1",
-                    isListOnWide &&
-                        "lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0",
+                    'relative -mx-1 flex gap-2 overflow-x-auto px-1 pb-1',
+                    isListOnWide && 'lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0',
                 )}
                 role="tablist"
                 aria-label={label}
@@ -50,13 +41,7 @@ export function FilterPills<T extends string>({
                 {pills.map((pill) => (
                     <Fragment key={pill.value}>
                         {pill.isAfterRule ? (
-                            <span
-                                className={cn(
-                                    "my-2 w-px flex-none bg-desk-muted/35",
-                                    isListOnWide && "lg:mx-4 lg:h-px lg:w-auto",
-                                )}
-                                aria-hidden="true"
-                            />
+                            <span className={cn('my-2 w-px flex-none bg-desk-muted/35', isListOnWide && 'lg:mx-4 lg:h-px lg:w-auto')} aria-hidden="true" />
                         ) : null}
                         <button
                             type="button"
@@ -64,23 +49,18 @@ export function FilterPills<T extends string>({
                             aria-selected={value === pill.value}
                             onClick={() => onChange(pill.value)}
                             className={cn(
-                                "inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink",
-                                value === pill.value
-                                    ? "border-surface bg-surface text-ink"
-                                    : "border-desk-muted/45 text-desk-ink",
-                                isListOnWide &&
-                                    "lg:justify-between lg:rounded-[4px] lg:border-0",
+                                'inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                value === pill.value ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
+                                isListOnWide && 'lg:justify-between lg:rounded-[4px] lg:border-0',
                             )}
                         >
                             {pill.label}
                             {pill.count !== undefined ? (
                                 <span
                                     className={cn(
-                                        "rounded-full px-2 text-tag",
-                                        value === pill.value
-                                            ? "bg-rule"
-                                            : "bg-desk-action/25",
-                                        isListOnWide && "lg:bg-transparent",
+                                        'rounded-full px-2 text-tag',
+                                        value === pill.value ? 'bg-rule' : 'bg-desk-action/25',
+                                        isListOnWide && 'lg:bg-transparent',
                                     )}
                                 >
                                     <span className="sr-only">, </span>
