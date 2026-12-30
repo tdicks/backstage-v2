@@ -60,12 +60,13 @@ it('puts a calendar beside the jams on a laptop, marking jam days and yours, and
         (() => {
             const calendar = document.querySelector('section[aria-label="Calendar"]');
             const card = document.querySelector('article[aria-label="Blues night"]').getBoundingClientRect();
-            return calendar === null ? null : { beside: card.left > calendar.getBoundingClientRect().right, days: [...calendar.querySelectorAll('tbody button')].map((day) => day.getAttribute('aria-label')) };
+            const level = Math.abs(document.querySelector('h1').getBoundingClientRect().top - document.querySelector('[id^="jams-20"]').getBoundingClientRect().top) < 16;
+            return calendar === null ? null : { beside: card.left > calendar.getBoundingClientRect().right, level, days: [...calendar.querySelectorAll('tbody button')].map((day) => day.getAttribute('aria-label')) };
         })()
         JS;
 
     $laptop = visit('/jams')->resize(1440, 900)->assertSee('Blues night');
-    expect($laptop->script($where))->toBe(['beside' => true, 'days' => [
+    expect($laptop->script($where))->toBe(['beside' => true, 'level' => true, 'days' => [
         'Friday jam, '.$friday->starts_on->format('D j M').', you’re going',
         'Blues night, '.$month->copy()->addDays(9)->format('D j M'),
     ]]);
