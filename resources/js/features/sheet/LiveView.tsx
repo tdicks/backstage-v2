@@ -223,7 +223,7 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    const status = sheet.status === 'in_session' ? 'on now' : sheet.status === 'finished' ? 'finished' : `goes live at ${sheet.tonight?.goes_live_at ?? ''}`;
+    const status = sheet.status === 'in_session' ? 'on now' : sheet.status === 'finished' ? 'finished' : `starts at ${sheet.tonight?.goes_live_at ?? ''}`;
     // The host and admins (who arrange it) run the night from it; everyone else follows along (agreed 2026-12-25).
     const title = 'Run sheet';
 

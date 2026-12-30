@@ -79,10 +79,11 @@ class JamSheetResource extends JsonResource
     }
 
     /**
-     * The night, on the jam's day and while it's in session: when it goes live by itself, the
-     * song on now, and where each set stands in the running order.
+     * The night, on the jam's day and while it's in session: when it's due to start (and whether
+     * that's passed, `is_due`, so the host is asked to start it), the song on now, and where each
+     * set stands in the running order.
      *
-     * @return array{goes_live_at: string, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
+     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
      */
     private function tonight(): ?array
     {
@@ -98,6 +99,7 @@ class JamSheetResource extends JsonResource
 
         return [
             'goes_live_at' => RunningOrder::goesLiveAt($this->resource)->format('H:i'),
+            'is_due' => ! RunningOrder::goesLiveAt($this->resource)->isFuture(),
             'now' => $onStage === null ? null : ['set_id' => $onStage->id, 'set_song_id' => $now?->id, 'since' => $this->on_stage_at?->toIso8601String()],
             // A free jam on stage (agreed 2026-12-24): only while no set is.
             'free_jam' => $onStage !== null || $this->free_jam_started_at === null ? null : [

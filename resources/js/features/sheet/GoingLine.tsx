@@ -31,7 +31,7 @@ function Faces({ people }: { people: Going['people'] }) {
     );
 }
 
-/** A jam with no start time goes live at 19:00 (`jams:go-live`). */
+/** A jam with no start time starts at 19:00. */
 const goesLiveAt = '19:00';
 
 function minutesOf(time: string): number {

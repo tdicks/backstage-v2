@@ -50,8 +50,8 @@ class JamPolicy
     }
 
     /**
-     * Starting the jam early ("Start now"): the host or an admin, on the day. It also goes live by
-     * itself at its start time.
+     * Starting the jam ("Start the jam"): the host or an admin, on the day. It never starts by
+     * itself (user decision 2026-12-30).
      */
     public function startJam(User $user, Jam $jam): Response
     {

@@ -122,23 +122,7 @@ export function useNight(sheet: JamSheet) {
         );
     };
 
-    return {
-        write,
-        offerUndo,
-        isLive,
-        list,
-        now,
-        stage,
-        upFirst,
-        after,
-        turn,
-        isYoursNext,
-        startSet,
-        freeJam,
-        startFreeJam,
-        endFreeJam,
-        nameFreeJam,
-    };
+    return { write, offerUndo, isLive, list, now, stage, upFirst, after, turn, isYoursNext, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam };
 }
 
 /** Asks the jam's sheet to show a set; cancelled (handled) by the sheet that has it. */
@@ -177,7 +161,7 @@ export function yourTurnShort(songsAway: number): string {
 }
 
 /**
- * The Now strip on the jam's day. Before it goes live: when it will, and Start now for the host.
+ * The Now strip on the jam's day. Before it's started: when it's due, and Start the jam for the host.
  * While it's on: the song on now and who's on it, when you're up, Next song, Skip and ending the
  * set for whoever's on stage, and the way into the full-screen running order for everyone. On a
  * wide screen it's a column beside the sheet, with the next few songs. Inside the full-screen view
@@ -220,20 +204,8 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
                 )
             ) : (
                 <div className="flex flex-col gap-2 py-1">
-                    <p className="flex items-center gap-1.5 text-body font-semibold">Tonight · goes live at {tonight.goes_live_at} by itself</p>
-                    {sheet.abilities.start_jam ? (
-                        <button
-                            type="button"
-                            className={cn(primary, 'self-start')}
-                            onClick={() =>
-                                void write({ kind: 'start' }).then(
-                                    (answer) => answer && offerUndo({ message: `${sheet.name} is live`, onUndo: () => void write({ kind: 'unstart' }) }),
-                                )
-                            }
-                        >
-                            Start now
-                        </button>
-                    ) : null}
+                    <p className="flex items-center gap-1.5 text-body font-semibold">Tonight · starts at {tonight.goes_live_at}</p>
+                    {sheet.abilities.start_jam ? <StartTheJam sheet={sheet} write={write} offerUndo={offerUndo} /> : null}
                 </div>
             )}
 
@@ -250,12 +222,39 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
 }
 
 /**
+ * The host's Start the jam (only ever started by hand, user decision 2026-12-30), with Undo.
+ */
+function StartTheJam({
+    sheet,
+    write,
+    offerUndo,
+}: {
+    sheet: JamSheet;
+    write: ReturnType<typeof useNight>['write'];
+    offerUndo: ReturnType<typeof useNight>['offerUndo'];
+}) {
+    return (
+        <button
+            type="button"
+            className={cn(primary, 'self-start')}
+            onClick={() =>
+                void write({ kind: 'start' }).then(
+                    (answer) => answer && offerUndo({ message: `${sheet.name} is live`, onUndo: () => void write({ kind: 'unstart' }) }),
+                )
+            }
+        >
+            Start the jam
+        </button>
+    );
+}
+
+/**
  * The jam page's one line (agreed 2026-12-25, mock-up https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA):
  * what's on and what's next, with "Run sheet ›" for the host and admins (amber); members have the
  * sheet right below it. Running the night happens there; the sheet below shows marks only.
  */
 export function TonightLine({ sheet }: { sheet: JamSheet }) {
-    const { isLive, stage, upFirst, turn, freeJam } = useNight(sheet);
+    const { isLive, stage, upFirst, turn, freeJam, write, offerUndo } = useNight(sheet);
     const openRunningOrder = useOpenRunningOrder();
     const lineRef = useRef<HTMLElement>(null);
     const [isOnScreen, setIsOnScreen] = useState(true);
@@ -285,7 +284,15 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
     const lastPlayed = all.filter(({ tonight }) => tonight.state === 'played').at(-1)?.set;
     const ticked = stage ? stage.set.songs.filter((song) => song.played_at !== null).length : 0;
     const [title, detail] = !isLive
-        ? ['Tonight', `Goes live at ${sheet.tonight.goes_live_at}`]
+        ? // Started by hand (user decision 2026-12-30): once it's due, the host is asked to start it here.
+          [
+              'Tonight',
+              !sheet.tonight.is_due
+                  ? `Starts at ${sheet.tonight.goes_live_at}`
+                  : sheet.abilities.start_jam
+                    ? `Not started yet · due at ${sheet.tonight.goes_live_at}`
+                    : 'Starting soon',
+          ]
         : stage
           ? [stage.set.name, [`${ticked} of ${stage.set.songs.length}`, nextSet ? `${nextSet.name} next` : 'last set'].join(' · ')]
           : freeJam
@@ -295,12 +302,16 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
               : ["That's everything on the sheet", null];
     const isOn = isLive && (stage !== null || freeJam !== null);
 
-    return (
+    const askToStart = !isLive && sheet.tonight.is_due && sheet.abilities.start_jam;
+    const line = (
         <section
             ref={lineRef}
             aria-label={isLive ? 'Now' : dayWordTitle(sheet.day_word)}
             data-theme="night"
-            className="flex items-center gap-2.5 rounded-[4px] bg-live py-2 pr-2 pl-3.5 text-live-ink shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]"
+            className={cn(
+                'flex items-center gap-2.5 py-2 pr-2 pl-3.5 text-live-ink',
+                !askToStart && 'rounded-[4px] bg-live shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]',
+            )}
         >
             {isOn ? <Dot /> : <span className="size-2 flex-none rounded-full border-2 border-live-ink/60" aria-hidden="true" />}
             <p className="min-w-0 flex-1 leading-snug">
@@ -331,6 +342,20 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
                 </button>
             ) : null}
         </section>
+    );
+
+    if (!askToStart) {
+        return line;
+    }
+
+    // Past the start time and not started: the line grows the host's Start the jam (agreed 2026-12-30).
+    return (
+        <div className="flex flex-col gap-2 rounded-[4px] bg-live pb-3 text-live-ink shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)]" data-theme="night">
+            {line}
+            <div className="px-3.5">
+                <StartTheJam sheet={sheet} write={write} offerUndo={offerUndo} />
+            </div>
+        </div>
     );
 }
 
@@ -370,12 +395,7 @@ const moveButton =
  * set"), shows `inPlace` (a set just started, with its songs) in its place in the order, and leaves
  * the finish time to the foot of the page.
  */
-type RunSheetExtras = {
-    afterToCome?: ReactNode;
-    inPlace?: { setId: number; content: ReactNode } | null;
-    foldsPast?: boolean;
-    showsFinish?: boolean;
-};
+type RunSheetExtras = { afterToCome?: ReactNode; inPlace?: { setId: number; content: ReactNode } | null; foldsPast?: boolean; showsFinish?: boolean };
 
 export function RunningOrderList({
     sheet,

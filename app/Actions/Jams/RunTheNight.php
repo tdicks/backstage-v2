@@ -31,13 +31,8 @@ class RunTheNight
     {
         Gate::forUser($user)->authorize('startJam', $jam);
 
-        return $this->goLive($jam);
-    }
-
-    /** The jam goes live: by itself at its start time, or when the host starts it. */
-    public function goLive(Jam $jam): Jam
-    {
-        // Nothing's on until the host starts the first set (agreed 2026-12-24).
+        // Only ever started by hand (user decision 2026-12-30). Nothing's on until the host starts
+        // the first set (agreed 2026-12-24).
         $jam->forceFill(['status' => JamStatus::InSession, 'on_stage_set_id' => null, ...self::NoFreeJam])->save();
 
         return $jam;

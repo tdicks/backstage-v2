@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
  */
 final class RunningOrder
 {
-    /** A jam with no start time goes live at this time on the day. */
+    /** A jam with no start time starts at this time on the day. */
     public const string DefaultStartTime = '19:00';
 
     /**
@@ -128,7 +128,7 @@ final class RunningOrder
             || $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->slots->contains('person_id', $person->id));
     }
 
-    /** When the jam goes live by itself: its start time on the day, in the jam's time zone. */
+    /** When the jam is due to start: its start time on the day, in the jam's time zone. */
     public static function goesLiveAt(Jam $jam): CarbonImmutable
     {
         $time = $jam->startTimeForPeople() ?? self::DefaultStartTime;

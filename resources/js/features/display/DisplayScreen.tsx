@@ -90,7 +90,7 @@ function Resting({ logoUrl }: { logoUrl: string | null }) {
     );
 }
 
-/** Before the jam goes live: the running order from the top, with a large QR code to sign up. */
+/** Before the host starts the jam: the running order from the top, with a large QR code to sign up. */
 function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boolean }) {
     const rows = useMovingRows(jam.sets, (set) => String(set.id));
 

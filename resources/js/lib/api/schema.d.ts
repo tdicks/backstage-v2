@@ -1488,9 +1488,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start now (the host or an admin, on the day). It also goes live by itself at its start time */
+        /** Start the jam (the host or an admin, on the day). It never starts by itself */
         post: operations["v1.tonight.start"];
-        /** Undo for Start now */
+        /** Undo for Start the jam */
         delete: operations["v1.tonight.unstart"];
         options?: never;
         head?: never;
@@ -2233,6 +2233,7 @@ export interface components {
             };
             tonight: {
                 goes_live_at: string;
+                is_due: boolean;
                 now: {
                     set_id: number;
                     set_song_id: number | null;

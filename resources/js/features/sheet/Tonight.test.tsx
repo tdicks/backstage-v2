@@ -135,6 +135,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         timings: null,
         tonight: {
             goes_live_at: '20:00',
+            is_due: false,
             now: { set_id: 1, set_song_id: 12, since: '2026-12-25T20:00:00+00:00' },
             free_jam: null,
             sets: [
@@ -627,6 +628,7 @@ function heavyHourPlayed(): JamSheet {
         timings: null,
         tonight: {
             goes_live_at: '20:00',
+            is_due: false,
             now: { set_id: 2, set_song_id: 21, since: '2026-12-25T20:00:00+00:00' },
             free_jam: null,
             sets: [
@@ -878,6 +880,7 @@ function emptyStage(abilities: Partial<JamSheet['abilities']>): JamSheet {
         sets: sheet.sets.map((each) => ({ ...each, songs: each.songs.map((one) => ({ ...one, played_at: null })) })),
         tonight: {
             goes_live_at: '20:00',
+            is_due: false,
             now: null,
             free_jam: null,
             sets: [
@@ -915,6 +918,43 @@ describe('Nothing on stage', () => {
         expect(within(line).queryByRole('button')).not.toBeInTheDocument();
         // Nothing's on, so Valerie is three songs away, not two.
         expect(line).toHaveTextContent("You're on in 3 songs");
+    });
+});
+
+/** On the day, not started yet: due at 20:00, or past it (`isDue`). */
+function notStarted(abilities: Partial<JamSheet['abilities']>, isDue: boolean): JamSheet {
+    const sheet = emptyStage(abilities);
+
+    return { ...sheet, status: 'upcoming', tonight: { ...sheet.tonight!, is_due: isDue } };
+}
+
+describe('Starting the jam, only ever by hand (user decision 2026-12-30)', () => {
+    it('says when the jam starts, and asks the host to start it once that time has passed', async () => {
+        const calls = fakeApi((call) => json(200, { data: call.method === 'POST' ? emptyStage({ start_jam: false }) : notStarted({ start_jam: true }, true) }));
+        await renderSheet(notStarted({ start_jam: true }, true));
+
+        const line = screen.getByRole('region', { name: 'Tonight' });
+        expect(line).toHaveTextContent('Not started yet · due at 20:00');
+        await userEvent.click(screen.getByRole('button', { name: 'Start the jam' }));
+
+        await screen.findByText('Friday jam is live');
+        expect(writes(calls)).toContain('POST /api/v1/jams/3/tonight/start');
+    });
+
+    it('has no Start the jam on the jam page before the start time', async () => {
+        fakeApi(() => json(200, { data: notStarted({ start_jam: true }, false) }));
+        await renderSheet(notStarted({ start_jam: true }, false));
+
+        expect(screen.getByRole('region', { name: 'Tonight' })).toHaveTextContent('Starts at 20:00');
+        expect(screen.queryByRole('button', { name: 'Start the jam' })).not.toBeInTheDocument();
+    });
+
+    it('tells everyone else it’s starting soon, never who starts it', async () => {
+        fakeApi(() => json(200, { data: notStarted({ start_jam: false }, true) }));
+        await renderSheet(notStarted({ start_jam: false }, true));
+
+        expect(screen.getByRole('region', { name: 'Tonight' })).toHaveTextContent('Starting soon');
+        expect(screen.queryByRole('button', { name: 'Start the jam' })).not.toBeInTheDocument();
     });
 });
 

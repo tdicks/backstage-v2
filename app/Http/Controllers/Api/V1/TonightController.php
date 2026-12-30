@@ -26,13 +26,13 @@ class TonightController extends Controller
 {
     public function __construct(private RunTheNight $night) {}
 
-    /** Start now (the host or an admin, on the day). It also goes live by itself at its start time. */
+    /** Start the jam (the host or an admin, on the day). It never starts by itself. */
     public function start(Request $request, Jam $jam): JamSheetResource
     {
         return $this->sheet($request, $this->night->start($request->user(), $jam));
     }
 
-    /** Undo for Start now. */
+    /** Undo for Start the jam. */
     public function unstart(Request $request, Jam $jam): JamSheetResource
     {
         return $this->sheet($request, $this->night->unstart($request->user(), $jam));

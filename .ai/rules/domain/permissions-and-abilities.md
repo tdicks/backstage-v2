@@ -71,8 +71,11 @@ the jam. There's no practical "set host"; that's only ever a delegated role.
 
 Running the night (agreed 2026-12-19, abilities on the jam sheet; `JamPolicy::hosts` = admin or
 the jam's host):
-- `start_jam`: host or admin, on the day, before it's in session. Jams also go live by themselves at
-  their start time (19:00 if none) via `jams:go-live`, scheduled every minute.
+- `start_jam`: host or admin, on the day, before it's in session. "Start the jam" is the only way a
+  jam goes live (user decision 2026-12-30: nothing may run every minute, the app scales to zero on
+  Laravel Cloud). Once its start time (19:00 if none) has passed, `tonight.is_due` asks the host on
+  the jam page; everyone else reads "Starting soon", never who starts it (an admin can too). A jam
+  nobody started is finished by the daily `jams:close-past` once its day is over.
 - `finish_jam`: host or admin, once in session (or on/after the day). Only manual; it locks the jam.
 - `reopen_jam`: host or admin, once finished. "Open the jam again" puts it back in session (Undo
   finishes it again); the back office can also send it back to upcoming and take names again.

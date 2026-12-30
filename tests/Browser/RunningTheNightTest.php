@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\JamStatus;
 use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Person;
@@ -331,4 +332,19 @@ it('manages a song\'s parts from the run sheet, as on the sheet (agreed 2026-12-
         ->assertVisible('[role="dialog"] section[aria-label^="On stage"] button:text-is("+ Add a part")')
         ->screenshot(filename: 'run-sheet-parts')
         ->assertNoJavaScriptErrors();
+});
+
+it('waits for the host to start the jam, asking once its start time has passed (user decision 2026-12-30)', function (): void {
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today((string) config('app.jam_timezone'))->toDateString(), 'start_time' => '00:00']);
+    $this->actingAs(User::factory()->admin()->create());
+
+    visit("/jams/{$jam->id}")
+        ->on()->mobile()
+        ->assertSee('Not started yet · due at 00:00')
+        ->click('button:text-is("Start the jam")')
+        ->assertSee('Friday jam is live')
+        ->assertVisible('section[aria-label="Now"]')
+        ->assertNoJavaScriptErrors();
+
+    expect($jam->fresh()->status)->toBe(JamStatus::InSession);
 });

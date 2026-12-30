@@ -33,7 +33,7 @@ class ListJams extends ListRecords
                 ->schema([
                     DatePicker::make('starts_on')->label('Date')->required(),
                     TextInput::make('name')->maxLength(120)->placeholder('Friday jam')->helperText('Leave empty to name the jam after its weekday.'),
-                    TimePicker::make('start_time')->label('Starts')->seconds(false)->helperText('Empty means the jam goes live at 19:00.'),
+                    TimePicker::make('start_time')->label('Starts')->seconds(false)->helperText('Empty means 19:00. The host starts the jam on the night.'),
                     TimePicker::make('end_time')->label('Ends')->seconds(false)->helperText('Earlier than the start means the next morning.'),
                     Select::make('venue_id')
                         ->label('Venue')

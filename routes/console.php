@@ -1,10 +1,8 @@
 <?php
 
-use App\Actions\Jams\RunTheNight;
 use App\Actions\Songbook\LookUpSongDetails;
 use App\Enums\JamStatus;
 use App\Models\Jam;
-use App\Support\RunningOrder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,16 +11,18 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('jams:go-live', function (RunTheNight $night): void {
-    Jam::query()
+Artisan::command('jams:close-past', function (): void {
+    // A jam is only started by hand (user decision 2026-12-30), so one nobody started would sit in
+    // "coming up" for ever: once its day is over it's finished, with sign-ups closed.
+    $closed = Jam::query()
         ->where('status', JamStatus::Upcoming)
-        ->whereDate('starts_on', today((string) config('app.jam_timezone')))
-        ->get()
-        ->filter(fn (Jam $jam): bool => RunningOrder::goesLiveAt($jam)->isPast())
-        ->each(fn (Jam $jam) => $night->goLive($jam));
-})->purpose("Put today's jams in session once it's their start time");
+        ->whereDate('starts_on', '<', today((string) config('app.jam_timezone')))
+        ->update(['status' => JamStatus::Finished, 'is_taking_names' => false, 'updated_at' => now()]);
+    $this->info($closed.' jams closed');
+})->purpose('Finish jams nobody started once their day is over');
 
-Schedule::command('jams:go-live')->everyMinute();
+// Nothing runs every minute: the app scales to zero on Laravel Cloud (user decision 2026-12-30).
+Schedule::command('jams:close-past')->dailyAt('04:17')->timezone((string) config('app.jam_timezone'));
 
 Artisan::command('songs:look-up-details', function (LookUpSongDetails $details): void {
     $this->info($details->next().' songs checked');

@@ -7,6 +7,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\User;
+use Illuminate\Support\Facades\Schedule;
 
 beforeEach(function (): void {
     $this->travelTo(now()->setTimezone((string) config('app.jam_timezone'))->setTime(21, 0)->utc());
@@ -73,14 +74,34 @@ describe('starting and finishing', function (): void {
             ->assertJsonPath('message', "This jam isn't on today.");
     });
 
-    it('goes live by itself at its start time', function (): void {
-        ['jam' => $jam] = tonightJam(JamStatus::Upcoming);
-        $later = Jam::factory()->create(['starts_on' => $jam->starts_on, 'start_time' => '22:30']);
+    it('never starts by itself, and says once the start time has passed (user decision 2026-12-30)', function (): void {
+        $this->travelTo(now((string) config('app.jam_timezone'))->setTime(19, 0));
+        ['jam' => $jam, 'host' => $host] = tonightJam(JamStatus::Upcoming);
 
-        $this->artisan('jams:go-live')->assertSuccessful();
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertOk()->assertJsonPath('data.tonight.is_due', false);
 
-        expect($jam->fresh()->status)->toBe(JamStatus::InSession)
-            ->and($later->fresh()->status)->toBe(JamStatus::Upcoming);
+        $this->travel(90)->minutes();
+        $this->artisan('schedule:run')->assertSuccessful();
+
+        expect($jam->fresh()->status)->toBe(JamStatus::Upcoming);
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertOk()->assertJsonPath('data.tonight.is_due', true);
+    });
+
+    it('runs nothing every minute, so the app can scale to zero', function (): void {
+        $events = collect(Schedule::events())->map(fn ($event): string => $event->expression);
+
+        expect($events)->not->toBeEmpty()->and($events->contains('* * * * *'))->toBeFalse();
+    });
+
+    it('finishes a jam nobody started once its day is over, and leaves today’s alone', function (): void {
+        $past = Jam::factory()->create(['status' => JamStatus::Upcoming, 'starts_on' => today((string) config('app.jam_timezone'))->subDay()->toDateString(), 'is_taking_names' => true]);
+        ['jam' => $today] = tonightJam(JamStatus::Upcoming);
+
+        $this->artisan('jams:close-past')->expectsOutput('1 jams closed')->assertSuccessful();
+
+        expect($past->fresh()->status)->toBe(JamStatus::Finished)
+            ->and($past->fresh()->is_taking_names)->toBeFalse()
+            ->and($today->fresh()->status)->toBe(JamStatus::Upcoming);
     });
 
     it('only finishes when the host or an admin says so, and can be opened again', function (): void {

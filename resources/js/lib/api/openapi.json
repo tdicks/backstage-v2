@@ -6944,7 +6944,7 @@
         "/jams/{jam}/tonight/start": {
             "post": {
                 "operationId": "v1.tonight.start",
-                "summary": "Start now (the host or an admin, on the day). It also goes live by itself at its start time",
+                "summary": "Start the jam (the host or an admin, on the day). It never starts by itself",
                 "tags": [
                     "Tonight"
                 ],
@@ -7007,7 +7007,7 @@
             },
             "delete": {
                 "operationId": "v1.tonight.unstart",
-                "summary": "Undo for Start now",
+                "summary": "Undo for Start the jam",
                 "tags": [
                     "Tonight"
                 ],
@@ -10455,6 +10455,9 @@
                             "goes_live_at": {
                                 "type": "string"
                             },
+                            "is_due": {
+                                "type": "boolean"
+                            },
                             "now": {
                                 "type": [
                                     "object",
@@ -10538,6 +10541,7 @@
                         },
                         "required": [
                             "goes_live_at",
+                            "is_due",
                             "now",
                             "free_jam",
                             "sets"
