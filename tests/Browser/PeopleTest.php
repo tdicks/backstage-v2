@@ -117,3 +117,23 @@ it('lays a card out in two columns on a laptop, the person on the left and their
     expect($phone->script($where))->toBe(['beside' => false, 'under' => true]);
     $phone->assertNoJavaScriptErrors();
 });
+
+it('lists people two across on a laptop and one under another on a phone (agreed 2026-12-30, board R)', function (): void {
+    $this->actingAs(User::factory()->create());
+    foreach (['Ana Ruiz', 'Ben Ode', 'Cara Tan'] as $name) {
+        User::factory()->create()->person->update(['name' => $name]);
+    }
+    $where = <<<'JS'
+        (() => {
+            const [first, second] = [...document.querySelectorAll('ul[aria-label="People"] > li')].map((row) => row.getBoundingClientRect());
+            return Math.abs(first.top - second.top) < 2 && second.left > first.right;
+        })()
+        JS;
+
+    $laptop = visit('/you/people')->resize(1440, 900)->assertSee('Cara Tan');
+    expect($laptop->script($where))->toBeTrue();
+
+    $phone = visit('/you/people')->on()->mobile()->assertSee('Cara Tan');
+    expect($phone->script($where))->toBeFalse();
+    $phone->assertNoJavaScriptErrors();
+});

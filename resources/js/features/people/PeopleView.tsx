@@ -36,6 +36,12 @@ function matches(person: DirectoryPerson, typed: string): boolean {
  * everyone A–Z with what they play, the same pills as Sets and the Songbook ("Who plays bass?" is one
  * tap), and a search that looks in names and bios. Each opens their card.
  */
+/**
+ * On a laptop, people two across (agreed 2026-12-30, board R of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu),
+ * a rule above each row but the first two.
+ */
+const peopleTwoAcross = 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0 lg:[&>li]:border-t lg:[&>li]:border-rule lg:[&>li:nth-child(-n+2)]:border-t-0';
+
 export function PeopleView() {
     const { data: people } = useQuery(peopleQueryOptions());
     const [part, setPart] = useState(EVERYONE);
@@ -54,7 +60,7 @@ export function PeopleView() {
             {shown.length === 0 ? (
                 <p className="text-body text-desk-muted">No one found.</p>
             ) : (
-                <ul aria-label="People" className={cn('paper rounded-[4px] px-4', rowList)}>
+                <ul aria-label="People" className={cn('paper rounded-[4px] px-4', rowList, peopleTwoAcross)}>
                     {shown.map((person) => (
                         <li key={person.id}>
                             <Link to="/people/$personId" params={{ personId: person.id }} state={cameFrom('People')} className={rowTap}>
