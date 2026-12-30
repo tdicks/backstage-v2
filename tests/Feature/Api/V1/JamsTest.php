@@ -9,6 +9,7 @@ use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\Song;
 use App\Models\User;
+use App\Models\Venue;
 
 describe('the jams list', function (): void {
     it('lists the jam in session first, then upcoming soonest first, then finished latest first', function (): void {
@@ -208,4 +209,27 @@ describe('the jam card', function (): void {
             ->assertJsonPath('data.0.going', null)
             ->assertJsonPath('data.0.your_sets', []);
     });
+});
+
+it('finds jams by name, venue, set or song, finished ones too, saying why when it is not the name', function (): void {
+    $this->actingAs(User::factory()->create());
+    $byName = Jam::factory()->create(['name' => 'Blues night', 'starts_on' => today()->addDays(9)]);
+    $bySong = Jam::factory()->finished()->create(['name' => 'Friday jam', 'starts_on' => today()->subDays(40)]);
+    $set = Set::factory()->for($bySong)->create(['name' => 'Soul corner']);
+    SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Sweet Home Chicago', 'artist' => 'Blues Brothers']))->create();
+    $bySet = Jam::factory()->create(['name' => 'Second Friday', 'starts_on' => today()->addDays(20)]);
+    Set::factory()->for($bySet)->create(['name' => 'Delta blues hour']);
+    $byVenue = Jam::factory()->for(Venue::factory()->create(['name' => 'The Blues Bar']))->create(['name' => 'Open mic', 'starts_on' => today()->addDays(30)]);
+    Jam::factory()->create(['name' => 'Soul night', 'starts_on' => today()->addDays(12)]);
+
+    $found = $this->getJson('/api/v1/jams?search=BLUES')->assertOk()->json('data');
+
+    expect(collect($found)->mapWithKeys(fn (array $jam): array => [$jam['id'] => $jam['found_by']])->all())->toBe([
+        $byName->id => null,
+        $bySet->id => 'set: Delta blues hour',
+        $byVenue->id => 'at The Blues Bar',
+        $bySong->id => 'song: Sweet Home Chicago (Blues Brothers)',
+    ]);
+    expect($this->getJson('/api/v1/jams')->json('data'))->toHaveCount(5)
+        ->and($this->getJson('/api/v1/jams')->json('data.0.found_by'))->toBeNull();
 });

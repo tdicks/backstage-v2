@@ -47,6 +47,7 @@ function jam(overrides: Partial<JamSummary>): JamSummary {
         can_check_in: false,
         going: null,
         your_sets: [],
+        found_by: null,
         ...overrides,
     };
 }

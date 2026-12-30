@@ -43,6 +43,8 @@ class JamResource extends JsonResource
             // From JamCards: who's going and your songs by set, for jams not yet finished.
             'going' => JamCards::going($this->resource),
             'your_sets' => JamCards::yourSets($this->resource),
+            /** Why the jam was found when searching, if not by its name: "song: Superstition (Stevie Wonder)". */
+            'found_by' => isset($this->resource->getAttributes()['found_by']) ? (string) $this->resource->getAttributes()['found_by'] : null,
         ];
     }
 }

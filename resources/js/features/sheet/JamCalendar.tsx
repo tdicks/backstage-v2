@@ -19,10 +19,11 @@ function dayKey(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-/** The month a jam's calendar opens on: the next jam's (or the one on now), else this month. */
+/** The month the calendar opens on: the next jam's (or the one on now), else the latest finished one's, else this month. */
 function startMonth(jams: readonly JamSummary[], today: Date): Date {
     const next = jams.filter((jam) => jam.status !== 'finished').sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0];
-    const from = next ? new Date(`${next.starts_on}T00:00:00`) : today;
+    const latest = [...jams].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0];
+    const from = (next ?? latest) ? new Date(`${(next ?? latest)?.starts_on}T00:00:00`) : today;
 
     return new Date(from.getFullYear(), from.getMonth(), 1);
 }

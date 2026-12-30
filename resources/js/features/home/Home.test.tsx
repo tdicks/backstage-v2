@@ -163,6 +163,7 @@ function friday(changes: Partial<NonNullable<Home['next_jam']>> = {}): NonNullab
         can_check_in: false,
         going: null,
         your_sets: [],
+        found_by: null,
         ...changes,
     };
 }

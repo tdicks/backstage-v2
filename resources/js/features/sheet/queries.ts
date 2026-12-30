@@ -22,11 +22,12 @@ export const sheetKeys = {
     displays: () => ['displays'] as const,
 };
 
-export function jamsQueryOptions() {
+/** Every jam, or with `search` the ones found by name, venue, set or song (agreed 2026-12-30, board T3). */
+export function jamsQueryOptions(search = '') {
     return queryOptions({
-        queryKey: sheetKeys.jams(),
+        queryKey: search === '' ? sheetKeys.jams() : [...sheetKeys.jams(), { search }],
         queryFn: async (): Promise<JamsList> => {
-            const body = unwrap(await api.GET('/jams'));
+            const body = unwrap(await api.GET('/jams', search === '' ? {} : { params: { query: { search } } }));
 
             return { jams: body.data, canAddJam: body.abilities.add_jam };
         },
@@ -35,11 +36,7 @@ export function jamsQueryOptions() {
 
 /** Saved venues, most recently used first. Only admins can read them. */
 export function venuesQueryOptions() {
-    return queryOptions({
-        queryKey: sheetKeys.venues(),
-        queryFn: async (): Promise<Venue[]> => unwrap(await api.GET('/venues')).data,
-        staleTime: 60_000,
-    });
+    return queryOptions({ queryKey: sheetKeys.venues(), queryFn: async (): Promise<Venue[]> => unwrap(await api.GET('/venues')).data, staleTime: 60_000 });
 }
 
 /** The screens a jam can be shown on, for admins (agreed 2026-12-26). */
@@ -91,10 +88,7 @@ export function patchSlot(queryClient: QueryClient, jamId: number, slotId: numbe
                   ...sheet,
                   sets: sheet.sets.map((set) => ({
                       ...set,
-                      songs: set.songs.map((song) => ({
-                          ...song,
-                          slots: song.slots.map((slot) => (slot.id === slotId ? change(slot) : slot)),
-                      })),
+                      songs: set.songs.map((song) => ({ ...song, slots: song.slots.map((slot) => (slot.id === slotId ? change(slot) : slot)) })),
                   })),
               },
     );

@@ -42,7 +42,7 @@ function byYear(jams: readonly JamSummary[]): { year: number; jams: JamSummary[]
  * https://claude.ai/artifact/9EUJaG8mS88BxnMg5vebdZ). Where nothing was marked played (some v1
  * imports) it says "you were on 13".
  */
-function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
+function FinishedRow({ jam, year, search }: { jam: JamSummary; year: number; search: string }) {
     const yours =
         jam.your_song_count === 0 ? null : jam.played_songs_count > 0 ? `you played ${jam.your_played_song_count}` : `you were on ${jam.your_song_count}`;
 
@@ -54,6 +54,12 @@ function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
                     <>
                         {/* Under a year heading the date drops the year. */}
                         {jamDate(jam.starts_on, new Date(year, 0, 1))}
+                        {jam.found_by ? (
+                            <>
+                                {' · '}
+                                <Marked text={jam.found_by} search={search} />
+                            </>
+                        ) : null}
                         {jam.played_songs_count > 0 ? ` · ${songs(jam.played_songs_count)}` : null}
                         {yours ? (
                             <>
@@ -77,19 +83,48 @@ const jamGrid = 'flex flex-col gap-3';
 export const jamAnchor = (jamId: number) => `jam-${jamId}`;
 const anchored = 'scroll-mt-4 rounded-[4px]';
 
+/** What was typed, picked out where it's found, as on Sets. */
+function Marked({ text, search }: { text: string; search: string }) {
+    const at = search === '' ? -1 : text.toLowerCase().indexOf(search.toLowerCase());
+
+    if (at < 0) {
+        return <>{text}</>;
+    }
+
+    return (
+        <>
+            {text.slice(0, at)}
+            <mark className="rounded-[2px] bg-action-soft px-px text-inherit">{text.slice(at, at + search.length)}</mark>
+            {text.slice(at + search.length)}
+        </>
+    );
+}
+
+/** Why a jam coming up was found, under its card, when it isn't its name. */
+function FoundBy({ jam, search }: { jam: JamSummary; search: string }) {
+    return jam.found_by ? (
+        <p className="mt-1 px-1 text-detail text-desk-muted">
+            <Marked text={jam.found_by} search={search} />
+        </p>
+    ) : null;
+}
+
 export function JamList({
     jams,
     canAddJam = false,
     showAllFinished: showAllInAddress,
     onShowAllFinished,
+    search = '',
 }: {
+    /** While finding: every match shows, each saying why it was found. */
+    search?: string;
     jams: readonly JamSummary[];
     canAddJam?: boolean;
     showAllFinished?: boolean;
     onShowAllFinished?: () => void;
 }) {
     const [showAllHere, setShowAllHere] = useState(false);
-    const showAllFinished = showAllInAddress ?? showAllHere;
+    const showAllFinished = search !== '' || (showAllInAddress ?? showAllHere);
     /** The jam an admin is writing: 'new' until it has a date, then its id. */
     const [writing, setWriting] = useState<'new' | number | null>(null);
     // One card's songs open at a time, so the list doesn't grow under you.
@@ -112,6 +147,7 @@ export function JamList({
                         {live.map((jam) => (
                             <div key={jam.id} id={jamAnchor(jam.id)} className={anchored}>
                                 <JamCard jam={jam} from="Jams" {...songsProps(jam.id)} />
+                                <FoundBy jam={jam} search={search} />
                             </div>
                         ))}
                     </div>
@@ -126,12 +162,13 @@ export function JamList({
                             {items.map((jam) => (
                                 <div key={jam.id} id={jamAnchor(jam.id)} className={anchored}>
                                     <JamCard jam={jam} from="Jams" isUnderMonth {...songsProps(jam.id)} />
+                                    <FoundBy jam={jam} search={search} />
                                 </div>
                             ))}
                         </div>
                     </section>
                 ))}
-                {upcoming.length === 0 && writing === null ? <p className="mt-2 text-body text-desk-muted">No jams coming up yet.</p> : null}
+                {upcoming.length === 0 && writing === null && search === '' ? <p className="mt-2 text-body text-desk-muted">No jams coming up yet.</p> : null}
                 {writing !== null ? (
                     <div className="paper rounded-[4px] p-4 outline-2 outline-offset-2 outline-you-ink" aria-label="New jam" role="group">
                         <JamDetailsForm
@@ -159,7 +196,7 @@ export function JamList({
                             <ul className={cn('paper rounded-[4px] px-4', rowList)}>
                                 {inYear.map((jam) => (
                                     <li key={jam.id} id={jamAnchor(jam.id)} className={anchored}>
-                                        <FinishedRow jam={jam} year={year} />
+                                        <FinishedRow jam={jam} year={year} search={search} />
                                     </li>
                                 ))}
                                 {index === byYear(finishedShown).length - 1 && finished.length > finishedShown.length ? (

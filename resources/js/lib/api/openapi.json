@@ -1468,9 +1468,22 @@
         "/jams": {
             "get": {
                 "operationId": "v1.jams.index",
-                "summary": "Every jam: in session first, then upcoming (soonest first), then finished (latest first).\nEach says how many songs the person looking is down for, how many parts are still free on\nsets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one",
+                "summary": "Every jam: in session first, then upcoming (soonest first), then finished (latest first).\nEach says how many songs the person looking is down for, how many parts are still free on\nsets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one.\n`search` finds jams by\nname, venue, their sets or the songs on them, past ones too; each found other than by its\nname says `found_by`, such as \"song: Superstition (Stevie Wonder)\" (agreed 2026-12-30,\nboard T3 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu)",
                 "tags": [
                     "Jam"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -1527,6 +1540,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -10231,6 +10247,13 @@
                                 "songs"
                             ]
                         }
+                    },
+                    "found_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why the jam was found when searching, if not by its name: \"song: Superstition (Stevie Wonder)\"."
                     }
                 },
                 "required": [
@@ -10253,7 +10276,8 @@
                     "is_here",
                     "can_check_in",
                     "going",
-                    "your_sets"
+                    "your_sets",
+                    "found_by"
                 ],
                 "title": "JamResource"
             },

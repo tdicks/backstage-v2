@@ -379,7 +379,11 @@ export interface paths {
         /**
          * Every jam: in session first, then upcoming (soonest first), then finished (latest first).
          *     Each says how many songs the person looking is down for, how many parts are still free on
-         *     sets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one
+         *     sets taking names, and how many songs were played. `abilities.add_jam` says whether they may add one.
+         *     `search` finds jams by
+         *     name, venue, their sets or the songs on them, past ones too; each found other than by its
+         *     name says `found_by`, such as "song: Superstition (Stevie Wonder)" (agreed 2026-12-30,
+         *     board T3 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu)
          */
         get: operations["v1.jams.index"];
         put?: never;
@@ -2188,6 +2192,8 @@ export interface components {
                     parts: string[];
                 }[];
             }[];
+            /** @description Why the jam was found when searching, if not by its name: "song: Superstition (Stevie Wonder)". */
+            found_by: string | null;
         };
         /** JamSheetResource */
         JamSheetResource: {
@@ -4050,7 +4056,9 @@ export interface operations {
     };
     "v1.jams.index": {
         parameters: {
-            query?: never;
+            query?: {
+                search?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4072,6 +4080,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

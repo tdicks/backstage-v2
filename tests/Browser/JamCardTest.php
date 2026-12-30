@@ -78,3 +78,25 @@ it('puts a calendar beside the jams on a laptop, marking jam days and yours, and
     expect($phone->script($where))->toBeNull();
     $phone->assertNoJavaScriptErrors();
 });
+
+it('finds jams by name or by a song on them, finished ones too, saying why, and marks only their days (agreed 2026-12-30, board T3)', function (): void {
+    $this->actingAs(User::factory()->create());
+    $month = today()->addMonthNoOverflow()->startOfMonth();
+    Jam::factory()->create(['name' => 'Blues night', 'starts_on' => $month->copy()->addDays(9)]);
+    Jam::factory()->create(['name' => 'Soul night', 'starts_on' => $month->copy()->addDays(2)]);
+    $old = Jam::factory()->finished()->create(['name' => 'Friday jam', 'starts_on' => today()->subDays(40)]);
+    SetSong::factory()->for(Set::factory()->for($old))->for(Song::factory()->create(['title' => 'Sweet Home Chicago', 'artist' => 'Blues Brothers']))->create();
+
+    $laptop = visit('/jams')->resize(1440, 900)->assertSee('Soul night')
+        ->type('input[placeholder="Find a jam, set or song"]', 'blues')
+        ->assertSee('2 jams match “blues”: 1 coming up, 1 finished.')
+        ->assertSee('song: Sweet Home Chicago (Blues Brothers)')
+        ->assertDontSee('Soul night');
+    expect($laptop->script('[...document.querySelectorAll(\'section[aria-label="Calendar"] tbody button\')].map((day) => day.getAttribute("aria-label").split(",")[0])'))->toBe(['Blues night']);
+
+    visit('/jams?q=chicago')->on()->mobile()
+        ->assertSee('1 jam matches “chicago”: 1 finished.')
+        ->assertSee('Friday jam')
+        ->assertDontSee('Blues night')
+        ->assertNoJavaScriptErrors();
+});

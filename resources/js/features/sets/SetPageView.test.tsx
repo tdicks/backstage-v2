@@ -85,6 +85,7 @@ function jam(id: number, name: string, startsOn: string, status: JamSummary['sta
         can_check_in: false,
         going: null,
         your_sets: [],
+        found_by: null,
     };
 }
 
