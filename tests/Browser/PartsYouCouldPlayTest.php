@@ -95,3 +95,17 @@ it('puts which parts on the left on a laptop and the sets on the right, one unde
     expect($phone->script($where))->toBe(['beside' => false, 'oneColumn' => true]);
     $phone->assertNoJavaScriptErrors();
 });
+
+it('lists a set’s songs one under another on Home on a laptop, so titles and parts don’t clash (issue #7)', function (): void {
+    $jo = User::factory()->create();
+    $jo->person->parts()->sync(Part::query()->where('key', 'keys')->pluck('id'));
+    $soul = Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addDays(3)->toDateString()]))->create(['name' => 'Soul corner']);
+    foreach (['Hey Ya!', 'Valerie'] as $title) {
+        Slot::factory()->for(SetSong::factory()->for($soul)->for(Song::factory()->create(['title' => $title]))->create())->forPart('keys')->free()->create();
+    }
+    $this->actingAs($jo);
+
+    $page = visit('/')->resize(1440, 900)->assertSee('Valerie');
+    expect($page->script('(() => { const [first, second] = [...document.querySelectorAll(\'ul[aria-label="Songs in Soul corner"] > li\')].map((song) => song.getBoundingClientRect()); return second.top >= first.bottom - 1 && second.left === first.left; })()'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});

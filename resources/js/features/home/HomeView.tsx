@@ -553,7 +553,7 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
                             ) : null}
                         </Link>
                         <SetPeople set={set} />
-                        <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-7" />
+                        <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2" />
                         {set.more_songs > 0 ? (
                             <Link
                                 to="/parts"
