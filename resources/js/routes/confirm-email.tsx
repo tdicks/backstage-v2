@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { useState, type FormEvent } from 'react';
 import { AuthField } from '@/features/auth/AuthField';
 import { AuthPage, CardTitle, Said, deskLink, paperLink, primaryButton } from '@/features/auth/AuthPage';
@@ -37,6 +38,7 @@ export const Route = createFileRoute('/confirm-email')({
  * log out. Joined with an invite, it's the same once the two weeks are up.
  */
 function ConfirmEmailPage() {
+    useTitle('Confirm your email');
     const { link } = Route.useSearch();
     const { data: me } = useQuery(meQueryOptions());
     const navigate = useNavigate();

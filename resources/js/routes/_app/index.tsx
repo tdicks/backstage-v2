@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { useEffect } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/_app/')({
 });
 
 function HomePage() {
+    useTitle('Home');
     const { welcome, confirmed, password } = Route.useSearch();
     const { data: me } = useQuery(meQueryOptions());
     const { data: home } = useSuspenseQuery(homeQueryOptions());

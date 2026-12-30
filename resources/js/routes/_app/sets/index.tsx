@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { setsOptions, type SetsFilter, type SetsOrder } from '@/features/sets/queries';
 import { SetsView } from '@/features/sets/SetsView';
 import { waitBriefly } from '@/lib/motion';
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/_app/sets/')({
 });
 
 function SetsPage() {
+    useTitle('Sets');
     const { filter = 'yours', q = '', order = 'jam' } = Route.useSearch();
     const navigate = Route.useNavigate();
 

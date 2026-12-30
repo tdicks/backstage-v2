@@ -14,7 +14,7 @@
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="icon" href="/icons/icon-192.png" type="image/png">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-        <title>{{ config('app.name', 'Backstage') }}</title>
+        <title>Backstage</title>
         {{-- Shows before the app's code arrives, so a slow first load is never a white screen (agreed 2026-12-29). --}}
         <style>
             html, body { margin: 0; background: #34567f linear-gradient(180deg, #2e4d75, #34567f 18rem) no-repeat; color: #e8eef6; }

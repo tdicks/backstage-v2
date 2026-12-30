@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { YouPage } from '@/features/you/YouLinks';
 import { meQueryOptions } from '@/features/auth/queries';
 import { YourDetailsView } from '@/features/you/YourDetailsView';
@@ -21,6 +22,7 @@ const linkSays = {
 };
 
 function DetailsPage() {
+    useTitle('Your details');
     const { data: me } = useQuery(meQueryOptions());
     const { email, link } = Route.useSearch();
     const said = email ? linkSays[email] : link ? linkSays[link] : null;

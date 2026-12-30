@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { useState } from 'react';
 import { AuthPage, Said, deskLink } from '@/features/auth/AuthPage';
 import { JoinForm } from '@/features/auth/JoinForm';
@@ -30,6 +31,7 @@ function firstName(name: string): string {
  * own, the emailed link finishes joining.
  */
 function JoinPage() {
+    useTitle('Join');
     const navigate = useNavigate();
     const { invite } = Route.useSearch();
     const inviter = useQuery({ ...inviterOptions(invite ?? ''), enabled: invite !== undefined });

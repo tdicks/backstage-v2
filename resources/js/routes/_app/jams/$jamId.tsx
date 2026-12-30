@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { BackLink } from '@/components/BackLink';
@@ -21,6 +22,7 @@ function JamPage() {
     const { show } = Route.useSearch();
     const navigate = Route.useNavigate();
     const { data: sheet } = useQuery(jamQueryOptions(jamId));
+    useTitle(sheet?.name);
     const [startSetRequest, setStartSetRequest] = useState(0);
 
     return (

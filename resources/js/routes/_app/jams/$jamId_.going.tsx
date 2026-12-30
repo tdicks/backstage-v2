@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { BackLink } from '@/components/BackLink';
 import { jamGoingQueryOptions } from '@/features/sheet/queries';
 import { WhosGoingView } from '@/features/sheet/WhosGoingView';
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/_app/jams/$jamId_/going')({
 
 /** Who's going: a page of the jam, opened from "All N going ›". */
 function WhosGoingPage() {
+    useTitle('Who’s going');
     const { jamId } = Route.useParams();
     const { part } = Route.useSearch();
     const navigate = Route.useNavigate();

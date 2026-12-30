@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { LoginForm } from '@/features/auth/LoginForm';
 import { authKeys } from '@/features/auth/queries';
 
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/login')({
 });
 
 function LoginPage() {
+    useTitle('Log in');
     const navigate = useNavigate();
     const { redirect: redirectTo } = Route.useSearch();
 

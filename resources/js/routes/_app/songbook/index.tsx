@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { songbookListOptions, type SongbookOrder, type SongbookTab } from '@/features/songbook/queries';
 import { SongbookView } from '@/features/songbook/SongbookView';
 import { waitBriefly } from '@/lib/motion';
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/_app/songbook/')({
 });
 
 function SongbookPage() {
+    useTitle('Songbook');
     const { tab = 'all', q = '', order = 'az' } = Route.useSearch();
     const navigate = Route.useNavigate();
 

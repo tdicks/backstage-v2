@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { useState, type FormEvent } from 'react';
 import { AuthField } from '@/features/auth/AuthField';
 import { AuthPage, CardTitle, Said, deskLink, primaryButton } from '@/features/auth/AuthPage';
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/reset-password')({
 
 /** "Choose a password" from the emailed log-in link. Saving logs in and opens Home. */
 function ResetPasswordPage() {
+    useTitle('Reset password');
     const { token, email } = Route.useSearch();
     const navigate = useNavigate();
     const [password, setPassword] = useState('');

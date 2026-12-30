@@ -1,4 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
+import { useQuery } from '@tanstack/react-query';
 import { SetPageView } from '@/features/sets/SetPageView';
 import { plannedSetOptions } from '@/features/sets/queries';
 import { waitBriefly } from '@/lib/motion';
@@ -20,6 +22,7 @@ export const Route = createFileRoute('/_app/sets/$setId')({
  */
 function SetPage() {
     const { setId } = Route.useParams();
+    useTitle(useQuery(plannedSetOptions(setId)).data?.sets[0]?.name);
 
     return (
         <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 lg:grid lg:max-w-none lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">

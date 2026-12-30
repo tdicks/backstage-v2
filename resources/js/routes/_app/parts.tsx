@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { BackLink } from '@/components/BackLink';
 import { openPartsQueryOptions } from '@/features/parts/queries';
 import { PartsView, type PartsOrder } from '@/features/parts/PartsView';
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/_app/parts')({
 });
 
 function PartsPage() {
+    useTitle('Parts you could play');
     const { part, order = 'jam' } = Route.useSearch();
     const navigate = Route.useNavigate();
 

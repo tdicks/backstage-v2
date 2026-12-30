@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { BackLink } from '@/components/BackLink';
 import { setPlayingQueryOptions } from '@/features/sets/queries';
 import { WhosPlayingView } from '@/features/sets/WhosPlayingView';
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_app/sets/$setId_/playing')({
 
 /** Who's playing: a page of the set, opened from "All N playing ›". */
 function WhosPlayingPage() {
+    useTitle('Who’s playing');
     const { setId } = Route.useParams();
     const { part } = Route.useSearch();
     const navigate = Route.useNavigate();

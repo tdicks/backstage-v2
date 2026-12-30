@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { useState, type FormEvent } from 'react';
 import { AuthField } from '@/features/auth/AuthField';
 import { AuthPage, CardTitle, Said, deskLink, paperLink, primaryButton } from '@/features/auth/AuthPage';
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/forgot-password')({
  * Then "Check your email", which reads the same whether or not there's an account.
  */
 function ForgotPasswordPage() {
+    useTitle('Forgot password');
     const { email: typed } = Route.useSearch();
     const [email, setEmail] = useState(typed ?? '');
     const [sentTo, setSentTo] = useState<string | null>(null);

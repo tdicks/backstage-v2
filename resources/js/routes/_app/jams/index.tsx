@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SearchBox } from '@/components/SearchBox';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { createFileRoute } from '@tanstack/react-router';
+import { useTitle } from '@/lib/useTitle';
 import { ExampleSheet } from '@/features/sheet/ExampleSheet';
 import { JamCalendar } from '@/features/sheet/JamCalendar';
 import { JamList, jamAnchor } from '@/features/sheet/JamList';
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/_app/jams/')({
 });
 
 function JamsPage() {
+    useTitle('Jams');
     const {
         data: { jams: everyJam, canAddJam },
     } = useSuspenseQuery(jamsQueryOptions());
