@@ -48,22 +48,33 @@ it('answers going on a jam card, and folds down the songs you are on', function 
         ->arrivingAtForPeople()->toBe('21:00');
 });
 
-it('puts jams two across under each month on a laptop and one under another on a phone (agreed 2026-12-30, board P)', function (): void {
-    $this->actingAs(User::factory()->create());
+it('puts a calendar beside the jams on a laptop, marking jam days and yours, and goes to a jam from its day; none on a phone (agreed 2026-12-30, board T1)', function (): void {
+    $me = User::factory()->create();
+    $this->actingAs($me);
     $month = today()->addMonthNoOverflow()->startOfMonth();
-    Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => $month->copy()->addDays(2)]);
+    $friday = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => $month->copy()->addDays(2)]);
+    Attendance::factory()->for($friday)->for($me->person)->create();
     Jam::factory()->create(['name' => 'Blues night', 'starts_on' => $month->copy()->addDays(9)]);
+    $later = Jam::factory()->create(['name' => 'Soul night', 'starts_on' => $month->copy()->addMonthNoOverflow()->addDays(4)]);
     $where = <<<'JS'
         (() => {
-            const [first, second] = [...document.querySelectorAll('article')].map((card) => card.getBoundingClientRect());
-            return { twoAcross: Math.abs(first.top - second.top) < 2 && second.left > first.right };
+            const calendar = document.querySelector('section[aria-label="Calendar"]');
+            const card = document.querySelector('article[aria-label="Blues night"]').getBoundingClientRect();
+            return calendar === null ? null : { beside: card.left > calendar.getBoundingClientRect().right, days: [...calendar.querySelectorAll('tbody button')].map((day) => day.getAttribute('aria-label')) };
         })()
         JS;
 
     $laptop = visit('/jams')->resize(1440, 900)->assertSee('Blues night');
-    expect($laptop->script($where))->toBe(['twoAcross' => true]);
+    expect($laptop->script($where))->toBe(['beside' => true, 'days' => [
+        'Friday jam, '.$friday->starts_on->format('D j M').', you’re going',
+        'Blues night, '.$month->copy()->addDays(9)->format('D j M'),
+    ]]);
+
+    $laptop->click('button[aria-label="Later month"]')
+        ->click('section[aria-label="Calendar"] tbody button')
+        ->assertPresent("#jam-{$later->id}.set-arrived");
 
     $phone = visit('/jams')->on()->mobile()->assertSee('Blues night');
-    expect($phone->script($where))->toBe(['twoAcross' => false]);
+    expect($phone->script($where))->toBeNull();
     $phone->assertNoJavaScriptErrors();
 });

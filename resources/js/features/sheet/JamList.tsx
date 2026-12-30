@@ -70,8 +70,12 @@ function FinishedRow({ jam, year }: { jam: JamSummary; year: number }) {
 }
 
 /** The Jams place: on now, coming up by month, and finished. Admins add jams in place after the last month. */
-/** Jams one under another on a phone, two across on a laptop (agreed 2026-12-30, board P of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu). */
-const jamGrid = 'flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4';
+/** Jams one under another; on a laptop beside the calendar (agreed 2026-12-30, board T1 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu). */
+const jamGrid = 'flex flex-col gap-3';
+
+/** Where the calendar goes to a jam: its card or finished row. */
+export const jamAnchor = (jamId: number) => `jam-${jamId}`;
+const anchored = 'scroll-mt-4 rounded-[4px]';
 
 export function JamList({
     jams,
@@ -106,7 +110,9 @@ export function JamList({
                     <DeskHeading id="jams-live">On now</DeskHeading>
                     <div className={jamGrid}>
                         {live.map((jam) => (
-                            <JamCard key={jam.id} jam={jam} from="Jams" {...songsProps(jam.id)} />
+                            <div key={jam.id} id={jamAnchor(jam.id)} className={anchored}>
+                                <JamCard jam={jam} from="Jams" {...songsProps(jam.id)} />
+                            </div>
                         ))}
                     </div>
                 </section>
@@ -118,7 +124,9 @@ export function JamList({
                         <DeskHeading id={`jams-${month}`}>{heading}</DeskHeading>
                         <div className={jamGrid}>
                             {items.map((jam) => (
-                                <JamCard key={jam.id} jam={jam} from="Jams" isUnderMonth {...songsProps(jam.id)} />
+                                <div key={jam.id} id={jamAnchor(jam.id)} className={anchored}>
+                                    <JamCard jam={jam} from="Jams" isUnderMonth {...songsProps(jam.id)} />
+                                </div>
                             ))}
                         </div>
                     </section>
@@ -150,7 +158,7 @@ export function JamList({
                             {year !== thisYear ? <h3 className="mt-4 mb-2 text-body font-bold text-desk-muted">{year}</h3> : null}
                             <ul className={cn('paper rounded-[4px] px-4', rowList)}>
                                 {inYear.map((jam) => (
-                                    <li key={jam.id}>
+                                    <li key={jam.id} id={jamAnchor(jam.id)} className={anchored}>
                                         <FinishedRow jam={jam} year={year} />
                                     </li>
                                 ))}
