@@ -75,15 +75,6 @@ export function YouLinks({ current, isMarkOnlyWide = false, isBesidePage = false
                 {me?.can_invite ? link('invite', 'Invite someone') : null}
                 {link('notifications', 'Notifications')}
                 {link('preferences', 'Preferences', me && me.tips !== null ? (me.tips ? 'Tips on' : 'Tips off') : undefined)}
-                {me?.is_admin && me.email_confirmed ? (
-                    <li>
-                        {/* The back office is a separate (Filament) app, so a full page load, not a router Link. */}
-                        <a href="/admin" className={rowTap}>
-                            <RowWords title="Admin" detail="Members and the back office, best on a laptop" />
-                            <RowSign kind="away" />
-                        </a>
-                    </li>
-                ) : null}
             </ul>
             <button
                 type="button"
@@ -92,6 +83,19 @@ export function YouLinks({ current, isMarkOnlyWide = false, isBesidePage = false
             >
                 Log out
             </button>
+            {/* Admin is a box of its own, well apart from your pages, so it isn't tapped by mistake while going
+                down the list (agreed 2026-12-30). The back office is a separate (Filament) app, so a full page
+                load, not a router Link. */}
+            {me?.is_admin && me.email_confirmed ? (
+                <ul aria-label="Back office" className="paper mt-6 rounded-[4px] px-4">
+                    <li>
+                        <a href="/admin" className={rowTap}>
+                            <RowWords title="Admin" detail="Members and the back office, best on a laptop" />
+                            <RowSign kind="away" />
+                        </a>
+                    </li>
+                </ul>
+            ) : null}
         </section>
     );
 }

@@ -76,49 +76,53 @@ export function SongPageView({ songId }: { songId: number }) {
 
     return (
         <>
-            <header>
-                <h1 className="text-title text-desk-ink">{song.title}</h1>
-                <p className="mt-1 text-body text-desk-muted">{song.artist}</p>
-            </header>
+            <div className="flex flex-col gap-3 lg:col-start-1">
+                <header>
+                    <h1 className="text-title text-desk-ink">{song.title}</h1>
+                    <p className="mt-1 text-body text-desk-muted">{song.artist}</p>
+                </header>
 
-            <section aria-label={`About ${song.title}`} className="paper flex flex-col gap-3 rounded-[4px] px-4 py-3">
-                {song.is_standard || song.duration_seconds || song.added_by ? (
-                    <div className="flex flex-col">
-                        {song.is_standard ? (
-                            <Fact Icon={StarIcon} className="[&_svg]:text-feature">
-                                Standard
-                            </Fact>
-                        ) : null}
-                        {song.duration_seconds ? <Fact Icon={ClockIcon}>{minutes(song.duration_seconds)}</Fact> : null}
-                        {song.added_by ? (
-                            <Fact Icon={UserIcon}>
-                                Added by {song.added_by.kind === 'you' ? <span className="font-semibold text-you-ink">you</span> : <PersonName person={song.added_by} from={song.title} />}
-                            </Fact>
-                        ) : null}
-                    </div>
-                ) : null}
-                <SongLinks song={song} />
-                {canAdd ? (
-                    <button
-                        type="button"
-                        aria-expanded={line === 'add-to-set'}
-                        data-tray-opener=""
-                        onClick={() => setLine(line === 'add-to-set' ? null : 'add-to-set')}
-                        className={cn(lineButton, 'min-h-12 w-full justify-center border-dashed border-action-quiet text-action-ink')}
-                    >
-                        + Add to one of your sets
-                    </button>
-                ) : null}
-                {line === 'add-to-set' ? <AddToSetLine song={song} onClose={() => setLine(null)} /> : null}
-            </section>
+                <section aria-label={`About ${song.title}`} className="paper flex flex-col gap-3 rounded-[4px] px-4 py-3">
+                    {song.is_standard || song.duration_seconds || song.added_by ? (
+                        <div className="flex flex-col">
+                            {song.is_standard ? (
+                                <Fact Icon={StarIcon} className="[&_svg]:text-feature">
+                                    Standard
+                                </Fact>
+                            ) : null}
+                            {song.duration_seconds ? <Fact Icon={ClockIcon}>{minutes(song.duration_seconds)}</Fact> : null}
+                            {song.added_by ? (
+                                <Fact Icon={UserIcon}>
+                                    Added by {song.added_by.kind === 'you' ? <span className="font-semibold text-you-ink">you</span> : <PersonName person={song.added_by} from={song.title} />}
+                                </Fact>
+                            ) : null}
+                        </div>
+                    ) : null}
+                    <SongLinks song={song} />
+                    {canAdd ? (
+                        <button
+                            type="button"
+                            aria-expanded={line === 'add-to-set'}
+                            data-tray-opener=""
+                            onClick={() => setLine(line === 'add-to-set' ? null : 'add-to-set')}
+                            className={cn(lineButton, 'min-h-12 w-full justify-center border-dashed border-action-quiet text-action-ink')}
+                        >
+                            + Add to one of your sets
+                        </button>
+                    ) : null}
+                    {line === 'add-to-set' ? <AddToSetLine song={song} onClose={() => setLine(null)} /> : null}
+                </section>
+            </div>
 
-            <YourParts song={song} change={change} />
+            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-8">
+                <YourParts song={song} change={change} />
 
-            <DeskSection title="Who knows this song">
-                <WhoCanPlay song={song} />
-            </DeskSection>
+                <DeskSection title="Who knows this song">
+                    <WhoCanPlay song={song} />
+                </DeskSection>
 
-            <SongSets song={song} />
+                <SongSets song={song} />
+            </div>
         </>
     );
 }
@@ -283,23 +287,23 @@ function YourParts({ song, change }: { song: SongPage; change: Change }) {
             <div className="paper rounded-[4px] px-4 py-3">
                 <p className="mb-2 text-detail text-muted">Tap each part you can play on this song.</p>
                 <div className="flex flex-wrap gap-2">
-                {song.offered_parts.map((part) => {
-                    const isYours = song.your_parts.includes(part.id);
+                    {song.offered_parts.map((part) => {
+                        const isYours = song.your_parts.includes(part.id);
 
-                    return (
-                        <button
-                            key={part.id}
-                            type="button"
-                            aria-pressed={isYours}
-                            onClick={() => toggle(part)}
-                            className={cn(chip, isYours ? 'border-you-ink bg-you-soft text-you-ink' : 'border-muted/45')}
-                        >
-                            {isYours ? <CheckIcon className="size-4" aria-hidden="true" /> : null}
-                            {part.name}
-                        </button>
-                    );
-                })}
-            </div>
+                        return (
+                            <button
+                                key={part.id}
+                                type="button"
+                                aria-pressed={isYours}
+                                onClick={() => toggle(part)}
+                                className={cn(chip, isYours ? 'border-you-ink bg-you-soft text-you-ink' : 'border-muted/45')}
+                            >
+                                {isYours ? <CheckIcon className="size-4" aria-hidden="true" /> : null}
+                                {part.name}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
         </DeskSection>
     );
@@ -372,4 +376,3 @@ function AddToSetLine({ song, onClose }: { song: SongPage; onClose: () => void }
         </Tray>
     );
 }
-

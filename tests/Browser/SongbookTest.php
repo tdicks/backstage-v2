@@ -182,3 +182,22 @@ it('lists the sets a song is coming up on and was played in, and opens one (agre
         ->assertPathBeginsWith('/sets/')
         ->assertNoJavaScriptErrors();
 });
+
+it('lays a song out in two columns on a laptop, the song on the left and the rest on the right, and stacks them on a phone (agreed 2026-12-30)', function (): void {
+    $song = Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+    $this->actingAs(User::factory()->create());
+    $where = <<<'JS'
+        (() => {
+            const about = document.querySelector('section[aria-label="About Valerie"]').getBoundingClientRect();
+            const heading = [...document.querySelectorAll('h2')].find((h) => h.textContent.includes('What you play')).getBoundingClientRect();
+            return { beside: heading.left > about.right, under: heading.top > about.bottom };
+        })()
+        JS;
+
+    $laptop = visit("/songbook/{$song->id}")->resize(1440, 900)->assertSee('Who knows this song');
+    expect($laptop->script($where))->toBe(['beside' => true, 'under' => false]);
+
+    $phone = visit("/songbook/{$song->id}")->on()->mobile()->assertSee('Who knows this song');
+    expect($phone->script($where))->toBe(['beside' => false, 'under' => true]);
+    $phone->assertNoJavaScriptErrors();
+});

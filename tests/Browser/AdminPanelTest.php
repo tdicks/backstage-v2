@@ -163,3 +163,13 @@ it('notes a clash in who plays, and lets an admin keep it', function (): void {
         ->screenshot(filename: 'admin-who-plays')
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps Admin in a box of its own on You, apart from your pages, so it is not tapped by mistake (agreed 2026-12-30)', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+
+    $page = visit('/you')->on()->mobile()->assertSee('Preferences');
+
+    expect($page->script('document.querySelector(\'ul[aria-label="Your account"]\').textContent.includes("Admin")'))->toBeFalse()
+        ->and($page->script('document.querySelector(\'ul[aria-label="Back office"] a[href="/admin"]\') !== null'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});
