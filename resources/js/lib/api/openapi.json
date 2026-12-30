@@ -9853,6 +9853,12 @@
                                             "artist": {
                                                 "type": "string"
                                             },
+                                            "reason": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
                                             "open": {
                                                 "type": "array",
                                                 "items": {
@@ -11512,6 +11518,12 @@
                                             },
                                             "artist": {
                                                 "type": "string"
+                                            },
+                                            "reason": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
                                             },
                                             "open": {
                                                 "type": "array",

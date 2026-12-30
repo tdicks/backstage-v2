@@ -55,13 +55,14 @@ class OpenPartsResource extends JsonResource
      * with only the first `$songsShown` songs and how many more there are.
      *
      * @param  Collection<int, Slot>  $slots
-     * @return list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>, more_songs: int}>
+     * @param  array<int, string>|null  $reasons  why each song suits you, by set song id: each song gets `reason` when given
+     * @return list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, reason?: string|null, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>, more_songs: int}>
      */
-    public static function setsFrom(Collection $slots, ?int $me, ?int $songsShown = null): array
+    public static function setsFrom(Collection $slots, ?int $me, ?int $songsShown = null, ?array $reasons = null): array
     {
         return $slots
             ->groupBy(fn (Slot $slot): int => $slot->setSong->set_id)
-            ->map(function (Collection $open) use ($me, $songsShown): array {
+            ->map(function (Collection $open) use ($me, $songsShown, $reasons): array {
                 /** @var Set $set */
                 $set = $open->first()->setSong->set;
 
@@ -83,6 +84,7 @@ class OpenPartsResource extends JsonResource
                             'id' => $songSlots->first()->setSong->id,
                             'title' => $songSlots->first()->setSong->song->title,
                             'artist' => $songSlots->first()->setSong->song->artist,
+                            ...($reasons === null ? [] : ['reason' => $reasons[$songSlots->first()->set_song_id] ?? null]),
                             'open' => $songSlots->map(fn (Slot $slot): array => [
                                 'slot_id' => $slot->id,
                                 'version' => $slot->version,

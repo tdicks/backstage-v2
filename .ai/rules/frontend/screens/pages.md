@@ -52,6 +52,19 @@ seconds (it stays under Reduce Motion). Not blue (lost on the desk) and not ambe
 means you're editing a set); use it for any "you came here for this one" on the desk. A set that's
 gone leaves the page at the top.
 
+### Best for you (agreed 2026-12-30)
+`App\Support\Suggestions\PartSuggestions` scores open parts from someone's own history
+(`PlayerProfile`, four grouped queries per request, nothing stored): knows the song on this part 5,
+played it on this part 4 or another part 2, played the artist 2, a genre or decade they play a lot
+of 1 each (3+ songs and 30% of what they've played), a standard 1, people on the set they've played
+with 0.5 each up to 1 a set, leaving out regulars (in 60% of their last 10 sets). Home's card puts
+sets by their best song first (ties keep the usual order: next jam, most people) and songs by their
+best part, with the heaviest reason in hint purple under each song: "You know this song", "You
+played this song in November", "You played this song on keys", "You’ve played Stevie Wonder
+before", "You play a lot of Soul & Funk", "You play a lot of 70s songs", "A standard". Who you've
+played with is never the reason (nearly everyone has), only a lift. Next: a Preferences switch to
+turn it off, then "Show me something different" and a "Best for you" order on this page.
+
 ## Sets page sections (agreed 2026-12-26, mock-up https://claude.ai/artifact/MUGQ9EnEvukSdDjqkqhrky)
 
 - Yours and Everyone's: **Scheduled** (Tonight, then by month and jam, as before), **Looking for

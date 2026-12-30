@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
@@ -318,7 +318,7 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
                 jam: { id: 4, name: 'Friday jam', starts_on: '2027-01-08', day_word: 'tonight' },
                 people: [person(1, 'Priya Shah'), person(2, 'Sam Reid'), person(3, 'Dee Walsh'), person(4, 'Ollie Park')],
                 songs: [
-                    { id: 21, title: 'Superstition', artist: 'Stevie Wonder', open: [{ slot_id: 5, version: 2, part_id: 3, part: 'Bass', short_part: null }] },
+                    { id: 21, title: 'Superstition', artist: 'Stevie Wonder', reason: 'You know this song', open: [{ slot_id: 5, version: 2, part_id: 3, part: 'Bass', short_part: null }] },
                 ],
                 more_songs: 1,
             },
@@ -352,6 +352,13 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         expect(screen.getByText('Friday jam, Fri 8 Jan 2027')).toBeInTheDocument();
         expect(screen.getByText('Looking for performers')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: '1 more song' })).toHaveAttribute('href', '/parts#set-2');
+    });
+
+    it('says why a song suits you under it, and nothing when there’s no reason (agreed 2026-12-30)', async () => {
+        await renderHome(home({ gaps }));
+
+        expect(within(screen.getByRole('list', { name: "Songs in Priya's set" })).getByText('You know this song')).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Songs in Motown medley' }).querySelector('.text-hint-ink')).toBeNull();
     });
 
     it("unfolds a set's faces to the names on their own, apart from the set's link", async () => {

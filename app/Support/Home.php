@@ -11,6 +11,8 @@ use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\SwapAsk;
 use App\Models\User;
+use App\Support\Suggestions\PartSuggestions;
+use App\Support\Suggestions\PlayerProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Home
 {
-    public function __construct(private OpenParts $openParts) {}
+    public function __construct(private OpenParts $openParts, private PartSuggestions $suggestions) {}
 
     /** Sets Home's "Parts you could play" shows (agreed 2026-12-28); the rest are on the page of their own. */
     public const int GAP_SETS_SHOWN = 2;
@@ -142,19 +144,37 @@ class Home
 
     /**
      * Open parts you play that you could put your name in now, the same as Parts you could play
-     * (`OpenParts`) on your parts only: soonest jam first, then sets looking for performers.
+     * (`OpenParts`) on your parts only, best for you first (agreed 2026-12-30): what you know and
+     * have played, with one line saying why under each song (by set song id).
      *
-     * @return Collection<int, Slot>
+     * Sets come with their best score (`set_scores`, by set id) for Home to order them by, ties
+     * keeping the usual order.
+     *
+     * @return array{slots: Collection<int, Slot>, reasons: array<int, string>, set_scores: array<int, float>}
      */
-    public function gaps(User $user, Person $person): Collection
+    public function gaps(User $user, Person $person): array
     {
         $partIds = DB::table('person_parts')->where('person_id', $person->id)->pluck('part_id')->map(fn ($id): int => (int) $id)->all();
 
         if ($partIds === []) {
-            return new Collection;
+            return ['slots' => new Collection, 'reasons' => [], 'set_scores' => []];
         }
 
-        return new Collection($this->openParts->for($user, $person)->filter(fn (Slot $slot): bool => in_array($slot->part_id, $partIds, true))->values()->all());
+        $slots = new Collection($this->openParts->for($user, $person)->filter(fn (Slot $slot): bool => in_array($slot->part_id, $partIds, true))->values()->all());
+        $scores = $this->suggestions->score($slots, PlayerProfile::for($person), $person->id);
+        $reasons = [];
+
+        foreach ($slots->sortByDesc(fn (Slot $slot): float => $scores[$slot->id]['score']) as $slot) {
+            $reasons[$slot->set_song_id] ??= $scores[$slot->id]['reason'];
+        }
+
+        return [
+            'slots' => new Collection(PartSuggestions::bestFirst($slots, $scores)->all()),
+            'reasons' => array_filter($reasons, fn (?string $reason): bool => $reason !== null),
+            'set_scores' => $slots->groupBy(fn (Slot $slot): int => $slot->setSong->set_id)
+                ->map(fn (Collection $open): float => (float) $open->max(fn (Slot $slot): float => $scores[$slot->id]['score']))
+                ->all(),
+        ];
     }
 
     /**

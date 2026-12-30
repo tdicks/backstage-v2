@@ -2104,6 +2104,7 @@ export interface components {
                     id: number;
                     title: string;
                     artist: string;
+                    reason?: string | null;
                     open: {
                         slot_id: number;
                         version: number;
@@ -2473,6 +2474,7 @@ export interface components {
                     id: number;
                     title: string;
                     artist: string;
+                    reason?: string | null;
                     open: {
                         slot_id: number;
                         version: number;

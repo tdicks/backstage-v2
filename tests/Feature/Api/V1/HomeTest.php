@@ -3,6 +3,7 @@
 use App\Enums\AttendanceStatus;
 use App\Enums\NoticeType;
 use App\Models\Attendance;
+use App\Models\Capability;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Part;
@@ -134,6 +135,25 @@ describe('gaps you could fill', function (): void {
             ->assertJsonPath('data.gaps.sets.*.name', ["Priya's set", $wanted->setSong->set->name])
             ->assertJsonPath('data.gaps.sets.0.songs.0.title', 'Superstition')
             ->assertJsonPath('data.gaps.sets.0.songs.0.open.0.slot_id', $first->id);
+    });
+
+    it('puts what suits you first, with one line saying why under each song (agreed 2026-12-30)', function (): void {
+        $jo = homeMember('Jo', ['keys']);
+        $next = Jam::factory()->create(['starts_on' => now()->addDay()->toDateString()]);
+        $later = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+        $soon = Set::factory()->for($next)->create(['name' => 'Soon']);
+        Slot::factory()->for(songOnSet($soon, 'Hey Ya!'))->forPart('keys')->free()->create();
+        $yours = Set::factory()->for($later)->create(['name' => 'Funk o’clock']);
+        Slot::factory()->for(songOnSet($yours, 'Le Freak'))->forPart('keys')->free()->create();
+        $known = songOnSet($yours, 'Superstition', 2);
+        Slot::factory()->for($known)->forPart('keys')->free()->create();
+        Capability::factory()->for($jo->person)->for($known->song)->forPart('keys')->create();
+
+        $this->actingAs($jo)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.gaps.sets.*.name', ['Funk o’clock', 'Soon'])
+            ->assertJsonPath('data.gaps.sets.0.songs.*.title', ['Superstition', 'Le Freak'])
+            ->assertJsonPath('data.gaps.sets.0.songs.*.reason', ['You know this song', null])
+            ->assertJsonPath('data.gaps.sets.1.songs.0.reason', null);
     });
 
     it('shows two sets, your next jam first with the most people, two songs each (agreed 2026-12-28)', function (): void {

@@ -45,7 +45,7 @@ export function useSignUpInPlace() {
     return { taken, signUp, isBusy: write.isPending };
 }
 
-/** A set's songs with an open part: title and artist, then the sheet's free-part notes. */
+/** A set's songs with an open part: title, artist and why it suits you, then the sheet's free-part notes. */
 export function OpenSongs({
     set,
     songs = set.songs,
@@ -67,7 +67,9 @@ export function OpenSongs({
                 <li key={song.id} className="flex items-center justify-between gap-3 border-t border-rule py-2">
                     <span className="min-w-0">
                         <b className="block font-semibold">{song.title}</b>
-                        <span className="text-detail text-muted">{song.artist}</span>
+                        <span className="block text-detail text-muted">{song.artist}</span>
+                        {/* Why it suits you, in hint purple (agreed 2026-12-30); only on Home for now. */}
+                        {song.reason ? <span className="block text-detail text-hint-ink">{song.reason}</span> : null}
                     </span>
                     <span className="flex flex-none gap-1.5">
                         {song.open.map((slot) =>
