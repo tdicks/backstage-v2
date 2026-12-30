@@ -275,74 +275,79 @@ export function SetsView({
         );
     }
 
+    // On a laptop two columns (agreed 2026-12-30, board M of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
+    // finding, filters and order on the left, the sets on the right.
     return (
-        <section className="flex flex-col gap-3">
-            <div className="flex items-center">
-                <h1 className="text-title text-desk-ink">Sets</h1>
-                <NewSetPlus
-                    label="Plan a set"
-                    onClick={() => {
-                        type('');
-                        if (filter === 'everyone' || filter === 'past') {
-                            onFilterChange('yours');
-                        }
-                        setIsPlanning(true);
-                    }}
+        <section className="flex flex-col gap-3 lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-x-8">
+            <div className="flex flex-col gap-3">
+                <div className="flex items-center">
+                    <h1 className="text-title text-desk-ink">Sets</h1>
+                    <NewSetPlus
+                        label="Plan a set"
+                        onClick={() => {
+                            type('');
+                            if (filter === 'everyone' || filter === 'past') {
+                                onFilterChange('yours');
+                            }
+                            setIsPlanning(true);
+                        }}
+                    />
+                </div>
+                <SearchBox label="Find a set" value={typed} onChange={type} placeholder="Find a set or a song" />
+                <FilterPills
+                    label="Show"
+                    pills={filters.map((each) => ({
+                        value: each.filter,
+                        label: each.label,
+                        count: each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? data?.plannedCount : undefined,
+                    }))}
+                    value={filter}
+                    onChange={onFilterChange}
+                    isListOnWide
                 />
-            </div>
-            <SearchBox label="Find a set" value={typed} onChange={type} placeholder="Find a set or a song" />
-            <FilterPills
-                label="Sets"
-                pills={filters.map((each) => ({
-                    value: each.filter,
-                    label: each.label,
-                    count: each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? data?.plannedCount : undefined,
-                }))}
-                value={filter}
-                onChange={onFilterChange}
-            />
-            {!isSearching && filter !== 'past' && data !== undefined && data.sets.length > 0 ? (
-                <>
-                    <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
-                        <span className="text-desk-muted">{data.sets.length === 1 ? '1 set' : `${data.sets.length} sets`}</span>
-                        <button
-                            type="button"
-                            aria-expanded={isChoosingOrder}
-                            aria-label={`Order: ${orderLabel}`}
-                            onClick={() => setIsChoosingOrder((open) => !open)}
-                            className={cn(
-                                'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
-                                isChoosingOrder && 'no-underline',
-                            )}
-                        >
-                            {orderLabel}
-                            <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
-                        </button>
-                    </div>
-                    {isChoosingOrder ? (
-                        <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
-                            {orders.map((each) => (
-                                <button
-                                    key={each.order}
-                                    type="button"
-                                    aria-pressed={order === each.order}
-                                    onClick={() => {
-                                        setIsChoosingOrder(false);
-                                        onOrderChange?.(each.order);
-                                    }}
-                                    className={cn(
-                                        'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
-                                        order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
-                                    )}
-                                >
-                                    {each.label}
-                                </button>
-                            ))}
+                {!isSearching && filter !== 'past' && data !== undefined && data.sets.length > 0 ? (
+                    <>
+                        <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
+                            <span className="text-desk-muted">{data.sets.length === 1 ? '1 set' : `${data.sets.length} sets`}</span>
+                            <button
+                                type="button"
+                                aria-expanded={isChoosingOrder}
+                                aria-label={`Order: ${orderLabel}`}
+                                onClick={() => setIsChoosingOrder((open) => !open)}
+                                className={cn(
+                                    'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                    isChoosingOrder && 'no-underline',
+                                )}
+                            >
+                                {orderLabel}
+                                <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
+                            </button>
                         </div>
-                    ) : null}
-                </>
-            ) : null}
-            {body}
+                        {isChoosingOrder ? (
+                            <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
+                                {orders.map((each) => (
+                                    <button
+                                        key={each.order}
+                                        type="button"
+                                        aria-pressed={order === each.order}
+                                        onClick={() => {
+                                            setIsChoosingOrder(false);
+                                            onOrderChange?.(each.order);
+                                        }}
+                                        className={cn(
+                                            'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                            order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
+                                        )}
+                                    >
+                                        {each.label}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : null}
+                    </>
+                ) : null}
+            </div>
+            <div className="flex flex-col gap-3 lg:pt-1">{body}</div>
         </section>
     );
 }
@@ -384,7 +389,7 @@ function ComingUp({ sets }: { sets: ListedSet[] }) {
                                         <TicketIcon className="size-4 flex-none" aria-hidden="true" />
                                         {label}
                                     </h3>
-                                    <ul aria-label={label} className="flex flex-col gap-4">
+                                    <ul aria-label={label} className={setGrid}>
                                         {onJam.map((set) => (
                                             <li key={set.id}>
                                                 <SetCard set={set} isUnderJam />
@@ -401,6 +406,9 @@ function ComingUp({ sets }: { sets: ListedSet[] }) {
     );
 }
 
+/** Sets one under another on a phone, two across on a laptop (agreed 2026-12-30). */
+const setGrid = 'flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start';
+
 function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
     return (
         <>
@@ -412,7 +420,7 @@ function Group({ title, sets }: { title: string; sets: ListedSet[] }) {
 
 function SetList({ label, sets, isUnderJam = false }: { label: string; sets: ListedSet[]; isUnderJam?: boolean }) {
     return (
-        <ul aria-label={label} className="flex flex-col gap-4">
+        <ul aria-label={label} className={setGrid}>
             {sets.map((set) => (
                 <li key={set.id}>
                     <SetCard set={set} isUnderJam={isUnderJam} />

@@ -28,7 +28,7 @@ function SetsPage() {
     const navigate = Route.useNavigate();
 
     return (
-        <div className="mx-auto w-full max-w-[45rem]">
+        <div className="mx-auto w-full max-w-[45rem] lg:max-w-none">
             <SetsView
                 filter={filter}
                 onFilterChange={(next) => void navigate({ search: (current) => ({ ...current, filter: next === 'yours' ? undefined : next }), replace: true })}

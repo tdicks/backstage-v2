@@ -139,3 +139,26 @@ it('finds sets by name and songs by title, each opening its set', function (): v
 
     expect($soul->exists)->toBeTrue();
 });
+
+it('lays Sets out in two columns on a laptop, finding and filters on the left and sets two across on the right, and stacks them on a phone (agreed 2026-12-30)', function (): void {
+    $me = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
+    Set::factory()->for($jam)->create(['name' => 'Early doors', 'owner_person_id' => $me->person->id]);
+    Set::factory()->for($jam)->create(['name' => 'Heavy hour', 'owner_person_id' => $me->person->id]);
+    $this->actingAs($me);
+    $where = <<<'JS'
+        (() => {
+            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+            const find = box('input[placeholder="Find a set or a song"]');
+            const cards = [...document.querySelectorAll('a[href^="/sets/"]')].filter((link) => link.closest('li')).map((link) => link.closest('li').getBoundingClientRect());
+            return { besideFind: cards[0].left > find.right, twoAcross: cards[1].left > cards[0].right && cards[1].top === cards[0].top };
+        })()
+        JS;
+
+    $laptop = visit('/sets')->resize(1440, 900)->assertSee('Heavy hour');
+    expect($laptop->script($where))->toBe(['besideFind' => true, 'twoAcross' => true]);
+
+    $phone = visit('/sets')->on()->mobile()->assertSee('Heavy hour');
+    expect($phone->script($where))->toBe(['besideFind' => false, 'twoAcross' => false]);
+    $phone->assertNoJavaScriptErrors();
+});
