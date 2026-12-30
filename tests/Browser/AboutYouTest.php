@@ -56,3 +56,36 @@ it('shows your photo on You and About you, and removes it with Undo', function (
 
     expect($user->person->fresh()->photo_path)->toBe($path);
 });
+
+it('puts You beside each of your pages on a laptop, with the open one marked, and keeps the list on a phone (agreed 2026-12-30)', function (): void {
+    $this->actingAs(User::factory()->create(['name' => 'Alex Rivera']));
+
+    $page = visit('/you')
+        ->resize(1440, 900)
+        ->assertSee('Your details')
+        ->assertVisible('main input[value="Alex Rivera"]')
+        ->click('main a[href="/you/about"]')
+        ->assertPathIs('/you/about')
+        ->assertPresent('main h1:text-is("About you")')
+        ->assertAttribute('main a[href="/you/about"]', 'aria-current', 'page');
+
+    $places = $page->script(<<<'JS'
+        (() => {
+            const list = document.querySelector('ul[aria-label="Your account"]').getBoundingClientRect();
+            const title = document.querySelector('main h1').getBoundingClientRect();
+            return { isBeside: list.right < title.left, listShare: Math.round((list.width / document.querySelector('main').getBoundingClientRect().width) * 100) };
+        })()
+        JS);
+
+    expect($places['isBeside'])->toBeTrue()
+        ->and($places['listShare'])->toBeGreaterThan(25)->toBeLessThan(36);
+
+    visit('/you/about')
+        ->on()->mobile()
+        ->assertVisible('main h1:text-is("About you")')
+        ->assertMissing('ul[aria-label="Your account"]')
+        ->navigate('/you')
+        ->assertVisible('ul[aria-label="Your account"]')
+        ->assertMissing('main input[value="Alex Rivera"]')
+        ->assertNoJavaScriptErrors();
+});

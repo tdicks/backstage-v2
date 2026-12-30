@@ -650,3 +650,10 @@ html:active-view-transition-type(across)::view-transition-old(root) {
         animation: none;
     }
 }
+
+/* You's column holds still on a laptop while the page beside it changes (agreed 2026-12-30). */
+@media (width >= 64rem) {
+    .stays-put-you {
+        view-transition-name: you-links;
+    }
+}

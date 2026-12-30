@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { BackLink } from '@/components/BackLink';
+import { YouPage } from '@/features/you/YouLinks';
 import { meQueryOptions } from '@/features/auth/queries';
 import { YourDetailsView } from '@/features/you/YourDetailsView';
 
@@ -26,9 +26,7 @@ function DetailsPage() {
     const said = email ? linkSays[email] : link ? linkSays[link] : null;
 
     return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
-            <BackLink to="/you" label="You" />
-            <h1 className="text-title text-desk-ink">Your details</h1>
+        <YouPage place="details" title="Your details">
             {me ? (
                 <YourDetailsView
                     me={me}
@@ -41,6 +39,6 @@ function DetailsPage() {
                     }
                 />
             ) : null}
-        </div>
+        </YouPage>
     );
 }

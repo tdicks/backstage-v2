@@ -585,7 +585,8 @@ export function HomeView({ home }: { home: Home }) {
             <TitleWithTips button={tips.button}>
                 <h1 className="text-title text-desk-ink">{firstName ? `Hey, ${firstName}` : 'Hey'}</h1>
             </TitleWithTips>
-            {tips.note}
+            {/* On a laptop the tips note is as wide as the left column, not across both. */}
+            {tips.note ? <div className="lg:w-[calc(100%-27rem)]">{tips.note}</div> : null}
             {/* On laptops, what's happening runs down the right and the rest stays on the left (agreed
                 2026-12-29, board F of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu). On phones the left
                 column's wrapper steps aside (`contents`), so the order is the same as it always was. */}

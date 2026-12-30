@@ -172,6 +172,13 @@ without going further than that (no handwriting, no torn edges).
   main button), and a wide one for what belongs to it (a jam's sets and songs). Home is the
   exception: its cards on the left, What's happening down the right. On phones the columns stack
   in the same order as before (`contents` wrappers and `order`, never a second copy).
+  You (agreed 2026-12-30, board I): You's column (title, face, the list of your pages, Log out) takes
+  a third on the left of each of your pages (`YouPage`, `YouLinks`), with the open page's row
+  darker, an ink bar on its left and no ›; the page takes two thirds, its title still the page's h1
+  at section size. You itself shows Your details on the right. Phones: You is the list, each page has
+  "‹ You". Done or planned next, in order: a set, a song (title, links and "+ Add to one of your
+  sets" on the left; What you play, Who knows this song and its sets on the right), a person, then
+  Sets, Songbook, Parts you could play, Jams (cards in a grid) and the people lists.
 - Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part
   labels on slots are full strength.
 - One faint ruled line (`border-rule`) inside a set: under its facts once open, between songs and
