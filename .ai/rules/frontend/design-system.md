@@ -181,7 +181,7 @@ without going further than that (no handwriting, no torn edges).
   your sets") on the left; What you play, Who knows this song and Sets on the right. Admin on You is a
   box of its own between your pages and Log out (agreed 2026-12-30). A person (board L): "‹ People" and their card on the left; Coming up and how many sets
   they've been on to the right. Lists (agreed 2026-12-30, boards M–R): title, finding, filters (a list under "Show", via
-  FilterPills isListOnWide) and order on the left, 21rem; results on the right, cards two across. Sets (one column; each set shows its first three songs with your parts and the free ones, board S2) and Songbook are done (the Songbook's A–Z moves under the
+  FilterPills isListOnWide) and order on the left, 21rem; results on the right, cards two across. Sets (one column; each set shows its first three songs with your parts and the free ones, board S2), Songbook and Parts you could play (one column, like Sets) are done (the Songbook's A–Z moves under the
   order, via useIsLaptop; a letter or artist with one song keeps its card's width). Planned next, in order: a song (done) (title, links and "+ Add to one of your
   sets" on the left; What you play, Who knows this song and its sets on the right), a person, then
   Sets, Songbook, Parts you could play, Jams (cards in a grid) and the people lists.

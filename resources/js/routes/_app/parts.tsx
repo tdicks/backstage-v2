@@ -28,9 +28,13 @@ function PartsPage() {
     const navigate = Route.useNavigate();
 
     return (
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3">
-            <BackLink to="/" label="Home" />
-            <h1 className="text-title text-desk-ink">Parts you could play</h1>
+        // On a laptop two columns (agreed 2026-12-30, boards O and S2 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
+        // the title, which parts and the order on the left, the sets one under another on the right.
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 lg:grid lg:max-w-none lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+            <div className="flex flex-col gap-3 lg:col-start-1">
+                <BackLink to="/" label="Home" />
+                <h1 className="text-title text-desk-ink">Parts you could play</h1>
+            </div>
             <PartsView
                 part={part ?? null}
                 order={order}

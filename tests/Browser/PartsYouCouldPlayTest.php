@@ -69,3 +69,29 @@ it('opens from Home, signs you up from a note that stays put, and sorts by peopl
         ->assertDontSee('Superstition')
         ->assertNoJavaScriptErrors();
 });
+
+it('puts which parts on the left on a laptop and the sets on the right, one under another, and stacks them on a phone (agreed 2026-12-30)', function (): void {
+    $jo = User::factory()->create();
+    $jo->person->parts()->sync(Part::query()->where('key', 'keys')->pluck('id'));
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addDays(3)->toDateString()]);
+    foreach (['Soul corner', 'Late shift'] as $position => $name) {
+        $set = Set::factory()->for($jam)->create(['name' => $name, 'position' => $position + 1]);
+        Slot::factory()->for(SetSong::factory()->for($set)->for(Song::factory()->create())->create())->forPart('keys')->free()->create();
+    }
+    $this->actingAs($jo);
+    $where = <<<'JS'
+        (() => {
+            const parts = document.querySelector('[role="tablist"][aria-label="Parts"]').getBoundingClientRect();
+            const first = document.querySelector('article[aria-label="Soul corner"]').getBoundingClientRect();
+            const second = document.querySelector('article[aria-label="Late shift"]').getBoundingClientRect();
+            return { beside: first.left > parts.right, oneColumn: second.top > first.bottom };
+        })()
+        JS;
+
+    $laptop = visit('/parts')->resize(1440, 900)->assertSee('Late shift');
+    expect($laptop->script($where))->toBe(['beside' => true, 'oneColumn' => true]);
+
+    $phone = visit('/parts')->on()->mobile()->assertSee('Late shift');
+    expect($phone->script($where))->toBe(['beside' => false, 'oneColumn' => true]);
+    $phone->assertNoJavaScriptErrors();
+});

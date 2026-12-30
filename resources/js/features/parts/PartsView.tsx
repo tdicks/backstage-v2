@@ -32,10 +32,7 @@ export function filteredSets(data: OpenParts, partId: number | null): OpenSet[] 
     const matches = (slot: OpenSlot) => (partId === null ? yours.size === 0 || yours.has(slot.part_id) : slot.part_id === partId);
 
     return data.sets
-        .map((set) => ({
-            ...set,
-            songs: set.songs.map((song) => ({ ...song, open: song.open.filter(matches) })).filter((song) => song.open.length > 0),
-        }))
+        .map((set) => ({ ...set, songs: set.songs.map((song) => ({ ...song, open: song.open.filter(matches) })).filter((song) => song.open.length > 0) }))
         .filter((set) => set.songs.length > 0);
 }
 
@@ -88,88 +85,92 @@ export function PartsView({
 
     return (
         <>
-            <FilterPills
-                label="Parts"
-                pills={[
-                    ...(yourParts.length > 0
-                        ? [{ value: 'yours', label: 'Your parts', count: yourParts.reduce((sum, each) => sum + each.open, 0) }]
-                        : [{ value: 'yours', label: 'All parts' }]),
-                    ...data.parts.map((each, index) => ({
-                        value: String(each.id),
-                        label: each.name,
-                        count: each.open,
-                        isAfterRule: yourParts.length > 0 && !each.is_yours && (index === 0 || data.parts[index - 1]?.is_yours === true),
-                    })),
-                ]}
-                value={chosen === null ? 'yours' : String(chosen)}
-                onChange={(value) => onChange({ part: value === 'yours' ? null : Number(value), order })}
-            />
-            {sets.length > 0 ? (
-                <>
-                    <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
-                        <span className="text-desk-muted">
-                            {counted(sets.length, 'set', 'sets')} · {counted(partsCount, 'part', 'parts')}
-                        </span>
-                        <button
-                            type="button"
-                            aria-expanded={isChoosingOrder}
-                            aria-label={`Order: ${orderLabel}`}
-                            onClick={() => setIsChoosingOrder((open) => !open)}
-                            className={cn(
-                                'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
-                                isChoosingOrder && 'no-underline',
-                            )}
-                        >
-                            {orderLabel}
-                            <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
-                        </button>
-                    </div>
-                    {isChoosingOrder ? (
-                        <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
-                            {orders.map((each) => (
-                                <button
-                                    key={each.order}
-                                    type="button"
-                                    aria-pressed={order === each.order}
-                                    onClick={() => {
-                                        setIsChoosingOrder(false);
-                                        onChange({ part: chosen, order: each.order });
-                                    }}
-                                    className={cn(
-                                        'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
-                                        order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
-                                    )}
-                                >
-                                    {each.label}
-                                </button>
-                            ))}
+            <div className="flex flex-col gap-3 lg:col-start-1">
+                <FilterPills
+                    label="Parts"
+                    pills={[
+                        ...(yourParts.length > 0
+                            ? [{ value: 'yours', label: 'Your parts', count: yourParts.reduce((sum, each) => sum + each.open, 0) }]
+                            : [{ value: 'yours', label: 'All parts' }]),
+                        ...data.parts.map((each, index) => ({
+                            value: String(each.id),
+                            label: each.name,
+                            count: each.open,
+                            isAfterRule: yourParts.length > 0 && !each.is_yours && (index === 0 || data.parts[index - 1]?.is_yours === true),
+                        })),
+                    ]}
+                    value={chosen === null ? 'yours' : String(chosen)}
+                    onChange={(value) => onChange({ part: value === 'yours' ? null : Number(value), order })}
+                    isListOnWide
+                />
+                {sets.length > 0 ? (
+                    <>
+                        <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
+                            <span className="text-desk-muted">
+                                {counted(sets.length, 'set', 'sets')} · {counted(partsCount, 'part', 'parts')}
+                            </span>
+                            <button
+                                type="button"
+                                aria-expanded={isChoosingOrder}
+                                aria-label={`Order: ${orderLabel}`}
+                                onClick={() => setIsChoosingOrder((open) => !open)}
+                                className={cn(
+                                    'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                    isChoosingOrder && 'no-underline',
+                                )}
+                            >
+                                {orderLabel}
+                                <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
+                            </button>
                         </div>
-                    ) : null}
-                </>
-            ) : (
-                <p className="paper rounded-[4px] px-4 py-4 text-body text-muted">No open parts right now.</p>
-            )}
-            {isByJam ? (
-                <>
-                    {byJam(onJams).map((group) => (
-                        <section key={group.jamId} aria-label={group.heading} className="flex flex-col gap-2">
-                            <DeskHeading detail={group.date}>{group.name}</DeskHeading>
-                            {group.sets.map(card)}
-                        </section>
-                    ))}
-                    {looking.length > 0 ? (
-                        <section aria-labelledby="looking" className="mt-3 flex flex-col gap-2 border-t border-desk-muted/20 pt-4">
-                            <h2 id="looking" className="text-section text-desk-ink">
-                                Looking for performers
-                            </h2>
-                            <p className="-mt-1 text-detail text-desk-muted">Not on a jam yet. You’ll play when the set is put on a jam.</p>
-                            {looking.map(card)}
-                        </section>
-                    ) : null}
-                </>
-            ) : (
-                <div className="flex flex-col gap-2">{sets.map(card)}</div>
-            )}
+                        {isChoosingOrder ? (
+                            <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
+                                {orders.map((each) => (
+                                    <button
+                                        key={each.order}
+                                        type="button"
+                                        aria-pressed={order === each.order}
+                                        onClick={() => {
+                                            setIsChoosingOrder(false);
+                                            onChange({ part: chosen, order: each.order });
+                                        }}
+                                        className={cn(
+                                            'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                            order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
+                                        )}
+                                    >
+                                        {each.label}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : null}
+                    </>
+                ) : null}
+            </div>
+            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                {sets.length === 0 ? <p className="paper rounded-[4px] px-4 py-4 text-body text-muted">No open parts right now.</p> : null}
+                {isByJam ? (
+                    <>
+                        {byJam(onJams).map((group) => (
+                            <section key={group.jamId} aria-label={group.heading} className="flex flex-col gap-2">
+                                <DeskHeading detail={group.date}>{group.name}</DeskHeading>
+                                {group.sets.map(card)}
+                            </section>
+                        ))}
+                        {looking.length > 0 ? (
+                            <section aria-labelledby="looking" className="mt-3 flex flex-col gap-2 border-t border-desk-muted/20 pt-4">
+                                <h2 id="looking" className="text-section text-desk-ink">
+                                    Looking for performers
+                                </h2>
+                                <p className="-mt-1 text-detail text-desk-muted">Not on a jam yet. You’ll play when the set is put on a jam.</p>
+                                {looking.map(card)}
+                            </section>
+                        ) : null}
+                    </>
+                ) : (
+                    <div className="flex flex-col gap-2">{sets.map(card)}</div>
+                )}
+            </div>
         </>
     );
 }
