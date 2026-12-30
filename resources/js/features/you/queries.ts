@@ -1,4 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { authKeys, type Me } from '@/features/auth/queries';
+import { homeKeys } from '@/features/home/queries';
 import { api, ensureCsrfCookie, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { subscribe, unsubscribe } from './phone';
@@ -88,4 +90,32 @@ export async function turnOffPhone(): Promise<void> {
 
 export function useTurnOffPhone() {
     return useMutation({ mutationKey: ['me', 'phone', 'off'], mutationFn: turnOffPhone });
+}
+
+/**
+ * Suggestions from what you've played on or off (agreed 2026-12-30): shows at once, puts it back if
+ * the save fails, and Home's parts are worked out again.
+ */
+export function useSetSuggestions() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: ['me', 'suggestions'],
+        mutationFn: async (on: boolean): Promise<Me> => {
+            await ensureCsrfCookie();
+
+            return unwrap(await api.PUT('/me/suggestions', { body: { on } })).data;
+        },
+        onMutate: (on) => {
+            const before = queryClient.getQueryData<Me>(authKeys.me());
+            queryClient.setQueryData<Me>(authKeys.me(), (me) => (me ? { ...me, suggestions: on } : me));
+
+            return { before };
+        },
+        onError: (_error, _on, context) => queryClient.setQueryData(authKeys.me(), context?.before),
+        onSuccess: (me) => {
+            queryClient.setQueryData(authKeys.me(), me);
+            void queryClient.invalidateQueries({ queryKey: homeKeys.home() });
+        },
+    });
 }

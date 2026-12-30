@@ -13,7 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class MeResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, email: string, pending_email: string|null, email_confirmed: bool, confirm_by: string|null, locked: bool, invited: bool, has_password: bool, can_invite: bool, is_admin: bool, is_guest: bool, person_id: int, bio: string|null, photo_url: string|null, show_in_people: bool, parts: array<int, array{id: int, name: string}>, tips: bool|null, tips_seen: array<int, string>}
+     * @return array{id: int, name: string, email: string, pending_email: string|null, email_confirmed: bool, confirm_by: string|null, locked: bool, invited: bool, has_password: bool, can_invite: bool, is_admin: bool, is_guest: bool, person_id: int, bio: string|null, photo_url: string|null, show_in_people: bool, parts: array<int, array{id: int, name: string}>, tips: bool|null, tips_seen: array<int, string>, suggestions: bool}
      */
     public function toArray(Request $request): array
     {
@@ -37,6 +37,7 @@ class MeResource extends JsonResource
             'parts' => $this->resource->loadMissing('person')->person->parts()->orderBy('position')->get(['parts.id', 'parts.name'])->map(fn (Part $part): array => ['id' => $part->id, 'name' => $part->name])->all(),
             'tips' => $this->tips,
             'tips_seen' => array_values($this->tips_seen ?? []),
+            'suggestions' => (bool) $this->suggestions,
         ];
     }
 }

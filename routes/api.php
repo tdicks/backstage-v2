@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\SongbookController;
 use App\Http\Controllers\Api\V1\SongController;
 use App\Http\Controllers\Api\V1\SongLookupController;
 use App\Http\Controllers\Api\V1\SongPartController;
+use App\Http\Controllers\Api\V1\SuggestionsController;
 use App\Http\Controllers\Api\V1\SwapAskController;
 use App\Http\Controllers\Api\V1\SwapBackController;
 use App\Http\Controllers\Api\V1\TakeNameOffController;
@@ -83,6 +84,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('me/notifications', [NotificationSettingsController::class, 'show'])->name('me.notifications.show');
         Route::put('me/notifications', [NotificationSettingsController::class, 'update'])->name('me.notifications.update');
         Route::put('me/tips', [TipsController::class, 'update'])->name('me.tips.update');
+        Route::put('me/suggestions', [SuggestionsController::class, 'update'])->name('me.suggestions.update');
         Route::post('me/tips/seen', [TipsController::class, 'seen'])->name('me.tips.seen');
         Route::delete('me/tips/seen', [TipsController::class, 'again'])->name('me.tips.again');
         Route::post('me/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('me.push-subscriptions.store');

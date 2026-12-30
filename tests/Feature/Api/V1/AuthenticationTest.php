@@ -30,6 +30,7 @@ it('logs in with a valid email and password', function (): void {
             'parts' => [],
             'tips' => null,
             'tips_seen' => [],
+            'suggestions' => true,
         ]]);
 
     $this->assertAuthenticatedAs($user, 'web');

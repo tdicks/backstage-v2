@@ -308,3 +308,26 @@ it('says which words in a notice to show in bold', function (): void {
         ->assertJsonPath('data.since.0.text', 'Priya signed up for keys on Jolene')
         ->assertJsonPath('data.since.0.bold', ['Priya', 'keys', 'Jolene']);
 });
+
+it('lists the parts you play soonest jam first, with no reasons, when suggestions are off (agreed 2026-12-30)', function (): void {
+    $jo = homeMember('Jo', ['keys']);
+    $jo->forceFill(['suggestions' => false])->save();
+    $soon = Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addDay()->toDateString()]))->create(['name' => 'Soon']);
+    Slot::factory()->for(songOnSet($soon, 'Hey Ya!'))->forPart('keys')->free()->create();
+    $known = songOnSet(Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]))->create(['name' => 'Later']), 'Superstition');
+    Slot::factory()->for($known)->forPart('keys')->free()->create();
+    Capability::factory()->for($jo->person)->for($known->song)->forPart('keys')->create();
+
+    $this->actingAs($jo)->getJson(route('api.v1.home'))
+        ->assertJsonPath('data.gaps.sets.*.name', ['Soon', 'Later'])
+        ->assertJsonPath('data.gaps.sets.1.songs.0.reason', null);
+});
+
+it('turns suggestions from what you’ve played off and on in Preferences', function (): void {
+    $jo = homeMember('Jo');
+
+    $this->actingAs($jo)->getJson(route('api.v1.me'))->assertJsonPath('data.suggestions', true);
+    $this->actingAs($jo)->putJson(route('api.v1.me.suggestions.update'), ['on' => false])->assertOk()->assertJsonPath('data.suggestions', false);
+    expect($jo->fresh()->suggestions)->toBeFalse();
+    $this->actingAs($jo)->putJson(route('api.v1.me.suggestions.update'), ['on' => 'maybe'])->assertUnprocessable();
+});

@@ -44,6 +44,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'removed_at' => null,
         'tips' => null,
         'tips_seen' => null,
+        'suggestions' => true,
     ];
 
     /** @use HasFactory<UserFactory> */
@@ -65,6 +66,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'notification_settings' => 'array',
             'tips' => 'boolean',
             'tips_seen' => 'array',
+            'suggestions' => 'boolean',
         ];
     }
 

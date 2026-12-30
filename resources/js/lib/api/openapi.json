@@ -6203,6 +6203,70 @@
                 }
             }
         },
+        "/me/suggestions": {
+            "put": {
+                "operationId": "v1.me.suggestions.update",
+                "summary": "Suggestions on or off",
+                "tags": [
+                    "Suggestions"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSuggestionsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`MeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/MeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/slots/{slot}/swap-asks": {
             "post": {
                 "operationId": "v1.slots.swap-asks.store",
@@ -10913,6 +10977,9 @@
                     "tips_seen": {
                         "type": "array",
                         "items": {}
+                    },
+                    "suggestions": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10934,7 +11001,8 @@
                     "show_in_people",
                     "parts",
                     "tips",
-                    "tips_seen"
+                    "tips_seen",
+                    "suggestions"
                 ],
                 "title": "MeResource"
             },
@@ -13592,6 +13660,19 @@
                     }
                 },
                 "title": "UpdateSongRequest"
+            },
+            "UpdateSuggestionsRequest": {
+                "type": "object",
+                "description": "Suggestions from what you've played on or off, in You \u203a Preferences.",
+                "properties": {
+                    "on": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "on"
+                ],
+                "title": "UpdateSuggestionsRequest"
             },
             "UpdateTipsRequest": {
                 "type": "object",

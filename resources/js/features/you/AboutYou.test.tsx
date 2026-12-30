@@ -24,6 +24,7 @@ const sam: Me = {
     is_guest: false,
     tips: null,
     tips_seen: [],
+    suggestions: true,
     person_id: 1,
     bio: null,
     photo_url: null,

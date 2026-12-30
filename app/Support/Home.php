@@ -161,6 +161,12 @@ class Home
         }
 
         $slots = new Collection($this->openParts->for($user, $person)->filter(fn (Slot $slot): bool => in_array($slot->part_id, $partIds, true))->values()->all());
+
+        // Off in Preferences: the parts you play, soonest jam first, using nothing else about you.
+        if (! $user->suggestions) {
+            return ['slots' => $slots, 'reasons' => [], 'set_scores' => []];
+        }
+
         $scores = $this->suggestions->score($slots, PlayerProfile::for($person), $person->id);
         $reasons = [];
 

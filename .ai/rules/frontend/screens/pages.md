@@ -62,8 +62,10 @@ sets by their best song first (ties keep the usual order: next jam, most people)
 best part, with the heaviest reason in hint purple under each song: "You know this song", "You
 played this song in November", "You played this song on keys", "You’ve played Stevie Wonder
 before", "You play a lot of Soul & Funk", "You play a lot of 70s songs", "A standard". Who you've
-played with is never the reason (nearly everyone has), only a lift. Next: a Preferences switch to
-turn it off, then "Show me something different" and a "Best for you" order on this page.
+played with is never the reason (nearly everyone has), only a lift. You › Preferences has
+"Suggestions from what you’ve played" (`users.suggestions`, on by default, `PUT me/suggestions`):
+off, Home lists the parts you play, soonest jam first, with no reasons, using nothing else about
+you. Next: "Show me something different" and a "Best for you" order on this page.
 
 ## Sets page sections (agreed 2026-12-26, mock-up https://claude.ai/artifact/MUGQ9EnEvukSdDjqkqhrky)
 
