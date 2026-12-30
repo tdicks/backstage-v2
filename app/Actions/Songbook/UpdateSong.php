@@ -57,4 +57,29 @@ class UpdateSong
 
         return $song;
     }
+
+    /**
+     * An admin's year and genres for a song. A change marks the song as set by an admin, so Deezer
+     * never overwrites it; saving them unchanged leaves the song to Deezer.
+     *
+     * @param  list<string>  $genres  in order
+     */
+    public function details(User $user, Song $song, ?int $year, array $genres): Song
+    {
+        Gate::forUser($user)->authorize('edit', $song);
+
+        $genres = array_values(array_filter(array_map('trim', $genres), fn (string $name): bool => $name !== ''));
+        $isChanged = $year !== $song->year || $genres !== $song->genres()->pluck('name')->all();
+
+        if (! $isChanged) {
+            return $song;
+        }
+
+        DB::transaction(function () use ($song, $year, $genres): void {
+            $song->forceFill(['year' => $year, 'details_set_by_admin' => true])->save();
+            LookUpSongDetails::setGenres($song, $genres);
+        });
+
+        return $song->refresh();
+    }
 }

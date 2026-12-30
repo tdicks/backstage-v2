@@ -215,3 +215,24 @@ it('has no Suggested as standards tab, badge or Not now (removed 2026-12-29)', f
     Livewire::test(ManageSongs::class)
         ->assertActionDoesNotExist(TestAction::make('notNow')->table($song));
 });
+
+it('sets a song’s year and genres, which Deezer then leaves alone', function (): void {
+    $song = songCalled('Superstition', 'Stevie Wonder');
+    $song->forceFill(['year' => 2005, 'details_checked_at' => now()])->save();
+
+    Livewire::test(ManageSongs::class)
+        ->callAction(TestAction::make('edit')->table($song), data: [
+            'title' => 'Superstition',
+            'artist' => 'Stevie Wonder',
+            'is_standard' => false,
+            'usual_parts' => [],
+            'year' => 1972,
+            'genres' => ['Soul & Funk', 'Pop'],
+        ])
+        ->assertHasNoFormErrors();
+
+    $song->refresh();
+    expect($song->year)->toBe(1972)
+        ->and($song->genres->pluck('name')->all())->toBe(['Soul & Funk', 'Pop'])
+        ->and($song->details_set_by_admin)->toBeTrue();
+});

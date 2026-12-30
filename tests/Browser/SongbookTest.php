@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Songbook\LookUpSongDetails;
 use App\Models\Attendance;
 use App\Models\Capability;
 use App\Models\Jam;
@@ -221,4 +222,14 @@ it('puts finding, filters and the letters on the left on a laptop, with songs tw
     $phone = visit('/songbook')->on()->mobile()->assertSee('Black Dog');
     expect($phone->script($where))->toBe(['lettersLeftOfSongs' => false, 'twoAcross' => false]);
     $phone->assertNoJavaScriptErrors();
+});
+
+it('says a song’s genres and year first among its facts (agreed 2026-12-30)', function (): void {
+    $this->actingAs(User::factory()->create());
+    $song = Song::factory()->standard()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder', 'year' => 1972]);
+    LookUpSongDetails::setGenres($song, ['Soul & Funk']);
+
+    $page = visit("/songbook/{$song->id}")->on()->mobile()->assertSee('Soul & Funk · 1972');
+    expect($page->script('document.querySelector(\'section[aria-label="About Superstition"] span.flex\').textContent'))->toBe('Soul & Funk · 1972');
+    $page->assertNoJavaScriptErrors();
 });

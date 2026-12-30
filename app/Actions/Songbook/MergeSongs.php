@@ -46,6 +46,17 @@ class MergeSongs
                 }
             }
 
+            // Year and genres: the kept song's own, else the first merged song that has them.
+            if (! DB::table('genre_song')->where('song_id', $kept->id)->exists()) {
+                $withGenres = $merged->first(fn (Song $song): bool => DB::table('genre_song')->where('song_id', $song->id)->exists());
+
+                if ($withGenres !== null) {
+                    DB::table('genre_song')->where('song_id', $withGenres->id)->update(['song_id' => $kept->id]);
+                }
+            }
+
+            $kept->year ??= $merged->first(fn (Song $song): bool => $song->year !== null)?->year;
+
             $withLink = $merged->first(fn (Song $song): bool => $song->source !== null);
             $kept->forceFill([
                 'is_standard' => $kept->is_standard || $merged->contains('is_standard', true),

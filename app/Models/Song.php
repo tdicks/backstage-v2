@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * per-set copies. The normalised columns are kept up to date by the songbook normaliser whenever the
  * song is saved, and are what matching compares.
  */
-#[Fillable(['title', 'artist', 'is_standard', 'duration_seconds', 'source', 'source_id'])]
+#[Fillable(['title', 'artist', 'is_standard', 'duration_seconds', 'year', 'source', 'source_id'])]
 class Song extends Model
 {
     /** @use HasFactory<SongFactory> */
@@ -30,6 +30,11 @@ class Song extends Model
             $normaliser = app(SongNormaliser::class);
             $song->normalised_title = $normaliser->title($song->title);
             $song->normalised_artist = $normaliser->artist($song->artist);
+
+            // A song renamed is a different song to Deezer: check its year and genres again.
+            if ($song->exists && $song->isDirty(['title', 'artist']) && ! $song->details_set_by_admin) {
+                $song->details_checked_at = null;
+            }
         });
     }
 
@@ -41,7 +46,20 @@ class Song extends Model
         return [
             'is_standard' => 'boolean',
             'duration_seconds' => 'integer',
+            'year' => 'integer',
+            'details_checked_at' => 'datetime',
+            'details_set_by_admin' => 'boolean',
         ];
+    }
+
+    /**
+     * Its genres, in order: from Deezer, or as an admin set them.
+     *
+     * @return BelongsToMany<Genre, $this>
+     */
+    public function genres(): BelongsToMany
+    {
+        return $this->belongsToMany(Genre::class)->withPivot('position')->orderByPivot('position')->withTimestamps();
     }
 
     /** @return BelongsTo<Person, $this> */

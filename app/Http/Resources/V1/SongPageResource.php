@@ -5,6 +5,7 @@ namespace App\Http\Resources\V1;
 use App\Actions\Sets\AddSong;
 use App\Enums\JamStatus;
 use App\Models\Capability;
+use App\Models\Genre;
 use App\Models\Jam;
 use App\Models\Part;
 use App\Models\Person;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Gate;
 class SongPageResource extends JsonResource
 {
     /**
-     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, play_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, sets: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, played_at: string}>}, coming_up: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, starts_on: string|null}>, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>, day_word: 'tonight'|'today'}|null, abilities: array{edit: bool, mark_standard: bool}}
+     * @return array{id: int, title: string, artist: string, duration_seconds: int|null, year: int|null, genres: list<string>, is_standard: bool, added_by: PersonResource|null, lyrics_url: string, tab_url: string, play_url: string, usual_parts: list<array{id: int, name: string}>, your_parts: list<int>, offered_parts: list<array{id: int, name: string}>, players: list<array{part: array{id: int, name: string}, people: list<PersonResource>}>, played: array{count: int, since: string|null, sets: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, played_at: string}>}, coming_up: list<array{set_id: int, set: string, jam_id: int|null, jam: string|null, starts_on: string|null}>, your_sets: list<array{id: int, name: string, jam_id: int|null, jam: string|null, starts_on: string|null, is_on_it: bool, also_on: string|null}>, new_set_jam: array{id: int, name: string, starts_on: string}|null, tonight: array{counting: 'here'|'going', person_ids: list<int>, day_word: 'tonight'|'today'}|null, abilities: array{edit: bool, mark_standard: bool}}
      */
     public function toArray(Request $request): array
     {
@@ -47,6 +48,9 @@ class SongPageResource extends JsonResource
             'title' => $this->title,
             'artist' => $this->artist,
             'duration_seconds' => $this->duration_seconds,
+            // From Deezer, or as an admin set them (agreed 2026-12-30): "Soul & Funk · 1972".
+            'year' => $this->year,
+            'genres' => $this->genres->map(fn (Genre $genre): string => $genre->name)->values()->all(),
             'is_standard' => $this->is_standard,
             'added_by' => $this->addedBy === null ? null : new PersonResource($this->addedBy),
             'lyrics_url' => $this->lyricsUrl(),

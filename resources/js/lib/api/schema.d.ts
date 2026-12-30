@@ -2805,6 +2805,9 @@ export interface components {
             title: string;
             artist: string;
             duration_seconds: number | null;
+            /** @description From Deezer, or as an admin set them (agreed 2026-12-30): "Soul & Funk · 1972". */
+            year: number | null;
+            genres: string[];
             is_standard: boolean;
             added_by: components["schemas"]["PersonResource"] | null;
             lyrics_url: string;

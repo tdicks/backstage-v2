@@ -91,6 +91,8 @@ function page(overrides: Partial<SongPage> = {}): SongPage {
         title: 'Superstition',
         artist: 'Stevie Wonder',
         duration_seconds: 266,
+        year: null,
+        genres: [],
         is_standard: false,
         added_by: null,
         lyrics_url: 'https://genius.com/search?q=Superstition',
@@ -313,6 +315,27 @@ describe("A song's page", () => {
 
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/songs/5/my-parts', 'PUT /api/v1/songs/5/my-parts']));
         expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ part_ids: [3] }, { part_ids: [] }]);
+    });
+
+    it('says its genres and year first among its facts, and only what’s known', async () => {
+        fakeApi(() => json(200, { data: page({ genres: ['Soul & Funk', 'Pop'], year: 1972 }) }));
+        await renderSong(page({ genres: ['Soul & Funk', 'Pop'], year: 1972 }));
+
+        expect(await screen.findByText('Soul & Funk, Pop · 1972')).toBeInTheDocument();
+    });
+
+    it('says the year alone when no genre is known', async () => {
+        fakeApi(() => json(200, { data: page({ year: 1972 }) }));
+        await renderSong(page({ year: 1972 }));
+
+        expect(await screen.findByText('1972')).toBeInTheDocument();
+    });
+
+    it('leaves the line out until its genres or year are known', async () => {
+        fakeApi(() => json(200, { data: page() }));
+        await renderSong(page());
+
+        expect(await screen.findByRole('region', { name: 'About Superstition' })).not.toHaveTextContent(/·/);
     });
 
     it('shows who knows this song, with names that open their cards, and the sets it was played in', async () => {

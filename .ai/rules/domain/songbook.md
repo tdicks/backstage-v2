@@ -21,6 +21,19 @@ by name. A song added from Deezer stores `source = 'deezer'`, `source_id` and `d
 an existing song without a source picks them up. "Who's it by" suggests songbook artists, then
 Deezer's spellings (metal names are hard to spell). Tests use `Http::fake`; never call Deezer.
 
+Year and genres (agreed 2026-12-30, the first step of part suggestions): `songs:look-up-details`
+runs every minute and asks Deezer about up to 10 songs not yet checked (`details_checked_at`), every
+song whether added from Deezer or written in (`App\Actions\Songbook\LookUpSongDetails`). It reads
+up to three albums the original recording is on: the year is the earliest that isn't a compilation
+(Deezer's years are often remasters), genres are Deezer's broad ones ("Soul & Funk"), up to three,
+most seen first, kept in `genres` / `genre_song` in order. A song Deezer doesn't know is still
+marked checked; when Deezer can't be reached or is over its limit nothing is marked and the run
+stops. Renaming a song checks it again. An admin's year or genres (back office › Songs › Edit) set
+`details_set_by_admin`, and no lookup ever overwrites them. A merge keeps the kept song's details,
+else a merged song's. The song page's first fact is "Soul & Funk · 1972" (`TagIcon`), either half
+alone when only one is known, and no line when neither is. A later source (MusicBrainz, for detailed
+styles) adds genres alongside and may replace years, never an admin's.
+
 A new song's parts start as the default parts: those marked "Default for new songs" in back office
 › Parts (vocals, lead guitar, bass and drums to begin with; the standard parts if none are marked). People looking after the songbook define a song's own parts; whoever runs
 a set changes them on the sheet, and the song's usual parts are what a set starts from next time.

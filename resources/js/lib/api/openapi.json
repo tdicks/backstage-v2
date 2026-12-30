@@ -12791,6 +12791,19 @@
                             "null"
                         ]
                     },
+                    "year": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "From Deezer, or as an admin set them (agreed 2026-12-30): \"Soul & Funk \u00b7 1972\"."
+                    },
+                    "genres": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "is_standard": {
                         "type": "boolean"
                     },
@@ -13109,6 +13122,8 @@
                     "title",
                     "artist",
                     "duration_seconds",
+                    "year",
+                    "genres",
                     "is_standard",
                     "added_by",
                     "lyrics_url",

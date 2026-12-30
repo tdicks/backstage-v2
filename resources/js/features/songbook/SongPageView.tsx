@@ -1,6 +1,6 @@
 import { SongLinks } from '@/components/SongLinks';
 import { CheckIcon, StarIcon } from '@heroicons/react/20/solid';
-import { ClockIcon, UserIcon } from '@heroicons/react/24/outline';
+import { ClockIcon, TagIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { DeskHeading } from '@/components/DeskHeading';
@@ -46,6 +46,11 @@ function monthYear(iso: string): string {
     return new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
+/** "Soul & Funk · 1972", "Rock, Metal · 1984", or whichever half is known. */
+function kindOf(song: { genres: string[]; year: number | null }): string {
+    return [song.genres.join(', '), song.year === null ? '' : String(song.year)].filter((part) => part !== '').join(' · ');
+}
+
 /**
  * A song's page (agreed 2026-12-29, mock-up https://claude.ai/artifact/7KkwJd1ypK51739nALnt8J), laid
  * out like a set's page: the title and artist on the desk, a box of facts and links, then What you
@@ -83,8 +88,10 @@ export function SongPageView({ songId }: { songId: number }) {
                 </header>
 
                 <section aria-label={`About ${song.title}`} className="paper flex flex-col gap-3 rounded-[4px] px-4 py-3">
-                    {song.is_standard || song.duration_seconds || song.added_by ? (
+                    {kindOf(song) || song.is_standard || song.duration_seconds || song.added_by ? (
                         <div className="flex flex-col">
+                            {/* What kind of song, first (agreed 2026-12-30): "Soul & Funk · 1972"; missing until it's been found. */}
+                            {kindOf(song) ? <Fact Icon={TagIcon}>{kindOf(song)}</Fact> : null}
                             {song.is_standard ? (
                                 <Fact Icon={StarIcon} className="[&_svg]:text-feature">
                                     Standard

@@ -125,7 +125,7 @@ class SongbookController extends Controller
      */
     public function show(Song $song): SongPageResource
     {
-        return new SongPageResource($song->load(['usualParts', 'addedBy']));
+        return new SongPageResource($song->load(['usualParts', 'addedBy', 'genres']));
     }
 
     /**

@@ -80,6 +80,68 @@ class Deezer
             ->all();
     }
 
+    /** How many of a song's original albums are asked about for its year and genres. */
+    private const int ALBUMS_ASKED = 3;
+
+    /**
+     * A song's year and genres, from up to three albums its original recording is on (agreed
+     * 2026-12-30). The year is the earliest of them that isn't a compilation, since a best-of or a
+     * remaster comes later; genres are Deezer's broad ones ("Soul & Funk"), most often seen first.
+     * Null when Deezer can't be reached, so it can be asked again later.
+     *
+     * @return array{year: int|null, genres: list<string>}|null
+     */
+    public function details(string $title, string $artist): ?array
+    {
+        $tracks = $this->search('search', 'artist:"'.str_replace('"', '', $artist).'" track:"'.str_replace('"', '', $title).'"');
+
+        if ($tracks === null) {
+            return null;
+        }
+
+        $albumIds = collect($tracks)
+            ->filter(fn (array $track): bool => isset($track['title'], $track['artist']['name'], $track['album']['id']))
+            ->reject(fn (array $track): bool => $this->isNotOriginal($track))
+            ->filter(fn (array $track): bool => $this->normaliser->title((string) $track['title']) === $this->normaliser->title($title)
+                && $this->normaliser->artist((string) $track['artist']['name']) === $this->normaliser->artist($artist))
+            ->sortByDesc(fn (array $track): int => (int) ($track['rank'] ?? 0))
+            ->pluck('album.id')
+            ->unique()
+            ->take(self::ALBUMS_ASKED);
+
+        $albums = [];
+
+        foreach ($albumIds as $albumId) {
+            $album = $this->album((string) $albumId);
+
+            if ($album === null) {
+                return null;
+            }
+
+            $albums[] = $album;
+        }
+
+        $albums = collect($albums)->filter(fn (array $album): bool => $album !== []);
+        $originals = $albums->reject(fn (array $album): bool => ($album['record_type'] ?? '') === 'compile');
+        $years = ($originals->isEmpty() ? $albums : $originals)
+            ->map(fn (array $album): int => (int) substr((string) ($album['release_date'] ?? ''), 0, 4))
+            ->filter(fn (int $year): bool => $year >= 1900 && $year <= (int) date('Y') + 1);
+
+        return [
+            'year' => $years->isEmpty() ? null : $years->min(),
+            'genres' => $albums
+                ->flatMap(fn (array $album): array => array_column(is_array($album['genres']['data'] ?? null) ? $album['genres']['data'] : [], 'name'))
+                ->filter(fn (mixed $name): bool => is_string($name) && trim($name) !== '')
+                ->map(fn (string $name): string => trim($name))
+                ->countBy()
+                ->sortDesc()
+                ->keys()
+                ->take(3)
+                ->values()
+                ->all(),
+        ];
+    }
+
     /**
      * A live take, cover, karaoke or tribute recording: by its version tag, the bracketed or dashed
      * end of its title ("Enter Sandman (Live)"), its album ("Live at Wembley") or its artist. The
@@ -102,6 +164,42 @@ class Deezer
     private function query(string $typed): string
     {
         return trim((string) preg_replace('/\s+[-–—]\s+/u', ' ', $typed));
+    }
+
+    /**
+     * One album, kept for a while: an empty array when Deezer has no such album, null when it can't
+     * be reached.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function album(string $albumId): ?array
+    {
+        $key = 'deezer:album:'.$albumId;
+        $kept = Cache::get($key);
+
+        if (is_array($kept)) {
+            return $kept;
+        }
+
+        try {
+            $response = Http::baseUrl((string) config('services.deezer.url'))->acceptJson()->timeout(6)->get('album/'.rawurlencode($albumId));
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if (! $response->successful() || ! is_array($response->json())) {
+            return null;
+        }
+
+        // Over Deezer's quota (code 4) is "ask again later"; any other error means no such album.
+        if ((int) $response->json('error.code') === 4) {
+            return null;
+        }
+
+        $album = $response->json('error') !== null ? [] : (array) $response->json();
+        Cache::put($key, $album, self::KEEP_FOR);
+
+        return $album;
     }
 
     /**

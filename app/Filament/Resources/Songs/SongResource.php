@@ -9,6 +9,7 @@ use App\Actions\Songbook\UpdateSong;
 use App\Filament\Resources\Refusal;
 use App\Filament\Resources\SavedSince;
 use App\Filament\Resources\Songs\Pages\ManageSongs;
+use App\Models\Genre;
 use App\Models\Part;
 use App\Models\Song;
 use BackedEnum;
@@ -18,6 +19,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -54,6 +56,14 @@ class SongResource extends Resource
                 TextInput::make('title')->required()->maxLength(200),
                 TextInput::make('artist')->required()->maxLength(200),
                 Toggle::make('is_standard')->label('Standard'),
+                TextInput::make('year')
+                    ->integer()
+                    ->minValue(1900)
+                    ->maxValue((int) date('Y') + 1)
+                    ->helperText('When the song first came out. Found on Deezer; a change here is kept.'),
+                TagsInput::make('genres')
+                    ->suggestions(fn (): array => Genre::query()->orderBy('name')->pluck('name')->all())
+                    ->helperText('Broad styles, most fitting first. Found on Deezer; a change here is kept.'),
                 Select::make('usual_parts')
                     ->label('Usual parts')
                     ->helperText('What a set starts with for this song, in this order. Empty means the default parts.')
@@ -108,12 +118,14 @@ class SongResource extends Resource
                     EditAction::make()
                         ->before(fn (EditAction $action, Song $record, array $data) => SavedSince::check($action, $record, $data, 'song'))
                         ->fillForm(fn (Song $record): array => [
-                            ...$record->only(['title', 'artist', 'is_standard']),
+                            ...$record->only(['title', 'artist', 'is_standard', 'year']),
+                            'genres' => $record->genres->pluck('name')->all(),
                             'usual_parts' => $record->usualParts->pluck('id')->all(),
                         ])
                         ->using(fn (Song $record, array $data, EditAction $action, UpdateSong $songs, MarkStandard $standards): Song => Refusal::show($action, function () use ($record, $data, $songs, $standards): Song {
                             $songs->handle(auth()->user(), $record, ['title' => $data['title'], 'artist' => $data['artist']]);
                             $standards->handle(auth()->user(), $record, (bool) $data['is_standard']);
+                            $songs->details(auth()->user(), $record, filled($data['year'] ?? null) ? (int) $data['year'] : null, array_values($data['genres'] ?? []));
 
                             return $songs->usualParts(auth()->user(), $record, array_map('intval', array_values($data['usual_parts'] ?? [])));
                         })),

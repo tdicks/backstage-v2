@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Jams\RunTheNight;
+use App\Actions\Songbook\LookUpSongDetails;
 use App\Enums\JamStatus;
 use App\Models\Jam;
 use App\Support\RunningOrder;
@@ -22,3 +23,9 @@ Artisan::command('jams:go-live', function (RunTheNight $night): void {
 })->purpose("Put today's jams in session once it's their start time");
 
 Schedule::command('jams:go-live')->everyMinute();
+
+Artisan::command('songs:look-up-details', function (LookUpSongDetails $details): void {
+    $this->info($details->next().' songs checked');
+})->purpose('Fill in the year and genres of songs not yet checked, from Deezer, a few at a time');
+
+Schedule::command('songs:look-up-details')->everyMinute()->withoutOverlapping();
