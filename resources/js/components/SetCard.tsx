@@ -137,57 +137,62 @@ export function SetCard({
             .filter(Boolean)
             .join(' · ');
 
+        // On a laptop the set's page is two columns: these two halves go left and right of it (agreed 2026-12-30).
         return (
-            <div className="flex flex-col gap-3">
-                <div>
-                    {isFeatured ? (
-                        <p className="text-tag font-bold tracking-[0.05em] text-desk-action uppercase">
-                            <span aria-hidden="true">★</span> Featured
-                        </p>
-                    ) : null}
-                    {/* The status sits under the title, never beside it (agreed 2026-12-28). */}
-                    <div className="flex flex-col items-start gap-1">
-                        <div className="flex min-w-0 items-center gap-1">
-                            <div className="min-w-0">{heading ?? <h1 className="text-title text-desk-ink">{title}</h1>}</div>
-                            {titleAside}
+            <div className="flex flex-col gap-3 lg:contents">
+                <div className="flex flex-col gap-3 lg:col-start-1">
+                    <div>
+                        {isFeatured ? (
+                            <p className="text-tag font-bold tracking-[0.05em] text-desk-action uppercase">
+                                <span aria-hidden="true">★</span> Featured
+                            </p>
+                        ) : null}
+                        {/* The status sits under the title, never beside it (agreed 2026-12-28). */}
+                        <div className="flex flex-col items-start gap-1">
+                            <div className="flex min-w-0 items-center gap-1">
+                                <div className="min-w-0">{heading ?? <h1 className="text-title text-desk-ink">{title}</h1>}</div>
+                                {titleAside}
+                            </div>
+                            {status}
                         </div>
-                        {status}
                     </div>
-                </div>
-                {tips}
-                <section
-                    aria-label={`About ${title}`}
-                    className={cn('paper relative rounded-[4px] px-4 py-3', isFeatured && 'ring-2 ring-feature', editingBar && 'ring-[2.5px] ring-action')}
-                >
-                    {editingBar}
-                    <div className="flex items-start gap-3">
-                        <div className="min-w-0 flex-1 text-body">{where}</div>
-                        {badge}
-                        {action}
-                        {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
-                    </div>
-                    {runBy ? (
-                        <div className="mt-1">
-                            <WhoRuns
-                                owner={{ id: 'owner', name: organiser ?? '', isYou: isYours, personId: organiserId }}
-                                collaborators={collaborators}
-                                linkFrom={linkFrom}
-                            />
+                    {tips}
+                    <section
+                        aria-label={`About ${title}`}
+                        className={cn('paper relative rounded-[4px] px-4 py-3', isFeatured && 'ring-2 ring-feature', editingBar && 'ring-[2.5px] ring-action')}
+                    >
+                        {editingBar}
+                        <div className="flex items-start gap-3">
+                            <div className="min-w-0 flex-1 text-body">{where}</div>
+                            {badge}
+                            {action}
+                            {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                         </div>
-                    ) : null}
-                    {description}
-                    {options ? <div className="mt-2">{options}</div> : null}
-                    {note}
-                </section>
-                {/* The same size as the desk headings elsewhere, one level under the set's name (agreed 2026-12-29). */}
-                <div className="-mb-1">
-                    <DeskHeading action={<span className="text-detail text-desk-muted">{summary}</span>}>Songs</DeskHeading>
+                        {runBy ? (
+                            <div className="mt-1">
+                                <WhoRuns
+                                    owner={{ id: 'owner', name: organiser ?? '', isYou: isYours, personId: organiserId }}
+                                    collaborators={collaborators}
+                                    linkFrom={linkFrom}
+                                />
+                            </div>
+                        ) : null}
+                        {description}
+                        {options ? <div className="mt-2">{options}</div> : null}
+                        {note}
+                    </section>
                 </div>
-                {/* Editing someone else's set marks the songs too: Edit unlocks them as well (agreed 2026-12-24). */}
-                <article className={cn('paper rounded-[4px] px-4 py-1', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>
-                    <ol>{children}</ol>
-                    {footer}
-                </article>
+                <div className="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-11">
+                    {/* The same size as the desk headings elsewhere, one level under the set's name (agreed 2026-12-29). */}
+                    <div className="-mb-1">
+                        <DeskHeading action={<span className="text-detail text-desk-muted">{summary}</span>}>Songs</DeskHeading>
+                    </div>
+                    {/* Editing someone else's set marks the songs too: Edit unlocks them as well (agreed 2026-12-24). */}
+                    <article className={cn('paper rounded-[4px] px-4 py-1', editingBar && 'ring-[2.5px] ring-action')} aria-label={title}>
+                        <ol>{children}</ol>
+                        {footer}
+                    </article>
+                </div>
             </div>
         );
     }

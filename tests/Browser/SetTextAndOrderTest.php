@@ -43,3 +43,24 @@ it('lets the person running a set describe it, note a song and reorder the songs
         ->and($songs[1]->fresh()->notes)->toBe('Key of C')
         ->and($set->setSongs()->with('song')->orderBy('position')->get()->pluck('song.title')->all())->toBe(['Sunshine', 'Valerie', 'Respect']);
 });
+
+it('lays a set out in two columns on a laptop, the set on the left and its songs on the right, and stacks them on a phone (agreed 2026-12-30)', function (): void {
+    $me = User::factory()->create();
+    $set = Set::factory()->for(Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]))->create(['name' => 'Heavy hour', 'owner_person_id' => $me->person->id]);
+    SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Paranoid']))->create();
+    $this->actingAs($me);
+    $where = <<<'JS'
+        (() => {
+            const about = document.querySelector('section[aria-label="About Heavy hour"]').getBoundingClientRect();
+            const songs = document.querySelector('article[aria-label="Heavy hour"]').getBoundingClientRect();
+            return { beside: songs.left > about.right, under: songs.top > about.bottom };
+        })()
+        JS;
+
+    $laptop = visit("/sets/{$set->id}")->resize(1440, 900)->assertSee('Paranoid');
+    expect($laptop->script($where))->toBe(['beside' => true, 'under' => false]);
+
+    $phone = visit("/sets/{$set->id}")->on()->mobile()->assertSee('Paranoid');
+    expect($phone->script($where))->toBe(['beside' => false, 'under' => true]);
+    $phone->assertNoJavaScriptErrors();
+});

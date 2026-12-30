@@ -86,7 +86,7 @@ export function SetPageView({ setId }: { setId: number }) {
 
     return (
         <>
-            <div className="flex items-center">
+            <div className="flex items-center lg:col-start-1">
                 <BackLink to="/sets" label="Sets" />
                 {editAs !== null ? <EditAsButton isEditing={isEditing} label={`${owner}’s set as ${editAs}`} onClick={toggleEditing} /> : null}
             </div>
@@ -245,7 +245,7 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
     );
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:contents">
             <SetOnSheet
                 layout="page"
                 jamId={sheet.id}
