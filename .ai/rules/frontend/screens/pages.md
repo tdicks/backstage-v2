@@ -25,8 +25,8 @@ then the shared `GoingLine` (the same "Are you going?" as the sheet), and "You'r
 the sheet on `?show=yours`; your parts aren't listed on Home. On the night the heading is "Tonight",
 "I'm here" is the one button, then "Next for you" in the Now strip's words. Parts you could play
 (grouped by set since 2026-12-28, mock-up https://claude.ai/artifact/7BnZdKcrWbq5o2QXGaEwJq): your
-parts only, the same sets as the page below; up to two sets, the ones at your next jam first with the
-most people first, then later jams, then sets looking for performers; up to two songs each with the
+parts only, the same sets as the page below; up to five sets (two until 2026-12-30), the ones at your next jam first with the
+most people first, then later jams, then sets looking for performers; up to three songs each (user decision 2026-12-30) with the
 sheet's free notes, then "1 more song" (to the set). Each set's top (name ›, the jam only when it
 isn't your next one, a face stack with "Priya, Sam and 2 others") and "1 more song" open that set
 on Parts you could play (`/parts#set-{id}`, agreed 2026-12-28, mock-up

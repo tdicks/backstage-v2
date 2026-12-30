@@ -28,10 +28,10 @@ class Home
     public function __construct(private OpenParts $openParts, private PartSuggestions $suggestions) {}
 
     /** Sets Home's "Parts you could play" shows (agreed 2026-12-28); the rest are on the page of their own. */
-    public const int GAP_SETS_SHOWN = 2;
+    public const int GAP_SETS_SHOWN = 5;
 
     /** Songs shown on each of those sets; the rest are "1 more song". */
-    public const int GAP_SONGS_SHOWN = 2;
+    public const int GAP_SONGS_SHOWN = 3;
 
     /** How many unseen notices Home lists. */
     private const int NOTICES_SHOWN = 20;
