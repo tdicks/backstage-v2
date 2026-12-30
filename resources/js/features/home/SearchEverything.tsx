@@ -1,4 +1,4 @@
-import { CalendarDaysIcon, ClockIcon, MagnifyingGlassIcon, MusicalNoteIcon, QueueListIcon } from '@heroicons/react/20/solid';
+import { CalendarDaysIcon, ClockIcon, MagnifyingGlassIcon, MusicalNoteIcon, QueueListIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { cornerAction } from '@/components/CornerAction';
@@ -15,6 +15,20 @@ export const SHOWN_PER_KIND = 3;
 const RECENT_KEY = 'backstage.search.recent';
 const RECENT_KEPT = 5;
 const KIND_NAMES: Record<SearchKind, string> = { songs: 'Songs', people: 'People', sets: 'Sets', jams: 'Jams' };
+/** The filters, always in this order (agreed 2026-12-30, board H of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu). */
+const KINDS: SearchKind[] = ['jams', 'sets', 'songs', 'people'];
+/** What the field and the empty layer say, for each filter. */
+const ASKS: Record<SearchKind | 'all', { placeholder: string; hint: string; none: string }> = {
+    all: {
+        placeholder: 'Jams, sets, songs, people',
+        hint: 'Find a song, a set, a jam or someone.',
+        none: 'No song in the songbook, set, jam or member matches.',
+    },
+    jams: { placeholder: 'Find a jam', hint: 'Find a jam, coming up or gone.', none: 'No jam matches.' },
+    sets: { placeholder: 'Find a set', hint: 'Find a set by its name or who runs it.', none: 'No set matches.' },
+    songs: { placeholder: 'Find a song or artist', hint: 'Find a song in the songbook.', none: 'No song in the songbook matches.' },
+    people: { placeholder: 'Find someone', hint: 'Find someone by name.', none: 'No member matches.' },
+};
 
 /** Your last few searches, on this phone only. */
 export function recentSearches(): string[] {
@@ -38,7 +52,6 @@ function remember(typed: string) {
     window.localStorage.setItem(RECENT_KEY, JSON.stringify(kept));
 }
 
-/** The field near the top of Home: it looks like a field, and opens Search everything. */
 /** Opens Search everything over the page you're on, as a step back can undo (agreed 2026-12-29). */
 export function useOpenSearch(): () => void {
     const navigate = useNavigate();
@@ -59,6 +72,7 @@ export function useOpenSearch(): () => void {
  */
 export function SearchButton({ place }: { place: 'header' | 'corner' }) {
     const openSearch = useOpenSearch();
+    const isOpen = (useSearch({ strict: false }) as { find?: unknown }).find === true;
 
     return (
         <button
@@ -67,7 +81,10 @@ export function SearchButton({ place }: { place: 'header' | 'corner' }) {
             onClick={openSearch}
             className={
                 place === 'header'
-                    ? 'flex min-h-10 items-center gap-2 rounded-lg px-3.5 text-body text-desk-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-desk-ink'
+                    ? cn(
+                          'flex min-h-10 items-center gap-2 rounded-lg px-3.5 text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-desk-ink',
+                          isOpen ? 'bg-surface text-ink' : 'text-desk-muted',
+                      )
                     : cornerAction
             }
         >
@@ -252,7 +269,7 @@ function Results({
 
                 return (
                     <section key={each} aria-label={KIND_NAMES[each]} className="mt-4">
-                        <h3 className="mb-1.5 flex items-baseline justify-between text-tag font-extrabold tracking-[0.08em] text-desk-muted uppercase">
+                        <h2 className="mb-1.5 flex items-baseline justify-between text-tag font-extrabold tracking-[0.08em] text-desk-muted uppercase">
                             {KIND_NAMES[each]}
                             {kind === 'all' && count > SHOWN_PER_KIND ? (
                                 <button
@@ -263,7 +280,7 @@ function Results({
                                     All {count} ›
                                 </button>
                             ) : null}
-                        </h3>
+                        </h2>
                         <ul className={cn('paper rounded-[4px]', rowList)}>{groups[each]()}</ul>
                     </section>
                 );
@@ -311,23 +328,47 @@ export function SearchEverythingLayer({ onClose }: { onClose: () => void }) {
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    const type = (text: string) => {
-        setTyped(text);
-        setKind('all');
-    };
+    // On a laptop the header stays in view above the layer, so the page goes back to its top while
+    // searching and to where it was afterwards.
+    useEffect(() => {
+        const isWide = window.matchMedia('(min-width: 48rem)').matches;
+        const scrolledTo = window.scrollY;
+
+        if (isWide) {
+            window.scrollTo(0, 0);
+        }
+
+        return () => {
+            if (isWide) {
+                window.scrollTo(0, scrolledTo);
+            }
+        };
+    }, []);
+
+    // A filter stays chosen while you type: it starts on All each time Search opens (agreed 2026-12-30).
+    const type = (text: string) => setTyped(text);
 
     const go = () => remember(asked);
     const found = isAsking && results ? results : null;
-    const isNothing = found !== null && found.order.length === 0 && !isFetching;
+    const isNothing = found !== null && !isFetching && (kind === 'all' ? found.order.length === 0 : found[kind].length === 0);
+    const ask = ASKS[kind];
 
     return (
         <div
             role="dialog"
             aria-modal="true"
             aria-label="Search everything"
-            className="fixed inset-0 z-40 flex flex-col bg-desk text-desk-ink motion-safe:animate-[view-up_180ms_ease-out]"
+            className="fixed inset-0 z-40 flex flex-col bg-desk text-desk-ink motion-safe:animate-[view-up_180ms_ease-out] md:top-[calc(4rem+1px)]"
         >
-            <div className="mx-auto flex w-full max-w-[45rem] items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1">
+            {/* Headed like a page, with Close where the magnifying glass was (agreed 2026-12-30, board H). */}
+            <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-1 md:pt-6">
+                <div className="-mr-2 flex min-h-12 items-center justify-between gap-3">
+                    <h1 className="text-title text-desk-ink">Search</h1>
+                    <button type="button" onClick={onClose} className={cornerAction}>
+                        <XMarkIcon className="size-6" aria-hidden="true" />
+                        Close
+                    </button>
+                </div>
                 <label className="flex min-h-12 flex-1 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink outline-2 outline-desk-action">
                     <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
                     <span className="sr-only">Search everything</span>
@@ -339,7 +380,7 @@ export function SearchEverythingLayer({ onClose }: { onClose: () => void }) {
                         value={typed}
                         onChange={(event) => type(event.target.value)}
                         onKeyDown={(event) => event.key === 'Enter' && remember(typed)}
-                        placeholder="Jams, sets, songs, people"
+                        placeholder={ask.placeholder}
                         className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
                     />
                     {typed !== '' ? (
@@ -355,20 +396,27 @@ export function SearchEverythingLayer({ onClose }: { onClose: () => void }) {
                         </button>
                     ) : null}
                 </label>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="min-h-11 text-body font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink"
-                >
-                    Close
-                </button>
+                <FilterPills
+                    label="What to show"
+                    value={kind}
+                    onChange={setKind}
+                    pills={[
+                        { value: 'all' as const, label: 'All' },
+                        ...KINDS.map((each) => ({
+                            value: each,
+                            label: KIND_NAMES[each],
+                            count: found ? found[each].length : undefined,
+                            isDimmed: found !== null && found[each].length === 0,
+                        })),
+                    ]}
+                />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 <div className="mx-auto w-full max-w-[45rem] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                     {!isAsking ? (
-                        recent.length > 0 ? (
+                        kind === 'all' && recent.length > 0 ? (
                             <section aria-label="Recent searches" className="mt-4">
-                                <h3 className="mb-1.5 flex items-baseline justify-between text-tag font-extrabold tracking-[0.08em] text-desk-muted uppercase">
+                                <h2 className="mb-1.5 flex items-baseline justify-between text-tag font-extrabold tracking-[0.08em] text-desk-muted uppercase">
                                     Recent
                                     <button
                                         type="button"
@@ -380,7 +428,7 @@ export function SearchEverythingLayer({ onClose }: { onClose: () => void }) {
                                     >
                                         Clear
                                     </button>
-                                </h3>
+                                </h2>
                                 <ul className={cn('paper rounded-[4px]', rowList)}>
                                     {recent.map((item) => (
                                         <li key={item}>
@@ -395,39 +443,26 @@ export function SearchEverythingLayer({ onClose }: { onClose: () => void }) {
                                 </ul>
                             </section>
                         ) : (
-                            <p className="mt-4 text-body text-desk-muted">Find a song, a set, a jam or someone.</p>
+                            <p className="mt-4 text-body text-desk-muted">{ask.hint}</p>
                         )
                     ) : null}
-                    {found && found.order.length > 0 ? (
-                        <>
-                            <div className="mt-3">
-                                <FilterPills
-                                    label="What to show"
-                                    value={kind}
-                                    onChange={setKind}
-                                    pills={[
-                                        { value: 'all' as const, label: 'All' },
-                                        ...found.order.map((each) => ({ value: each, label: KIND_NAMES[each], count: found[each].length })),
-                                    ]}
-                                />
-                            </div>
-                            <Results results={found} typed={asked} kind={kind} onKind={setKind} onGo={go} />
-                        </>
-                    ) : null}
+                    {found && !isNothing ? <Results results={found} typed={asked} kind={kind} onKind={setKind} onGo={go} /> : null}
                     {isNothing ? (
                         <div className="mt-6 flex flex-col gap-2 text-body">
                             <p className="font-semibold">Nothing called “{asked}” yet.</p>
-                            <p className="text-desk-muted">No song in the songbook, set, jam or member matches.</p>
-                            <p>
-                                <Link
-                                    to="/songbook"
-                                    search={{ q: asked }}
-                                    replace
-                                    className="font-semibold text-desk-action underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink"
-                                >
-                                    Find it online and add it to the songbook ›
-                                </Link>
-                            </p>
+                            <p className="text-desk-muted">{ask.none}</p>
+                            {kind === 'all' || kind === 'songs' ? (
+                                <p>
+                                    <Link
+                                        to="/songbook"
+                                        search={{ q: asked }}
+                                        replace
+                                        className="font-semibold text-desk-action underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink"
+                                    >
+                                        Find it online and add it to the songbook ›
+                                    </Link>
+                                </p>
+                            ) : null}
                         </div>
                     ) : null}
                 </div>

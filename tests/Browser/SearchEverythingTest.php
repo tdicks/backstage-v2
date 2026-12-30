@@ -90,3 +90,49 @@ it('has no Search everything box on Home any more; the magnifying glass sits at 
         ->assertDontSee('Search everything')
         ->assertNoJavaScriptErrors();
 });
+
+it('heads Search everything like a page, with filters that are always there and stay chosen while you type (agreed 2026-12-30)', function (): void {
+    Song::factory()->create(['title' => 'Valerie', 'artist' => 'Amy Winehouse']);
+    $val = User::factory()->create();
+    $val->person->update(['name' => 'Val Okafor']);
+    $this->actingAs(User::factory()->create());
+
+    $page = visit('/songbook')
+        ->on()->mobile()
+        ->click('.stays-put-live button[aria-label="Search everything"]')
+        ->assertPresent('[role="dialog"] h1:text-is("Search")')
+        ->assertPresent('[role="dialog"] [role="tab"]:has-text("People")')
+        ->click('[role="dialog"] [role="tab"]:has-text("Songs")')
+        ->assertSee('Find a song in the songbook.')
+        ->assertAttribute('[role="dialog"] input', 'placeholder', 'Find a song or artist')
+        ->type('[role="dialog"] input', 'val')
+        ->assertSeeIn('[aria-label="Songs"]', 'Valerie')
+        ->assertMissing('[aria-label="People"]')
+        ->assertAttribute('[role="dialog"] [role="tab"]:has-text("Songs")', 'aria-selected', 'true')
+        ->click('[role="dialog"] button:has-text("Close")')
+        ->assertPathIs('/songbook')
+        ->assertQueryStringMissing('find')
+        ->click('.stays-put-live button[aria-label="Search everything"]')
+        ->assertAttribute('[role="dialog"] [role="tab"]:has-text("All")', 'aria-selected', 'true');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('shows Search as the current place in the laptop header while Search everything is open', function (): void {
+    $this->actingAs(User::factory()->create());
+
+    $page = visit('/songbook')->resize(1440, 900)->click('header button:has-text("Search")')->assertPresent('[role="dialog"] h1:text-is("Search")')->wait(0.5);
+
+    $looks = $page->script(<<<'JS'
+        (() => ({
+            songbook: getComputedStyle(document.querySelector('header a[href="/songbook"]')).backgroundColor,
+            search: getComputedStyle(document.querySelector('header button[aria-label="Search everything"]')).backgroundColor,
+            layerTop: Math.round(document.querySelector('[role="dialog"]').getBoundingClientRect().top),
+            headerBottom: Math.round(document.querySelector('header').getBoundingClientRect().bottom),
+        }))()
+        JS);
+
+    expect($looks['songbook'])->toBe('rgba(0, 0, 0, 0)')
+        ->and($looks['search'])->not->toBe('rgba(0, 0, 0, 0)')
+        ->and($looks['layerTop'])->toBe($looks['headerBottom']);
+});

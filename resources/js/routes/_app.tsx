@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect, useSearch } from '@tanstack/react-router';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ConnectionMarker } from '@/components/ConnectionMarker';
 import { NewVersionMarker } from '@/components/NewVersionMarker';
@@ -51,6 +51,7 @@ function AppLayout() {
     const isStripShowing = useIsNowStripShowing();
     const stepsAside = 'transition-[opacity,visibility] duration-200 motion-reduce:transition-none';
     const badgeRoom = useBadgeRoom();
+    const isFinding = (useSearch({ strict: false }) as { find?: unknown }).find === true;
 
     return (
         <UndoProvider>
@@ -59,7 +60,7 @@ function AppLayout() {
                 className="relative min-h-dvh pb-[calc(5rem+var(--home-bar-room))] md:pb-0"
                 style={{ '--live-badge-room': `${badgeRoom.width}px` } as CSSProperties}
             >
-                <header className="stays-put-top hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
+                <header data-finding={isFinding || undefined} className="stays-put-top hidden border-b border-white/10 bg-desk-bar text-desk-ink md:block">
                     <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-6 px-4 lg:max-w-6xl lg:px-6">
                         <span className="text-heading">Backstage</span>
                         <div className="flex-1">

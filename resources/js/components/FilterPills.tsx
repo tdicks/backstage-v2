@@ -1,8 +1,11 @@
 import { Fragment } from 'react';
 import { cn } from '@/lib/cn';
 
-/** `isAfterRule`: a thin line before the pill, between two kinds (your parts, then the rest). */
-export type FilterPill<T extends string> = { value: T; label: string; count?: number; isAfterRule?: boolean };
+/**
+ * `isAfterRule`: a thin line before the pill, between two kinds (your parts, then the rest).
+ * `isDimmed`: nothing to show under it right now; it can still be chosen.
+ */
+export type FilterPill<T extends string> = { value: T; label: string; count?: number; isAfterRule?: boolean; isDimmed?: boolean };
 
 /**
  * Filters on the desk as pills, the same on Sets and on a jam (agreed 2026-12-24): the chosen one
@@ -51,6 +54,7 @@ export function FilterPills<T extends string>({
                             className={cn(
                                 'inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
                                 value === pill.value ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
+                                pill.isDimmed && value !== pill.value && 'opacity-55',
                                 isListOnWide && 'lg:justify-between lg:rounded-[4px] lg:border-0',
                             )}
                         >

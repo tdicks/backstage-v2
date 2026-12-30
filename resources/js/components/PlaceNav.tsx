@@ -22,7 +22,11 @@ export const PLACES: readonly Place[] = [
 /** Pages under Home that aren't under its address, so Home stays the current place on them. */
 const HOME_SUBPAGES = ['/parts'];
 
-const currentProps = { className: 'is-current text-desk-action md:bg-surface md:text-ink', 'aria-current': 'page' } as const;
+// While Search everything is open on a laptop, Search in the header is the current one instead.
+const currentProps = {
+    className: 'is-current text-desk-action md:bg-surface md:text-ink md:in-data-finding:bg-transparent! md:in-data-finding:text-desk-muted!',
+    'aria-current': 'page',
+} as const;
 
 /**
  * Bottom tab bar on phones, a row of links in the header on larger screens. Home carries how many
