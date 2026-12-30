@@ -235,6 +235,13 @@ body {
  * leaves buttons on the arrow, so only links had it. Disabled controls keep the arrow.
  */
 @layer base {
+    /* Scrollbars on laptops (issue #10): thin, a faint shade of the writing around them, no track,
+       so they're light on the desk and dark on paper rather than the browser's grey and white. */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, currentColor 35%, transparent) transparent;
+    }
+
     button,
     summary,
     select,
