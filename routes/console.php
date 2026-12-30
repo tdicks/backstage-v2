@@ -26,6 +26,6 @@ Schedule::command('jams:go-live')->everyMinute();
 
 Artisan::command('songs:look-up-details', function (LookUpSongDetails $details): void {
     $this->info($details->next().' songs checked');
-})->purpose('Fill in the year and genres of songs not yet checked, from Deezer, a few at a time');
+})->purpose('Fill in the year and genres of songs not yet checked, from Deezer');
 
-Schedule::command('songs:look-up-details')->everyMinute()->withoutOverlapping();
+Schedule::command('songs:look-up-details')->dailyAt('04:17')->timezone((string) config('app.jam_timezone'))->withoutOverlapping();

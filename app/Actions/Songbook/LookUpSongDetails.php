@@ -7,6 +7,7 @@ use App\Models\Song;
 use App\Support\Songbook\Deezer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 
 /**
  * Fills in a song's year and genres from Deezer (agreed 2026-12-30), for every song whether added
@@ -16,8 +17,15 @@ use Illuminate\Support\Facades\DB;
  */
 class LookUpSongDetails
 {
-    /** How many songs one scheduled run asks about: a few Deezer calls each, well inside its limit. */
-    public const int PER_RUN = 10;
+    /**
+     * How many songs the daily run asks about (once a day, so an app that scales to zero can sleep;
+     * user decision 2026-12-30). One song every half second is at most 8 Deezer calls a second,
+     * inside its 50 every 5 seconds, so a run takes about 4 minutes.
+     */
+    public const int PER_RUN = 500;
+
+    /** The pause between songs in a run, in milliseconds. */
+    private const int PAUSE_MS = 500;
 
     public function __construct(private Deezer $deezer) {}
 
@@ -36,7 +44,11 @@ class LookUpSongDetails
             ->get();
         $checked = 0;
 
-        foreach ($songs as $song) {
+        foreach ($songs as $index => $song) {
+            if ($index > 0) {
+                Sleep::for(self::PAUSE_MS)->milliseconds();
+            }
+
             if (! $this->handle($song)) {
                 break;
             }

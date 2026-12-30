@@ -22,7 +22,8 @@ an existing song without a source picks them up. "Who's it by" suggests songbook
 Deezer's spellings (metal names are hard to spell). Tests use `Http::fake`; never call Deezer.
 
 Year and genres (agreed 2026-12-30, the first step of part suggestions): `songs:look-up-details`
-runs every minute and asks Deezer about up to 10 songs not yet checked (`details_checked_at`), every
+runs once a day at 04:17 (never every minute: the app scales to zero on Laravel Cloud, user decision
+2026-12-30) and asks Deezer about up to 500 songs not yet checked, one every half second (`details_checked_at`), every
 song whether added from Deezer or written in (`App\Actions\Songbook\LookUpSongDetails`). It reads
 up to three albums the original recording is on: the year is the earliest that isn't a compilation
 (Deezer's years are often remasters), genres are Deezer's broad ones ("Soul & Funk"), up to three,

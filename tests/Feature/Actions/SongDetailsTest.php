@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Support\Songbook\Deezer;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Sleep;
 
 /** A Deezer search result on a given album. */
 function deezerHit(int $id, string $title, string $artist, int $albumId, int $rank = 500000, string $album = 'Talking Book', string $version = ''): array
@@ -81,7 +83,8 @@ it('leaves a song unchecked when Deezer can’t be reached or is over its limit,
     expect(app(LookUpSongDetails::class)->handle($first))->toBeFalse();
 });
 
-it('checks songs not yet checked a few at a time from the schedule, never one an admin has set', function (): void {
+it('checks songs not yet checked, half a second apart, never one an admin has set', function (): void {
+    Sleep::fake();
     fakeSuperstition();
     $song = Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder']);
     $done = Song::factory()->create(['details_checked_at' => now()->subDay()]);
@@ -92,6 +95,17 @@ it('checks songs not yet checked a few at a time from the schedule, never one an
     expect($song->refresh()->year)->toBe(1972)
         ->and($admins->refresh()->year)->toBe(1973)
         ->and($done->refresh()->year)->toBeNull();
+    Sleep::assertNeverSlept();
+
+    Song::factory()->count(2)->create();
+    $this->artisan('songs:look-up-details')->expectsOutput('2 songs checked');
+    Sleep::assertSleptTimes(1);
+});
+
+it('looks songs up once a day, so the app can scale to zero', function (): void {
+    $event = collect(Schedule::events())->first(fn ($event): bool => str_contains((string) $event->command, 'songs:look-up-details'));
+
+    expect($event->expression)->toBe('17 4 * * *');
 });
 
 it('checks a song again once its title or artist is fixed', function (): void {
