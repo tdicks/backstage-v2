@@ -32,7 +32,7 @@ function SongbookPage() {
     const navigate = Route.useNavigate();
 
     return (
-        <div className="mx-auto w-full max-w-[45rem]">
+        <div className="mx-auto w-full max-w-[45rem] lg:max-w-none">
             <SongbookView
                 tab={tab}
                 search={q}

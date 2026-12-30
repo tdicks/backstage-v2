@@ -201,3 +201,24 @@ it('lays a song out in two columns on a laptop, the song on the left and the res
     expect($phone->script($where))->toBe(['beside' => false, 'under' => true]);
     $phone->assertNoJavaScriptErrors();
 });
+
+it('puts finding, filters and the letters on the left on a laptop, with songs two across on the right (agreed 2026-12-30)', function (): void {
+    foreach (['Back in Black', 'Billie Jean', 'Black Dog'] as $title) {
+        Song::factory()->create(['title' => $title]);
+    }
+    $this->actingAs(User::factory()->create());
+    $where = <<<'JS'
+        (() => {
+            const jump = document.querySelector('nav[aria-label="Jump to a letter"]').getBoundingClientRect();
+            const songs = [...document.querySelectorAll('ul[aria-label="Songs under B"] > li')].map((song) => song.getBoundingClientRect());
+            return { lettersLeftOfSongs: jump.right < songs[0].left, twoAcross: songs[1].left > songs[0].right && songs[1].top === songs[0].top };
+        })()
+        JS;
+
+    $laptop = visit('/songbook')->resize(1440, 900)->assertSee('Black Dog');
+    expect($laptop->script($where))->toBe(['lettersLeftOfSongs' => true, 'twoAcross' => true]);
+
+    $phone = visit('/songbook')->on()->mobile()->assertSee('Black Dog');
+    expect($phone->script($where))->toBe(['lettersLeftOfSongs' => false, 'twoAcross' => false]);
+    $phone->assertNoJavaScriptErrors();
+});

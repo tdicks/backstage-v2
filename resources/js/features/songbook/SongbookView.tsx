@@ -8,6 +8,8 @@ import { messageOf } from '@/features/sheet/queries';
 import { DeezerMark, match, minutes, NewSong } from '@/features/sheet/SetLines';
 import { deezerSongsOptions, songSearchOptions, useAddToSongbook, type DeezerSong } from '@/features/sheet/setQueries';
 import { cn } from '@/lib/cn';
+import { FilterPills } from '@/components/FilterPills';
+import { useIsLaptop } from '@/lib/useIsLaptop';
 import { listInWords } from '@/lib/words';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
@@ -66,6 +68,7 @@ export function SongbookView({
     const [typed, setTyped] = useState(search);
     const [isChoosingOrder, setIsChoosingOrder] = useState(false);
     const tips = usePageTips('songbook');
+    const isLaptop = useIsLaptop();
     // The lookup waits for typing to pause; the address follows every key, so opening a song
     // straight after typing still comes back to the same search.
     const settledSearch = useDebouncedValue(typed.trim());
@@ -120,148 +123,158 @@ export function SongbookView({
         setJumpingTo(letter);
     };
 
-    return (
-        <section className="flex flex-col gap-3">
-            <TitleWithTips button={tips.button}>
-                <h1 className="text-title text-desk-ink">Songbook</h1>
-            </TitleWithTips>
-            {tips.note}
-            <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
-                <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
-                <span className="sr-only">Find a song</span>
-                <input
-                    value={typed}
-                    onChange={(event) => type(event.target.value)}
-                    placeholder="Find a song or artist"
-                    className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
-                />
-            </label>
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Songbook">
-                {tabs
-                    .filter((each) => each.tab !== 'tonight' || (counts?.tonight ?? null) !== null)
-                    .map((each) => (
-                        <button
-                            key={each.tab}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === each.tab}
-                            onClick={() => setTab(each.tab)}
-                            className={cn(
-                                'inline-flex min-h-11 flex-none items-center gap-2 rounded-full border px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-desk-ink',
-                                tab === each.tab ? 'border-surface bg-surface text-ink' : 'border-desk-muted/45 text-desk-ink',
-                            )}
-                        >
-                            {each.tab === 'tonight' && tonight?.day_word === 'today' ? 'Here today' : each.label}
-                            {counts ? <span className="opacity-65">{counts[each.tab] ?? 0}</span> : null}
-                        </button>
-                    ))}
-            </div>
-            <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
-                <span className="text-desk-muted">{firstPage ? (firstPage.total === 1 ? '1 song' : `${firstPage.total} songs`) : null}</span>
-                <button
-                    type="button"
-                    aria-expanded={isChoosingOrder}
-                    aria-label={`Order: ${orderLabel}`}
-                    onClick={() => setIsChoosingOrder((open) => !open)}
-                    className={cn(
-                        'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
-                        isChoosingOrder && 'no-underline',
-                    )}
+    // The letters down the right edge on a phone; on a laptop, every one there is a letter to tap in the
+    // left column, under the order.
+    const letterJump =
+        letters.length > 0 ? (
+            <nav aria-label="Jump to a letter" className={isLaptop ? 'px-2' : 'absolute inset-y-0 right-0 w-4'}>
+                <ul
+                    className={
+                        isLaptop ? 'flex flex-wrap text-detail font-bold text-desk-ink' : 'sticky top-4 flex flex-col items-center text-tag text-desk-ink/60'
+                    }
                 >
-                    {orderLabel}
-                    <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
-                </button>
-            </div>
-            {isChoosingOrder ? (
-                <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
-                    {orders.map((each) => (
-                        <button
-                            key={each.order}
-                            type="button"
-                            aria-pressed={order === each.order}
-                            onClick={() => setOrder(each.order)}
-                            className={cn(
-                                'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
-                                order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
-                            )}
-                        >
-                            {each.label}
-                        </button>
+                    {letters.map((each) => (
+                        <li key={each.letter}>
+                            <button
+                                type="button"
+                                aria-label={`Jump to ${each.letter}`}
+                                onClick={() => void jumpTo(each)}
+                                className={cn(
+                                    'flex items-center justify-center focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                    isLaptop ? 'size-9 rounded-[4px] hover:bg-desk-ink/10' : 'min-h-[1.15rem] w-4',
+                                )}
+                            >
+                                {each.letter}
+                            </button>
+                        </li>
                     ))}
+                </ul>
+            </nav>
+        ) : null;
+
+    // On a laptop two columns (agreed 2026-12-30, board N of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
+    // finding, filters, order and the letters on the left, the songs on the right, two across.
+    return (
+        <section className="flex flex-col gap-3 lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-x-8">
+            <div className="flex flex-col gap-3">
+                <TitleWithTips button={tips.button}>
+                    <h1 className="text-title text-desk-ink">Songbook</h1>
+                </TitleWithTips>
+                {tips.note}
+                <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
+                    <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
+                    <span className="sr-only">Find a song</span>
+                    <input
+                        value={typed}
+                        onChange={(event) => type(event.target.value)}
+                        placeholder="Find a song or artist"
+                        className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
+                    />
+                </label>
+                <FilterPills
+                    label="Show"
+                    pills={tabs
+                        .filter((each) => each.tab !== 'tonight' || (counts?.tonight ?? null) !== null)
+                        .map((each) => ({
+                            value: each.tab,
+                            label: each.tab === 'tonight' && tonight?.day_word === 'today' ? 'Here today' : each.label,
+                            count: counts ? (counts[each.tab] ?? 0) : undefined,
+                        }))}
+                    value={tab}
+                    onChange={setTab}
+                    isListOnWide
+                />
+                <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
+                    <span className="text-desk-muted">{firstPage ? (firstPage.total === 1 ? '1 song' : `${firstPage.total} songs`) : null}</span>
+                    <button
+                        type="button"
+                        aria-expanded={isChoosingOrder}
+                        aria-label={`Order: ${orderLabel}`}
+                        onClick={() => setIsChoosingOrder((open) => !open)}
+                        className={cn(
+                            'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                            isChoosingOrder && 'no-underline',
+                        )}
+                    >
+                        {orderLabel}
+                        <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
+                    </button>
                 </div>
-            ) : null}
-            {list.isPending ? <Placeholder label="Opening the songbook" rows={4} shape="card" /> : null}
-            {list.isSuccess && songs.length === 0 ? (
-                <p className="paper rounded-[4px] px-4 py-4 text-body text-muted">
-                    {settledSearch !== ''
-                        ? 'Nothing in the songbook matches.'
-                        : tab === 'yours'
-                          ? "Say what you can play on a song's page and the song shows here."
-                          : 'Nothing here yet.'}
-                </p>
-            ) : null}
-            {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
-                <p className="-mt-1 text-detail text-desk-muted">
-                    Counting the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'}.
-                </p>
-            ) : null}
-            {songs.length > 0 ? (
-                <div className={cn('relative', letters.length > 0 && 'pr-5', songsFadeIn)}>
-                    <div className="flex flex-col">
-                        {groupsOf(songs, order).map((group) => (
-                            <div key={group.key} className="flex flex-col">
-                                {group.heading}
-                                <ul aria-label={group.label} className={cn('paper rounded-[4px] px-4', rowList)}>
-                                    {group.songs.map((song) => (
-                                        <SongRow
-                                            key={song.id}
-                                            song={song}
-                                            order={order}
-                                            tonight={tab === 'tonight' ? tonight : null}
-                                        />
-                                    ))}
-                                </ul>
-                            </div>
+                {isChoosingOrder ? (
+                    <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
+                        {orders.map((each) => (
+                            <button
+                                key={each.order}
+                                type="button"
+                                aria-pressed={order === each.order}
+                                onClick={() => setOrder(each.order)}
+                                className={cn(
+                                    'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                    order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
+                                )}
+                            >
+                                {each.label}
+                            </button>
                         ))}
                     </div>
-                    {letters.length > 0 ? (
-                        <nav aria-label="Jump to a letter" className="absolute inset-y-0 right-0 w-4">
-                            <ul className="sticky top-4 flex flex-col items-center text-tag text-desk-ink/60">
-                                {letters.map((each) => (
-                                    <li key={each.letter}>
-                                        <button
-                                            type="button"
-                                            aria-label={`Jump to ${each.letter}`}
-                                            onClick={() => void jumpTo(each)}
-                                            className="flex min-h-[1.15rem] w-4 items-center justify-center focus-visible:outline-2 focus-visible:outline-desk-ink"
-                                        >
-                                            {each.letter}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav>
-                    ) : null}
-                </div>
-            ) : null}
-            {list.hasNextPage ? (
-                <button
-                    type="button"
-                    onClick={() => void list.fetchNextPage()}
-                    disabled={list.isFetchingNextPage}
-                    className={cn(lineButton, 'self-start border-desk-muted/45 text-desk-ink')}
-                >
-                    Show more
-                </button>
-            ) : null}
-            {settledSearch.length >= 2 && tab === 'all' ? (
-                <div className="paper rounded-[4px] px-4 py-1">
-                    <AddToSongbook typed={settledSearch} />
-                </div>
-            ) : null}
+                ) : null}
+                {isLaptop ? letterJump : null}
+            </div>
+            <div className="flex flex-col gap-3 lg:pt-1">
+                {list.isPending ? <Placeholder label="Opening the songbook" rows={4} shape="card" /> : null}
+                {list.isSuccess && songs.length === 0 ? (
+                    <p className="paper rounded-[4px] px-4 py-4 text-body text-muted">
+                        {settledSearch !== ''
+                            ? 'Nothing in the songbook matches.'
+                            : tab === 'yours'
+                              ? "Say what you can play on a song's page and the song shows here."
+                              : 'Nothing here yet.'}
+                    </p>
+                ) : null}
+                {tab === 'tonight' && tonight !== null && songs.length > 0 ? (
+                    <p className="-mt-1 text-detail text-desk-muted">
+                        Counting the {tonight.people === 1 ? 'one person' : `${tonight.people} people`} {tonight.counting === 'here' ? 'here' : 'going'}.
+                    </p>
+                ) : null}
+                {songs.length > 0 ? (
+                    <div className={cn('relative', letters.length > 0 && !isLaptop && 'pr-5', songsFadeIn)}>
+                        <div className="flex flex-col">
+                            {groupsOf(songs, order).map((group) => (
+                                <div key={group.key} className="flex flex-col">
+                                    {group.heading}
+                                    <ul aria-label={group.label} className={cn('paper rounded-[4px] px-4', rowList, group.songs.length > 1 && songsTwoAcross)}>
+                                        {group.songs.map((song) => (
+                                            <SongRow key={song.id} song={song} order={order} tonight={tab === 'tonight' ? tonight : null} />
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                        </div>
+                        {isLaptop ? null : letterJump}
+                    </div>
+                ) : null}
+                {list.hasNextPage ? (
+                    <button
+                        type="button"
+                        onClick={() => void list.fetchNextPage()}
+                        disabled={list.isFetchingNextPage}
+                        className={cn(lineButton, 'self-start border-desk-muted/45 text-desk-ink')}
+                    >
+                        Show more
+                    </button>
+                ) : null}
+                {settledSearch.length >= 2 && tab === 'all' ? (
+                    <div className="paper rounded-[4px] px-4 py-1">
+                        <AddToSongbook typed={settledSearch} />
+                    </div>
+                ) : null}
+            </div>
         </section>
     );
 }
+
+/** Songs two across in their card on a laptop (a lone song keeps the card's width), a rule between rows but not along the top. */
+const songsTwoAcross = 'lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0 lg:[&>li]:border-t lg:[&>li]:border-rule lg:[&>li:nth-child(-n+2)]:border-t-0';
 
 const letterId = (letter: string): string => `songbook-letter-${letter === '#' ? 'other' : letter}`;
 
