@@ -90,6 +90,17 @@ export function useSeenOnLeavingHome(newestId: number | null) {
             }
 
             unseen.current = null;
+            // Move them under Earlier now, so coming straight back to Home already shows them there
+            // rather than waiting for the server; its answer then confirms it.
+            queryClient.setQueryData<Home>(homeKeys.home(), (home) =>
+                home === undefined
+                    ? home
+                    : {
+                          ...home,
+                          since: home.since.filter((notice) => notice.id > upTo),
+                          earlier: [...home.since.filter((notice) => notice.id <= upTo), ...home.earlier],
+                      },
+            );
             void ensureCsrfCookie()
                 .then(() => api.POST('/home/seen', { body: { up_to: upTo }, keepalive: true }))
                 .catch(() => undefined)

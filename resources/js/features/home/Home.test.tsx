@@ -6,7 +6,7 @@ import { authKeys, type Me } from '@/features/auth/queries';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { HomeView, peopleInWords } from './HomeView';
-import type { Home, NeedsYou } from './queries';
+import { homeKeys, type Home, type NeedsYou } from './queries';
 
 const swapAsk: NeedsYou = {
     kind: 'swap-ask',
@@ -263,6 +263,24 @@ describe('Notifications (a timeline since 2026-12-29)', () => {
         unmount();
 
         await waitFor(() => expect(calls.filter((call) => new URL(call.url).pathname.endsWith('/home/seen')).map((call) => call.body)).toContainEqual({ up_to: 9 }));
+    });
+
+    it('moves what it showed under Earlier straight away on leaving, without waiting for the server', async () => {
+        fakeApi(() => new Promise<Response>(() => undefined));
+        const queryClient = createTestQueryClient();
+        const shown = home({ since: [notice(9), notice(8)], earlier: [notice(2)] });
+        queryClient.setQueryData(homeKeys.home(), shown);
+        const { unmount } = await renderWithProviders(
+            <UndoProvider>
+                <HomeView home={shown} />
+            </UndoProvider>,
+            { queryClient },
+        );
+
+        unmount();
+
+        await waitFor(() => expect(queryClient.getQueryData<Home>(homeKeys.home())?.since).toEqual([]));
+        expect(queryClient.getQueryData<Home>(homeKeys.home())?.earlier.map((each) => each.id)).toEqual([9, 8, 2]);
     });
 
     it('marks them seen when the app is put away too', async () => {

@@ -66,6 +66,8 @@ it('shows notifications as a timeline, and moves what you saw under Earlier once
         ->screenshot(filename: 'home-timeline')
         ->click('nav a[href="/sets"]:visible')
         ->assertPathIs('/sets')
+        // The address changes before Sets has loaded; until it shows, Home hasn't been left.
+        ->assertVisible('input[placeholder="Find a set or a song"]')
         ->click('nav a[href="/"]:visible')
         ->assertSee('EARLIER')
         ->assertSee('Priya signed up for lead guitar on Enter Sandman')
