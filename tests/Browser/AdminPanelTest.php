@@ -164,12 +164,21 @@ it('notes a clash in who plays, and lets an admin keep it', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps Admin in a box of its own on You, apart from your pages, so it is not tapped by mistake (agreed 2026-12-30)', function (): void {
+it('keeps Admin in a box of its own on You, between your pages and Log out, so it is not tapped by mistake (agreed 2026-12-30)', function (): void {
     $this->actingAs(User::factory()->admin()->create());
 
     $page = visit('/you')->on()->mobile()->assertSee('Preferences');
 
     expect($page->script('document.querySelector(\'ul[aria-label="Your account"]\').textContent.includes("Admin")'))->toBeFalse()
-        ->and($page->script('document.querySelector(\'ul[aria-label="Back office"] a[href="/admin"]\') !== null'))->toBeTrue();
+        ->and($page->script('document.querySelector(\'ul[aria-label="Back office"] a[href="/admin"]\') !== null'))->toBeTrue()
+        ->and($page->script(<<<'JS'
+            (() => {
+                const top = (element) => element.getBoundingClientRect().top;
+                const pages = document.querySelector('ul[aria-label="Your account"]');
+                const admin = document.querySelector('ul[aria-label="Back office"]');
+                const logOut = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Log out');
+                return top(pages) < top(admin) && top(admin) < top(logOut);
+            })()
+            JS))->toBeTrue();
     $page->assertNoJavaScriptErrors();
 });

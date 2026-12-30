@@ -76,18 +76,11 @@ export function YouLinks({ current, isMarkOnlyWide = false, isBesidePage = false
                 {link('notifications', 'Notifications')}
                 {link('preferences', 'Preferences', me && me.tips !== null ? (me.tips ? 'Tips on' : 'Tips off') : undefined)}
             </ul>
-            <button
-                type="button"
-                onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}
-                className="min-h-11 self-start rounded-[4px] border-[1.5px] border-desk-ink/60 px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
-            >
-                Log out
-            </button>
-            {/* Admin is a box of its own, well apart from your pages, so it isn't tapped by mistake while going
-                down the list (agreed 2026-12-30). The back office is a separate (Filament) app, so a full page
-                load, not a router Link. */}
+            {/* Admin is a box of its own under your pages and above Log out, so your options stay together but it
+                isn't tapped by mistake while going down the list (agreed 2026-12-30). The back office is a separate
+                (Filament) app, so a full page load, not a router Link. */}
             {me?.is_admin && me.email_confirmed ? (
-                <ul aria-label="Back office" className="paper mt-6 rounded-[4px] px-4">
+                <ul aria-label="Back office" className="paper rounded-[4px] px-4">
                     <li>
                         <a href="/admin" className={rowTap}>
                             <RowWords title="Admin" detail="Members and the back office, best on a laptop" />
@@ -96,6 +89,13 @@ export function YouLinks({ current, isMarkOnlyWide = false, isBesidePage = false
                     </li>
                 </ul>
             ) : null}
+            <button
+                type="button"
+                onClick={() => logout.mutate(undefined, { onSuccess: () => navigate({ to: '/login' }) })}
+                className="min-h-11 self-start rounded-[4px] border-[1.5px] border-desk-ink/60 px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desk-ink"
+            >
+                Log out
+            </button>
         </section>
     );
 }

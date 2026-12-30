@@ -179,7 +179,8 @@ without going further than that (no handwriting, no torn edges).
   "‹ You". A set (agreed 2026-12-30, board J): "‹ Sets", its name, status and box (jam, who runs it,
   description, ⚙ options unfolding in the box) on the left, 21rem; Songs on the right. A song (board K): "‹ Songbook", title, artist and its box (facts, links, "+ Add to one of
   your sets") on the left; What you play, Who knows this song and Sets on the right. Admin on You is a
-  box of its own below Log out, apart from your pages (agreed 2026-12-30). Planned next, in order: a song (done) (title, links and "+ Add to one of your
+  box of its own between your pages and Log out (agreed 2026-12-30). A person (board L): "‹ People" and their card on the left; Coming up and how many sets
+  they've been on to the right. Planned next, in order: a song (done) (title, links and "+ Add to one of your
   sets" on the left; What you play, Who knows this song and its sets on the right), a person, then
   Sets, Songbook, Parts you could play, Jams (cards in a grid) and the people lists.
 - Free slots: dashed `action-quiet` (3:1 on paper); "I'm in" is white on `action` (4.5:1). Part

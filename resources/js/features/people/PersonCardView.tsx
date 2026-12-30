@@ -53,7 +53,7 @@ export function PersonCardView({ personId }: { personId: number }) {
 
     return (
         <>
-            <div className="paper flex flex-col items-center gap-3 rounded-[4px] px-4 py-5 text-center">
+            <div className="paper flex flex-col items-center gap-3 rounded-[4px] px-4 py-5 text-center lg:col-start-1">
                 <PersonFace name={person.name} photoUrl={person.photo_url} isYou={person.is_you} className="size-28 text-title" />
                 <div className="flex flex-col gap-0.5">
                     <h1 className="font-display text-title">{person.name}</h1>
@@ -82,26 +82,28 @@ export function PersonCardView({ personId }: { personId: number }) {
                     </div>
                 ) : null}
             </div>
-            <DeskHeading>Coming up</DeskHeading>
-            {person.sets.length === 0 ? (
-                <p className="text-body text-desk-muted">Not on any sets coming up.</p>
-            ) : (
-                <ul aria-label="Coming up" className={cn('paper rounded-[4px] px-4', rowList)}>
-                    {person.sets.map((set) => (
-                        <li key={set.id}>
-                            <Link to="/sets/$setId" params={{ setId: set.id }} state={cameFrom(person.name)} className={rowTap}>
-                                <RowWords title={set.name} detail={setInWords(set)} />
-                                <RowSign kind="page" />
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {person.sets_played > 0 ? (
-                <p className="text-body text-desk-muted">
-                    On {person.sets_played} {person.sets_played === 1 ? 'set' : 'sets'} since joining
-                </p>
-            ) : null}
+            <div className="flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-8">
+                <DeskHeading>Coming up</DeskHeading>
+                {person.sets.length === 0 ? (
+                    <p className="text-body text-desk-muted">Not on any sets coming up.</p>
+                ) : (
+                    <ul aria-label="Coming up" className={cn('paper rounded-[4px] px-4', rowList)}>
+                        {person.sets.map((set) => (
+                            <li key={set.id}>
+                                <Link to="/sets/$setId" params={{ setId: set.id }} state={cameFrom(person.name)} className={rowTap}>
+                                    <RowWords title={set.name} detail={setInWords(set)} />
+                                    <RowSign kind="page" />
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {person.sets_played > 0 ? (
+                    <p className="text-body text-desk-muted">
+                        On {person.sets_played} {person.sets_played === 1 ? 'set' : 'sets'} since joining
+                    </p>
+                ) : null}
+            </div>
         </>
     );
 }

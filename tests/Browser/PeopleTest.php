@@ -97,3 +97,23 @@ it('opens a card from the name in an open set\'s header, and comes back to the j
         ->assertPathIs("/jams/{$jam->id}")
         ->assertNoJavaScriptErrors();
 });
+
+it('lays a card out in two columns on a laptop, the person on the left and their sets on the right, and stacks them on a phone (agreed 2026-12-30)', function (): void {
+    $this->actingAs(User::factory()->create());
+    $priya = User::factory()->create()->person;
+    $priya->update(['name' => 'Priya Shah']);
+    $where = <<<'JS'
+        (() => {
+            const card = document.querySelector('h1').closest('.paper').getBoundingClientRect();
+            const heading = [...document.querySelectorAll('h2')].find((h) => h.textContent.includes('Coming up')).getBoundingClientRect();
+            return { beside: heading.left > card.right, under: heading.top > card.bottom };
+        })()
+        JS;
+
+    $laptop = visit("/people/{$priya->id}")->resize(1440, 900)->assertSee('Coming up');
+    expect($laptop->script($where))->toBe(['beside' => true, 'under' => false]);
+
+    $phone = visit("/people/{$priya->id}")->on()->mobile()->assertSee('Coming up');
+    expect($phone->script($where))->toBe(['beside' => false, 'under' => true]);
+    $phone->assertNoJavaScriptErrors();
+});
