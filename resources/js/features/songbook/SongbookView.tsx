@@ -1,4 +1,4 @@
-import { ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { messageOf } from '@/features/sheet/queries';
 import { DeezerMark, match, minutes, NewSong } from '@/features/sheet/SetLines';
 import { deezerSongsOptions, songSearchOptions, useAddToSongbook, type DeezerSong } from '@/features/sheet/setQueries';
 import { cn } from '@/lib/cn';
+import { SearchBox } from '@/components/SearchBox';
 import { FilterPills } from '@/components/FilterPills';
 import { useIsLaptop } from '@/lib/useIsLaptop';
 import { listInWords } from '@/lib/words';
@@ -161,16 +162,7 @@ export function SongbookView({
                     <h1 className="text-title text-desk-ink">Songbook</h1>
                 </TitleWithTips>
                 {tips.note}
-                <label className="flex min-h-12 items-center gap-2 rounded-[4px] bg-surface px-3 text-ink focus-within:outline-2 focus-within:outline-you-ink">
-                    <MagnifyingGlassIcon className="size-5 text-muted" aria-hidden="true" />
-                    <span className="sr-only">Find a song</span>
-                    <input
-                        value={typed}
-                        onChange={(event) => type(event.target.value)}
-                        placeholder="Find a song or artist"
-                        className="min-h-11 w-full bg-transparent text-input outline-none placeholder:text-muted"
-                    />
-                </label>
+                <SearchBox label="Find a song" value={typed} onChange={type} placeholder="Find a song or artist" />
                 <FilterPills
                     label="Show"
                     pills={tabs
