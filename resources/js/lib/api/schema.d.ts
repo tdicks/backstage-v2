@@ -2374,6 +2374,15 @@ export interface components {
                 part_count: number;
                 free_parts: string[];
                 your_parts: string[];
+                /** @description The Sets card's notes do what they do on the set's page (agreed 2026-12-30). */
+                notes: {
+                    slot_id: number;
+                    version: number;
+                    part: string;
+                    short_part: string | null;
+                    is_yours: boolean;
+                    can_press: boolean;
+                }[];
             }[];
         };
         /**

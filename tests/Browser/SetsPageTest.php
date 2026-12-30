@@ -170,3 +170,36 @@ it('lays Sets out in two columns on a laptop, each set showing its first songs a
     expect($phone->script($where))->toBe(['besideFind' => false, 'oneColumn' => true, 'songsShown' => 0]);
     $phone->assertNoJavaScriptErrors();
 });
+
+it('signs you up and takes your name off from the notes on a Sets card, with Undo, as on the set page, and opens the set from "more" (agreed 2026-12-30)', function (): void {
+    $me = User::factory()->create();
+    $priya = Person::factory()->create(['name' => 'Priya']);
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Soul corner', 'owner_person_id' => $priya->id]);
+    $valerie = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Valerie']))->create(['position' => 1]);
+    $drums = Slot::factory()->for($valerie)->forPart('drums')->free()->create(['position' => 1]);
+    $bass = Slot::factory()->for($valerie)->forPart('bass')->create(['person_id' => $me->person->id, 'position' => 2]);
+    foreach (['Respect', 'Hey Ya!', 'Rehab'] as $position => $title) {
+        SetSong::factory()->for($set)->for(Song::factory()->create(['title' => $title]))->create(['position' => $position + 2]);
+    }
+    $this->actingAs($me);
+
+    visit('/sets')->resize(1440, 900)->click('a:has-text("1 more")')->assertPathIs("/sets/{$set->id}");
+
+    $page = visit('/sets')->resize(1440, 900)->assertSee('Soul corner');
+    $page->click('button[aria-label="Sign up for drums on Valerie"]')
+        ->assertVisible('button[aria-label="Take your name off drums on Valerie"]')
+        ->assertSee("You're on drums for Valerie")
+        ->assertSee('2 of 2 taken');
+    expect($drums->fresh()->person_id)->toBe($me->person->id);
+
+    $page->click('button:text-is("Undo"):visible')
+        ->assertVisible('button[aria-label="Sign up for drums on Valerie"]');
+    expect($drums->fresh()->person_id)->toBeNull();
+
+    $page->click('button[aria-label="Take your name off bass on Valerie"]')
+        ->assertVisible('button[aria-label="Sign up for bass on Valerie"]')
+        ->assertSee('Removed you from bass on Valerie');
+    expect($bass->fresh()->person_id)->toBeNull();
+    $page->assertNoJavaScriptErrors();
+});

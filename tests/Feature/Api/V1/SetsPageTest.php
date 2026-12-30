@@ -5,6 +5,7 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
+use App\Models\SlotAsk;
 use App\Models\Song;
 use App\Models\User;
 
@@ -157,4 +158,30 @@ it('says what a set is about and whether it takes names, for its card', function
         ->assertJsonPath('data.1.name', 'Closed')
         ->assertJsonPath('data.1.description', null)
         ->assertJsonPath('data.1.is_taking_names', false);
+});
+
+it('gives each song the notes you can press, in the sheet order: yours to take off and the free ones you can sign up for (agreed 2026-12-30)', function (): void {
+    $user = User::factory()->create();
+    $me = $user->person;
+    $priya = Person::factory()->create(['name' => 'Priya']);
+    $open = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]);
+    $closed = Jam::factory()->notTakingNames()->create(['starts_on' => now()->addWeeks(2)->toDateString()]);
+    $past = Jam::factory()->finished()->create(['starts_on' => now()->subWeek()->toDateString()]);
+    $soul = Set::factory()->for($open)->create(['name' => 'Soul corner', 'owner_person_id' => $priya->id]);
+    $valerie = setSongWith($soul, 'Valerie', [['drums', null], ['bass', $me], ['vocals', $priya], ['keys', null]]);
+    SlotAsk::factory()->for(Slot::query()->where('set_song_id', $valerie->id)->whereHas('part', fn ($part) => $part->where('key', 'keys'))->firstOrFail())->for($priya)->create();
+    setSongWith(Set::factory()->for($closed)->create(['name' => 'Late shift', 'owner_person_id' => $priya->id]), 'Paranoid', [['drums', null], ['bass', $me]]);
+    setSongWith(Set::factory()->for($past)->create(['name' => 'Old times', 'owner_person_id' => $priya->id]), 'Hey Ya!', [['bass', $me]]);
+    $note = fn (string $part, bool $isYours, bool $canPress): array => ['part' => $part, 'is_yours' => $isYours, 'can_press' => $canPress];
+    $notes = fn ($response, int $set): array => collect($response->json("data.{$set}.songs.0.notes"))->map(fn (array $each): array => collect($each)->only(['part', 'is_yours', 'can_press'])->all())->all();
+
+    $coming = $this->actingAs($user)->getJson(route('api.v1.sets.index'))->assertOk();
+    expect($coming->json('data.0.name'))->toBe('Soul corner')
+        ->and($notes($coming, 0))->toBe([$note('Drums', false, true), $note('Bass', true, true)])
+        ->and($coming->json('data.0.songs.0.notes.0'))->toHaveKeys(['slot_id', 'version', 'short_part'])
+        ->and($coming->json('data.1.name'))->toBe('Late shift')
+        ->and($notes($coming, 1))->toBe([$note('Bass', true, true)]);
+
+    $before = $this->actingAs($user)->getJson(route('api.v1.sets.index', ['filter' => 'past']))->assertOk();
+    expect($notes($before, 0))->toBe([$note('Bass', true, false)]);
 });

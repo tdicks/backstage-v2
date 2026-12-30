@@ -30,8 +30,8 @@ function mySet(overrides: Partial<ListedSet> = {}): ListedSet {
         song_count: 2,
         played_count: 0,
         songs: [
-            { id: 11, title: 'Superstition', artist: 'The Band', part_count: 3, free_parts: ['Drums'], your_parts: ['Keys'] },
-            { id: 12, title: 'Valerie', artist: 'The Band', part_count: 3, free_parts: [], your_parts: [] },
+            { id: 11, title: 'Superstition', artist: 'The Band', part_count: 3, free_parts: ['Drums'], your_parts: ['Keys'], notes: [] },
+            { id: 12, title: 'Valerie', artist: 'The Band', part_count: 3, free_parts: [], your_parts: [], notes: [] },
         ],
         ...overrides,
     };
@@ -75,8 +75,8 @@ describe('Sets', () => {
                 run_by: 'Priya',
                 place: { state: 'on_now', place: 1 },
                 songs: [
-                    { id: 21, title: 'Rehab', artist: 'The Band', part_count: 4, free_parts: ['Drums'], your_parts: ['Bass', 'Backing vocals'] },
-                    { id: 22, title: 'Back to Black', artist: 'The Band', part_count: 4, free_parts: [], your_parts: [] },
+                    { id: 21, title: 'Rehab', artist: 'The Band', part_count: 4, free_parts: ['Drums'], your_parts: ['Bass', 'Backing vocals'], notes: [] },
+                    { id: 22, title: 'Back to Black', artist: 'The Band', part_count: 4, free_parts: [], your_parts: [], notes: [] },
                 ],
             }),
         ]);
@@ -115,7 +115,17 @@ describe('Sets', () => {
                     place: null,
                     jam: null,
                     song_count: 1,
-                    songs: [{ id: 81, title: 'Respect', artist: 'The Band', part_count: 4, free_parts: ['Vocals', 'Keys', 'Bass', 'Drums'], your_parts: [] }],
+                    songs: [
+                        {
+                            id: 81,
+                            title: 'Respect',
+                            artist: 'The Band',
+                            part_count: 4,
+                            free_parts: ['Vocals', 'Keys', 'Bass', 'Drums'],
+                            your_parts: [],
+                            notes: [],
+                        },
+                    ],
                 }),
             ],
             { plannedCount: 1 },
@@ -276,14 +286,14 @@ describe('Sets', () => {
                               run_by: 'Priya',
                               place: null,
                               jam: { id: 9, name: 'Old jam', starts_on: '2026-11-14', day_word: 'tonight' },
-                              songs: [{ id: 30, title: 'Valerie', artist: 'Amy Winehouse', part_count: 3, free_parts: [], your_parts: [] }],
+                              songs: [{ id: 30, title: 'Valerie', artist: 'Amy Winehouse', part_count: 3, free_parts: [], your_parts: [], notes: [] }],
                           }),
                       ]
                     : [
                           mySet({
                               songs: [
-                                  { id: 12, title: 'Valerie', artist: 'The Zutons', part_count: 3, free_parts: ['Drums'], your_parts: [] },
-                                  { id: 13, title: 'Respect', artist: 'Aretha Franklin', part_count: 3, free_parts: [], your_parts: [] },
+                                  { id: 12, title: 'Valerie', artist: 'The Zutons', part_count: 3, free_parts: ['Drums'], your_parts: [], notes: [] },
+                                  { id: 13, title: 'Respect', artist: 'Aretha Franklin', part_count: 3, free_parts: [], your_parts: [], notes: [] },
                               ],
                           }),
                           mySet({ id: 4, name: 'Valerie’s set', role: 'none', run_by: 'Jo', songs: [] }),

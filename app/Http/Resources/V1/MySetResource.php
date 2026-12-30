@@ -8,18 +8,20 @@ use App\Models\SetSong;
 use App\Models\Slot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * A set on the Sets page: what it's about, whether it's taking names, when it is (`planned` has no jam yet), whether you run it, help with it,
  * play in it or have nothing to do with it (`none`), its place in
- * tonight's running order, and per song the parts still free and the parts you're on.
+ * tonight's running order, and per song the parts still free and the parts you're on. `notes` are
+ * the same notes to press, in the sheet's order: yours (`can_press` to take your name off) and the free ones you could sign up for.
  *
  * @mixin Set
  */
 class MySetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, created_at: string, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>}>}
+     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, created_at: string, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>, notes: list<array{slot_id: int, version: int, part: string, short_part: string|null, is_yours: bool, can_press: bool}>}>}
      */
     public function toArray(Request $request): array
     {
@@ -31,6 +33,7 @@ class MySetResource extends JsonResource
             default => 'none',
         };
         $place = $this->my_sets_place;
+        $gate = Gate::forUser($request->user());
 
         return [
             'id' => $this->id,
@@ -77,6 +80,19 @@ class MySetResource extends JsonResource
                 'your_parts' => $setSong->slots
                     ->filter(fn (Slot $slot): bool => $personId !== null && $slot->person_id === $personId)
                     ->map(fn (Slot $slot): string => $slot->part->name)
+                    ->values()
+                    ->all(),
+                // The Sets card's notes do what they do on the set's page (agreed 2026-12-30).
+                'notes' => $setSong->slots
+                    ->filter(fn (Slot $slot): bool => ($personId !== null && $slot->person_id === $personId) || ($slot->person_id === null && $slot->asks->isEmpty() && $gate->allows('signUp', $slot)))
+                    ->map(fn (Slot $slot): array => [
+                        'slot_id' => $slot->id,
+                        'version' => $slot->version,
+                        'part' => $slot->part->name,
+                        'short_part' => $slot->part->short_name,
+                        'is_yours' => $slot->person_id !== null,
+                        'can_press' => $slot->person_id === null || $gate->allows('takeNameOff', $slot),
+                    ])
                     ->values()
                     ->all(),
             ])->values()->all(),

@@ -3,14 +3,15 @@ import { SetCard as SharedSetCard } from '@/components/SetCard';
 import { dots, StatusDot, type Status } from '@/lib/status';
 import { Placeholder } from '@/components/Placeholder';
 import { cameFrom } from '@/components/BackLink';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { meQueryOptions } from '@/features/auth/queries';
 import { NewSetPlus } from '@/components/NewSetPlus';
 import { NewSetCard } from '@/features/sheet/NewSetCard';
-import { messageOf } from '@/features/sheet/queries';
+import { messageOf, sheetKeys } from '@/features/sheet/queries';
+import { useHomeWrite } from '@/features/home/queries';
 import { ordinal } from '@/features/sheet/tonight';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
@@ -18,7 +19,7 @@ import { byMonth, dayWordTitle, jamDate } from '@/lib/dates';
 import { DeskHeading } from '@/components/DeskHeading';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useRestoreScroll } from '@/lib/useRestoreScroll';
-import { setsOptions, usePlanSet, type ListedSet, type SetsFilter, type SetsOrder } from './queries';
+import { plannedSheetId, setsKeys, setsOptions, usePlanSet, type ListedSet, type SetsFilter, type SetsOrder } from './queries';
 import { FilteredNote } from '@/components/FilteredNote';
 import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
@@ -123,7 +124,13 @@ export function SetsView({
         onSearchChange?.(next.trim());
     };
 
-    const { data, isPending, error } = useQuery(setsOptions(filter, search));
+    const { data: fetched, isPending, error } = useQuery(setsOptions(filter, search));
+    // Once you press a note on a card, the list holds still (no card moves or goes) until the
+    // filter or search changes or Sets is opened again, as on Parts you could play (agreed 2026-12-30).
+    const listKey = `${filter}|${search}`;
+    const [heldList, setHeldList] = useState<{ key: string; data: typeof fetched } | null>(null);
+    const data = heldList !== null && heldList.key === listKey ? heldList.data : fetched;
+    const holdList = () => setHeldList((was) => (was?.key === listKey ? was : { key: listKey, data: fetched }));
     useRestoreScroll(data !== undefined);
     const isSearching = search !== '';
     const { data: pastFound } = useQuery({ ...setsOptions('past', search), enabled: isSearching && filter !== 'past' });
@@ -280,77 +287,79 @@ export function SetsView({
     // On a laptop two columns (agreed 2026-12-30, board M of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
     // finding, filters and order on the left, the sets on the right.
     return (
-        <section className="flex flex-col gap-3 lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-x-8">
-            <div className="flex flex-col gap-3">
-                <div className="flex items-center">
-                    <h1 className="text-title text-desk-ink">Sets</h1>
-                    <NewSetPlus
-                        label="Plan a set"
-                        onClick={() => {
-                            type('');
-                            if (filter === 'everyone' || filter === 'past') {
-                                onFilterChange('yours');
-                            }
-                            setIsPlanning(true);
-                        }}
+        <HoldList.Provider value={holdList}>
+            <section className="flex flex-col gap-3 lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-x-8">
+                <div className="flex flex-col gap-3">
+                    <div className="flex items-center">
+                        <h1 className="text-title text-desk-ink">Sets</h1>
+                        <NewSetPlus
+                            label="Plan a set"
+                            onClick={() => {
+                                type('');
+                                if (filter === 'everyone' || filter === 'past') {
+                                    onFilterChange('yours');
+                                }
+                                setIsPlanning(true);
+                            }}
+                        />
+                    </div>
+                    <SearchBox label="Find a set" value={typed} onChange={type} placeholder="Find a set or a song" />
+                    <FilterPills
+                        label="Show"
+                        pills={filters.map((each) => ({
+                            value: each.filter,
+                            label: each.label,
+                            count: each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? data?.plannedCount : undefined,
+                        }))}
+                        value={filter}
+                        onChange={onFilterChange}
+                        isListOnWide
                     />
-                </div>
-                <SearchBox label="Find a set" value={typed} onChange={type} placeholder="Find a set or a song" />
-                <FilterPills
-                    label="Show"
-                    pills={filters.map((each) => ({
-                        value: each.filter,
-                        label: each.label,
-                        count: each.filter === 'planned' && (data?.plannedCount ?? 0) > 0 ? data?.plannedCount : undefined,
-                    }))}
-                    value={filter}
-                    onChange={onFilterChange}
-                    isListOnWide
-                />
-                {!isSearching && filter !== 'past' && data !== undefined && data.sets.length > 0 ? (
-                    <>
-                        <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
-                            <span className="text-desk-muted">{data.sets.length === 1 ? '1 set' : `${data.sets.length} sets`}</span>
-                            <button
-                                type="button"
-                                aria-expanded={isChoosingOrder}
-                                aria-label={`Order: ${orderLabel}`}
-                                onClick={() => setIsChoosingOrder((open) => !open)}
-                                className={cn(
-                                    'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
-                                    isChoosingOrder && 'no-underline',
-                                )}
-                            >
-                                {orderLabel}
-                                <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
-                            </button>
-                        </div>
-                        {isChoosingOrder ? (
-                            <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
-                                {orders.map((each) => (
-                                    <button
-                                        key={each.order}
-                                        type="button"
-                                        aria-pressed={order === each.order}
-                                        onClick={() => {
-                                            setIsChoosingOrder(false);
-                                            onOrderChange?.(each.order);
-                                        }}
-                                        className={cn(
-                                            'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
-                                            order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
-                                        )}
-                                    >
-                                        {each.label}
-                                    </button>
-                                ))}
+                    {!isSearching && filter !== 'past' && data !== undefined && data.sets.length > 0 ? (
+                        <>
+                            <div className="-mt-1 flex min-h-11 items-center justify-between gap-3 text-detail text-desk-ink">
+                                <span className="text-desk-muted">{data.sets.length === 1 ? '1 set' : `${data.sets.length} sets`}</span>
+                                <button
+                                    type="button"
+                                    aria-expanded={isChoosingOrder}
+                                    aria-label={`Order: ${orderLabel}`}
+                                    onClick={() => setIsChoosingOrder((open) => !open)}
+                                    className={cn(
+                                        'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-desk-ink/45 underline-offset-3 focus-visible:outline-2 focus-visible:outline-desk-ink',
+                                        isChoosingOrder && 'no-underline',
+                                    )}
+                                >
+                                    {orderLabel}
+                                    <ChevronDownIcon className={cn('size-4 transition-transform', isChoosingOrder && 'rotate-180')} aria-hidden="true" />
+                                </button>
                             </div>
-                        ) : null}
-                    </>
-                ) : null}
-            </div>
-            <div className="flex flex-col gap-3 lg:pt-1">{body}</div>
-        </section>
+                            {isChoosingOrder ? (
+                                <div role="group" aria-label="Order" className="paper line-open -mt-1 flex flex-wrap gap-x-4 rounded-[4px] px-4 text-body">
+                                    {orders.map((each) => (
+                                        <button
+                                            key={each.order}
+                                            type="button"
+                                            aria-pressed={order === each.order}
+                                            onClick={() => {
+                                                setIsChoosingOrder(false);
+                                                onOrderChange?.(each.order);
+                                            }}
+                                            className={cn(
+                                                'min-h-11 font-semibold focus-visible:outline-2 focus-visible:outline-ink',
+                                                order === each.order ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-muted',
+                                            )}
+                                        >
+                                            {each.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : null}
+                        </>
+                    ) : null}
+                </div>
+                <div className="flex flex-col gap-3 lg:pt-1">{body}</div>
+            </section>
+        </HoldList.Provider>
     );
 }
 
@@ -650,6 +659,9 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
 
 const SONGS_SHOWN = 3;
 
+/** Holds the Sets list still once a note on a card is pressed. */
+const HoldList = createContext<() => void>(() => undefined);
+
 /**
  * On a laptop, under a set's facts (agreed 2026-12-30, board S2 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
  * its first three songs, each with the parts you're on and the free ones, and how many are taken,
@@ -657,43 +669,121 @@ const SONGS_SHOWN = 3;
  */
 function FirstSongs({ set }: { set: ListedSet }) {
     const isLaptop = useIsLaptop();
+    const { pressed, press, isBusy } = usePressNote(set);
 
     if (!isLaptop || set.songs.length === 0) {
         return null;
     }
 
-    const showsFree = set.jam === null || set.is_taking_names;
     const more = set.song_count - Math.min(set.songs.length, SONGS_SHOWN);
 
     return (
         <div>
             <ul aria-label={`Songs on ${set.name}`}>
-                {set.songs.slice(0, SONGS_SHOWN).map((song) => (
-                    <li key={song.id} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-4 border-t border-rule py-2.5">
-                        <span className="min-w-0">
-                            <span className="block truncate text-body font-semibold">{song.title}</span>
-                            <span className="block truncate text-detail text-muted">{song.artist}</span>
-                            <span className="block text-detail text-muted">
-                                {song.part_count - song.free_parts.length} of {song.part_count} taken
+                {set.songs.slice(0, SONGS_SHOWN).map((song) => {
+                    const isYours = (note: ListedNote) => pressed[note.slot_id]?.isYours ?? note.is_yours;
+                    const gained = song.notes.filter((note) => isYours(note) !== note.is_yours).reduce((sum, note) => sum + (isYours(note) ? 1 : -1), 0);
+
+                    return (
+                        <li key={song.id} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-4 border-t border-rule py-2.5">
+                            <span className="min-w-0">
+                                <span className="block truncate text-body font-semibold">{song.title}</span>
+                                <span className="block truncate text-detail text-muted">{song.artist}</span>
+                                <span className="block text-detail text-muted">
+                                    {song.part_count - song.free_parts.length + gained} of {song.part_count} taken
+                                </span>
                             </span>
-                        </span>
-                        <span className="flex flex-wrap gap-2">
-                            {song.your_parts.map((part) => (
-                                <Slot key={`you-${part}`} part={part} state="you" className="w-28" />
-                            ))}
-                            {showsFree ? song.free_parts.map((part) => <Slot key={`free-${part}`} part={part} state="free" className="w-28" />) : null}
-                        </span>
-                    </li>
-                ))}
+                            <span className="flex flex-wrap gap-2">
+                                {song.notes.map((note) => {
+                                    const part = note.part.toLowerCase();
+                                    const isMine = isYours(note);
+
+                                    return (
+                                        <Slot
+                                            key={note.slot_id}
+                                            part={note.part}
+                                            shortPart={note.short_part}
+                                            state={isMine ? 'you' : 'free'}
+                                            actionLabel={isMine ? `Take your name off ${part} on ${song.title}` : `Sign up for ${part} on ${song.title}`}
+                                            onPress={note.can_press && !isBusy ? () => press(song, note, isMine) : undefined}
+                                            className="w-28"
+                                        />
+                                    );
+                                })}
+                            </span>
+                        </li>
+                    );
+                })}
             </ul>
             {more > 0 ? (
-                <p className="flex items-center gap-1 border-t border-rule py-2.5 text-body font-semibold text-muted">
+                <Link
+                    to="/sets/$setId"
+                    params={{ setId: set.id }}
+                    state={cameFrom('Sets')}
+                    className="relative flex min-h-11 items-center gap-1 border-t border-rule text-body font-semibold text-action-ink focus-visible:outline-2 focus-visible:outline-ink"
+                >
                     {more} more
                     <ChevronRightIcon className="size-4" aria-hidden="true" />
-                </p>
+                </Link>
             ) : null}
         </div>
     );
+}
+
+type ListedSong = ListedSet['songs'][number];
+type ListedNote = ListedSong['notes'][number];
+
+/**
+ * A Sets card's notes do what they do on the set's page (agreed 2026-12-30): a free one puts your
+ * name down, yours takes it off, each with Undo, and the note changes where it is. `pressed` holds
+ * the notes changed here, with their version now.
+ */
+function usePressNote(set: ListedSet) {
+    const [pressed, setPressed] = useState<Record<number, { isYours: boolean; version: number }>>({});
+    const latest = useRef(pressed);
+    latest.current = pressed;
+    const write = useHomeWrite();
+    const queryClient = useQueryClient();
+    const { tell, offerUndo } = useUndo();
+    const jamId = set.jam?.id ?? null;
+    const holdList = useContext(HoldList);
+    const refresh = () => {
+        void queryClient.invalidateQueries({ queryKey: setsKeys.all(), refetchType: 'none' });
+        void queryClient.invalidateQueries({ queryKey: sheetKeys.jam(jamId ?? plannedSheetId(set.id)) });
+    };
+
+    const change = (note: ListedNote, isYours: boolean, version: number, then?: () => void) =>
+        write.mutate(
+            { kind: isYours ? 'take-off' : 'sign-up', slotId: note.slot_id, version, jamId },
+            {
+                onSuccess: (slot) => {
+                    setPressed((was) => ({ ...was, [note.slot_id]: { isYours: !isYours, version: slot.version } }));
+                    then?.();
+                },
+                onError: (error) => tell(messageOf(error, isYours ? "Couldn't take your name off. Try again." : "Couldn't put your name down. Try again.")),
+                onSettled: refresh,
+            },
+        );
+
+    const press = (song: ListedSong, note: ListedNote, isYours: boolean) => {
+        const part = note.part.toLowerCase();
+        holdList();
+
+        change(note, isYours, pressed[note.slot_id]?.version ?? note.version, () =>
+            offerUndo({
+                message: isYours ? `Removed you from ${part} on ${song.title}` : `You're on ${part} for ${song.title}`,
+                onUndo: () => {
+                    const now = latest.current[note.slot_id];
+
+                    if (now !== undefined) {
+                        change(note, now.isYours, now.version);
+                    }
+                },
+            }),
+        );
+    };
+
+    return { pressed, press, isBusy: write.isPending };
 }
 
 /** Where a set stands tonight, in its songs line: "On now", "2nd up", "Played" or "Skipped", as on the jam. */
