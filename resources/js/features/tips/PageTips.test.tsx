@@ -71,6 +71,7 @@ describe('Intro tips', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Got it' }));
         expect(screen.queryByRole('note')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Tips for this page' })).not.toBeInTheDocument();
         expect(sent(calls, 'POST', '/me/tips/seen')).toBeUndefined();
     });
 
@@ -97,9 +98,10 @@ describe('Intro tips', () => {
         expect(sent(calls, 'POST', '/me/tips/seen')).toBeUndefined();
     });
 
-    it('keeps quiet with tips off, and while paused', async () => {
+    it('keeps quiet with tips off, with no question mark either (user decision 2026-12-31)', async () => {
         await renderPage('songbook', { tips: false });
         expect(screen.queryByRole('note')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Tips for this page' })).not.toBeInTheDocument();
     });
 
     it('keeps a jam’s tips back while the jam is on', async () => {

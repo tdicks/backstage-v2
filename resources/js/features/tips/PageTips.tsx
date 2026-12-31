@@ -23,7 +23,8 @@ function TipNote({ children, count, actions }: { children: ReactNode; count?: st
  * A page's intro tips (agreed 2026-12-29, mock-up https://claude.ai/artifact/D8EP6yKQvtgkDhha6fMUha):
  * `note` goes under the page's title and `button` beside it. With tips on, a page shows its tips the
  * first time it's opened, one at a time; putting them away (or reading to the end) marks the page as
- * seen. The question mark brings them back whenever. Home asks first whether you'd like tips at all.
+ * seen. The question mark brings them back whenever, while tips are on: with tips off there's no
+ * question mark either (user decision 2026-12-31). Home asks first whether you'd like tips at all.
  * `isPaused` keeps the tips from showing by themselves, e.g. on a jam while the jam is on.
  */
 export function usePageTips(page: TipPage, { isPaused = false }: { isPaused?: boolean } = {}): { button: ReactNode; note: ReactNode } {
@@ -48,7 +49,7 @@ export function usePageTips(page: TipPage, { isPaused = false }: { isPaused?: bo
     };
 
     const button =
-        me && !isAsking && !saidNo && index === null ? (
+        me && me.tips !== false && !isAsking && !saidNo && index === null ? (
             <button
                 type="button"
                 onClick={() => setOpened(0)}

@@ -30,4 +30,4 @@ export const pageTips: Record<TipPage, string[]> = {
 export const tipsQuestion = 'Would you like tips as you find your way around?';
 
 /** After No thanks: where the tips are, once. */
-export const noThanksReply = "No problem. If you change your mind, the question mark by a page's title shows that page's tips, and You › Preferences turns tips on.";
+export const noThanksReply = 'No problem. If you change your mind, You › Preferences turns tips on.';

@@ -180,8 +180,9 @@ isn't loaded yet loads the pages up to it, then scrolls there.
   `resources/js/features/tips/tips.ts`; a new page also needs a case in `App\Enums\TipPage`.
 - Tips are plain words about what someone can do, never the names of buttons or parts of the screen.
 - `usePageTips(page)` gives the page a `note` (under the title, the purple hint note, one at a time,
-  Next amber, Got it plain) and a `button` (the ? beside the title, shown whenever the note isn't).
-- Home asks once (`tips` null); No thanks says where tips live, once. With tips on, a page shows its
+  Next amber, Got it plain) and a `button` (the ? beside the title, shown whenever the note isn't,
+  and never with tips off: turning tips back on in Preferences brings it back; user decision 2026-12-31).
+- Home asks once (`tips` null); No thanks says Preferences turns them on, once. With tips on, a page shows its
   tips the first time; Got it or the last tip marks the page seen on the account. The ? never marks.
 - No tips by themselves on a jam or set while the jam is on. You › Preferences: Tips switch and
   "Show all tips again".
