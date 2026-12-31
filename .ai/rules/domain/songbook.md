@@ -30,7 +30,10 @@ up to three albums the original recording is on: the year is the earliest that i
 most seen first, kept in `genres` / `genre_song` in order. A song Deezer doesn't know is still
 marked checked; when Deezer can't be reached or is over its limit nothing is marked and the run
 stops. Renaming a song checks it again. An admin's year or genres (back office › Songs › Edit) set
-`details_set_by_admin`, and no lookup ever overwrites them. A merge keeps the kept song's details,
+`details_set_by_admin`, and the daily run never overwrites them. Back office › Songs › "Look up
+genre and year" (user decision 2026-12-31) asks Deezer about one song at once: what Deezer knows
+replaces the year and genres, even an admin's, and hands the song back to Deezer; when Deezer
+doesn't know it or can't be reached, it says so and nothing changes. A merge keeps the kept song's details,
 else a merged song's. The song page's first fact is "Soul & Funk · 1972" (`TagIcon`), either half
 alone when only one is known, and no line when neither is. A later source (MusicBrainz, for detailed
 styles) adds genres alongside and may replace years, never an admin's.

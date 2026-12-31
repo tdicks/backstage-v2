@@ -4,9 +4,11 @@ namespace App\Actions\Songbook;
 
 use App\Models\Genre;
 use App\Models\Song;
+use App\Models\User;
 use App\Support\Songbook\Deezer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Sleep;
 
 /**
@@ -84,6 +86,40 @@ class LookUpSongDetails
         });
 
         return true;
+    }
+
+    /**
+     * An admin asks Deezer about one song now, from the back office (user decision 2026-12-31).
+     * What Deezer says replaces the year and genres, even ones an admin set, and the song goes back
+     * to Deezer; anything Deezer doesn't know is left as it is. Null when Deezer couldn't be reached.
+     *
+     * @return array{year: ?int, genres: list<string>}|null
+     */
+    public function now(User $user, Song $song): ?array
+    {
+        Gate::forUser($user)->authorize('edit', $song);
+
+        $details = $this->deezer->details($song->title, $song->artist);
+
+        if ($details === null) {
+            return null;
+        }
+
+        $isKnown = $details['year'] !== null || $details['genres'] !== [];
+
+        DB::transaction(function () use ($song, $details, $isKnown): void {
+            $song->forceFill([
+                'year' => $details['year'] ?? $song->year,
+                'details_checked_at' => now(),
+                'details_set_by_admin' => $isKnown ? false : $song->details_set_by_admin,
+            ])->save();
+
+            if ($details['genres'] !== []) {
+                self::setGenres($song, $details['genres']);
+            }
+        });
+
+        return $details;
     }
 
     /**

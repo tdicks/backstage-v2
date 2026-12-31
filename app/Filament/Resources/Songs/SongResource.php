@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Songs;
 
 use App\Actions\Songbook\DeleteSong;
+use App\Actions\Songbook\LookUpSongDetails;
 use App\Actions\Songbook\MarkStandard;
 use App\Actions\Songbook\MergeSongs;
 use App\Actions\Songbook\UpdateSong;
@@ -129,6 +130,27 @@ class SongResource extends Resource
 
                             return $songs->usualParts(auth()->user(), $record, array_map('intval', array_values($data['usual_parts'] ?? [])));
                         })),
+                    Action::make('lookUpDetails')
+                        ->label('Look up genre and year')
+                        ->icon('heroicon-o-arrow-path')
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Song $record): string => "Look up “{$record->title}” on Deezer")
+                        ->modalDescription('Deezer’s year and genres replace the ones here, even ones set by hand. Anything Deezer doesn’t know stays as it is.')
+                        ->modalSubmitActionLabel('Look up')
+                        ->action(function (Song $record, LookUpSongDetails $lookUp): void {
+                            $details = $lookUp->now(auth()->user(), $record);
+
+                            if ($details === null) {
+                                Notification::make()->title('Couldn’t reach Deezer. Try again in a minute.')->danger()->send();
+                            } elseif ($details['year'] === null && $details['genres'] === []) {
+                                Notification::make()->title("Deezer doesn’t know “{$record->title}”, so nothing changed")->warning()->send();
+                            } else {
+                                Notification::make()
+                                    ->title("“{$record->title}”: ".implode(' · ', array_filter([implode(', ', $details['genres']), $details['year']])))
+                                    ->success()
+                                    ->send();
+                            }
+                        }),
                     Action::make('toggleStandard')
                         ->label(fn (Song $record): string => $record->is_standard ? 'Not a standard' : 'Mark as a standard')
                         ->icon('heroicon-o-star')

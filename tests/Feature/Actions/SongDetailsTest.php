@@ -3,14 +3,18 @@
 use App\Actions\Songbook\LookUpSongDetails;
 use App\Actions\Songbook\MergeSongs;
 use App\Actions\Songbook\UpdateSong;
+use App\Filament\Resources\Songs\Pages\ManageSongs;
 use App\Models\Genre;
 use App\Models\Song;
 use App\Models\User;
 use App\Support\Songbook\Deezer;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Sleep;
+use Livewire\Livewire;
 
 /** A Deezer search result on a given album. */
 function deezerHit(int $id, string $title, string $artist, int $albumId, int $rank = 500000, string $album = 'Talking Book', string $version = ''): array
@@ -147,3 +151,43 @@ it('says a song’s year and genres on its page', function (): void {
 
     $this->getJson("/api/v1/songs/{$song->id}")->assertOk()->assertJsonPath('data.year', 1972)->assertJsonPath('data.genres', ['Soul & Funk', 'Pop']);
 });
+
+it('looks a song up again from the back office, replacing a year and genres set by hand (user decision 2026-12-31)', function (): void {
+    fakeSuperstition();
+    $this->actingAs(User::factory()->admin()->create());
+    $song = Song::factory()->create(['title' => 'Superstition', 'artist' => 'Stevie Wonder', 'year' => 1999, 'details_set_by_admin' => true, 'details_checked_at' => now()->subYear()]);
+    LookUpSongDetails::setGenres($song, ['Rock']);
+
+    Livewire::test(ManageSongs::class)
+        ->callAction(TestAction::make('lookUpDetails')->table($song))
+        ->assertNotified('“Superstition”: Soul & Funk, Pop · 1972');
+
+    expect($song->refresh()->year)->toBe(1972)
+        ->and($song->genres->pluck('name')->all())->toBe(['Soul & Funk', 'Pop'])
+        ->and($song->details_set_by_admin)->toBeFalse()
+        ->and($song->details_checked_at->isToday())->toBeTrue();
+});
+
+it('says when Deezer doesn’t know a song or can’t be reached, and changes nothing', function (bool $isReached, string $said): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $song = Song::factory()->create(['title' => 'Our own song', 'year' => 2020, 'details_set_by_admin' => true]);
+    LookUpSongDetails::setGenres($song, ['Rock']);
+    Http::fake($isReached ? ['api.deezer.com/*' => Http::response(['data' => []])] : fn () => throw new ConnectionException('down'));
+
+    Livewire::test(ManageSongs::class)
+        ->callAction(TestAction::make('lookUpDetails')->table($song))
+        ->assertNotified($said);
+
+    expect($song->refresh()->year)->toBe(2020)
+        ->and($song->genres->pluck('name')->all())->toBe(['Rock'])
+        ->and($song->details_set_by_admin)->toBeTrue();
+})->with([
+    'unknown' => [true, 'Deezer doesn’t know “Our own song”, so nothing changed'],
+    'unreachable' => [false, 'Couldn’t reach Deezer. Try again in a minute.'],
+]);
+
+it('lets only someone who can edit songs look one up', function (): void {
+    fakeSuperstition();
+
+    app(LookUpSongDetails::class)->now(User::factory()->create(), Song::factory()->create());
+})->throws(AuthorizationException::class);
