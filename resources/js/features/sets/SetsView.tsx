@@ -606,9 +606,12 @@ function FoundList({ sets, search, label }: { sets: ListedSet[]; search: string;
  * that page, one tap away; this is for finding the set.
  */
 function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its jam's heading, which says the jam and the date. */ isUnderJam?: boolean }) {
-    const yourSongCount = set.songs.filter((song) => song.your_parts.length > 0).length;
+    // Notes pressed on this card count in its facts straight away, not once the page is reopened.
+    const notes = usePressNote(set);
+    const gainedOn = (song: ListedSong) => gained(song, notes.pressed);
+    const yourSongCount = set.songs.filter((song) => song.your_parts.length + gainedOn(song) > 0).length;
     const freeParts = {
-        free: set.songs.reduce((count, song) => count + song.free_parts.length, 0),
+        free: set.songs.reduce((count, song) => count + song.free_parts.length - gainedOn(song), 0),
         total: set.songs.reduce((count, song) => count + song.part_count, 0),
     };
 
@@ -650,7 +653,7 @@ function SetCard({ set, isUnderJam = false }: { set: ListedSet; /** Under its ja
             isOpen={false}
             songCount={set.song_count}
             yourSongCount={yourSongCount}
-            preview={<FirstSongs set={set} />}
+            preview={<FirstSongs set={set} notes={notes} />}
         >
             {null}
         </SharedSetCard>
@@ -667,9 +670,9 @@ const HoldList = createContext<() => void>(() => undefined);
  * its first three songs, each with the parts you're on and the free ones, and how many are taken,
  * then "9 more ›". Who's on the other parts is on the set's page; the whole card opens it.
  */
-function FirstSongs({ set }: { set: ListedSet }) {
+function FirstSongs({ set, notes }: { set: ListedSet; notes: ReturnType<typeof usePressNote> }) {
     const isLaptop = useIsLaptop();
-    const { pressed, press, isBusy } = usePressNote(set);
+    const { pressed, press, isBusy } = notes;
 
     if (!isLaptop || set.songs.length === 0) {
         return null;
@@ -682,7 +685,6 @@ function FirstSongs({ set }: { set: ListedSet }) {
             <ul aria-label={`Songs on ${set.name}`}>
                 {set.songs.slice(0, SONGS_SHOWN).map((song) => {
                     const isYours = (note: ListedNote) => pressed[note.slot_id]?.isYours ?? note.is_yours;
-                    const gained = song.notes.filter((note) => isYours(note) !== note.is_yours).reduce((sum, note) => sum + (isYours(note) ? 1 : -1), 0);
 
                     return (
                         <li key={song.id} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-4 border-t border-rule py-2.5">
@@ -690,7 +692,7 @@ function FirstSongs({ set }: { set: ListedSet }) {
                                 <span className="block truncate text-body font-semibold">{song.title}</span>
                                 <span className="block truncate text-detail text-muted">{song.artist}</span>
                                 <span className="block text-detail text-muted">
-                                    {song.part_count - song.free_parts.length + gained} of {song.part_count} taken
+                                    {song.part_count - song.free_parts.length + gained(song, pressed)} of {song.part_count} taken
                                 </span>
                             </span>
                             <span className="flex flex-wrap gap-2">
@@ -732,6 +734,16 @@ function FirstSongs({ set }: { set: ListedSet }) {
 
 type ListedSong = ListedSet['songs'][number];
 type ListedNote = ListedSong['notes'][number];
+type PressedNotes = ReturnType<typeof usePressNote>['pressed'];
+
+/** How many more of a song's parts are yours since its notes were pressed here: +1 signed up, -1 taken off. */
+function gained(song: ListedSong, pressed: PressedNotes): number {
+    return song.notes.reduce((sum, note) => {
+        const isYours = pressed[note.slot_id]?.isYours ?? note.is_yours;
+
+        return sum + (isYours === note.is_yours ? 0 : isYours ? 1 : -1);
+    }, 0);
+}
 
 /**
  * A Sets card's notes do what they do on the set's page (agreed 2026-12-30): a free one puts your

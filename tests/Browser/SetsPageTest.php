@@ -171,7 +171,7 @@ it('lays Sets out in two columns on a laptop, each set showing its first songs a
     $phone->assertNoJavaScriptErrors();
 });
 
-it('signs you up and takes your name off from the notes on a Sets card, with Undo, as on the set page, and opens the set from "more" (agreed 2026-12-30)', function (): void {
+it('signs you up and takes your name off from the notes on a Sets card, with Undo, as on the set page, the facts counting each press, and opens the set from "more" (agreed 2026-12-30)', function (): void {
     $me = User::factory()->create();
     $priya = Person::factory()->create(['name' => 'Priya']);
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
@@ -186,11 +186,12 @@ it('signs you up and takes your name off from the notes on a Sets card, with Und
 
     visit('/sets')->resize(1440, 900)->click('a:has-text("1 more")')->assertPathIs("/sets/{$set->id}");
 
-    $page = visit('/sets')->resize(1440, 900)->assertSee('Soul corner');
+    $page = visit('/sets')->resize(1440, 900)->assertSee('Soul corner')->assertSee('1 open part')->assertSee('You’re on 1 song');
     $page->click('button[aria-label="Sign up for drums on Valerie"]')
         ->assertVisible('button[aria-label="Take your name off drums on Valerie"]')
         ->assertSee("You're on drums for Valerie")
-        ->assertSee('2 of 2 taken');
+        ->assertSee('2 of 2 taken')
+        ->assertSee('Full'); // the card's facts count the press straight away
     expect($drums->fresh()->person_id)->toBe($me->person->id);
 
     $page->click('button:text-is("Undo"):visible')
@@ -199,7 +200,9 @@ it('signs you up and takes your name off from the notes on a Sets card, with Und
 
     $page->click('button[aria-label="Take your name off bass on Valerie"]')
         ->assertVisible('button[aria-label="Sign up for bass on Valerie"]')
-        ->assertSee('Removed you from bass on Valerie');
+        ->assertSee('Removed you from bass on Valerie')
+        ->assertSee('2 open parts')
+        ->assertDontSee('You’re on 1 song');
     expect($bass->fresh()->person_id)->toBeNull();
     $page->assertNoJavaScriptErrors();
 });
