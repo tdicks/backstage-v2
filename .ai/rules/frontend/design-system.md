@@ -2,7 +2,7 @@
 
 The look and the shared building blocks, for every screen. Read the Design check first. What particular screens do lives in `screens/` (see the index): `screens/sheet.md` (a jam's sheet, sets, parts), `screens/live.md` (the night itself: live view, run sheet, Live button, checking in) and `screens/pages.md` (Home, Parts you could play, Sets page, songbook list, Search everything, About you, intro tips).
 
-Contents: Design check · Colours mean things · Shared building blocks (Slot states, one person on several parts, free slots, Person chip, status, tags and counts, Confirmation) · Paper look · Row · Arrows · Filled buttons and spacing · Choices · Text styles · Icons: one meaning each · Line spacing · Layout · Icons · Accessibility · Motion.
+Contents: Design check · Colours mean things · Shared building blocks (Slot states, one person on several parts, free slots, Person chip, status, tags and counts, What's this?, Confirmation) · Paper look · Row · Arrows · Filled buttons and spacing · Choices · Text styles · Icons: one meaning each · Line spacing · Layout · Icons · Accessibility · Motion.
 
 ## Design check (agreed 2026-12-27)
 These are the rules most often missed. Go through every item, naming each
@@ -124,6 +124,14 @@ filled box, never outlined (an outline is a button): blue about you, amber still
 any count, "Frees bass"), green done or present ("Full", "Here"), red only a problem, purple
 Backstage's own. Count (`Count`): the amber circle for what waits on your answer, only on Requests
 and the Home tab. A standard is quiet "★ Standard" words everywhere.
+
+### What's this? (agreed 2026-12-31)
+
+`WhatsThis` (`components/WhatsThis.tsx`): a small outlined purple ? (filled while open) that opens a
+solid purple bubble, white words, pointing at the ?: above it, or below when there's no room. It
+floats over the page so nothing moves; a tap anywhere, scrolling or Esc closes it, so one is open at
+a time. For a short worth-knowing sentence about one thing (first: why a song is suggested), never
+for something needed to act. Use it for any later "what's this?" rather than a new pattern.
 
 ### Confirmation
 

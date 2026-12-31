@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Slot } from '@/components/Slot';
+import { WhatsThis } from '@/components/WhatsThis';
 import { useUndo } from '@/components/UndoToast';
 import { useHomeWrite } from '@/features/home/queries';
 import { messageOf } from '@/features/sheet/queries';
@@ -45,6 +46,26 @@ export function useSignUpInPlace() {
     return { taken, signUp, isBusy: write.isPending };
 }
 
+/**
+ * A song's title and artist. When it was suggested for you, a purple ? by the title says why in a
+ * bubble (user decision 2026-12-31; it said why under the artist all the time before). Only on
+ * Home for now.
+ */
+function SongWords({ song }: { song: OpenSong }) {
+    return (
+        <span className="min-w-[7rem] flex-1">
+            <span className="flex items-center gap-1">
+                <b className="min-w-0 font-semibold">{song.title}</b>
+                {song.reason ? <WhatsThis label={`Why ${song.title} is suggested`}>{song.reason}</WhatsThis> : null}
+            </span>
+            <span className="block text-detail text-muted">{song.artist}</span>
+        </span>
+    );
+}
+
+/** Free-part notes side by side under or beside a song; more go on the next row. */
+const NOTES_TO_A_ROW = 3;
+
 /** A set's songs with an open part: title, artist and why it suits you, then the sheet's free-part notes. */
 export function OpenSongs({
     set,
@@ -64,17 +85,18 @@ export function OpenSongs({
     return (
         <ul aria-label={`Songs in ${set.name}`} className={className}>
             {songs.map((song) => (
-                <li key={song.id} className="flex items-center justify-between gap-3 border-t border-rule py-2">
-                    <span className="min-w-0">
-                        <b className="block font-semibold">{song.title}</b>
-                        <span className="block text-detail text-muted">{song.artist}</span>
-                        {/* Why it suits you, in hint purple (agreed 2026-12-30); only on Home for now. */}
-                        {song.reason ? <span className="block text-detail text-hint-ink">{song.reason}</span> : null}
-                    </span>
-                    <span className="flex flex-none gap-1.5">
+                // At most three notes to a row, the rest on the next (user decision 2026-12-31); when
+                // they don't fit beside the song's words, they go under them, so the words never
+                // squeeze to a word a line.
+                <li key={song.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-rule py-2">
+                    <SongWords song={song} />
+                    <span
+                        className="ml-auto grid flex-none gap-1.5 [--note:5.25rem] sm:[--note:6rem]"
+                        style={{ gridTemplateColumns: `repeat(${Math.min(song.open.length, NOTES_TO_A_ROW)}, var(--note))` }}
+                    >
                         {song.open.map((slot) =>
                             slot.slot_id in taken ? (
-                                <Slot key={slot.slot_id} part={slot.part} shortPart={slot.short_part} state="you" className="min-w-[4.5rem]" />
+                                <Slot key={slot.slot_id} part={slot.part} shortPart={slot.short_part} state="you" />
                             ) : (
                                 <Slot
                                     key={slot.slot_id}
@@ -83,7 +105,6 @@ export function OpenSongs({
                                     state="free"
                                     actionLabel={`Sign up for ${slot.part.toLowerCase()} on ${song.title}`}
                                     onPress={isBusy ? undefined : () => onSignUp(set, song, slot)}
-                                    className="min-w-[4.5rem]"
                                 />
                             ),
                         )}

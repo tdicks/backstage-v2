@@ -96,3 +96,32 @@ it('puts what’s happening down the right on a laptop, and keeps the phone orde
     $phone = visit('/')->on()->mobile()->assertSee('What’s happening')->assertNoJavaScriptErrors();
     expect($phone->script($where))->toBe(['beside' => false, 'above' => true]);
 });
+
+it('says why a song is suggested in a purple bubble from its ?, over the card, on screen, and a tap elsewhere closes it (agreed 2026-12-31)', function (): void {
+    $jo = User::factory()->create();
+    $jo->person->parts()->sync(Part::query()->where('key', 'bass')->pluck('id'));
+    $set = Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addDays(3)->toDateString()]))->create(['name' => 'Early doors']);
+    $song = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Superstition', 'is_standard' => true]))->create();
+    Slot::factory()->for($song)->forPart('bass')->free()->create();
+    $this->actingAs($jo);
+    $where = <<<'JS'
+        (() => {
+            const bubble = document.querySelector('[role="tooltip"]');
+            const mark = document.querySelector('button[aria-label="Why Superstition is suggested"] span').getBoundingClientRect();
+            if (bubble === null) return { open: false, free: document.querySelector('button[aria-label^="Sign up for bass"]').getBoundingClientRect().top };
+            const box = bubble.getBoundingClientRect();
+            return { open: true, text: bubble.textContent, above: box.bottom <= mark.top, onScreen: box.left >= 0 && box.right <= innerWidth, free: document.querySelector('button[aria-label^="Sign up for bass"]').getBoundingClientRect().top };
+        })()
+        JS;
+
+    $page = visit('/')->on()->mobile()->assertSee('Superstition');
+    $closed = $page->script($where);
+    $page->click('button[aria-label="Why Superstition is suggested"]');
+    $open = $page->script($where);
+    expect($open)->toMatchArray(['open' => true, 'text' => 'A standard', 'above' => true, 'onScreen' => true])
+        ->and($open['free'])->toBe($closed['free']); // nothing in the card moves
+
+    $page->click('#gaps');
+    expect($page->script($where)['open'])->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});

@@ -354,11 +354,22 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         expect(screen.getByRole('link', { name: '1 more song' })).toHaveAttribute('href', '/parts#set-2');
     });
 
-    it('says why a song suits you under it, and nothing when there’s no reason (agreed 2026-12-30)', async () => {
+    it('says why a song suits you in a bubble from its ?, closed by a tap anywhere or Esc, and has no ? when there’s no reason (user decision 2026-12-31)', async () => {
         await renderHome(home({ gaps }));
+        const why = within(screen.getByRole('list', { name: "Songs in Priya's set" })).getByRole('button', { name: 'Why Superstition is suggested' });
 
-        expect(within(screen.getByRole('list', { name: "Songs in Priya's set" })).getByText('You know this song')).toBeInTheDocument();
-        expect(screen.getByRole('list', { name: 'Songs in Motown medley' }).querySelector('.text-hint-ink')).toBeNull();
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        await userEvent.click(why);
+        expect(why).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('You know this song');
+        expect(why).toHaveAccessibleDescription('You know this song');
+        await userEvent.click(document.body);
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        await userEvent.click(why);
+        await userEvent.keyboard('{Escape}');
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(why).toHaveFocus();
+        expect(within(screen.getByRole('list', { name: 'Songs in Motown medley' })).queryByRole('button', { name: /is suggested/ })).toBeNull();
     });
 
     it("unfolds a set's faces to the names on their own, apart from the set's link", async () => {

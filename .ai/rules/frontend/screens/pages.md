@@ -59,7 +59,8 @@ played it on this part 4 or another part 2, played the artist 2, a genre or deca
 of 1 each (3+ songs and 30% of what they've played), a standard 1, people on the set they've played
 with 0.5 each up to 1 a set, leaving out regulars (in 60% of their last 10 sets). Home's card puts
 sets by their best song first (ties keep the usual order: next jam, most people) and songs by their
-best part, with the heaviest reason in hint purple under each song: "You know this song", "You
+best part. A song with a reason has a purple ? by its title (`WhatsThis`, user decision 2026-12-31;
+the reason sat under the artist before) whose bubble says the heaviest reason: "You know this song", "You
 played this song in November", "You played this song on keys", "You’ve played Stevie Wonder
 before", "You play a lot of Soul & Funk", "You play a lot of 70s songs", "A standard". Who you've
 played with is never the reason (nearly everyone has), only a lift. You › Preferences has
@@ -173,6 +174,12 @@ isn't loaded yet loads the pages up to it, then scrolls there.
   note's tray the name in its heading is the link ("**Priya Shah**'s on drums", `PersonName` via
   `Tray`'s `heading`), for runners and members alike; no separate "card ›" line.
 - Admins: back office › Members › "Remove their photo" deletes it for good (no Undo); initials show.
+
+## Song rows with free-part notes (user decision 2026-12-31)
+- `OpenSongs` (Home's card and Parts you could play): at most three notes to a row, the rest on the
+  next row, in equal columns (`5.25rem`, `6rem` from `sm`). The song's words keep at least `7rem`; when
+  the notes don't fit beside them they go under them, right-aligned, never squeezing the title to a
+  word a line or running off the card.
 
 ## Intro tips (agreed 2026-12-29)
 - Mock-up https://claude.ai/artifact/D8EP6yKQvtgkDhha6fMUha; wording doc https://claude.ai/artifact/MUGA369GERkdDhKQzNYuwe.

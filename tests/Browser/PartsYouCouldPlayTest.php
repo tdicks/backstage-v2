@@ -109,3 +109,30 @@ it('lists a set’s songs one under another on Home on a laptop, so titles and p
     expect($page->script('(() => { const [first, second] = [...document.querySelectorAll(\'ul[aria-label="Songs in Soul corner"] > li\')].map((song) => song.getBoundingClientRect()); return second.top >= first.bottom - 1 && second.left === first.left; })()'))->toBeTrue();
     $page->assertNoJavaScriptErrors();
 });
+
+it('puts at most three notes to a row, under the song when they don’t fit beside it, so its words never squeeze (user decision 2026-12-31)', function (): void {
+    $jo = User::factory()->create();
+    $parts = ['vocals', 'lead_guitar', 'rhythm_guitar', 'bass', 'drums'];
+    $jo->person->parts()->sync(Part::query()->whereIn('key', $parts)->pluck('id'));
+    $set = Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addDays(3)->toDateString()]))->create(['name' => 'Heavy hour']);
+    $song = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Master of Puppets', 'artist' => 'Metallica']))->create();
+    foreach ($parts as $position => $key) {
+        Slot::factory()->for($song)->forPart($key)->free()->create(['position' => $position + 1]);
+    }
+    $this->actingAs($jo);
+    $layout = <<<'JS'
+        (() => {
+            const row = document.querySelector('ul[aria-label="Songs in Heavy hour"] li');
+            const notes = [...row.querySelectorAll('button[aria-label^="Sign up for"]')].map((note) => Math.round(note.getBoundingClientRect().top));
+            const title = row.querySelector('b').getBoundingClientRect();
+            const oneLineNotes = [...row.querySelectorAll('button[aria-label^="Sign up for"] span[lang]')].every((name) => name.getBoundingClientRect().height < 20);
+            return { rows: [...new Set(notes)].map((top) => notes.filter((at) => at === top).length), titleOneLine: title.height < 30, oneLineNotes, inside: [...row.querySelectorAll('button')].every((note) => note.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1) };
+        })()
+        JS;
+
+    $phone = visit('/parts')->on()->mobile()->assertSee('Master of Puppets');
+    expect($phone->script($layout))->toBe(['rows' => [3, 2], 'titleOneLine' => true, 'oneLineNotes' => true, 'inside' => true]);
+
+    $laptop = visit('/parts')->resize(1440, 900)->assertSee('Master of Puppets');
+    expect($laptop->script($layout))->toBe(['rows' => [3, 2], 'titleOneLine' => true, 'oneLineNotes' => true, 'inside' => true]);
+});
