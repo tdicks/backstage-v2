@@ -501,7 +501,7 @@ describe('Taking a set off its jam', () => {
             helpers: [],
             song_count: 1,
             played_count: 0,
-            songs: [{ id: 11, title: 'Respect', part_count: 2, free_parts: ['Bass'], your_parts: ['Drums'] }],
+            songs: [{ id: 11, title: 'Respect', part_count: 2, free_parts: ['Bass'], your_parts: ['Drums'], notes: [] }],
         };
         fakeApi(() => json(200, { data: [listed], meta: { past_count: 0, planned_count: 1 } }));
         await renderWithProviders(
