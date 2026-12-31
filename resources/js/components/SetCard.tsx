@@ -167,10 +167,12 @@ export function SetCard({
                         {editingBar}
                         <div className="flex items-start gap-3">
                             <div className="min-w-0 flex-1 text-body">{where}</div>
-                            {badge}
                             {action}
                             {runByAction ? <span className="shrink-0">{runByAction}</span> : null}
                         </div>
+                        {/* Where it stands tonight goes on a line of its own, so a long "1st up · about 18:00 if we
+                            start on time" never squeezes the jam and date (user decision 2026-12-31). */}
+                        {badge ? <div className="mt-1">{badge}</div> : null}
                         {runBy ? (
                             <div className="mt-1">
                                 <WhoRuns

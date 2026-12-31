@@ -206,3 +206,23 @@ it('signs you up and takes your name off from the notes on a Sets card, with Und
     expect($bass->fresh()->person_id)->toBeNull();
     $page->assertNoJavaScriptErrors();
 });
+
+it('puts a set’s place tonight on its own line on its page, so a long one never squeezes the jam and date (user decision 2026-12-31)', function (): void {
+    $host = User::factory()->admin()->create();
+    $jam = Jam::factory()->create(['name' => 'NYE Jam', 'starts_on' => today()->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Metal hour', 'owner_person_id' => $host->person->id, 'position' => 1]);
+    Slot::factory()->for(SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Paranoid']))->create())->forPart('bass')->create();
+    $this->actingAs($host);
+    $layout = <<<'JS'
+        (() => {
+            const about = document.querySelector('section[aria-label="About Metal hour"]');
+            const jam = about.querySelector('a[href^="/jams/"]').getBoundingClientRect();
+            const place = [...about.querySelectorAll('span')].filter((node) => node.textContent.includes('1st up')).pop().getBoundingClientRect();
+            return { jamOneLine: jam.height < 32, placeUnder: place.top >= jam.bottom };
+        })()
+        JS;
+
+    $page = visit("/sets/{$set->id}")->on()->mobile()->assertSee('if we start on time');
+    expect($page->script($layout))->toBe(['jamOneLine' => true, 'placeUnder' => true]);
+    $page->assertNoJavaScriptErrors();
+});
