@@ -69,7 +69,7 @@ function JamsPage() {
     return (
         // On a laptop a third and two thirds (agreed 2026-12-30, board T1 of https://claude.ai/artifact/GerihoxcXvV6bjPLTHWodu):
         // the calendar on the left, staying in view, and the jams on the right, level with the title as on Sets (issue #6): -mt-4 takes up the month heading's own margin and 44px row.
-        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start lg:gap-x-8">
+        <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-3 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
             <h1 className="text-title text-desk-ink lg:col-start-1">Jams</h1>
             {everyJam.length > 0 ? (
                 // Find, then the calendar of what's shown: only the days of jams found stay marked (board T3).

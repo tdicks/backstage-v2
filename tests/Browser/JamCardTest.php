@@ -80,6 +80,17 @@ it('puts a calendar beside the jams on a laptop, marking jam days and yours, and
     $phone->assertNoJavaScriptErrors();
 });
 
+it('keeps the find box under the title on a laptop however long the list of jams is', function (): void {
+    $this->actingAs(User::factory()->create());
+    foreach (range(1, 8) as $month) {
+        Jam::factory()->create(['name' => "Jam {$month}", 'starts_on' => today()->addMonthsNoOverflow($month)->startOfMonth()->addDays(3)]);
+    }
+
+    $page = visit('/jams')->resize(1440, 900)->assertSee('Jam 8');
+    $gap = $page->script('document.querySelector(\'input[placeholder="Find a jam, set or song"]\').getBoundingClientRect().top - document.querySelector("h1").getBoundingClientRect().bottom');
+    expect($gap)->toBeLessThan(40);
+});
+
 it('finds jams by name or by a song on them, finished ones too, saying why, and marks only their days (agreed 2026-12-30, board T3)', function (): void {
     $this->actingAs(User::factory()->create());
     $month = today()->addMonthNoOverflow()->startOfMonth();
