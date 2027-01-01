@@ -13,7 +13,7 @@ import { OnNowSet, PeopleMissing, useTickOff } from './RunSheet';
 import { NewSetSongs, RunSheetNewSet } from './RunSheetNewSet';
 import { hereCountInWords, WhosHere } from './WhosHere';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
-import { liveInWords, notInYetTonight, opensRunSheet, seesEstimates, songStartsAt, tonightBySet, yourTurnInWords } from './tonight';
+import { liveInWords, notGoingToPlay, notInYetTonight, opensRunSheet, seesEstimates, songStartsAt, tonightBySet, yourTurnInWords } from './tonight';
 
 /**
  * One Live button on every page (agreed 2026-12-24, mock-up
@@ -419,7 +419,7 @@ function JumpTo({ sheet }: { sheet: JamSheet }) {
             <button type="button" className={pill} onClick={() => jump(jumpIds.order)}>
                 Order{toCome > 0 ? ` · ${toCome}` : ''}
             </button>
-            {sheet.door !== null ? (
+            {sheet.door !== null || sheet.answers !== null ? (
                 <button type="button" className={pill} onClick={() => jump(jumpIds.people)}>
                     People
                     {missing > 0 ? (
@@ -443,7 +443,7 @@ function RunSheetPeople({ sheet }: { sheet: JamSheet }) {
     const door = sheet.door;
 
     if (door === null) {
-        return null;
+        return sheet.answers ? <PeopleBeforeCheckIn sheet={sheet} answers={sheet.answers} /> : null;
     }
 
     const missing = sheet.abilities.arrange && sheet.status === 'in_session' ? notInYetTonight(sheet) : [];
@@ -463,6 +463,64 @@ function RunSheetPeople({ sheet }: { sheet: JamSheet }) {
                     />
                 ) : null}
                 <WhosHere sheet={sheet} isAlwaysOpen />
+            </div>
+        </section>
+    );
+}
+
+/**
+ * People before check-in opens (user decision 2027-01-01, mock-up
+ * https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ): who said what, for planning the order. Set
+ * runners who haven't said come first (amber: they matter most to the order), then who isn't going
+ * with their parts (red), then going and maybe by name. Who's here takes over once check-in opens.
+ */
+function PeopleBeforeCheckIn({ sheet, answers }: { sheet: JamSheet; answers: NonNullable<JamSheet['answers']> }) {
+    const tonight = tonightBySet(sheet);
+    const unsaid = (sheet.timings?.sets ?? [])
+        .filter((timing) => timing.owner === 'expected' && ['on_now', 'to_come'].includes(tonight.get(timing.set_id)?.state ?? ''))
+        .flatMap((timing) => {
+            const set = sheet.sets.find((each) => each.id === timing.set_id);
+
+            return set ? [{ name: set.owner.name, set: set.name }] : [];
+        });
+    const notGoing = notGoingToPlay(sheet);
+    const names = (people: { name: string }[]) => people.map((person) => person.name).join(', ');
+
+    return (
+        <section id={jumpIds.people} aria-label="People" className="order-3 flex scroll-mt-2 flex-col gap-2.5 px-3 lg:order-none lg:px-0">
+            <p className="-mb-1 flex min-h-9 items-end pb-0.5 text-body font-bold text-desk-muted" aria-hidden="true">
+                People
+            </p>
+            <div className="paper flex flex-col gap-3 rounded-[4px] px-3 py-3">
+                {unsaid.length > 0 ? (
+                    <div className="rounded-[3px] bg-action-soft px-2.5 py-2 text-action-ink">
+                        <p className="mb-1 text-tag font-extrabold tracking-[0.1em] uppercase">Running a set, hasn’t said · {unsaid.length}</p>
+                        <ul aria-label="Running a set, hasn’t said" className="flex flex-col gap-1">
+                            {unsaid.map((each) => (
+                                <li key={`${each.name}-${each.set}`}>
+                                    <b className="font-bold">{each.name}</b> · {each.set}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+                {notGoing.length > 0 ? (
+                    <PeopleMissing
+                        heading={`Not going · ${notGoing.length}`}
+                        people={notGoing}
+                        className="rounded-[3px] bg-problem-soft px-2.5 py-2 text-problem-ink"
+                    />
+                ) : null}
+                <div>
+                    <p className="text-tag font-extrabold tracking-[0.1em] uppercase">Going · {answers.going.length}</p>
+                    <p className="text-body">{answers.going.length > 0 ? names(answers.going) : 'Nobody yet'}</p>
+                </div>
+                {answers.maybe.length > 0 ? (
+                    <div>
+                        <p className="text-tag font-extrabold tracking-[0.1em] uppercase">Maybe · {answers.maybe.length}</p>
+                        <p className="text-body">{names(answers.maybe)}</p>
+                    </div>
+                ) : null}
             </div>
         </section>
     );

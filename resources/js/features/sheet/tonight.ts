@@ -155,9 +155,9 @@ export function openByPart(needs: SetNeeds): { part: string; songs: string[]; is
  * while their set is on, as they tick its songs off there. Everyone else's Live goes to the jam page.
  */
 export function opensRunSheet(sheet: JamSheet): boolean {
-    const { arrange, aim, move_on, finish_jam } = sheet.abilities;
+    const { arrange, plan, aim, move_on, finish_jam } = sheet.abilities;
 
-    return arrange || aim || move_on || finish_jam;
+    return arrange || plan || aim || move_on || finish_jam;
 }
 
 /**
@@ -252,10 +252,7 @@ export function whatsInItForYouOnSet(set: SheetSet): { yours: string | null; ope
         return null;
     }
 
-    return {
-        yours: parts.length > 0 ? `You're on ${parts.join(' and ')}` : null,
-        open: open === 0 ? null : open === 1 ? '1 open part' : `${open} open parts`,
-    };
+    return { yours: parts.length > 0 ? `You're on ${parts.join(' and ')}` : null, open: open === 0 ? null : open === 1 ? '1 open part' : `${open} open parts` };
 }
 
 /** When you're next up: how many songs away (0 is now), which song, set and part. */
@@ -531,6 +528,16 @@ export function setFacts(set: SheetSet, timing: SetTiming | undefined, showsWho:
  * the run sheet's Who's here (agreed 2026-12-27), as that's what the host acts on.
  */
 export function notInYetTonight(sheet: JamSheet): SetNeeds['notInYet'] {
+    return acrossSetsToPlay(sheet, (set) => needsOf(set, true).notInYet);
+}
+
+/** Who said they aren't going, with their parts on sets still to play: the run sheet's People before check-in opens. */
+export function notGoingToPlay(sheet: JamSheet): SetNeeds['notComing'] {
+    return acrossSetsToPlay(sheet, (set) => needsOf(set, false).notComing);
+}
+
+/** The people a set lists, gathered across every set still to play, each once with all their parts. */
+function acrossSetsToPlay(sheet: JamSheet, peopleOf: (set: SheetSet) => SetNeeds['notInYet']): SetNeeds['notInYet'] {
     const tonight = tonightBySet(sheet);
     const people = new Map<string, SetNeeds['notInYet'][number]>();
 
@@ -541,7 +548,7 @@ export function notInYetTonight(sheet: JamSheet): SetNeeds['notInYet'] {
             continue;
         }
 
-        for (const person of needsOf(set, true).notInYet) {
+        for (const person of peopleOf(set)) {
             const entry = people.get(person.name) ?? { name: person.name, parts: [] };
 
             for (const { part, songs } of person.parts) {

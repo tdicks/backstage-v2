@@ -136,6 +136,7 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
         },
         timings: null,
         plan: null,
+        answers: null,
         tonight: {
             goes_live_at: '20:00',
             is_due: false,
@@ -1358,5 +1359,61 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         expect(setStatus(priyas, { ...timing, open_parts: 3 })).toEqual({ words: '2 of 3 here', isReady: false });
         expect(setStatus(priyas, { ...timing, here: 3, open_parts: 3 })).toEqual({ words: '3 open parts', isReady: false });
         expect(setStatus(priyas, { ...timing, here: 3 })).toEqual({ words: 'Ready', isReady: true });
+    });
+});
+
+/** An upcoming jam a fortnight away, for the host: the order in `plan`, Jo on drums saying not going, Heavy hour's runner not said. */
+function planningSheet(): JamSheet {
+    const sheet = liveSheet({ plan: true, move_on: false });
+    const notGoing: Person = { ...jo, attendance: 'not_coming' };
+    const sets = sheet.sets.map((each) => ({
+        ...each,
+        songs: each.songs.map((each) => ({
+            ...each,
+            played_at: null,
+            slots: each.slots.map((slot) => (slot.person?.id === jo.id ? { ...slot, person: notGoing } : slot)),
+        })),
+    }));
+
+    return {
+        ...sheet,
+        status: 'upcoming',
+        sets,
+        tonight: null,
+        plan: {
+            goes_live_at: '20:00',
+            is_due: false,
+            now: null,
+            free_jam: null,
+            sets: [
+                { set_id: 1, state: 'to_come', place: 1 },
+                { set_id: 2, state: 'to_come', place: 2 },
+            ],
+        },
+        timings: {
+            finishes_at: '20:40',
+            spare_minutes: null,
+            sets: [
+                { ...timedSheet({}).timings!.sets[0]!, set_id: 1, owner: 'expected', is_owner_present: false },
+                { ...timedSheet({}).timings!.sets[0]!, set_id: 2 },
+            ],
+        },
+        answers: { going: [you, { ...jo, id: 9, name: 'Kim Lee' }], maybe: [{ ...jo, id: 10, name: 'Ade' }] },
+    };
+}
+
+describe('The run sheet before the day (user decision 2027-01-01)', () => {
+    it('opens from the jam’s cog and says who said what: runners not said, not going with parts, going, maybe', async () => {
+        fakeApi(() => json(200, { data: planningSheet() }));
+        await renderSheet(planningSheet());
+
+        await userEvent.click(screen.getByRole('button', { name: 'Jam options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Run sheet/ }));
+        const people = within(await screen.findByRole('dialog')).getByRole('region', { name: 'People' });
+
+        expect(within(people).getByRole('list', { name: 'Running a set, hasn’t said' })).toHaveTextContent('Jo · Heavy hour');
+        expect(within(people).getByRole('list', { name: 'Not going · 1' })).toHaveTextContent('Jodrums on Enter Sandman, Paranoid');
+        expect(people).toHaveTextContent('Going · 2Sam, Kim Lee');
+        expect(people).toHaveTextContent('Maybe · 1Ade');
     });
 });

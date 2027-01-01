@@ -67,6 +67,7 @@ function sheetWith(slots: SheetSlot[]): JamSheet {
         timings: null,
         tonight: null,
         plan: null,
+        answers: null,
         sets: [
             {
                 id: 1,

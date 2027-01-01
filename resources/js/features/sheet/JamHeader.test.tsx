@@ -55,6 +55,7 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
         timings: null,
         tonight: null,
         plan: null,
+        answers: null,
         going: { count: 0, people: [] },
         sets: [],
         ...overrides,

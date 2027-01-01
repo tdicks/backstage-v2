@@ -2352,6 +2352,12 @@ export interface components {
                     arriving_at: string | null;
                 }[];
             };
+            answers: {
+                /** @description Everyone going, by name. */
+                going: components["schemas"]["PersonResource"][];
+                /** @description Everyone who said maybe, by name. */
+                maybe: components["schemas"]["PersonResource"][];
+            } | null;
             sets: components["schemas"]["SheetSetResource"][];
         };
         /** LoginRequest */

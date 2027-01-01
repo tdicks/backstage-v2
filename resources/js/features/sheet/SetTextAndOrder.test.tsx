@@ -103,6 +103,7 @@ function sheetWith(set: SheetSet): JamSheet {
         timings: null,
         tonight: null,
         plan: null,
+        answers: null,
         sets: [set],
     };
 }

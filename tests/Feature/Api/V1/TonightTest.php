@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\JamStatus;
+use App\Models\Attendance;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Set;
@@ -345,6 +346,28 @@ describe('planning the order before the day (user decision 2027-01-01)', functio
         $this->actingAs($host)->postJson(route('api.v1.tonight.on-now', [$jam, $early]))->assertForbidden();
         $this->actingAs($jo)->putJson(route('api.v1.tonight.running-order', $jam), ['set_ids' => [$early->id, $heavy->id]])->assertForbidden();
         $this->actingAs($jo)->putJson(route('api.v1.tonight.skip-set', [$jam, $early]))->assertForbidden();
+    });
+
+    it('says who is going and who said maybe, by name, for the host and admins until check-in opens', function (): void {
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo] = tonightJam(JamStatus::Upcoming);
+        $jam->forceFill(['starts_on' => today((string) config('app.jam_timezone'))->addWeek()->toDateString()])->save();
+        $jo->person->update(['name' => 'Jo']);
+        $kit = User::factory()->create();
+        $kit->person->update(['name' => 'Kit']);
+        $rob = User::factory()->create();
+        Attendance::factory()->for($jam)->for($jo->person)->create();
+        Attendance::factory()->for($jam)->for($kit->person)->create(['status' => 'maybe']);
+        Attendance::factory()->for($jam)->for($rob->person)->notComing()->create();
+
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))
+            ->assertOk()
+            ->assertJsonPath('data.answers.going.*.name', ['Jo'])
+            ->assertJsonPath('data.answers.maybe.*.name', ['Kit']);
+        $this->actingAs($jo)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.answers', null);
+
+        // Who's here takes over once check-in opens.
+        ['jam' => $live, 'host' => $liveHost] = tonightJam();
+        $this->actingAs($liveHost)->getJson(route('api.v1.jams.show', $live))->assertJsonPath('data.answers', null);
     });
 
     it('stops planning once the jam has finished', function (): void {

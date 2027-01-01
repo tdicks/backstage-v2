@@ -11078,6 +11078,32 @@
                             "people"
                         ]
                     },
+                    "answers": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "going": {
+                                "type": "array",
+                                "description": "Everyone going, by name.",
+                                "items": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            },
+                            "maybe": {
+                                "type": "array",
+                                "description": "Everyone who said maybe, by name.",
+                                "items": {
+                                    "$ref": "#/components/schemas/PersonResource"
+                                }
+                            }
+                        },
+                        "required": [
+                            "going",
+                            "maybe"
+                        ]
+                    },
                     "sets": {
                         "type": "array",
                         "items": {
@@ -11108,6 +11134,7 @@
                     "timings",
                     "door",
                     "going",
+                    "answers",
                     "sets"
                 ],
                 "title": "JamSheetResource"

@@ -221,6 +221,7 @@ describe('JamList for admins', () => {
         timings: null,
         tonight: null,
         plan: null,
+        answers: null,
         sets: [],
     };
 

@@ -64,6 +64,7 @@ const sheet: JamSheet = {
     timings: null,
     tonight: null,
     plan: null,
+    answers: null,
     sets: [
         {
             id: 1,

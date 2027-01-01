@@ -70,6 +70,9 @@ them (`tonight` stays empty, so the jam page is unchanged; `asNight` swaps it in
 stage box reads "Fri 8 Jan · starts at 20:00" and "Start the jam shows here on the day."; times read
 "Times if we start on time". ↑ ↓ and Skip are `plan` (any day until the jam finishes); Put on now,
 ticking and Not played stay `arrange` (the day). No notices when sets move or are skipped.
+Its People section, until check-in opens, says who said what (`answers`, host and admins only):
+"Running a set, hasn't said" in amber (runner · set), "Not going" in red with their parts on sets
+still to play, then "Going · N" and "Maybe · N" by name. Who's here takes over once check-in opens.
 "Not tonight" is **Skip** everywhere (user decision 2027-01-01): a word that reads the same on any
 day, pairing with the "Skipped" mark and Bring back; the heading is "Skipped · 1".
 

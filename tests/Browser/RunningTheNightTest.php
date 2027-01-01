@@ -352,10 +352,18 @@ it('waits for the host to start the jam, asking once its start time has passed (
 it('opens the run sheet from the jam’s cog on any upcoming jam, to move and skip sets in advance (user decision 2027-01-01)', function (): void {
     $host = User::factory()->create();
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeeks(2)->toDateString(), 'start_time' => '20:00', 'host_person_id' => $host->person->id]);
-    $early = Set::factory()->for($jam)->create(['name' => 'Early doors', 'position' => 1]);
-    $late = Set::factory()->for($jam)->create(['name' => 'Late one', 'position' => 2]);
-    SetSong::factory()->for($early)->create(['position' => 1]);
+    $priya = Person::factory()->create(['name' => 'Priya']);
+    $rob = User::factory()->create()->person;
+    $rob->update(['name' => 'Rob Hale']);
+    $kit = Person::factory()->create(['name' => 'Kit']);
+    $early = Set::factory()->for($jam)->create(['name' => 'Early doors', 'position' => 1, 'owner_person_id' => $priya->id]);
+    $late = Set::factory()->for($jam)->create(['name' => 'Late one', 'position' => 2, 'owner_person_id' => $host->person->id]);
+    $valerie = SetSong::factory()->for($early)->create(['position' => 1, 'song_id' => Song::factory()->create(['title' => 'Valerie'])->id]);
+    Slot::factory()->for($valerie)->forPart('drums')->create(['person_id' => $rob->id]);
     SetSong::factory()->for($late)->create(['position' => 1]);
+    Attendance::factory()->for($jam)->for($host->person)->create();
+    Attendance::factory()->for($jam)->for($rob)->notComing()->create();
+    Attendance::factory()->for($jam)->for($kit)->create(['status' => 'maybe']);
     $this->actingAs($host);
 
     $page = visit("/jams/{$jam->id}")->on()->mobile()
@@ -367,6 +375,11 @@ it('opens the run sheet from the jam’s cog on any upcoming jam, to move and sk
         ->assertSee('Start the jam shows here on the day.')
         ->assertSee('Times if we start on time')
         ->assertDontSee('Start the jam →');
+    $page->assertSee('Running a set, hasn’t said · 1')
+        ->assertSee('Priya · Early doors')
+        ->assertSee('Not going · 1')
+        ->assertSee('drums on Valerie')
+        ->assertSee('Maybe · 1');
     $page->screenshot(filename: 'run-sheet-planning');
     $page->click('button[aria-label="Move Late one up"]')
         ->assertSee('Late one moved to 1st');

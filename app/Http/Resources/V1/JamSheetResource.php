@@ -6,6 +6,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
 use App\Models\Attendance;
 use App\Models\Jam;
+use App\Models\Person;
 use App\Models\Set;
 use App\Policies\JamPolicy;
 use App\Support\RunningOrder;
@@ -76,6 +77,7 @@ class JamSheetResource extends JsonResource
             'timings' => Timings::for($this->resource, $request->user() !== null && app(JamPolicy::class)->hosts($request->user(), $this->resource)),
             'door' => $this->door($request),
             'going' => $this->going($personId),
+            'answers' => $this->answers($request),
             'sets' => SheetSetResource::collection($this->sets),
         ];
     }
@@ -167,6 +169,33 @@ class JamSheetResource extends JsonResource
                 ->map($person)
                 ->values()
                 ->all(),
+        ];
+    }
+
+    /**
+     * Who said what, for the run sheet's People before check-in opens (user decision 2027-01-01):
+     * everyone going and everyone who said maybe, by name. The host and admins only; Who's here
+     * takes over once check-in opens.
+     *
+     * @return array{going: list<PersonResource>, maybe: list<PersonResource>}|null
+     */
+    private function answers(Request $request): ?array
+    {
+        if ($this->status !== JamStatus::Upcoming || RunningOrder::isCheckInOpen($this->resource) || ! Gate::forUser($request->user())->allows('plan', $this->resource)) {
+            return null;
+        }
+
+        $people = fn (AttendanceStatus $status): array => PersonResource::collection($this->attendances
+            ->filter(fn (Attendance $attendance): bool => $attendance->status === $status && $attendance->person !== null && ! $attendance->person->isAnonymised() && ! $attendance->person->isHiddenFrom($request->user()))
+            ->sortBy(fn (Attendance $attendance): string => mb_strtolower($attendance->person->name))
+            ->map(fn (Attendance $attendance): Person => $attendance->person)
+            ->values())->resolve();
+
+        return [
+            /** @var list<PersonResource> Everyone going, by name. */
+            'going' => $people(AttendanceStatus::Coming),
+            /** @var list<PersonResource> Everyone who said maybe, by name. */
+            'maybe' => $people(AttendanceStatus::Maybe),
         ];
     }
 
