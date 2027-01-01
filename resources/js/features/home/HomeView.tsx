@@ -52,7 +52,8 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
         return live;
     }, [items, answered]);
 
-    const waiting = shown.filter(({ text }) => text === null).length;
+    // A free part you're interested in isn't waiting on an answer, so it isn't counted.
+    const waiting = shown.filter(({ item, text }) => text === null && item.kind !== 'free-part').length;
 
     const mark = (item: NeedsYou, text: string | null) =>
         setAnswered((before) => {
@@ -125,6 +126,48 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
         );
     };
 
+    /** A free part you said you're interested in: take it, Swap to it, or say you're not interested now. */
+    const take = (item: NeedsYou) => {
+        const part = lower(item.part);
+        mark(item, `You're on ${part} for ${item.song}`);
+        write.mutate(
+            { kind: 'sign-up', slotId: item.slot_id, version: item.version, jamId: item.jam_id, swap: item.would_free !== null },
+            {
+                onSuccess: (slot) =>
+                    offerUndo({
+                        message: `You're on ${part} for ${item.song}`,
+                        onUndo: () => {
+                            mark(item, null);
+                            write.mutate(
+                                { kind: 'take-off', slotId: item.slot_id, version: slot.version, jamId: item.jam_id },
+                                { onError: (error) => tell(messageOf(error, "Couldn't undo that.")) },
+                            );
+                        },
+                    }),
+                onError: failed(item),
+            },
+        );
+    };
+
+    const notInterested = (item: NeedsYou) => {
+        const words = `Not interested in ${lower(item.part)} on ${item.song} now`;
+        mark(item, words);
+        write.mutate(
+            { kind: 'not-interested', slotId: item.slot_id, jamId: item.jam_id },
+            {
+                onSuccess: () =>
+                    offerUndo({
+                        message: words,
+                        onUndo: () => {
+                            mark(item, null);
+                            write.mutate({ kind: 'interest', slotId: item.slot_id, jamId: item.jam_id }, { onError: (error) => tell(messageOf(error, "Couldn't undo that.")) });
+                        },
+                    }),
+                onError: failed(item),
+            },
+        );
+    };
+
     if (shown.length === 0) {
         return null;
     }
@@ -146,7 +189,12 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                         ) : (
                             <>
                                 <p className="text-body">
-                                    {item.kind === 'swap-ask' ? (
+                                    {item.kind === 'free-part' ? (
+                                        <>
+                                            <b>{item.part}</b> on <b>{item.song}</b> is free. You said you might play it
+                                            {item.would_free ? <>. Taking it will free up your {item.would_free} on that song.</> : '.'}
+                                        </>
+                                    ) : item.kind === 'swap-ask' ? (
                                         <>
                                             <b>{item.from}</b> asked for your {lower(item.part)} on <b>{item.song}</b>
                                         </>
@@ -161,7 +209,21 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                     {where(item)} · <SetLink setId={item.set_id}>See the set</SetLink>
                                 </p>
                                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                                    {item.kind === 'swap-ask' ? (
+                                    {item.kind === 'free-part' ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                aria-label={`Take ${lower(item.part)} on ${item.song}`}
+                                                className={primaryButton}
+                                                onClick={() => take(item)}
+                                            >
+                                                Take it
+                                            </button>
+                                            <button type="button" className={plainButton} onClick={() => notInterested(item)}>
+                                                Not interested now
+                                            </button>
+                                        </>
+                                    ) : item.kind === 'swap-ask' ? (
                                         <>
                                             <button type="button" className={primaryButton} onClick={() => letHave(item)}>
                                                 Let {item.from} have {item.part.toLowerCase()}

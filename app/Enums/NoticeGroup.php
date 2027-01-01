@@ -27,7 +27,7 @@ enum NoticeGroup: string
     public function description(): string
     {
         return match ($this) {
-            self::Asks => 'Asked to play, or asked for your part',
+            self::Asks => 'Asked to play, asked for your part, or a part you’re interested in comes free',
             self::Parts => 'Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted',
             self::Sets => 'Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play',
             self::Jams => 'New jams and sets, date changes, cancellations, people you invited',

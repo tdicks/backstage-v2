@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasVersion;
+use App\Support\Notices;
 use Database\Factories\SlotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -107,6 +108,16 @@ class Slot extends Model
     }
 
     /**
+     * The part just came free: asks for it go, and anyone interested in it hears. Call inside the
+     * write's transaction; the phone notice is queued, so it goes with the write or not at all.
+     */
+    public static function freed(int $slotId): void
+    {
+        self::dropSwapAsks($slotId);
+        app(Notices::class)->cameFree($slotId);
+    }
+
+    /**
      * Loads what the sheet and the slot rules need: the part, whose name it is (with their answer
      * to "Are you going?" for this jam), and the song's other slots, set and jam.
      */
@@ -187,7 +198,7 @@ class Slot extends Model
                 ]);
 
                 if ($updated > 0) {
-                    Slot::dropSwapAsks($slot->id);
+                    Slot::freed($slot->id);
                 }
 
                 return $updated > 0;

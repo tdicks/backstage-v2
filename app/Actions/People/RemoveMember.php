@@ -82,7 +82,7 @@ class RemoveMember
                 'version' => DB::raw('version + 1'),
                 'updated_at' => now(),
             ]);
-            Slot::dropSwapAsks($slot->id);
+            Slot::freed($slot->id);
         }
 
         SwapAsk::query()->where('person_id', $person->id)->delete();

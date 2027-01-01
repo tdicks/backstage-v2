@@ -33,7 +33,7 @@ const currentProps = {
  * asks are waiting on you.
  */
 export function PlaceNav() {
-    const { data: needsYou = 0 } = useQuery({ ...homeQueryOptions(), select: (home) => home.needs_you.length });
+    const { data: needsYou = 0 } = useQuery({ ...homeQueryOptions(), select: (home) => home.needs_you.filter((item) => item.kind !== 'free-part').length });
     const isOnHomeSubpage = useRouterState({ select: (state) => HOME_SUBPAGES.some((page) => state.location.pathname.startsWith(page)) });
 
     return (

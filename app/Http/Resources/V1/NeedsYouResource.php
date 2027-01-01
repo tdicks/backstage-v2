@@ -6,24 +6,30 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * An ask waiting on your answer: someone asking for your part (a swap ask), or someone running a
- * set asking you to play (a slot ask). `would_free` is your parts on the song that clash with the
+ * An ask waiting on your answer: someone asking for your part (a swap ask), someone running a
+ * set asking you to play (a slot ask), or a free part you said you're interested in (`free-part`,
+ * whose `id` is the slot's and `from` null; `version` is for taking it). `would_free` is your parts on the song that clash with the
  * one you're asked to play: saying yes takes you off them ("keys").
  *
- * @property array{kind: string, id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null} $resource
+ * @property array{kind: string, id: int, slot_id: int, version: int, from: string|null, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null} $resource
  */
 class NeedsYouResource extends JsonResource
 {
     /**
-     * @return array{kind: 'swap-ask'|'slot-ask', id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}
+     * @return array{kind: 'swap-ask'|'slot-ask'|'free-part', id: int, slot_id: int, version: int, from: string|null, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}
      */
     public function toArray(Request $request): array
     {
         return [
-            'kind' => $this->resource['kind'] === 'swap-ask' ? 'swap-ask' : 'slot-ask',
+            'kind' => match ($this->resource['kind']) {
+                'swap-ask' => 'swap-ask',
+                'free-part' => 'free-part',
+                default => 'slot-ask',
+            },
             'id' => (int) $this->resource['id'],
             'slot_id' => (int) $this->resource['slot_id'],
-            'from' => (string) $this->resource['from'],
+            'version' => (int) $this->resource['version'],
+            'from' => $this->resource['from'] === null ? null : (string) $this->resource['from'],
             'part' => (string) $this->resource['part'],
             'song' => (string) $this->resource['song'],
             'set_id' => (int) $this->resource['set_id'],

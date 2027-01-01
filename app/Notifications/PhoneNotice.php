@@ -3,7 +3,9 @@
 namespace App\Notifications;
 
 use App\Models\Notice;
+use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\SlotInterest;
 use App\Models\SwapAsk;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -29,6 +31,7 @@ class PhoneNotice extends Notification implements ShouldQueue
 
     /**
      * @param  array{0: class-string<SwapAsk|SlotAsk>, 1: int}|null  $ask
+     * @param  array{0: int, 1: int}|null  $freeFor  [slot id, person id]: a part they're interested in came free
      */
     public function __construct(
         public string $title,
@@ -37,6 +40,7 @@ class PhoneNotice extends Notification implements ShouldQueue
         public string $tag,
         public ?array $ask = null,
         public ?int $noticeId = null,
+        public ?array $freeFor = null,
     ) {}
 
     /** For a notice: waits past the Undo, then sends only if the notice still stands. */
@@ -53,11 +57,21 @@ class PhoneNotice extends Notification implements ShouldQueue
         return [WebPushChannel::class];
     }
 
-    /** Only while the notice it's for still stands, or the ask it's about is still waiting on an answer. */
+    /**
+     * Only while the notice it's for still stands, the ask it's about is still waiting on an answer,
+     * or the part that came free is still free and they're still interested.
+     */
     public function shouldSend(User $notifiable, string $channel): bool
     {
         if ($this->noticeId !== null) {
             return Notice::query()->whereKey($this->noticeId)->exists();
+        }
+
+        if ($this->freeFor !== null) {
+            [$slotId, $personId] = $this->freeFor;
+
+            return Slot::query()->whereKey($slotId)->whereNull('person_id')->exists()
+                && SlotInterest::query()->where('slot_id', $slotId)->where('person_id', $personId)->exists();
         }
 
         if ($this->ask === null) {

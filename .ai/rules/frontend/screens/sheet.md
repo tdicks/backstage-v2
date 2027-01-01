@@ -117,7 +117,7 @@ interested" under the heading; once you are, it reads "You're interested in drum
 interested now" · Take it. The taken-part line adds I'm interested before "Ask Priya for vocals"
 and names who else is. Both have Undo. Nothing changes hands and the slot's version stays put.
 Taking the part clears your interest; the person on a part is never listed as interested in it.
-Notices when it comes free, and nudges, come later (slot_interests; `ShowInterest`).
+When a part with interest comes free (every freeing path calls `Slot::freed`), everyone interested hears on their phone at once, past the Undo and only if it's still free (`Notices::cameFree`, group Asks); no head start. While free, it sits in Home's Requests as a `free-part` item: "Drums on Valerie is free. You said you might play it." with Take it / Not interested now (not counted in the Requests number or the Home badge). Whoever takes a free part (sign-up, put on, yes to an ask) settles their own interest, and the others get "Sam took drums on Valerie" (`Notices::partTaken`), keeping their interest. Nudges at the 12:17 run come later (slot_interests; `ShowInterest`).
 
 Taking a free part (user decision 2027-01-01): on the sheet, tapping a free note opens a line
 under the song, "Drums on Valerie is free", with Cancel and Take it. Two taps, as when you run your

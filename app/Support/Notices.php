@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\SlotInterest;
 use App\Models\Song;
 use App\Models\SwapAsk;
 use App\Models\User;
@@ -77,6 +78,70 @@ class Notices
             NoticeGroup::Asks,
             (new PhoneNotice($title, $body, '/', 'ask:'.$ask::class.':'.$ask->id, [$ask::class, $ask->id]))->delay(now()->addMinute()),
         );
+    }
+
+    /**
+     * A part came free: everyone interested in it hears on their phone at once, past the Undo and
+     * only if it's still free and they're still interested (agreed 2026-12-21, no head start:
+     * user decision 2026-12-31). Home's Requests shows it without a notice.
+     */
+    public function cameFree(int $slotId): void
+    {
+        $slot = Slot::query()->with(['interests.person.user', 'part', 'setSong.song', 'setSong.set.jam'])->find($slotId);
+
+        if ($slot === null || ! $slot->isFree() || $slot->interests->isEmpty() || ! self::isTakingNames($slot)) {
+            return;
+        }
+
+        $about = self::about($slot);
+        $where = implode(' · ', array_filter([$about['set'], $about['jam']]));
+
+        foreach ($slot->interests as $interest) {
+            if (! $this->canTell($interest->person, null)) {
+                continue;
+            }
+
+            $this->toPhone(
+                $interest->person,
+                NoticeGroup::Asks,
+                (new PhoneNotice(
+                    "{$about['part']} on {$about['song']} is free",
+                    'You said you might play it'.($where === '' ? '' : " · {$where}"),
+                    '/sets/'.$slot->setSong->set_id,
+                    'free:'.$slot->id.':'.$interest->person_id,
+                    freeFor: [$slot->id, $interest->person_id],
+                ))->delay(now()->addSeconds(PhoneNotice::UNDO_DELAY_SECONDS)),
+            );
+        }
+    }
+
+    /**
+     * Someone took a free part (signed up, put on, said yes, written in): their own interest in it
+     * is settled, and anyone else interested is told "Sam took drums on Valerie", so nobody reaches
+     * for it. The others' interest stays, in case it comes free again.
+     */
+    public function partTaken(Slot $slot, Person $taker): void
+    {
+        SlotInterest::query()->where('slot_id', $slot->id)->where('person_id', $taker->id)->delete();
+        $slot->loadMissing('interests.person');
+
+        foreach ($slot->interests->where('person_id', '!=', $taker->id) as $interest) {
+            $key = NoticeType::InterestTaken->value.':slot:'.$slot->id.':'.$interest->person_id;
+            $this->retract($key);
+            $this->tell($interest->person, NoticeType::InterestTaken, $key, self::about($slot), $taker);
+        }
+    }
+
+    /** The set could still take a name: on a jam taking names, not played, or planned. */
+    private static function isTakingNames(Slot $slot): bool
+    {
+        $set = $slot->setSong->set;
+
+        if ($set->jam === null) {
+            return true;
+        }
+
+        return $set->jam->status !== JamStatus::Finished && ! $set->isPlayed() && $set->jam->is_taking_names && $set->is_taking_names;
     }
 
     /**

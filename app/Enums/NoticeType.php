@@ -31,19 +31,21 @@ enum NoticeType: string
     case JamCancelled = 'jam.cancelled';
     case JoinedWithInvite = 'member.joined';
     case MemberLeft = 'member.left';
+    case InterestTaken = 'interest.taken';
     case GuestMatched = 'member.guest-matched';
     /** No longer sent: standard suggestions were removed (2026-12-29). Kept so earlier notices still show. */
     case StandardAccepted = 'song.standard';
 
     /**
      * Your parts (anything that changes what you play), sets you run, or jams. Asks for you are
-     * worked out live, so no notice belongs to that group.
+     * worked out live; the one notice in that group is someone taking a part you were interested in.
      */
     public function group(): NoticeGroup
     {
         return match ($this) {
             self::SwapLetHave, self::SwapKept, self::PutOn, self::Moved, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
             self::HelperAdded, self::HelperRemoved, self::GuestMatched => NoticeGroup::Parts,
+            self::InterestTaken => NoticeGroup::Asks,
             self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::SetChanged, self::SetHandedOver, self::MemberLeft,
             self::LookingForPerformers => NoticeGroup::Sets,
             self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite, self::StandardAccepted => NoticeGroup::Jams,
@@ -89,6 +91,7 @@ enum NoticeType: string
             self::GuestMatched => ((int) ($data['count'] ?? 1)) === 1
                 ? "{$actor} put a part written in as “{$data['name']}” under your name"
                 : "{$actor} put {$data['count']} parts written in as “{$data['name']}” under your name",
+            self::InterestTaken => "{$actor} took {$part} on {$song}",
             self::MemberLeft => ((int) ($data['count'] ?? 1)) > 1
                 ? "{$data['name']} left Backstage, so {$data['count']} parts on {$set} are free"
                 : "{$data['name']} left Backstage, so {$part} on {$song} is free",

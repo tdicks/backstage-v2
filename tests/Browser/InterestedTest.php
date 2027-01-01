@@ -45,3 +45,24 @@ it('says you are interested in a free part on a phone, shows it on the note, and
         ->assertNoJavaScriptErrors();
     expect(SlotInterest::query()->where('person_id', $me->person->id)->exists())->toBeFalse();
 });
+
+it('offers a free part you are interested in on Home, and Take it puts you on (agreed 2026-12-21)', function (): void {
+    $me = User::factory()->create();
+    $jam = Jam::factory()->create(['starts_on' => today()->addDays(8)->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Early doors']);
+    $song = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Valerie']))->create();
+    $drums = Slot::factory()->for($song)->forPart('drums')->create(['position' => 1]);
+    SlotInterest::factory()->for($drums)->create(['person_id' => $me->person->id]);
+    $this->actingAs($me);
+
+    $page = visit('/')->on()->mobile()
+        ->assertSee('Drums on Valerie is free. You said you might play it.')
+        ->assertPresent('a[data-needs-you="0"]');
+    $page->screenshot(filename: 'interested-home');
+
+    $page->click('button[aria-label="Take drums on Valerie"]')
+        ->assertSee("You're on drums for Valerie")
+        ->assertNoJavaScriptErrors();
+    expect($drums->fresh()->person_id)->toBe($me->person->id)
+        ->and(SlotInterest::query()->where('person_id', $me->person->id)->exists())->toBeFalse();
+});

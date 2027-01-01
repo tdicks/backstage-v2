@@ -9,6 +9,7 @@ use App\Models\Notice;
 use App\Models\Person;
 use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\SlotInterest;
 use App\Models\SwapAsk;
 use App\Models\User;
 use App\Support\Suggestions\PartSuggestions;
@@ -40,11 +41,12 @@ class Home
     private const int EARLIER_SHOWN = 2;
 
     /**
-     * Asks for your part and asks to play, oldest first, on sets not yet played.
+     * Asks for your part, asks to play, and free parts you said you're interested in, oldest first,
+     * on sets not yet played. A free part's `id` is its slot's, and it has no `from`.
      *
-     * An ask to play says which of your parts on the song it would free ("keys"), or null.
+     * An ask to play, or a free part, says which of your parts on the song it would free ("keys"), or null.
      *
-     * @return list<array{kind: 'swap-ask'|'slot-ask', id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}>
+     * @return list<array{kind: 'swap-ask'|'slot-ask'|'free-part', id: int, slot_id: int, version: int, from: string|null, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}>
      */
     public function needsYou(Person $person): array
     {
@@ -66,19 +68,34 @@ class Home
             ->get()
             ->map(fn (SlotAsk $ask): array => ['kind' => 'slot-ask', 'ask' => $ask, 'from' => $ask->askedBy, 'at' => $ask->created_at]);
 
+        // Free parts you said you're interested in, on sets still taking names (agreed 2026-12-21).
+        $freeParts = SlotInterest::query()
+            ->where('person_id', $person->id)
+            ->whereHas('slot', fn (Builder $slot) => $onSheet($slot)->whereNull('person_id')->whereHas('setSong.set', fn (Builder $set) => $set
+                ->where('is_taking_names', true)
+                ->whereNull('played_at')
+                ->where(fn (Builder $jam) => $jam->whereNull('jam_id')->orWhereHas('jam', fn (Builder $onJam) => $onJam
+                    ->where('status', '!=', JamStatus::Finished)
+                    ->where('is_taking_names', true)))))
+            ->with(array_slice($with, 1))
+            ->get()
+            ->map(fn (SlotInterest $interest): array => ['kind' => 'free-part', 'ask' => $interest, 'from' => null, 'at' => $interest->slot->updated_at]);
+
         return $swapAsks->concat($slotAsks)
+            ->concat($freeParts)
             ->reject(fn (array $item): bool => $item['ask']->slot->setSong->set->isPlayed())
             ->sortBy('at')
             ->map(function (array $item) use ($person): array {
                 $slot = $item['ask']->slot;
                 $set = $slot->setSong->set;
-                $wouldFree = $item['kind'] === 'slot-ask' ? Slot::partsInWords($slot->clashingSlotsFor($person)) : '';
+                $wouldFree = $item['kind'] !== 'swap-ask' ? Slot::partsInWords($slot->clashingSlotsFor($person)) : '';
 
                 return [
                     'kind' => $item['kind'],
-                    'id' => $item['ask']->id,
+                    'id' => $item['kind'] === 'free-part' ? $slot->id : $item['ask']->id,
                     'slot_id' => $slot->id,
-                    'from' => $item['from']->displayName(),
+                    'version' => (int) $slot->version,
+                    'from' => $item['from']?->displayName(),
                     'part' => $slot->part->name,
                     'song' => $slot->setSong->song->title,
                     'set_id' => $set->id,

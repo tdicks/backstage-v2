@@ -5,7 +5,6 @@ namespace App\Actions\Sheet;
 use App\Exceptions\StaleVersion;
 use App\Http\Resources\V1\SlotResource;
 use App\Models\Slot;
-use App\Models\SlotInterest;
 use App\Models\User;
 use App\Support\Notices;
 use Illuminate\Database\Eloquent\Collection;
@@ -64,8 +63,7 @@ class SignUp
             throw $this->stale($slot);
         }
 
-        // Taking the part settles your interest in it.
-        SlotInterest::query()->where('slot_id', $slot->id)->where('person_id', $person->id)->delete();
+        $this->notices->partTaken($slot, $person);
         $this->freed = $freed;
         $this->notices->signedUp($slot, $person, $freed);
 

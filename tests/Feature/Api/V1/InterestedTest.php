@@ -1,11 +1,15 @@
 <?php
 
-use App\Models\Jam;
+use App\Enums\NoticeType;
+use App\Models\Notice;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\SlotInterest;
 use App\Models\User;
+use App\Notifications\PhoneNotice;
+use Illuminate\Support\Facades\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
 
 function interestedMember(string $name): User
 {
@@ -111,5 +115,69 @@ describe('interested in a part (agreed 2026-12-21, refreshed 2027-01-01)', funct
 
         $set->update(['is_looking_for_performers' => true]);
         $this->actingAs(interestedMember('Lee'))->postJson(route('api.v1.slots.interest.store', $drums))->assertOk();
+    });
+});
+
+describe('when a part you are interested in comes free (agreed 2026-12-21, no head start)', function (): void {
+    beforeEach(fn () => Notification::fake());
+
+    it('tells everyone interested on their phone at once, past the Undo, while it stays free', function (): void {
+        [$bass, , $jo] = bassAndDrums();
+        $sam = interestedMember('Sam');
+        $lee = interestedMember('Lee');
+        $sam->updatePushSubscription('https://push.example.com/sam', 'key', 'token', 'aes128gcm');
+        $lee->updatePushSubscription('https://push.example.com/lee', 'key', 'token', 'aes128gcm');
+        SlotInterest::factory()->for($bass)->create(['person_id' => $sam->person->id]);
+        SlotInterest::factory()->for($bass)->create(['person_id' => $lee->person->id]);
+
+        $this->actingAs($jo)->postJson(route('api.v1.slots.take-name-off', $bass), ['version' => $bass->version])->assertOk();
+
+        Notification::assertSentTo($sam, PhoneNotice::class, function (PhoneNotice $notice) use ($sam, $bass): bool {
+            return $notice->title === 'Bass on '.$bass->setSong->song->title.' is free'
+                && str_starts_with((string) $notice->body, 'You said you might play it · ')
+                && $notice->url === '/sets/'.$bass->setSong->set_id
+                && $notice->delay !== null
+                && $notice->shouldSend($sam, WebPushChannel::class);
+        });
+        Notification::assertSentTo($lee, PhoneNotice::class);
+
+        // Jo's Undo puts the name back before the notice goes: it isn't sent.
+        $this->actingAs($jo)->postJson(route('api.v1.slots.sign-up', $bass), ['version' => $bass->fresh()->version])->assertOk();
+        Notification::assertSentTo($sam, PhoneNotice::class, fn (PhoneNotice $notice): bool => ! $notice->shouldSend($sam, WebPushChannel::class));
+    });
+
+    it('shows the free part in Home’s Requests, with the version to take it', function (): void {
+        [$bass, , $jo] = bassAndDrums();
+        $sam = interestedMember('Sam');
+        SlotInterest::factory()->for($bass)->create(['person_id' => $sam->person->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.home'))->assertJsonPath('data.needs_you', []);
+        $this->actingAs($jo)->postJson(route('api.v1.slots.take-name-off', $bass), ['version' => $bass->version])->assertOk();
+
+        $this->actingAs($sam)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.needs_you.0.kind', 'free-part')
+            ->assertJsonPath('data.needs_you.0.id', $bass->id)
+            ->assertJsonPath('data.needs_you.0.from', null)
+            ->assertJsonPath('data.needs_you.0.part', 'Bass')
+            ->assertJsonPath('data.needs_you.0.version', $bass->fresh()->version);
+
+        $bass->setSong->set->jam->update(['is_taking_names' => false]);
+        $this->actingAs($sam)->getJson(route('api.v1.home'))->assertJsonPath('data.needs_you', []);
+    });
+
+    it('tells the others when someone takes it, and keeps their interest', function (): void {
+        [, $drums] = bassAndDrums();
+        $sam = interestedMember('Sam');
+        $lee = interestedMember('Lee');
+        SlotInterest::factory()->for($drums)->create(['person_id' => $sam->person->id]);
+        SlotInterest::factory()->for($drums)->create(['person_id' => $lee->person->id]);
+
+        $this->actingAs($lee)->postJson(route('api.v1.slots.sign-up', $drums), ['version' => $drums->version])->assertOk();
+
+        $notice = Notice::query()->where('person_id', $sam->person->id)->sole();
+        expect($notice->type)->toBe(NoticeType::InterestTaken)
+            ->and($notice->type->text($notice->data))->toBe('Lee took drums on '.$drums->setSong->song->title)
+            ->and(Notice::query()->where('person_id', $lee->person->id)->exists())->toBeFalse()
+            ->and(SlotInterest::query()->where('person_id', $sam->person->id)->exists())->toBeTrue();
     });
 });

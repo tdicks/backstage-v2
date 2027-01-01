@@ -38,6 +38,7 @@ class AnswerAsk
             throw ValidationException::withMessages(['ask' => $problem]);
         }
 
+        $wasFree = $slot->person_id === null;
         $updated = DB::transaction(function () use ($ask, $slot, $user): int {
             if (! SlotAsk::query()->whereKey($ask->id)->lockForUpdate()->exists()) {
                 return 0;
@@ -69,6 +70,10 @@ class AnswerAsk
 
         if ($updated === 0) {
             throw $this->gone($user, $slot);
+        }
+
+        if ($wasFree) {
+            $this->notices->partTaken($slot, $user->person);
         }
 
         $this->notices->tell($ask->askedBy, NoticeType::AskAccepted, NoticeType::AskAccepted->value.':slot-ask:'.$ask->id, Notices::about($slot), $user->person);

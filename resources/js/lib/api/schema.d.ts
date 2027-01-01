@@ -2439,10 +2439,11 @@ export interface components {
         /** NeedsYouResource */
         NeedsYouResource: {
             /** @enum {string} */
-            kind: "swap-ask" | "slot-ask";
+            kind: "swap-ask" | "free-part" | "slot-ask";
             id: number;
             slot_id: number;
-            from: string;
+            version: number;
+            from: string | null;
             part: string;
             song: string;
             set_id: number;
@@ -2483,7 +2484,7 @@ export interface components {
             /** @enum {string} */
             label: "Asks for you" | "Your parts" | "Sets" | "Jams";
             /** @enum {string} */
-            description: "Asked to play, or asked for your part" | "Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted" | "Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play" | "New jams and sets, date changes, cancellations, people you invited";
+            description: "Asked to play, asked for your part, or a part you’re interested in comes free" | "Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted" | "Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play" | "New jams and sets, date changes, cancellations, people you invited";
             phone: boolean;
         };
         /** OpenPartsResource */

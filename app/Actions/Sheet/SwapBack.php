@@ -43,7 +43,7 @@ class SwapBack
                 'version' => DB::raw('version + 1'),
                 'updated_at' => now(),
             ]);
-            Slot::dropSwapAsks($slot->id);
+            Slot::freed($slot->id);
 
             return Slot::query()
                 ->where('set_song_id', $slot->set_song_id)

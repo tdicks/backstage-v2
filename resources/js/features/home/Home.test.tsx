@@ -19,6 +19,7 @@ const swapAsk: NeedsYou = {
     kind: 'swap-ask',
     id: 31,
     slot_id: 5,
+    version: 1,
     from: 'Sam',
     part: 'Bass',
     song: 'Valerie',
@@ -112,6 +113,33 @@ describe('Requests', () => {
 
         expect(await screen.findByText('This part changed. Have another look.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Keep bass' })).toBeInTheDocument();
+    });
+
+    it('offers a free part you said you were interested in: Take it, or Not interested now (agreed 2026-12-21)', async () => {
+        const freePart: NeedsYou = { ...swapAsk, kind: 'free-part', id: 5, slot_id: 5, version: 3, from: null, part: 'Drums' };
+        const calls = fakeApi(() => json(200, { ...slotBack, version: 4 }));
+        await renderHome(home({ needs_you: [freePart, slotAsk] }));
+
+        expect(screen.getByRole('heading', { name: /Requests/ })).toHaveTextContent('Requests1');
+        expect(screen.getByText(/is free\. You said you might play it\./)).toHaveTextContent('Drums on Valerie is free. You said you might play it.');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Take drums on Valerie' }));
+        await waitFor(() => expect(posted(calls, '/slots/5/sign-up')).toBe(true));
+        expect(calls.find((call) => call.url.endsWith('/slots/5/sign-up'))?.body).toEqual({ version: 3 });
+        expect(screen.getByText("You're on drums for Valerie", { selector: 'p' })).toBeInTheDocument();
+    });
+
+    it('says Not interested now, with Undo', async () => {
+        const freePart: NeedsYou = { ...swapAsk, kind: 'free-part', id: 5, slot_id: 5, version: 3, from: null, part: 'Drums' };
+        const calls = fakeApi(() => json(200, slotBack));
+        await renderHome(home({ needs_you: [freePart] }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Not interested now' }));
+        await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.url.endsWith('/slots/5/interest'))).toBe(true));
+        expect(screen.getByText('Not interested in drums on Valerie now', { selector: 'p' })).toBeInTheDocument();
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(posted(calls, '/slots/5/interest')).toBe(true));
     });
 
     it('shows no Requests when nothing needs you, just your next jam', async () => {

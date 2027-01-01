@@ -36,7 +36,7 @@ class TakeNameOff
                 ]);
 
             if ($updated > 0) {
-                Slot::dropSwapAsks($slot->id);
+                Slot::freed($slot->id);
             }
 
             return $updated;

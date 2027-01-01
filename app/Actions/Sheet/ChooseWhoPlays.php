@@ -85,6 +85,11 @@ class ChooseWhoPlays
         $this->freed = $freed;
         $about = Notices::about($slot);
         $this->notices->takenOff($slot, $previous, $user->person);
+
+        if ($previous === null) {
+            $this->notices->partTaken($slot, $person);
+        }
+
         $this->notices->tell(
             $person,
             $freed->isEmpty() ? NoticeType::PutOn : NoticeType::Moved,
@@ -170,7 +175,7 @@ class ChooseWhoPlays
             }
 
             SlotAsk::query()->where('slot_id', $slot->id)->delete();
-            Slot::dropSwapAsks($slot->id);
+            $person === null ? Slot::freed($slot->id) : Slot::dropSwapAsks($slot->id);
         });
 
         $slot = $this->fresh($slot);

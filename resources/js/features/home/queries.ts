@@ -24,7 +24,8 @@ export function homeQueryOptions() {
 export type HomeWrite =
     | { kind: 'let-have' | 'keep' | 'take-back' | 'ask-again-to-swap'; swapAskId: number; jamId: number | null }
     | { kind: 'in' | 'not-this-time'; slotAskId: number; jamId: number | null }
-    | { kind: 'sign-up'; slotId: number; version: number; jamId: number | null }
+    | { kind: 'sign-up'; slotId: number; version: number; jamId: number | null; swap?: boolean }
+    | { kind: 'interest' | 'not-interested'; slotId: number; jamId: number | null }
     | { kind: 'take-off'; slotId: number; version: number; jamId: number | null };
 
 async function send(write: HomeWrite) {
@@ -44,7 +45,12 @@ async function send(write: HomeWrite) {
         case 'not-this-time':
             return unwrap(await api.POST('/slot-asks/{slotAsk}/decline', { params: { path: { slotAsk: write.slotAskId } } })).data;
         case 'sign-up':
-            return unwrap(await api.POST('/slots/{slot}/sign-up', { params: { path: { slot: write.slotId } }, body: { version: write.version } })).data;
+            return unwrap(await api.POST('/slots/{slot}/sign-up', { params: { path: { slot: write.slotId } }, body: write.swap ? { version: write.version, swap: true } : { version: write.version } }))
+                .data;
+        case 'interest':
+            return unwrap(await api.POST('/slots/{slot}/interest', { params: { path: { slot: write.slotId } } })).data;
+        case 'not-interested':
+            return unwrap(await api.DELETE('/slots/{slot}/interest', { params: { path: { slot: write.slotId } } })).data;
         case 'take-off':
             return unwrap(await api.POST('/slots/{slot}/take-name-off', { params: { path: { slot: write.slotId } }, body: { version: write.version } })).data;
     }

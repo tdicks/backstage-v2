@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Home for one person: what needs them, their next jam, gaps they could fill, and what changed.
  *
- * @property array{needs_you: list<array{kind: 'swap-ask'|'slot-ask', id: int, slot_id: int, from: string, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null}>, next_jam: array{jam: Jam, parts: list<array{slot_id: int, part: string, song: string, set_id: int, set: string, is_your_set: bool}>}|null, gaps: array{slots: Collection<int, Slot>, reasons: array<int, string>, set_scores: array<int, float>}, since: Collection<int, Notice>, earlier: Collection<int, Notice>, last_visit_at: CarbonInterface|null} $resource
+ * @property array{needs_you: list<array{kind: 'swap-ask'|'slot-ask'|'free-part', id: int, slot_id: int, version: int, from: string|null, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null}>, next_jam: array{jam: Jam, parts: list<array{slot_id: int, part: string, song: string, set_id: int, set: string, is_your_set: bool}>}|null, gaps: array{slots: Collection<int, Slot>, reasons: array<int, string>, set_scores: array<int, float>}, since: Collection<int, Notice>, earlier: Collection<int, Notice>, last_visit_at: CarbonInterface|null} $resource
  */
 class HomeResource extends JsonResource
 {
