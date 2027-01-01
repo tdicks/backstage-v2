@@ -36,7 +36,9 @@ it('answers going on a jam card, and folds down the songs you are on', function 
         ->assertDontSee('Respect')
         ->click('button:has-text("You’re on 2 songs")')
         ->assertSee('Respect')
-        ->assertSee('Jo Bloggs’s set · 1st up')
+        // No place for members: the order is the host's and admins' (user decision 2027-01-01).
+        ->assertSee('Jo Bloggs’s set')
+        ->assertDontSee('1st up')
         ->assertSee('The Camper Velourium III: Al the Killer')
         ->screenshot(filename: 'jam-card')
         ->click('a:has-text("Show on jam page")')

@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\Set;
 use App\Models\Slot;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * What a jam card shows beyond the jam itself (agreed 2026-12-24, mock-up
@@ -59,7 +60,7 @@ class JamCards
 
         foreach ($live as $jam) {
             $jam->setAttribute('card_going', JamSheetResource::goingFrom($going->get($jam->id, collect()), $person->id));
-            $jam->setAttribute('card_your_sets', self::bySet($slots->get($jam->id, collect()), $places, $person, $jam->status === JamStatus::Upcoming));
+            $jam->setAttribute('card_your_sets', self::bySet($slots->get($jam->id, collect()), $places, $person, $jam->status === JamStatus::Upcoming && Gate::allows('aim', $jam)));
         }
     }
 
@@ -70,20 +71,21 @@ class JamCards
      * @param  Collection<int, int>  $places
      * @return list<array{id: int, name: string, run_by: string|null, place: int|null, songs: list<array{id: int, title: string, parts: list<string>}>}>
      */
-    private static function bySet(Collection $slots, Collection $places, Person $person, bool $isUpcoming): array
+    private static function bySet(Collection $slots, Collection $places, Person $person, bool $showsPlace): array
     {
         return $slots
             ->groupBy(fn (Slot $slot): int => $slot->setSong->set_id)
             ->sortBy(fn (Collection $setSlots, int $setId): int => $places->get($setId, PHP_INT_MAX))
-            ->map(function (Collection $setSlots, int $setId) use ($places, $person, $isUpcoming): array {
+            ->map(function (Collection $setSlots, int $setId) use ($places, $person, $showsPlace): array {
                 $set = $setSlots->first()->setSong->set;
 
                 return [
                     'id' => $setId,
                     'name' => $set->name,
                     'run_by' => $set->owner_person_id === $person->id ? null : $set->owner?->displayName(),
-                    // "1st up" only before the night: on the night the jam page says where things stand.
-                    'place' => $isUpcoming ? $places->get($setId) : null,
+                    // "1st up" only before the night, and only for the host and admins: the order can change
+                    // until the host starts a set, so members aren't told a place (user decision 2027-01-01).
+                    'place' => $showsPlace ? $places->get($setId) : null,
                     'songs' => $setSlots
                         ->groupBy('set_song_id')
                         ->sortBy(fn (Collection $songSlots): int => $songSlots->first()->setSong->position)

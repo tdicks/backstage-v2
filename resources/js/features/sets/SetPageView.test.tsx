@@ -337,7 +337,8 @@ describe('A set on a jam', () => {
         );
 
         const about = await screen.findByRole('region', { name: 'About Soul corner' });
-        expect(about).toHaveTextContent('Friday jamSat 9 Jan 2027 · 2nd up');
+        // No place for members: the order is the host's and admins' (user decision 2027-01-01).
+        expect(about).toHaveTextContent(/Friday jamSat 9 Jan 2027Your set/);
         expect(about).toHaveTextContent('Soul and funk, nothing too fast.');
         expect(about).toHaveTextContent('Your set, with Jo Bloggs');
         expect(within(about).getByRole('link', { name: 'Friday jam' })).toHaveAttribute('href', '/jams/3');
@@ -347,7 +348,7 @@ describe('A set on a jam', () => {
         expect(screen.queryByText('Openers')).not.toBeInTheDocument();
 
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam · 2nd up of 2' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam' }));
         expect(screen.getByText('Take this set off Friday jam? The songs and names stay.')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 

@@ -45,16 +45,22 @@ it('lists sets you run, help with and play in, tonight first, with what is free 
         ->assertJsonPath('data.0.when', 'tonight')
         ->assertJsonPath('data.0.role', 'plays')
         ->assertJsonPath('data.0.run_by', 'Priya')
-        ->assertJsonPath('data.0.place', ['state' => 'on_now', 'place' => 1])
+        // Where a set stands, but not its place: that's for the host and admins (user decision 2027-01-01).
+        ->assertJsonPath('data.0.place', ['state' => 'on_now', 'place' => null])
         ->assertJsonPath('data.0.songs.0.your_parts', ['Bass'])
         ->assertJsonPath('data.1.name', 'Funk hour')
         ->assertJsonPath('data.1.role', 'runs')
-        ->assertJsonPath('data.1.place.place', 2)
+        ->assertJsonPath('data.1.place', ['state' => 'to_come', 'place' => null])
         ->assertJsonPath('data.1.songs.0.free_parts', ['Drums'])
         ->assertJsonPath('data.2.name', 'Heavy hour')
         ->assertJsonPath('data.2.when', 'coming_up')
         ->assertJsonPath('data.2.role', 'helps')
         ->assertJsonPath('meta.past_count', 0);
+
+    $tonight->forceFill(['host_person_id' => $me->id])->save();
+    $this->actingAs($user)->getJson(route('api.v1.sets.index'))
+        ->assertJsonPath('data.0.place.place', 1)
+        ->assertJsonPath('data.1.place.place', 2);
 });
 
 it('lists every set at an earlier jam under past, latest first, with how many songs were played', function (): void {

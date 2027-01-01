@@ -10,7 +10,7 @@ import { JamCard } from '@/components/JamCard';
 import { meQueryOptions } from '@/features/auth/queries';
 import { ago, dayWordTitle, jamDate, visitTime } from '@/lib/dates';
 import { jamQueryOptions, messageOf } from '@/features/sheet/queries';
-import { upcoming, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
+import { upcomingForYou, yourNextTurn, yourTurnInWords } from '@/features/sheet/tonight';
 import { useCheckIn } from '@/features/sheet/WhosHere';
 import { useHomeWrite, useSeenOnLeavingHome, type Home, type NeedsYou } from './queries';
 import { OpenSongs, useSignUpInPlace } from '@/features/parts/OpenSongs';
@@ -160,7 +160,10 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                         message: words,
                         onUndo: () => {
                             mark(item, null);
-                            write.mutate({ kind: 'interest', slotId: item.slot_id, jamId: item.jam_id }, { onError: (error) => tell(messageOf(error, "Couldn't undo that.")) });
+                            write.mutate(
+                                { kind: 'interest', slotId: item.slot_id, jamId: item.jam_id },
+                                { onError: (error) => tell(messageOf(error, "Couldn't undo that.")) },
+                            );
                         },
                     }),
                 onError: failed(item),
@@ -454,7 +457,8 @@ function NextForYou({ jamId }: { jamId: number }) {
         return null;
     }
 
-    const list = upcoming(sheet);
+    // Members only hear about the set on stage: the order can change until the host starts a set (user decision 2027-01-01).
+    const list = upcomingForYou(sheet);
     const turn = yourNextTurn(list);
 
     return turn ? (

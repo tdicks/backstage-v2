@@ -102,7 +102,7 @@ until tapped). After that it's changed under the jam's cog.
 
 ## Set card facts (agreed 2026-12-23, mock-up https://claude.ai/artifact/4XYPc9jiUGWBdyZz38ddng)
 - Under a set's name, `Fact` lines: ticket = its jam ("Not scheduled yet · 6 songs" while planned),
-  calendar = when ("Tonight · 2nd up", "On now" in green, the jam's date), person = who runs it
+  calendar = when ("Tonight · 2nd up" for the host and admins only, 2027-01-01, "On now" in green, the jam's date), person = who runs it
   (people when there are collaborators; `WhoRuns` carries the icon).
 - On Sets and a set's own page all three show; on a jam's sheet only who runs it. Short rows
   (Everyone's, Past) keep plain words with no icons.
@@ -257,7 +257,7 @@ scheduled or planned (agreed 2026-12-23); the jam's name there goes to the jam.
 Every set has its own page, `/sets/{id}`, planned or on a jam (Sets at the centre, agreed
 2026-12-23, mock-up https://claude.ai/artifact/QuhjbjbvMeY9CQnKbpeTPa). It is `SetOnSheet` with
 `layout="page"`: the name is the h1 on the desk (plain text: it's changed in Options) with the status
-dot under it, then a paper box with where it sits ("Friday jam · Wed 30 Dec · 2nd up", the jam's name
+dot under it, then a paper box with where it sits ("Friday jam · Wed 30 Dec · 2nd up", the place for the host and admins only since 2027-01-01, the jam's name
 linking to it; or "Planned · not on a jam yet"), the cog, what it's about and who runs it. Under
 that a "Songs" desk heading ("3 songs · 2 free") over a card of its songs. A set on a jam is read
 from that jam's sheet (`jamQueryOptions`, inside `LiveSheetProvider`), so changes show on both and
@@ -294,7 +294,7 @@ in order:
   collaborators first then "Find someone", then "Hand Soul corner to Jo? You stay on as a
   collaborator." with a filled "Hand over" and Cancel, then "Jo runs Soul corner now" with Undo
   (mock-up https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk); Stop collaborating.
-- "Which jam is this set for? · Friday jam · 2nd up of 6 · unschedule" (or "Which jam is this set for? · Not scheduled yet", opening
+- "Which jam is this set for? · Friday jam · 2nd up of 6 · unschedule" (the place for the host and admins only, 2027-01-01) (or "Which jam is this set for? · Not scheduled yet", opening
   the upcoming jams). Moving straight to another jam isn't offered yet: Unschedule turns the row into
   the jam list.
   Whoever runs the set, the jam's host or an admin (the owner is told) can unschedule until anything on it has

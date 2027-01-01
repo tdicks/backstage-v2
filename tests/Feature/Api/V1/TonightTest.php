@@ -370,6 +370,14 @@ describe('planning the order before the day (user decision 2027-01-01)', functio
         $this->actingAs($liveHost)->getJson(route('api.v1.jams.show', $live))->assertJsonPath('data.answers', null);
     });
 
+    it('keeps a set’s aimed time for the host and admins: members aren’t told the order (user decision 2027-01-01)', function (): void {
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo, 'heavy' => $heavy] = tonightJam();
+        $heavy->forceFill(['aimed_at' => '21:30'])->save();
+
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.1.aimed_at', '21:30');
+        $this->actingAs($jo)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.sets.1.aimed_at', null);
+    });
+
     it('stops planning once the jam has finished', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy] = tonightJam(JamStatus::Finished);
 

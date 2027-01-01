@@ -152,12 +152,30 @@ export function openByPart(needs: SetNeeds): { part: string; songs: string[]; is
 
 /**
  * Whether the run sheet is for you (agreed 2026-12-27): the host and admins, and whoever is on stage
- * while their set is on, as they tick its songs off there. Everyone else's Live goes to the jam page.
+ * while their set is on, as they tick its songs off there (without the running order, user decision
+ * 2027-01-01). Everyone else's Live goes to the jam page.
  */
 export function opensRunSheet(sheet: JamSheet): boolean {
     const { arrange, plan, aim, move_on, finish_jam } = sheet.abilities;
 
     return arrange || plan || aim || move_on || finish_jam;
+}
+
+/**
+ * Whether you see the running order: the host and admins only (user decision 2027-01-01, mock-up
+ * https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ). It can change until the host starts a set, so
+ * members aren't told places, aims, what's next across sets, or when they're up in a later set.
+ */
+export function seesRunningOrder(sheet: JamSheet): boolean {
+    return sheet.abilities.arrange || sheet.abilities.plan || sheet.abilities.aim;
+}
+
+/** The songs still to come that you may see: all of them for the host and admins, the set on stage's for everyone else. */
+export function upcomingForYou(sheet: JamSheet): Upcoming[] {
+    const list = upcoming(sheet);
+    const onStage = sheet.tonight?.now?.set_id;
+
+    return seesRunningOrder(sheet) ? list : list.filter((item) => item.set.id === onStage);
 }
 
 /**
@@ -398,7 +416,7 @@ export function songStartsAt(sheet: JamSheet, setSongId: number): string | null 
 
 /**
  * Estimated times are for the host and admins, to work out lengths (agreed 2026-12-24): sets move
- * around too much for anyone else to go by them. Everyone still sees a set's aimed time.
+ * around too much for anyone else to go by them. Aims and places are theirs too (`seesRunningOrder`).
  */
 export function seesEstimates(sheet: JamSheet): boolean {
     return sheet.abilities.arrange || sheet.abilities.aim;

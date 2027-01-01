@@ -34,7 +34,8 @@ class SheetSetResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'is_featured' => $this->is_featured,
-            'aimed_at' => $this->aimed_at === null ? null : substr((string) $this->aimed_at, 0, 5),
+            // The host and admins only: an aim is part of the running order, which members don't see (user decision 2027-01-01).
+            'aimed_at' => $this->aimed_at === null || $this->jam === null || ! $gate->allows('aim', $this->jam) ? null : substr((string) $this->aimed_at, 0, 5),
             'is_taking_names' => $this->is_taking_names && $this->jam?->is_taking_names === true,
             'is_taking_names_on_set' => $this->is_taking_names,
             'is_looking_for_performers' => $this->jam_id === null && $this->is_looking_for_performers,

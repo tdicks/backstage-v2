@@ -60,7 +60,8 @@ class MySetResource extends JsonResource
                     'skipped' => 'skipped',
                     default => 'to_come',
                 },
-                'place' => $place['place'] === null ? null : (int) $place['place'],
+                // The host and admins only: the order can change until the host starts a set (user decision 2027-01-01).
+                'place' => $place['place'] === null || $this->jam === null || ! $gate->allows('aim', $this->jam) ? null : (int) $place['place'],
             ],
             'run_by' => $role === 'runs' ? null : $this->owner?->displayName(),
             'helpers' => $this->collaborators->reject(fn (Person $helper): bool => $helper->id === $personId)->map(fn (Person $helper): string => $helper->displayName())->values()->all(),

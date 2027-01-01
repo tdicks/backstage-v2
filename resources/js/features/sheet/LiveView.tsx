@@ -13,7 +13,17 @@ import { OnNowSet, PeopleMissing, useTickOff } from './RunSheet';
 import { NewSetSongs, RunSheetNewSet } from './RunSheetNewSet';
 import { hereCountInWords, WhosHere } from './WhosHere';
 import { jamQueryOptions, jamsQueryOptions, type JamSheet, type JamSummary } from './queries';
-import { liveInWords, notGoingToPlay, notInYetTonight, opensRunSheet, seesEstimates, songStartsAt, tonightBySet, yourTurnInWords } from './tonight';
+import {
+    liveInWords,
+    notGoingToPlay,
+    notInYetTonight,
+    opensRunSheet,
+    seesRunningOrder,
+    seesEstimates,
+    songStartsAt,
+    tonightBySet,
+    yourTurnInWords,
+} from './tonight';
 
 /**
  * One Live button on every page (agreed 2026-12-24, mock-up
@@ -284,26 +294,29 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
                             </section>
                             <RunSheetPeople sheet={sheet} />
                         </div>
-                        <div className="contents lg:flex lg:flex-col lg:gap-4">
-                            <section id={jumpIds.order} aria-label="Order" className="order-2 flex scroll-mt-2 flex-col gap-4 px-3 lg:order-none lg:px-0">
-                                <RunningOrderList
-                                    sheet={sheet}
-                                    onGoToSet={onGoToSet}
-                                    foldsPast
-                                    showsFinish={false}
-                                    afterToCome={<RunSheetNewSet sheet={sheet} onStarted={setNewSetId} />}
-                                    inPlace={
-                                        newSetId === null
-                                            ? null
-                                            : { setId: newSetId, content: <NewSetSongs sheet={sheet} setId={newSetId} onDone={() => setNewSetId(null)} /> }
-                                    }
-                                />
-                            </section>
-                            <div className="order-4 flex flex-col gap-4 px-3 lg:order-none lg:px-0">
-                                <FinishLine sheet={sheet} />
-                                <FinishJam sheet={sheet} />
+                        {/* Whoever's on stage ticks their set off here, without the order (user decision 2027-01-01). */}
+                        {!seesRunningOrder(sheet) ? null : (
+                            <div className="contents lg:flex lg:flex-col lg:gap-4">
+                                <section id={jumpIds.order} aria-label="Order" className="order-2 flex scroll-mt-2 flex-col gap-4 px-3 lg:order-none lg:px-0">
+                                    <RunningOrderList
+                                        sheet={sheet}
+                                        onGoToSet={onGoToSet}
+                                        foldsPast
+                                        showsFinish={false}
+                                        afterToCome={<RunSheetNewSet sheet={sheet} onStarted={setNewSetId} />}
+                                        inPlace={
+                                            newSetId === null
+                                                ? null
+                                                : { setId: newSetId, content: <NewSetSongs sheet={sheet} setId={newSetId} onDone={() => setNewSetId(null)} /> }
+                                        }
+                                    />
+                                </section>
+                                <div className="order-4 flex flex-col gap-4 px-3 lg:order-none lg:px-0">
+                                    <FinishLine sheet={sheet} />
+                                    <FinishJam sheet={sheet} />
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 )}
             </Scroller>
@@ -416,9 +429,11 @@ function JumpTo({ sheet }: { sheet: JamSheet }) {
             <button type="button" className={pill} onClick={() => jump(jumpIds.stage)}>
                 Stage
             </button>
-            <button type="button" className={pill} onClick={() => jump(jumpIds.order)}>
-                Order{toCome > 0 ? ` · ${toCome}` : ''}
-            </button>
+            {seesRunningOrder(sheet) ? (
+                <button type="button" className={pill} onClick={() => jump(jumpIds.order)}>
+                    Order{toCome > 0 ? ` · ${toCome}` : ''}
+                </button>
+            ) : null}
             {sheet.door !== null || sheet.answers !== null ? (
                 <button type="button" className={pill} onClick={() => jump(jumpIds.people)}>
                     People

@@ -20,7 +20,7 @@ import { useSetWrite, type SetWrite } from './setQueries';
 import { AddHelperLine, AddSongLine, HandOverLine } from './SetLines';
 import { ToolWord } from '@/components/ToolWord';
 import { filledButton, plainButton } from '@/components/buttons';
-import { ordinal, placeInWords, seesEstimates, timingsBySet, type SetTiming, type SetTonight } from './tonight';
+import { ordinal, placeInWords, seesEstimates, seesRunningOrder, timingsBySet, type SetTiming, type SetTonight } from './tonight';
 import { Tray, TrayRow, TrayRows } from './Tray';
 import { useNotPlayedAfterAll, useTonight } from './tonightQueries';
 
@@ -315,7 +315,8 @@ export function SetOnSheet({
         ) : null;
 
     const toggleRow = (row: OptionRowName) => setOpenRow(openRow === row ? null : row);
-    const place = sheet ? sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1 : 0;
+    // Places are the host's and admins' (user decision 2027-01-01).
+    const place = sheet && seesRunningOrder(sheet) ? sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1 : 0;
     const runners = [set.owner, ...set.helpers].map((person) => (person.kind === 'you' ? 'you' : person.name));
 
     const addHelper = isAddingHelper ? (
@@ -382,12 +383,7 @@ export function SetOnSheet({
 
         void moveSet
             .mutateAsync(move)
-            .then(() =>
-                offerUndo({
-                    message: `Unscheduled ${set.name}`,
-                    onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }),
-                }),
-            )
+            .then(() => offerUndo({ message: `Unscheduled ${set.name}`, onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: null, toJamId: jamId }) }))
             .catch(() => null);
     };
 
@@ -412,10 +408,7 @@ export function SetOnSheet({
                 if (!isUndo) {
                     const before = set.aimed_at;
                     setOpenRow(null);
-                    offerUndo({
-                        message: aimedAt ? `Aimed ${set.name} at ${aimedAt}` : `Stopped aiming ${set.name}`,
-                        onUndo: () => void aimAt(before, true),
-                    });
+                    offerUndo({ message: aimedAt ? `Aimed ${set.name} at ${aimedAt}` : `Stopped aiming ${set.name}`, onUndo: () => void aimAt(before, true) });
                 }
             })
             .catch(() => null);
@@ -676,6 +669,7 @@ export function SetOnSheet({
                         timing={sheet && seesEstimates(sheet) ? timingsBySet(sheet).get(set.id) : undefined}
                         isStarted={sheet?.status === 'in_session'}
                         aimedAt={set.aimed_at}
+                        seesOrder={sheet ? seesRunningOrder(sheet) : false}
                     />
                 ) : undefined
             }
@@ -752,7 +746,9 @@ function TonightBadge({
     timing,
     isStarted,
     aimedAt,
+    seesOrder,
 }: {
+    seesOrder: boolean;
     tonight: SetTonight;
     timing: SetTiming | undefined;
     isStarted: boolean;
@@ -765,7 +761,7 @@ function TonightBadge({
               ? { label: 'Played', dot: dots.quiet }
               : tonight.state === 'skipped'
                 ? { label: 'Skipped', dot: dots.quiet }
-                : tonight.place === null
+                : tonight.place === null || !seesOrder
                   ? null
                   : { label: placeInWords(tonight.place, timing, isStarted, aimedAt), dot: dots.open };
 
@@ -807,10 +803,7 @@ function AimForm({ aimedAt, onSave, onCancel }: { aimedAt: string | null; onSave
 export type OptionRowName = 'text' | 'place' | 'looking' | 'order' | 'runby' | 'played' | 'aim';
 
 /** Whether a set's Options is open and which row, when the page keeps them. */
-export type SetOptionsState = {
-    showing: [boolean, (isShowing: boolean) => void];
-    row: [OptionRowName | null, (row: OptionRowName | null) => void];
-};
+export type SetOptionsState = { showing: [boolean, (isShowing: boolean) => void]; row: [OptionRowName | null, (row: OptionRowName | null) => void] };
 
 /** One action inside an open option row (agreed 2026-12-23): what it does, then a bold word at the right. It acts at once, with Undo. */
 function RowAction({ words, children, onClick }: { words: string; children: ReactNode; onClick: () => void }) {

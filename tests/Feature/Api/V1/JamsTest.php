@@ -196,9 +196,13 @@ describe('the jam card', function (): void {
             ->assertJsonPath('data.0.going.people.*.person.name', ['Priya'])
             ->assertJsonPath('data.0.your_sets.*.name', ['Heavy hour', 'Soul corner'])
             ->assertJsonPath('data.0.your_sets.*.run_by', [null, 'Jo'])
-            ->assertJsonPath('data.0.your_sets.*.place', [1, 2])
+            // Members aren't told a place: the order can change until the host starts a set (user decision 2027-01-01).
+            ->assertJsonPath('data.0.your_sets.*.place', [null, null])
             ->assertJsonPath('data.0.your_sets.1.songs.*.title', ['Respect', 'Valerie'])
             ->assertJsonPath('data.0.your_sets.1.songs.0.parts', ['Bass', 'Vocals']);
+
+        $jam->forceFill(['host_person_id' => $user->person->id])->save();
+        $this->actingAs($user)->getJson(route('api.v1.jams.index'))->assertJsonPath('data.0.your_sets.*.place', [1, 2]);
     });
 
     it('leaves both off a finished jam', function (): void {

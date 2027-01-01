@@ -30,7 +30,7 @@ import {
 } from '@/features/sheet/queries';
 import { otherSetsWith } from '@/features/sheet/sameSong';
 import { SetOnSheet, type OptionRowName, type SetOptionsState } from '@/features/sheet/SetOnSheet';
-import { ordinal, tonightBySet } from '@/features/sheet/tonight';
+import { ordinal, seesRunningOrder, tonightBySet } from '@/features/sheet/tonight';
 import { ApiError } from '@/lib/api/client';
 import { jamDate } from '@/lib/dates';
 import { setStatus, StatusDot } from '@/lib/status';
@@ -193,7 +193,8 @@ function SetPage({ sheet, actual, kept, scheduleChoices }: { sheet: JamSheet; ac
     const isLive = sheet.status === 'in_session';
     const pageTips = usePageTips('set', { isPaused: isLive });
     const now = sheet.tonight?.now ?? null;
-    const place = sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1;
+    // Places are the host's and admins' (user decision 2027-01-01).
+    const place = seesRunningOrder(sheet) ? sheet.sets.findIndex((candidate) => candidate.id === set.id) + 1 : 0;
 
     const takeOff = (song: SheetSong, slot: SheetSlot) => {
         takeNameOff.mutate({ slotId: slot.id });
@@ -319,10 +320,7 @@ function PlannedSet({ setId, sheet, kept }: { setId: number; sheet: JamSheet; ke
         void moveSet
             .mutateAsync({ setId, fromJamId: null, toJamId: jam.id })
             .then(() =>
-                offerUndo({
-                    message: `Scheduled ${set.name} for ${jam.name}`,
-                    onUndo: () => moveSet.mutate({ setId, fromJamId: jam.id, toJamId: null }),
-                }),
+                offerUndo({ message: `Scheduled ${set.name} for ${jam.name}`, onUndo: () => moveSet.mutate({ setId, fromJamId: jam.id, toJamId: null }) }),
             )
             .catch(() => null);
 

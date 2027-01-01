@@ -24,6 +24,8 @@ import {
     ordinal,
     setsInRunningOrder,
     upcoming,
+    upcomingForYou,
+    seesRunningOrder,
     whatsInItForYouOnSet,
     yourNextTurn,
     yourTurnInWords,
@@ -64,6 +66,8 @@ export function useNight(sheet: JamSheet) {
     const write = (change: TonightWrite) => night.mutateAsync(change).catch(() => null);
     const isLive = sheet.status === 'in_session';
     const list = upcoming(sheet);
+    // Members see only the set on stage: what's next across sets is the host's (user decision 2027-01-01).
+    const shown = upcomingForYou(sheet);
     // Nothing's on until a set is started (agreed 2026-12-24): then the first song in the list is still to come.
     const now = isLive && sheet.tonight?.now && list[0]?.song.id === sheet.tonight.now.set_song_id ? list[0] : null;
     // The set on stage stays there, even with every song ticked, until it's finished (agreed 2026-12-25).
@@ -71,8 +75,8 @@ export function useNight(sheet: JamSheet) {
     const stageSet = stageNow ? (sheet.sets.find((set) => set.id === stageNow.set_id) ?? null) : null;
     const stage = stageSet && stageNow ? { set: stageSet, song: now?.song ?? null, since: stageNow.since } : null;
     const upFirst = isLive && !stage ? (list[0]?.set ?? null) : null;
-    const after = now ? list[1] : undefined;
-    const nextTurn = isLive ? yourNextTurn(list) : null;
+    const after = now ? shown[1] : undefined;
+    const nextTurn = isLive ? yourNextTurn(shown) : null;
     const turn = nextTurn && !now ? { ...nextTurn, songsAway: nextTurn.songsAway + 1 } : nextTurn;
     // Agreed 2026-12-24: when your song is the next one, the Then line says so and the blue box goes.
     const isYoursNext = turn !== null && turn.songsAway === 1 && after !== undefined;
@@ -284,7 +288,9 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
     }
 
     const all = setsInRunningOrder(sheet);
-    const nextSet = all.find(({ tonight }) => tonight.state === 'to_come')?.set;
+    // What's next across sets is the host's call until they start it (user decision 2027-01-01).
+    const seesOrder = seesRunningOrder(sheet);
+    const nextSet = seesOrder ? all.find(({ tonight }) => tonight.state === 'to_come')?.set : undefined;
     const lastPlayed = all.filter(({ tonight }) => tonight.state === 'played').at(-1)?.set;
     const ticked = stage ? stage.set.songs.filter((song) => song.played_at !== null).length : 0;
     const [title, detail] = !isLive
@@ -298,11 +304,14 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
                     : 'Starting soon',
           ]
         : stage
-          ? [stage.set.name, [`${ticked} of ${stage.set.songs.length}`, nextSet ? `${nextSet.name} next` : 'last set'].join(' · ')]
+          ? [
+                stage.set.name,
+                [`${ticked} of ${stage.set.songs.length}`, !seesOrder ? null : nextSet ? `${nextSet.name} next` : 'last set'].filter(Boolean).join(' · '),
+            ]
           : freeJam
-            ? [freeJamName(freeJam), [`since ${freeJamSince(freeJam)}`, upFirst ? `${upFirst.name} next` : null].filter(Boolean).join(' · ')]
+            ? [freeJamName(freeJam), [`since ${freeJamSince(freeJam)}`, seesOrder && upFirst ? `${upFirst.name} next` : null].filter(Boolean).join(' · ')]
             : upFirst
-              ? [lastPlayed ? 'Nothing on' : 'Nothing on yet', `${upFirst.name} ${lastPlayed ? 'up next' : 'up first'}`]
+              ? [lastPlayed ? 'Nothing on' : 'Nothing on yet', seesOrder ? `${upFirst.name} ${lastPlayed ? 'up next' : 'up first'}` : null]
               : ["That's everything on the sheet", null];
     const isOn = isLive && (stage !== null || freeJam !== null);
 

@@ -13,6 +13,17 @@ admins) gets "✓ Played" after Lyrics and Tab ("Not played" once played); eithe
 line with Undo. Everyone sees "✓ Played 21:40" by the title (wrapping under a long one) and the
 slots fade a little. A round button pinned to each row was tried and dropped: it covered long titles.
 
+## Members and the running order (user decision 2027-01-01)
+
+The running order is the host's and admins' alone (`seesRunningOrder`: arrange, plan or aim). The order
+on the night can change until the host starts a set, so members aren't told what might not happen.
+This overrides anything older below. Members get no places ("2nd up", "2nd up of 6"), no aimed times
+(the API leaves `aimed_at` and `place` out for them), no "X next" / "X up first" in the line under the
+jam's name, and no "You're up next" / "up next" across sets (`upcomingForYou`: only the set on stage).
+Within the set on stage, the line, the Live tag ("up next", "2 songs away", "you're on") and Home's
+Next for you still say when you're up. Whoever's on stage still opens the run sheet to tick their set
+off, without the Order section or its jump pill. Mock-up https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ.
+
 ## The live view
 
 The live view is the sheet itself (agreed 2026-12-19, mock-up
@@ -50,7 +61,7 @@ time"), both with Undo. Both pick the time in five-minute steps (`FiveMinuteTime
 rounded to five minutes; a time box would ignore steps on an iPhone. Estimated times are for the host and admins only (`seesEstimates`, agreed 2026-12-24: sets move
 around too much for members to go by them). They see a set card's place as "2nd up · about 21:15"
 ("… if we start on time" before the jam starts) and the blue box adds "· about 21:20" for their song.
-Members see places and aimed times only: "2nd up · aim 21:00" on the card; in the running order no
+Members saw places and aimed times only until 2027-01-01 (now neither, see above); in the running order no
 time column at all (agreed 2026-12-25, more room for names: the sections already give the order),
 with "2 songs · aim 21:00" as the set's detail and the drop-down under the name, no "Times are estimates" or "Finishes about", and "Sam" alone for what's up
 first. Nothing on stage (agreed 2026-12-24, mock-up
