@@ -42,6 +42,7 @@ describe('ExampleSheet', () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off bass on Valerie' }));
 
         expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie' })).toBeInTheDocument();
@@ -51,13 +52,15 @@ describe('ExampleSheet', () => {
         expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
     });
 
-    it('takes your name off several parts one tap at a time', async () => {
+    it('takes your name off several parts one at a time', async () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take guitar on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off backing vocals on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off guitar on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off guitar on Valerie' }));
 
         expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
@@ -69,7 +72,9 @@ describe('ExampleSheet', () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off backing vocals on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off bass on Valerie' }));
 
         expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for bass on Valerie' })).toBeInTheDocument();
@@ -80,14 +85,16 @@ describe('ExampleSheet', () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off backing vocals on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off bass on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
         expect(screen.getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Sign up for backing vocals on Valerie' })).toBeInTheDocument();
     });
 
-    it('takes your name off straight away when you only have one part on the song', async () => {
+    it('takes your name off, after Take my name off, when you only have one part on the song', async () => {
         renderSheet();
 
         await userEvent.click(
@@ -95,6 +102,7 @@ describe('ExampleSheet', () => {
                 name: 'Take your name off guitar on Enter Sandman',
             }),
         );
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off guitar on Enter Sandman' }));
 
         expect(
             screen.getByRole('button', {

@@ -22,7 +22,7 @@ import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { Tray, TrayRow, TrayRows } from './Tray';
-import { SlotChoicesLine, SwapToLine, TakePartLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
+import { LeavePartLine, SlotChoicesLine, SwapToLine, TakePartLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip, TonightLine } from './NowStrip';
 import { FilterPills, type FilterPill } from '@/components/FilterPills';
@@ -75,7 +75,7 @@ function slotState(slot: SheetSlot, set: SheetSet, picksWhoPlays: boolean): Slot
 export type OpenLine =
     | { songId: number; line: 'add-part' | 'take-part-off' }
     | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean }
-    | { songId: number; line: 'swap' | 'take'; slotId: number };
+    | { songId: number; line: 'swap' | 'take' | 'leave'; slotId: number };
 
 type SongProps = {
     jamId: number;
@@ -261,6 +261,10 @@ export function SongOnSheet({
         const slot = song.slots.find((candidate) => candidate.id === open.slotId);
 
         below = slot ? <TakePartLine key={slot.id} part={slot.part.name} songTitle={song.title} onTake={() => onSignUp(slot)} onClose={close} /> : null;
+    } else if (open?.line === 'leave') {
+        const slot = song.slots.find((candidate) => candidate.id === open.slotId);
+
+        below = slot ? <LeavePartLine key={slot.id} part={slot.part.name} songTitle={song.title} onLeave={() => onTakeOff(slot)} onClose={close} /> : null;
     } else if (open?.line === 'swap') {
         const slot = song.slots.find((candidate) => candidate.id === open.slotId);
 
@@ -473,6 +477,8 @@ export function SongOnSheet({
                 }
 
                 if (state === 'you' && slot.abilities.take_name_off) {
+                    const isLeaveOpen = open?.line === 'leave' && open.slotId === slot.id;
+
                     return (
                         <Slot
                             key={slot.id}
@@ -481,8 +487,9 @@ export function SongOnSheet({
                             isChanged={live.isChanged(slot.id)}
                             state={state}
                             note={hereNote}
+                            isOpen={isLeaveOpen}
                             actionLabel={`Take your name off ${part} on ${song.title}`}
-                            onPress={() => onTakeOff(slot)}
+                            onPress={() => onOpen(isLeaveOpen ? null : { songId: song.id, line: 'leave', slotId: slot.id })}
                         />
                     );
                 }

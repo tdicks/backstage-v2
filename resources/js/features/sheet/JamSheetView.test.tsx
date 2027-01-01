@@ -339,6 +339,7 @@ describe('JamSheetView', () => {
         const takeOff = await screen.findByRole('button', { name: 'Take your name off keys on Valerie' });
         await vi.waitFor(() => expect(takeOff.closest('[aria-busy]')).toBeNull());
         await userEvent.click(takeOff);
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off keys on Valerie' }));
 
         await vi.waitFor(() => expect(writes()).toHaveLength(2));
         expect(writes()[1]).toEqual({ url: expect.stringContaining('/api/v1/slots/4/take-name-off'), method: 'POST', body: { version: 9 } });
@@ -362,6 +363,7 @@ describe('JamSheetView', () => {
         await renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off bass on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take my name off bass on Valerie' }));
 
         expect(await screen.findByText('Removed you from bass on Valerie')).toBeInTheDocument();
         expect(writes().map((call) => [call.url.replace(/.*\/slots\//, ''), call.body])).toEqual([['3/take-name-off', { version: 2 }]]);

@@ -4,7 +4,7 @@ import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
-import { TakePartLine } from './WhoPlaysLines';
+import { LeavePartLine, TakePartLine } from './WhoPlaysLines';
 
 type ExampleSlot = {
     id: string;
@@ -169,6 +169,8 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     const [answered, setAnswered] = useState<Record<string, true>>({});
     /** The free part whose "Take it" line is open, as on the real sheet (user decision 2027-01-01). */
     const [taking, setTaking] = useState<string | null>(null);
+    /** Your part whose "Take my name off" line is open. */
+    const [leaving, setLeaving] = useState<string | null>(null);
     const { offerUndo } = useUndo();
     const pretendSave = useMutation({
         mutationKey: ['example-sheet'],
@@ -205,6 +207,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                             askedYouBy: answered[original.id] ? undefined : original.askedYouBy,
                         }));
                         const takingSlot = slots.find((slot) => slot.id === taking && slotState(slot, set.isTakingNames) === 'free');
+                        const leavingSlot = slots.find((slot) => slot.id === leaving && slotState(slot, set.isTakingNames) === 'you');
 
                         return (
                             <SetSongRow
@@ -218,6 +221,13 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                             songTitle={song.title}
                                             onTake={() => setHolder([takingSlot.id], 'you')}
                                             onClose={() => setTaking(null)}
+                                        />
+                                    ) : leavingSlot ? (
+                                        <LeavePartLine
+                                            part={leavingSlot.part}
+                                            songTitle={song.title}
+                                            onLeave={() => takeYourNameOff(song, leavingSlot)}
+                                            onClose={() => setLeaving(null)}
                                         />
                                     ) : undefined
                                 }
@@ -257,7 +267,10 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                                 isNew={slot.isNew}
                                                 isOpen={taking === slot.id}
                                                 actionLabel={`Sign up for ${part} on ${song.title}`}
-                                                onPress={() => setTaking(taking === slot.id ? null : slot.id)}
+                                                onPress={() => {
+                                                    setLeaving(null);
+                                                    setTaking(taking === slot.id ? null : slot.id);
+                                                }}
                                             />
                                         );
                                     }
@@ -269,8 +282,12 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                                 part={slot.part}
                                                 state={state}
                                                 isNew={slot.isNew}
+                                                isOpen={leaving === slot.id}
                                                 actionLabel={`Take your name off ${part} on ${song.title}`}
-                                                onPress={() => takeYourNameOff(song, slot)}
+                                                onPress={() => {
+                                                    setTaking(null);
+                                                    setLeaving(leaving === slot.id ? null : slot.id);
+                                                }}
                                             />
                                         );
                                     }

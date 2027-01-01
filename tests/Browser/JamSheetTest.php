@@ -28,6 +28,7 @@ it('opens a jam from the list, signs up, says who is coming, and takes the name 
         ->assertSee('✓ Going')
         ->screenshot(filename: 'jam-sheet')
         ->click('[aria-label="Take your name off bass on Valerie"]')
+        ->click('[aria-label="Take my name off bass on Valerie"]')
         ->assertSee('Removed you from bass on Valerie')
         ->assertPresent('[aria-label="Sign up for bass on Valerie"]')
         ->assertNoJavaScriptErrors();
