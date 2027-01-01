@@ -92,6 +92,7 @@ class Set extends Model
             'setSongs.slots.asks.person',
             'setSongs.slots.asks.askedBy',
             'setSongs.slots.swapAsks.person',
+            'setSongs.slots.interests.person',
             'setSongs.slots.person.attendances' => fn ($query) => $query->where('jam_id', $set->jam_id),
         ]);
     }

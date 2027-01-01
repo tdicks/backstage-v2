@@ -109,6 +109,16 @@ until tapped). After that it's changed under the jam's cog.
 
 ## Asking to swap
 
+Interested in a part (agreed 2026-12-21, mock-up refreshed 2027-01-01): a member can say "I'm
+interested" in any part that isn't theirs while the set takes names (a planned set: if they could
+sign up to it). Everyone sees it: notes say "2 interested" in grey, or "You're interested" in your
+blue (`Slot` `interest`). The free-part line reads Cancel · I'm interested · Take it, with "Sam is
+interested" under the heading; once you are, it reads "You're interested in drums" with "Not
+interested now" · Take it. The taken-part line adds I'm interested before "Ask Priya for vocals"
+and names who else is. Both have Undo. Nothing changes hands and the slot's version stays put.
+Taking the part clears your interest; the person on a part is never listed as interested in it.
+Notices when it comes free, and nudges, come later (slot_interests; `ShowInterest`).
+
 Taking a free part (user decision 2027-01-01): on the sheet, tapping a free note opens a line
 under the song, "Drums on Valerie is free", with Cancel and Take it. Two taps, as when you run your
 own set. Taking your name off is two taps too: your note opens "You're on bass for Valerie" with

@@ -76,6 +76,16 @@ class Slot extends Model
     }
 
     /**
+     * Who said "I'm interested", first first.
+     *
+     * @return HasMany<SlotInterest, $this>
+     */
+    public function interests(): HasMany
+    {
+        return $this->hasMany(SlotInterest::class)->oldest('id');
+    }
+
+    /**
      * Asks for this part that are still open: made of the person on it now, on a set that hasn't
      * been played. Needs `swapAsks` and the set loaded.
      *
@@ -102,7 +112,7 @@ class Slot extends Model
      */
     public static function loadForSheet(Slot $slot): Slot
     {
-        $slot->loadMissing(['part', 'asks.person', 'asks.askedBy', 'swapAsks.person', 'setSong.set.jam', 'setSong.set.owner', 'setSong.set.collaborators', 'setSong.slots.part']);
+        $slot->loadMissing(['part', 'asks.person', 'asks.askedBy', 'swapAsks.person', 'interests.person', 'setSong.set.jam', 'setSong.set.owner', 'setSong.set.collaborators', 'setSong.slots.part']);
         $jamId = $slot->setSong->set->jam_id;
 
         return $slot->load(['person.attendances' => fn ($query) => $query->where('jam_id', $jamId)]);

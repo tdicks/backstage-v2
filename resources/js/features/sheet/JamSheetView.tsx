@@ -22,6 +22,7 @@ import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { Tray, TrayRow, TrayRows } from './Tray';
+import { interestWords, isInterested } from './interest';
 import { LeavePartLine, SlotChoicesLine, SwapToLine, TakePartLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip, TonightLine } from './NowStrip';
@@ -260,7 +261,16 @@ export function SongOnSheet({
     } else if (open?.line === 'take') {
         const slot = song.slots.find((candidate) => candidate.id === open.slotId);
 
-        below = slot ? <TakePartLine key={slot.id} part={slot.part.name} songTitle={song.title} onTake={() => onSignUp(slot)} onClose={close} /> : null;
+        below = slot ? (
+            <TakePartLine
+                key={slot.id}
+                part={slot.part.name}
+                songTitle={song.title}
+                onTake={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
+                onClose={close}
+                interest={{ jamId, slot }}
+            />
+        ) : null;
     } else if (open?.line === 'leave') {
         const slot = song.slots.find((candidate) => candidate.id === open.slotId);
 
@@ -367,6 +377,7 @@ export function SongOnSheet({
                         ? 'Not here yet'
                         : undefined;
                 const part = slot.part.name.toLowerCase();
+                const { interest, isYourInterest } = interestWords(slot);
 
                 if (state === 'asked-you') {
                     const yours = slot.asks.find((ask) => ask.person.kind === 'you');
@@ -378,6 +389,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             name={yours?.asked_by?.name ?? 'Someone'}
                             onAnswer={(reply) => answer(slot, song.title, reply)}
                         />
@@ -392,6 +405,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             name={askedNames(slot.swap_asks)}
                             choices={swapChoices(slot, song.title)}
                         />
@@ -408,6 +423,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             name={names}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`Asked ${names} to play ${part} on ${song.title}`}
@@ -420,6 +437,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             name={names}
                         />
                     );
@@ -433,6 +452,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             isOpen={isSlotOpen(slot)}
                             actionLabel={`Who's playing ${part} on ${song.title}?`}
                             onPressStart={() => void queryClient.prefetchQuery(quickPicksOptions(slot.id))}
@@ -452,6 +473,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             isOpen={isSwapOpen}
                             actionLabel={`Swap to ${part} on ${song.title}`}
                             onPress={() => onOpen(isSwapOpen ? null : { songId: song.id, line: 'swap', slotId: slot.id })}
@@ -461,6 +484,7 @@ export function SongOnSheet({
 
                 if (state === 'free') {
                     const isTakeOpen = open?.line === 'take' && open.slotId === slot.id;
+                    const canOpen = slot.abilities.sign_up || slot.abilities.show_interest || isInterested(slot);
 
                     return (
                         <Slot
@@ -469,9 +493,17 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             isOpen={isTakeOpen}
-                            actionLabel={slot.abilities.sign_up ? `Sign up for ${part} on ${song.title}` : undefined}
-                            onPress={slot.abilities.sign_up ? () => onOpen(isTakeOpen ? null : { songId: song.id, line: 'take', slotId: slot.id }) : undefined}
+                            actionLabel={
+                                slot.abilities.sign_up
+                                    ? `Sign up for ${part} on ${song.title}`
+                                    : canOpen
+                                      ? `${slot.part.name} on ${song.title} is free`
+                                      : undefined
+                            }
+                            onPress={canOpen ? () => onOpen(isTakeOpen ? null : { songId: song.id, line: 'take', slotId: slot.id }) : undefined}
                         />
                     );
                 }
@@ -486,6 +518,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             note={hereNote}
                             isOpen={isLeaveOpen}
                             actionLabel={`Take your name off ${part} on ${song.title}`}
@@ -506,6 +540,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             name={slot.person.name}
                             problem={problem}
                             note={hereNote}
@@ -525,6 +561,8 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            interest={interest}
+                            isYourInterest={isYourInterest}
                             name={slot.person.name}
                             problem={problem}
                             note={hereNote}
@@ -543,6 +581,8 @@ export function SongOnSheet({
                         shortPart={slot.part.short_name}
                         isChanged={live.isChanged(slot.id)}
                         state={state}
+                        interest={interest}
+                        isYourInterest={isYourInterest}
                         name={slot.person?.name}
                         problem={problem}
                         note={hereNote}

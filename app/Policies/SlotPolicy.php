@@ -106,6 +106,42 @@ class SlotPolicy
     }
 
     /**
+     * "I'm interested" (agreed 2026-12-21): any member, on a part that isn't theirs, while the set
+     * could still take names: on a jam with sign-ups open and not yet played, or a planned set they
+     * could sign up to. Denials carry the code "closed".
+     */
+    public function showInterest(User $user, Slot $slot): Response
+    {
+        $person = $this->personOf($user);
+        $set = $slot->setSong->set;
+        $jam = $set->jam;
+
+        if ($person === null) {
+            return Response::deny('Only members can say they’re interested.', 'closed');
+        }
+
+        if ($slot->person_id === $person->id) {
+            return Response::deny("You're already on this part.", 'closed');
+        }
+
+        if ($jam === null) {
+            return $set->is_looking_for_performers || app(SetPolicy::class)->involves($person, $set)
+                ? Response::allow()
+                : Response::deny("This set isn't scheduled yet.", 'closed');
+        }
+
+        if ($jam->status === JamStatus::Finished || $set->isPlayed()) {
+            return Response::deny($jam->status === JamStatus::Finished ? 'This jam has finished.' : 'This set has been played.', 'closed');
+        }
+
+        if (! $jam->is_taking_names || ! $set->is_taking_names) {
+            return Response::deny('Sign-ups are closed on this set.', 'closed');
+        }
+
+        return Response::allow();
+    }
+
+    /**
      * "Ask Jo for bass": anyone with an account, for a part someone else with an account holds, on
      * a set with sign-ups open that hasn't been played. Denials for a closed or played set carry the
      * code "closed"; the others (a guest's name) are worth showing on the sheet. A clash with the

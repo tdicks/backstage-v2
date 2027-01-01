@@ -65,6 +65,9 @@ export type SlotProps = {
     problem?: string;
     /** A small amber word under the name, e.g. "Not here yet" on the night. */
     note?: string;
+    /** Who might play it (agreed 2026-12-21): "2 interested" in quiet grey, or "You're interested" in your blue. */
+    interest?: string;
+    isYourInterest?: boolean;
     /** The inline line this note opened (e.g. "Take your name off") is showing. */
     isOpen?: boolean;
     /** Shows the small "new since you last looked" dot. */
@@ -108,13 +111,13 @@ export function slotText({ state, name }: Pick<SlotProps, 'state' | 'name'>): st
  * One place on a song for one part. The same component everywhere a slot appears:
  * the sheet, the feed, My sets and the live view.
  */
-export function Slot({ part, shortPart, isChanged = false, state, name, problem, note, isOpen, isNew = false, actionLabel, onPress, onPressStart, onAnswer, choices, isWaiting = false, className: extraClassName }: SlotProps) {
+export function Slot({ part, shortPart, isChanged = false, state, name, problem, note, interest, isYourInterest = false, isOpen, isNew = false, actionLabel, onPress, onPressStart, onAnswer, choices, isWaiting = false, className: extraClassName }: SlotProps) {
     const className = cn(isChanged ? 'note-changed' : null, extraClassName);
     // The tick pops in when the note becomes yours, not when the page opens with it already yours.
     const firstState = useRef(state);
     const Icon = icons[state];
     const text = slotText({ state, name });
-    const description = [part, text, problem, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
+    const description = [part, text, problem, note, interest, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ');
 
     const body = (
         <>
@@ -143,6 +146,9 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
             </span>
             {problem ? <span className="text-tag leading-tight font-normal">{problem}</span> : null}
             {note ? <span className="text-tag leading-tight text-action-ink">{note}</span> : null}
+            {interest ? (
+                <span className={cn('text-tag leading-tight', isYourInterest ? 'font-semibold text-you-ink' : 'font-normal text-muted')}>{interest}</span>
+            ) : null}
             {isWaiting ? (
                 <span
                     className="absolute -top-2 -right-2 grid size-5 place-items-center rounded-full bg-action text-white ring-2 ring-surface"
@@ -211,7 +217,7 @@ export function Slot({ part, shortPart, isChanged = false, state, name, problem,
                 type="button"
                 onClick={onPress}
                 onPointerDown={onPressStart}
-                aria-label={actionLabel ? [actionLabel, note, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
+                aria-label={actionLabel ? [actionLabel, note, interest, isWaiting ? 'waiting on an answer to swap' : null].filter(Boolean).join(', ') : description}
                 aria-expanded={isOpen}
                 data-note=""
                 title={isNew ? 'New since you last looked' : undefined}

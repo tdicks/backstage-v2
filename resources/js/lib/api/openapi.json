@@ -4931,6 +4931,134 @@
                 }
             }
         },
+        "/slots/{slot}/interest": {
+            "post": {
+                "operationId": "v1.slots.interest.store",
+                "summary": "\"I'm interested\": you might play this part. Everyone sees it on the sheet",
+                "tags": [
+                    "SlotInterest"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.slots.interest.destroy",
+                "summary": "\"Not interested now\"",
+                "tags": [
+                    "SlotInterest"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SlotResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/SlotResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/songs": {
             "get": {
                 "operationId": "v1.songs.index",
@@ -12779,6 +12907,12 @@
                             ]
                         }
                     },
+                    "interested": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PersonResource"
+                        }
+                    },
                     "abilities": {
                         "type": "object",
                         "properties": {
@@ -12793,13 +12927,17 @@
                             },
                             "ask_to_swap": {
                                 "type": "boolean"
+                            },
+                            "show_interest": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "sign_up",
                             "swap_to",
                             "take_name_off",
-                            "ask_to_swap"
+                            "ask_to_swap",
+                            "show_interest"
                         ]
                     },
                     "ask_to_swap_refusal": {
@@ -12834,6 +12972,7 @@
                     "person",
                     "asks",
                     "swap_asks",
+                    "interested",
                     "abilities",
                     "ask_to_swap_refusal",
                     "would_free"

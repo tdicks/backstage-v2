@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\SetsController;
 use App\Http\Controllers\Api\V1\SetSongController;
 use App\Http\Controllers\Api\V1\SignUpController;
 use App\Http\Controllers\Api\V1\SlotAskController;
+use App\Http\Controllers\Api\V1\SlotInterestController;
 use App\Http\Controllers\Api\V1\SongbookController;
 use App\Http\Controllers\Api\V1\SongController;
 use App\Http\Controllers\Api\V1\SongLookupController;
@@ -191,6 +192,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('slot-asks/{slotAsk}/accept', [SlotAskController::class, 'accept'])->withTrashed()->name('slot-asks.accept');
         Route::post('slot-asks/{slotAsk}/decline', [SlotAskController::class, 'decline'])->withTrashed()->name('slot-asks.decline');
         Route::post('slots/{slot}/swap-asks', [SwapAskController::class, 'store'])->name('slots.swap-asks.store');
+        Route::post('slots/{slot}/interest', [SlotInterestController::class, 'store'])->name('slots.interest.store');
+        Route::delete('slots/{slot}/interest', [SlotInterestController::class, 'destroy'])->name('slots.interest.destroy');
         Route::delete('swap-asks/{swapAsk}', [SwapAskController::class, 'destroy'])->withTrashed()->name('swap-asks.destroy');
         Route::post('swap-asks/{swapAsk}/restore', [SwapAskController::class, 'restore'])->withTrashed()->name('swap-asks.restore');
         Route::post('swap-asks/{swapAsk}/accept', [SwapAskController::class, 'accept'])->withTrashed()->name('swap-asks.accept');

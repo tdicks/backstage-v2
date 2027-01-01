@@ -22,7 +22,8 @@ function slot(id: number, part: string, person: Person | null = null, asks: Shee
         person,
         asks,
         swap_asks: [],
-        abilities: { sign_up: person === null, swap_to: false, take_name_off: person !== null, ask_to_swap: false },
+        interested: [],
+        abilities: { sign_up: person === null, swap_to: false, take_name_off: person !== null, ask_to_swap: false, show_interest: false },
         ask_to_swap_refusal: null,
         would_free: [],
     };
@@ -324,7 +325,7 @@ describe("Who's playing?", () => {
 describe('a part that clashes with yours', () => {
     const clashing = (): SheetSlot => ({
         ...slot(3, 'Drums'),
-        abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false },
+        abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false, show_interest: false },
         would_free: [
             { id: 1, part: 'Lead guitar' },
             { id: 2, part: 'Keys' },
@@ -419,7 +420,7 @@ describe('running a set, with a part that clashes with yours', () => {
     it('offers "Swap to drums" in Who\'s playing, which opens the swap line', async () => {
         const drums: SheetSlot = {
             ...slot(3, 'Drums'),
-            abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false },
+            abilities: { sign_up: false, swap_to: true, take_name_off: false, ask_to_swap: false, show_interest: false },
             would_free: [{ id: 1, part: 'Lead guitar' }],
         };
         const sheet = sheetWith([set([slot(1, 'Lead guitar', sam), drums])]);

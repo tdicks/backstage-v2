@@ -6,6 +6,7 @@ import type { SheetSlot } from './queries';
 import { useWhoPlays, type WhoPlaysWrite } from './whoPlays';
 import { filledButton, plainButton } from '@/components/buttons';
 import { Tray, TrayPair, TrayRow, TrayRows } from './Tray';
+import { InterestButton, isInterested, othersInterested } from './interest';
 
 /** Writes a change; failures (and "This part changed") are told by the hook. */
 function useSwapWrite(jamId: number) {
@@ -22,7 +23,14 @@ function yourAsk(slot: SheetSlot) {
 
 /** Someone else's note on a set you don't run is worth tapping: you can ask for it, or the sheet says why not. */
 export function canOpenSwapLine(slots: readonly SheetSlot[]): boolean {
-    return slots.some((slot) => slot.abilities.ask_to_swap || slot.ask_to_swap_refusal !== null || yourAsk(slot) !== undefined);
+    return slots.some(
+        (slot) =>
+            slot.abilities.ask_to_swap ||
+            slot.abilities.show_interest ||
+            isInterested(slot) ||
+            slot.ask_to_swap_refusal !== null ||
+            yourAsk(slot) !== undefined,
+    );
 }
 
 type AskForPartProps = {
@@ -92,6 +100,8 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
                     )
                 }
             >
+                {othersInterested(only) ? <p className="text-detail text-muted">{othersInterested(only)}</p> : null}
+                {isInterested(only) ? <p className="text-detail text-muted">You're interested in {part}.</p> : null}
                 {!isWaiting && only.ask_to_swap_refusal ? <p className="mt-1 text-body text-muted">{only.ask_to_swap_refusal}</p> : null}
                 {only.abilities.ask_to_swap && only.would_free.length > 0 ? (
                     <p className="mt-1 text-body text-muted">
@@ -109,6 +119,7 @@ export function AskForPartLine({ jamId, slots, songTitle, onClose }: AskForPartP
                             {only.abilities.ask_to_swap ? 'Cancel' : 'Close'}
                         </button>
                     )}
+                    <InterestButton jamId={jamId} slot={only} songTitle={songTitle} onDone={onClose} />
                     {!isWaiting && only.abilities.ask_to_swap ? (
                         <button type="button" aria-label={`Ask ${holder} for ${part} on ${songTitle}`} onClick={() => ask(only)} className={filledButton}>
                             Ask {holder} for {part}

@@ -51,7 +51,8 @@ export type WhoPlaysWrite =
     | { kind: 'keep'; slotId: number; swapAskId: number }
     | { kind: 'take-back'; slotId: number; swapAskId: number }
     | { kind: 'swap-to'; slotId: number }
-    | { kind: 'swap-back'; slotId: number; freed: number[] };
+    | { kind: 'swap-back'; slotId: number; freed: number[] }
+    | { kind: 'interest' | 'not-interested'; slotId: number };
 
 async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<WhoPlaysResult> {
     await ensureCsrfCookie();
@@ -100,6 +101,10 @@ async function send(sheet: JamSheet | undefined, write: WhoPlaysWrite): Promise<
             return unwrap(await api.POST('/swap-asks/{swapAsk}/decline', { params: { path: { swapAsk: write.swapAskId } } })).data;
         case 'take-back':
             return unwrap(await api.POST('/swap-asks/{swapAsk}/take-back', { params: { path: { swapAsk: write.swapAskId } } })).data;
+        case 'interest':
+            return unwrap(await api.POST('/slots/{slot}/interest', slot)).data;
+        case 'not-interested':
+            return unwrap(await api.DELETE('/slots/{slot}/interest', slot)).data;
     }
 }
 

@@ -24,14 +24,15 @@ function slot(id: number, part: string, person: Person | null, changes: Partial<
         person,
         asks: [],
         swap_asks: [],
-        abilities: { sign_up: false, swap_to: false, take_name_off: person?.kind === 'you', ask_to_swap: false },
+        interested: [],
+        abilities: { sign_up: false, swap_to: false, take_name_off: person?.kind === 'you', ask_to_swap: false, show_interest: false },
         ask_to_swap_refusal: null,
         would_free: [],
         ...changes,
     };
 }
 
-const canAsk = { abilities: { sign_up: false, swap_to: false, take_name_off: false, ask_to_swap: true } };
+const canAsk = { abilities: { sign_up: false, swap_to: false, take_name_off: false, ask_to_swap: true, show_interest: false } };
 
 function set(slots: SheetSlot[], runsSet = true): SheetSet {
     return {

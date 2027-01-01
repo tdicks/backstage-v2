@@ -379,7 +379,8 @@ describe('Choosing who plays on a planned set', () => {
             person: null,
             asks: [],
             swap_asks: [],
-            abilities: { sign_up: true, swap_to: false, take_name_off: false, ask_to_swap: false },
+            interested: [],
+            abilities: { sign_up: true, swap_to: false, take_name_off: false, ask_to_swap: false, show_interest: false },
             ask_to_swap_refusal: null,
             would_free: [],
         };

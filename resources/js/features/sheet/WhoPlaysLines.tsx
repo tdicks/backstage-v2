@@ -11,6 +11,7 @@ import { peopleSearchOptions, type Member } from './setQueries';
 import { quickPicksOptions, useWhoPlays, type FreedPart, type WhoPlaysWrite } from './whoPlays';
 import { filledButton, plainButton } from '@/components/buttons';
 import { RowMore, Tray, TrayPair, TrayRow, TrayRows } from './Tray';
+import { InterestButton, isInterested, othersInterested } from './interest';
 
 type Choice = { person: Member; reason: string; frees?: string | null };
 
@@ -307,26 +308,52 @@ export function SwapToLine({
 
 /**
  * A free part you tapped: "Drums on Valerie is free", Cancel or Take it. Signing up takes two taps,
- * as it does when you run your own set (user decision 2027-01-01).
+ * as it does when you run your own set (user decision 2027-01-01). On the real sheet (`interest`)
+ * it also offers "I'm interested" and says who else is; once you are, it reads "You're interested
+ * in drums" with "Not interested now" (agreed 2026-12-21, mock-up refreshed 2027-01-01).
  */
-export function TakePartLine({ part, songTitle, onTake, onClose }: { part: string; songTitle: string; onTake: () => void; onClose: () => void }) {
+export function TakePartLine({
+    part,
+    songTitle,
+    onTake,
+    onClose,
+    interest,
+}: {
+    part: string;
+    songTitle: string;
+    /** Absent when you can't take it, only say you're interested. */
+    onTake?: () => void;
+    onClose: () => void;
+    interest?: { jamId: number; slot: SheetSlot };
+}) {
+    const yours = interest ? isInterested(interest.slot) : false;
+    const others = interest ? othersInterested(interest.slot) : null;
+    const lower = part.toLowerCase();
+
     return (
-        <Tray label={`${part} on ${songTitle} is free`}>
+        <Tray label={yours ? `You're interested in ${lower}` : `${part} on ${songTitle} is free`}>
+            {yours ? <p className="text-detail text-muted">Everyone can see you might play it.</p> : null}
+            {others ? <p className="text-detail text-muted">{others}</p> : null}
             <TrayPair>
-                <button type="button" onClick={onClose} className={plainButton}>
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    aria-label={`Take ${part.toLowerCase()} on ${songTitle}`}
-                    onClick={() => {
-                        onTake();
-                        onClose();
-                    }}
-                    className={filledButton}
-                >
-                    Take it
-                </button>
+                {yours ? null : (
+                    <button type="button" onClick={onClose} className={plainButton}>
+                        Cancel
+                    </button>
+                )}
+                {interest ? <InterestButton jamId={interest.jamId} slot={interest.slot} songTitle={songTitle} onDone={onClose} /> : null}
+                {onTake ? (
+                    <button
+                        type="button"
+                        aria-label={`Take ${lower} on ${songTitle}`}
+                        onClick={() => {
+                            onTake();
+                            onClose();
+                        }}
+                        className={filledButton}
+                    >
+                        Take it
+                    </button>
+                ) : null}
             </TrayPair>
         </Tray>
     );

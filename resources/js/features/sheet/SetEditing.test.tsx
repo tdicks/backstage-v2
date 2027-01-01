@@ -20,7 +20,8 @@ function slot(id: number, part: string, person: SheetSlot['person'] = null): She
         person,
         asks: [],
         swap_asks: [],
-        abilities: { sign_up: person === null, swap_to: false, take_name_off: person?.kind === 'you', ask_to_swap: false },
+        interested: [],
+        abilities: { sign_up: person === null, swap_to: false, take_name_off: person?.kind === 'you', ask_to_swap: false, show_interest: false },
         ask_to_swap_refusal: null,
         would_free: [],
     };
@@ -912,7 +913,10 @@ describe("The jam's host or an admin editing someone else's set", () => {
                 {
                     ...yourSet().songs[0]!,
                     slots: [
-                        { ...slot(1, 'Vocals', jo), abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false } },
+                        {
+                            ...slot(1, 'Vocals', jo),
+                            abilities: { sign_up: false, swap_to: false, take_name_off: true, ask_to_swap: false, show_interest: false },
+                        },
                         slot(2, 'Bass'),
                     ],
                 },
