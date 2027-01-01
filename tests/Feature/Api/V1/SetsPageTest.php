@@ -6,6 +6,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\SlotInterest;
 use App\Models\Song;
 use App\Models\User;
 
@@ -184,4 +185,19 @@ it('gives each song the notes you can press, in the sheet order: yours to take o
 
     $before = $this->actingAs($user)->getJson(route('api.v1.sets.index', ['filter' => 'past']))->assertOk();
     expect($notes($before, 0))->toBe([$note('Bass', true, false)]);
+});
+
+it('says who is interested in a card’s free notes, and whether you can say so too, for the tray (user decision 2027-01-01)', function (): void {
+    $user = User::factory()->create();
+    $sam = Person::factory()->create(['name' => 'Sam']);
+    $soul = Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]))->create(['name' => 'Soul corner']);
+    $valerie = setSongWith($soul, 'Valerie', [['drums', null], ['bass', $user->person]]);
+    SlotInterest::factory()->for(Slot::query()->where('set_song_id', $valerie->id)->whereNull('person_id')->sole())->create(['person_id' => $sam->id]);
+
+    $this->actingAs($user)->getJson(route('api.v1.sets.index'))
+        ->assertOk()
+        ->assertJsonPath('data.0.songs.0.notes.0.part', 'Drums')
+        ->assertJsonPath('data.0.songs.0.notes.0.interested.*.name', ['Sam'])
+        ->assertJsonPath('data.0.songs.0.notes.0.show_interest', true)
+        ->assertJsonPath('data.0.songs.0.notes.1.show_interest', false);
 });

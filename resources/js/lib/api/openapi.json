@@ -11356,6 +11356,16 @@
                                             },
                                             "can_press": {
                                                 "type": "boolean"
+                                            },
+                                            "interested": {
+                                                "type": "array",
+                                                "description": "Who's interested; a free note's tray shows them (user decision 2027-01-01).",
+                                                "items": {
+                                                    "$ref": "#/components/schemas/PersonResource"
+                                                }
+                                            },
+                                            "show_interest": {
+                                                "type": "boolean"
                                             }
                                         },
                                         "required": [
@@ -11364,7 +11374,9 @@
                                             "part",
                                             "short_part",
                                             "is_yours",
-                                            "can_press"
+                                            "can_press",
+                                            "interested",
+                                            "show_interest"
                                         ]
                                     }
                                 }

@@ -2428,6 +2428,9 @@ export interface components {
                     short_part: string | null;
                     is_yours: boolean;
                     can_press: boolean;
+                    /** @description Who's interested; a free note's tray shows them (user decision 2027-01-01). */
+                    interested: components["schemas"]["PersonResource"][];
+                    show_interest: boolean;
                 }[];
             }[];
         };

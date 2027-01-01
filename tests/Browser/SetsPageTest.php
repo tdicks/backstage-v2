@@ -171,7 +171,7 @@ it('lays Sets out in two columns on a laptop, each set showing its first songs a
     $phone->assertNoJavaScriptErrors();
 });
 
-it('signs you up and takes your name off from the notes on a Sets card, with Undo, as on the set page, the facts counting each press, and opens the set from "more" (agreed 2026-12-30)', function (): void {
+it('signs you up and takes your name off from the notes on a Sets card in two taps, with Undo, as on the set page, the facts counting each change, and opens the set from "more" (agreed 2026-12-30, two taps 2027-01-01)', function (): void {
     $me = User::factory()->create();
     $priya = Person::factory()->create(['name' => 'Priya']);
     $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeek()]);
@@ -188,6 +188,10 @@ it('signs you up and takes your name off from the notes on a Sets card, with Und
 
     $page = visit('/sets')->resize(1440, 900)->assertSee('Soul corner')->assertSee('1 open part')->assertSee('You’re on 1 song');
     $page->click('button[aria-label="Sign up for drums on Valerie"]')
+        ->assertSee('Drums on Valerie is free')
+        ->assertVisible('button[aria-label="I’m interested in drums on Valerie"]');
+    $page->screenshot(filename: 'sets-card-tray');
+    $page->click('button[aria-label="Take drums on Valerie"]')
         ->assertVisible('button[aria-label="Take your name off drums on Valerie"]')
         ->assertSee("You're on drums for Valerie")
         ->assertSee('2 of 2 taken')
@@ -199,6 +203,8 @@ it('signs you up and takes your name off from the notes on a Sets card, with Und
     expect($drums->fresh()->person_id)->toBeNull();
 
     $page->click('button[aria-label="Take your name off bass on Valerie"]')
+        ->assertSee("You're on bass for Valerie")
+        ->click('button[aria-label="Take my name off bass on Valerie"]')
         ->assertVisible('button[aria-label="Sign up for bass on Valerie"]')
         ->assertSee('Removed you from bass on Valerie')
         ->assertSee('2 open parts')

@@ -382,11 +382,23 @@ export function TakePartLine({
  * Your own part you tapped: "You're on bass for Valerie", Cancel or Take my name off. Two taps, as
  * for taking a part (user decision 2027-01-01).
  */
-export function LeavePartLine({ part, songTitle, onLeave, onClose }: { part: string; songTitle: string; onLeave: () => void; onClose: () => void }) {
+export function LeavePartLine({
+    part,
+    songTitle,
+    onLeave,
+    onClose,
+    className,
+}: {
+    part: string;
+    songTitle: string;
+    onLeave: () => void;
+    onClose: () => void;
+    className?: string;
+}) {
     const lower = part.toLowerCase();
 
     return (
-        <Tray label={`You're on ${lower} for ${songTitle}`}>
+        <Tray label={`You're on ${lower} for ${songTitle}`} className={className}>
             <TrayPair>
                 <button type="button" onClick={onClose} className={plainButton}>
                     Cancel

@@ -126,7 +126,8 @@ Cancel and Take my name off (then Undo, as before). Lists of open parts on Home 
 two taps too (user decision 2027-01-01, mock-up https://claude.ai/artifact/4hYvuuv5mUx2PDwWZVzxum):
 a free note opens the same `TakePartLine` under its song, with I'm interested (`InterestToggle`,
 written through Home's writes) · Take it; one tray at a time, the note changes where it is. The
-Sets page cards follow in the next push.
+Sets page laptop cards do the same, and your own note there opens Cancel · Take my name off
+(`LeavePartLine`).
 
 Asking to swap (agreed 2026-12-19): tapping someone else's note opens a line under the song, "Ask
 Jo for bass" ("Ask Jo for a part" with one button per part when they hold several). One part per

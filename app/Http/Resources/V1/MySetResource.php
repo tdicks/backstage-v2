@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 class MySetResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, created_at: string, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>, notes: list<array{slot_id: int, version: int, part: string, short_part: string|null, is_yours: bool, can_press: bool}>}>}
+     * @return array{id: int, name: string, description: string|null, is_featured: bool, is_taking_names: bool, when: 'tonight'|'coming_up'|'looking'|'planned'|'past', is_looking_for_performers: bool, created_at: string, role: 'runs'|'helps'|'plays'|'none', jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, place: array{state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}|null, run_by: string|null, helpers: list<string>, song_count: int, played_count: int, songs: list<array{id: int, title: string, artist: string, part_count: int, free_parts: list<string>, your_parts: list<string>, notes: list<array{slot_id: int, version: int, part: string, short_part: string|null, is_yours: bool, can_press: bool, interested: list<PersonResource>, show_interest: bool}>}>}
      */
     public function toArray(Request $request): array
     {
@@ -92,6 +92,9 @@ class MySetResource extends JsonResource
                         'short_part' => $slot->part->short_name,
                         'is_yours' => $slot->person_id !== null,
                         'can_press' => $slot->person_id === null || $gate->allows('takeNameOff', $slot),
+                        /** @var list<PersonResource> Who's interested; a free note's tray shows them (user decision 2027-01-01). */
+                        'interested' => PersonResource::collection($slot->interests->pluck('person'))->resolve(),
+                        'show_interest' => $slot->person_id === null && $gate->allows('showInterest', $slot),
                     ])
                     ->values()
                     ->all(),

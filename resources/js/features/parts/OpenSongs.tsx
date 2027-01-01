@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Slot } from '@/components/Slot';
 import { InterestToggle, interestWords, type InterestSlot } from '@/features/sheet/interest';
 import { TakePartLine } from '@/features/sheet/WhoPlaysLines';
+import type { SheetSlot } from '@/features/sheet/queries';
 import { WhatsThis } from '@/components/WhatsThis';
 import { useUndo } from '@/components/UndoToast';
 import { useHomeWrite } from '@/features/home/queries';
@@ -18,7 +19,6 @@ import type { OpenSet, OpenSlot, OpenSong } from './queries';
  */
 export function useSignUpInPlace() {
     const [taken, setTaken] = useState<Record<number, number>>({});
-    const [interestedHere, setInterestedHere] = useState<Record<number, boolean>>({});
     const [openSlotId, setOpenSlotId] = useState<number | null>(null);
     const write = useHomeWrite();
     const { tell, offerUndo } = useUndo();
@@ -50,17 +50,44 @@ export function useSignUpInPlace() {
         );
     };
 
-    const setInterest = (set: OpenSet, song: OpenSong, slot: OpenSlot, isInterested: boolean, withUndo = true) => {
+    const { interestedHere, setInterest } = useInterestHere();
+
+    return {
+        taken,
+        signUp,
+        isBusy: write.isPending,
+        interestedHere,
+        setInterest: (set: OpenSet, song: OpenSong, slot: OpenSlot, isInterested: boolean) => setInterest(set.jam?.id ?? null, song.title, slot, isInterested),
+        openSlotId,
+        setOpenSlotId,
+    };
+}
+
+export type PartList = ReturnType<typeof useSignUpInPlace>;
+
+/** A part in a list, as interest needs it. */
+type ListedPart = { slot_id: number; part: string; interested: SheetSlot['interested']; show_interest: boolean };
+
+/**
+ * Saying you're interested from a list (Home, Parts you could play, the Sets cards), through Home's
+ * writes, with Undo. `interestedHere` holds what you changed here until the list loads again.
+ */
+export function useInterestHere() {
+    const [interestedHere, setInterestedHere] = useState<Record<number, boolean>>({});
+    const write = useHomeWrite();
+    const { tell, offerUndo } = useUndo();
+
+    const setInterest = (jamId: number | null, songTitle: string, slot: ListedPart, isInterested: boolean, withUndo = true) => {
         const part = slot.part.toLowerCase();
         setInterestedHere((was) => ({ ...was, [slot.slot_id]: isInterested }));
         write.mutate(
-            { kind: isInterested ? 'interest' : 'not-interested', slotId: slot.slot_id, jamId: set.jam?.id ?? null },
+            { kind: isInterested ? 'interest' : 'not-interested', slotId: slot.slot_id, jamId },
             {
                 onSuccess: () =>
                     withUndo
                         ? offerUndo({
-                              message: isInterested ? `You’re interested in ${part} on ${song.title}` : `Not interested in ${part} on ${song.title} now`,
-                              onUndo: () => setInterest(set, song, slot, !isInterested, false),
+                              message: isInterested ? `You’re interested in ${part} on ${songTitle}` : `Not interested in ${part} on ${songTitle} now`,
+                              onUndo: () => setInterest(jamId, songTitle, slot, !isInterested, false),
                           })
                         : undefined,
                 onError: (error) => {
@@ -71,16 +98,14 @@ export function useSignUpInPlace() {
         );
     };
 
-    return { taken, signUp, isBusy: write.isPending, interestedHere, setInterest, openSlotId, setOpenSlotId };
+    return { interestedHere, setInterest };
 }
-
-export type PartList = ReturnType<typeof useSignUpInPlace>;
 
 /** A stand-in for you in a part's interested list, for interest changed here before the list reloads. */
 const you = { id: 0, name: 'You', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
 
 /** The part as interest sees it, with what you changed here. */
-function asInterestSlot(slot: OpenSlot, interestedHere: Record<number, boolean>): InterestSlot {
+export function asInterestSlot(slot: ListedPart, interestedHere: Record<number, boolean>): InterestSlot {
     const others = slot.interested.filter((person) => person.kind !== 'you');
     const isYours = interestedHere[slot.slot_id] ?? slot.interested.some((person) => person.kind === 'you');
 

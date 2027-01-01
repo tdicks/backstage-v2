@@ -25,6 +25,9 @@ import { CalendarIcon, TicketIcon } from '@heroicons/react/24/outline';
 import { RowSign, rowList, rowTap } from '@/components/Row';
 import { Fact } from '@/components/Fact';
 import { Slot } from '@/components/Slot';
+import { InterestToggle, interestWords } from '@/features/sheet/interest';
+import { LeavePartLine, TakePartLine } from '@/features/sheet/WhoPlaysLines';
+import { asInterestSlot, useInterestHere } from '@/features/parts/OpenSongs';
 import { useIsLaptop } from '@/lib/useIsLaptop';
 import { FilterPills } from '@/components/FilterPills';
 import { SearchBox } from '@/components/SearchBox';
@@ -672,7 +675,8 @@ const HoldList = createContext<() => void>(() => undefined);
  */
 function FirstSongs({ set, notes }: { set: ListedSet; notes: ReturnType<typeof usePressNote> }) {
     const isLaptop = useIsLaptop();
-    const { pressed, press, isBusy } = notes;
+    const { pressed, press, isBusy, interestedHere, setInterest, openSlotId, setOpenSlotId } = notes;
+    const jamId = set.jam?.id ?? null;
 
     if (!isLaptop || set.songs.length === 0) {
         return null;
@@ -699,6 +703,9 @@ function FirstSongs({ set, notes }: { set: ListedSet; notes: ReturnType<typeof u
                                 {song.notes.map((note) => {
                                     const part = note.part.toLowerCase();
                                     const isMine = isYours(note);
+                                    const { interest, isYourInterest } = isMine
+                                        ? { interest: undefined, isYourInterest: false }
+                                        : interestWords(asInterestSlot(note, interestedHere));
 
                                     return (
                                         <Slot
@@ -706,13 +713,69 @@ function FirstSongs({ set, notes }: { set: ListedSet; notes: ReturnType<typeof u
                                             part={note.part}
                                             shortPart={note.short_part}
                                             state={isMine ? 'you' : 'free'}
+                                            interest={interest}
+                                            isYourInterest={isYourInterest}
+                                            isOpen={openSlotId === note.slot_id}
                                             actionLabel={isMine ? `Take your name off ${part} on ${song.title}` : `Sign up for ${part} on ${song.title}`}
-                                            onPress={note.can_press && !isBusy ? () => press(song, note, isMine) : undefined}
+                                            onPress={
+                                                note.can_press && !isBusy ? () => setOpenSlotId(openSlotId === note.slot_id ? null : note.slot_id) : undefined
+                                            }
                                             className="w-28"
                                         />
                                     );
                                 })}
                             </span>
+                            {song.notes.map((note) => {
+                                if (openSlotId !== note.slot_id) {
+                                    return null;
+                                }
+
+                                const close = () => setOpenSlotId(null);
+
+                                if (isYours(note)) {
+                                    return (
+                                        <LeavePartLine
+                                            key={note.slot_id}
+                                            part={note.part}
+                                            songTitle={song.title}
+                                            onLeave={() => press(song, note, true)}
+                                            onClose={close}
+                                            className="col-span-2"
+                                        />
+                                    );
+                                }
+
+                                const interestSlot = asInterestSlot(note, interestedHere);
+
+                                return (
+                                    <TakePartLine
+                                        key={note.slot_id}
+                                        part={note.part}
+                                        songTitle={song.title}
+                                        onTake={() => press(song, note, false)}
+                                        onClose={close}
+                                        className="col-span-2"
+                                        interest={{
+                                            slot: interestSlot,
+                                            isOnJam: jamId !== null,
+                                            button: (
+                                                <InterestToggle
+                                                    slot={interestSlot}
+                                                    songTitle={song.title}
+                                                    onShow={() => {
+                                                        setInterest(jamId, song.title, note, true);
+                                                        close();
+                                                    }}
+                                                    onDrop={() => {
+                                                        setInterest(jamId, song.title, note, false);
+                                                        close();
+                                                    }}
+                                                />
+                                            ),
+                                        }}
+                                    />
+                                );
+                            })}
                         </li>
                     );
                 })}
@@ -746,12 +809,15 @@ function gained(song: ListedSong, pressed: PressedNotes): number {
 }
 
 /**
- * A Sets card's notes do what they do on the set's page (agreed 2026-12-30): a free one puts your
- * name down, yours takes it off, each with Undo, and the note changes where it is. `pressed` holds
- * the notes changed here, with their version now.
+ * A Sets card's notes do what they do on the set's page (agreed 2026-12-30): two taps (user decision
+ * 2027-01-01). A free note opens the sheet's tray, I'm interested · Take it; yours opens Cancel ·
+ * Take my name off. Each change has Undo and the note changes where it is. One tray is open at a
+ * time on a card. `pressed` holds the notes changed here, with their version now.
  */
 function usePressNote(set: ListedSet) {
     const [pressed, setPressed] = useState<Record<number, { isYours: boolean; version: number }>>({});
+    const [openSlotId, setOpenSlotId] = useState<number | null>(null);
+    const { interestedHere, setInterest } = useInterestHere();
     const latest = useRef(pressed);
     latest.current = pressed;
     const write = useHomeWrite();
@@ -780,6 +846,7 @@ function usePressNote(set: ListedSet) {
     const press = (song: ListedSong, note: ListedNote, isYours: boolean) => {
         const part = note.part.toLowerCase();
         holdList();
+        setOpenSlotId(null);
 
         change(note, isYours, pressed[note.slot_id]?.version ?? note.version, () =>
             offerUndo({
@@ -795,7 +862,7 @@ function usePressNote(set: ListedSet) {
         );
     };
 
-    return { pressed, press, isBusy: write.isPending };
+    return { pressed, press, isBusy: write.isPending, interestedHere, setInterest, openSlotId, setOpenSlotId };
 }
 
 /** Where a set stands tonight, in its songs line: "On now", "2nd up", "Played" or "Skipped", as on the jam. */

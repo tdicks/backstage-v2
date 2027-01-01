@@ -102,7 +102,7 @@ class SetsController extends Controller
                 ->whereRaw('lower(sets.name) like ?', [$like])
                 ->orWhereHas('owner', fn (Builder $owner) => $owner->whereRaw('lower(name) like ?', [$like]))
                 ->orWhereHas('setSongs.song', fn (Builder $song) => $song->whereRaw('lower(title) like ?', [$like])->orWhereRaw('lower(artist) like ?', [$like]))))
-            ->with(['jam', 'owner', 'collaborators', 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.asks'])
+            ->with(['jam', 'owner', 'collaborators', 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.asks', 'setSongs.slots.interests.person'])
             ->get();
     }
 
