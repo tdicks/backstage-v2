@@ -301,7 +301,7 @@ describe('JamSheetView', () => {
         expect(within(set).getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
     });
 
-    it('opens "Keys on Valerie is free" on a free part, and Cancel closes it with no sign-up (user decision 2027-01-01)', async () => {
+    it('opens "Keys on Valerie is free" on a free part with no Cancel, and tapping the note again closes it with no sign-up (user decision 2027-01-01)', async () => {
         await renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
@@ -309,7 +309,8 @@ describe('JamSheetView', () => {
         expect(writes()).toEqual([]);
         const line = screen.getByRole('group', { name: 'Keys on Valerie is free' });
         expect(screen.getByRole('button', { name: 'Sign up for keys on Valerie' })).toHaveAttribute('aria-expanded', 'true');
-        await userEvent.click(within(line).getByRole('button', { name: 'Cancel' }));
+        expect(within(line).queryByRole('button', { name: 'Cancel' })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
 
         expect(screen.queryByRole('group', { name: 'Keys on Valerie is free' })).toBeNull();
         expect(writes()).toEqual([]);

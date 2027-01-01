@@ -352,11 +352,7 @@ export function TakePartLine({
             ) : null}
             {others ? <p className="text-detail text-muted">{others}</p> : null}
             <TrayPair>
-                {yours ? null : (
-                    <button type="button" onClick={onClose} className={plainButton}>
-                        Cancel
-                    </button>
-                )}
+                {/* Only ways in, each with Undo: no Cancel; tapping the note again closes it (user decision 2027-01-01). */}
                 {interest ? <InterestButton jamId={interest.jamId} slot={interest.slot} songTitle={songTitle} onDone={onClose} /> : null}
                 {onTake ? (
                     <button

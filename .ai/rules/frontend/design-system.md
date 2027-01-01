@@ -233,8 +233,11 @@ says how things are, never an action ("unschedule" is inside the row, not under 
   now has a red edge on its left. Green means other people only.
 - Use `filledButton` and `plainButton` from `components/buttons.ts` for the button pair (plain word
   first, then filled, both at the right); don't restyle a filled button by hand.
-- When a line offers a third way forward (agreed 2026-12-21, "I'm interested"), it goes between the
-  two as `outlinedButton`: Cancel · I'm interested · Take it. Still one filled button per line.
+- When a line offers another way forward (agreed 2026-12-21, "I'm interested"), it goes before the
+  filled one as `outlinedButton`: I'm interested · Take it. Still one filled button per line.
+- Cancel (user decision 2027-01-01): a tray that confirms taking you off something keeps Cancel
+  (Cancel · Take my name off), the safe way out of a mistaken tap. A tray that only offers ways in
+  (Take it, I'm interested: each with Undo) has no Cancel; tapping the note again closes it.
 - Spacing follows Apple and Google: layout (between rows, cards, sections, card padding) in steps of
   8px, small pieces (slots, chips, icons) in steps of 4px. No 2, 6, 10 or 14px. Tap targets 44px or
   more (Apple's 44pt).

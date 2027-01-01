@@ -112,7 +112,7 @@ until tapped). After that it's changed under the jam's cog.
 Interested in a part (agreed 2026-12-21, mock-up refreshed 2027-01-01): a member can say "I'm
 interested" in any part that isn't theirs while the set takes names (a planned set: if they could
 sign up to it). Everyone sees it: notes say "2 interested" in grey, or "You're interested" in your
-blue (`Slot` `interest`). The free-part line reads Cancel · I'm interested · Take it, with "Sam is
+blue (`Slot` `interest`). The free-part line reads I'm interested · Take it (no Cancel: design-system.md), with "Sam is
 interested" under the heading; once you are, it reads "You're interested in drums" with "Not
 interested now" · Take it. The taken-part line adds I'm interested before "Ask Priya for vocals"
 and names who else is. Both have Undo. Nothing changes hands and the slot's version stays put.
@@ -120,7 +120,7 @@ Taking the part clears your interest; the person on a part is never listed as in
 When a part with interest comes free (every freeing path calls `Slot::freed`), everyone interested hears on their phone at once, past the Undo and only if it's still free (`Notices::cameFree`, group Asks); no head start. While free, it sits in Home's Requests as a `free-part` item: "Drums on Valerie is free. You said you might play it." ("is still free" when it was already free when you said so: `came_free_at` is null until `Slot::freed`) with Take it / Not interested now (not counted in the Requests number or the Home badge). Whoever takes a free part (sign-up, put on, yes to an ask) settles their own interest, and the others get "Sam took drums on Valerie" (`Notices::partTaken`), keeping their interest. Reminders (`interest:nudge`, `NudgeInterested`, daily at 12:17 London; user decision 2026-12-31): phone only, "Keys on Valerie is still free". None until 2 weeks before the jam; the first once the part has been free a day since the interest; a second from 3 days before (on a later day) if still free and still interested; then none. Planned sets get none, so only a set on a jam says "You'll hear if it's still free nearer the jam." Interest lasts for that song at that jam: it goes when the set is taken off its jam and when the jam finishes (at the finish and in the 04:17 run); a played or skipped song's interest is ignored (Home, came-free notices, reminders). A planned set stays in view for anyone interested in one of its parts, in the Sets list and on its page (slot_interests; `ShowInterest`). Runners and collaborators (option 4, agreed 2027-01-01): on a free part, "Who's playing?" keeps **Me** one tap and adds an outlined **I'm interested in drums** at the foot, under the name field (hidden while typing a name, when the guest write-in shows there; **Not interested now** once you are). In Suggestions, anyone interested in the free part comes first with a blue **Interested** tag (`QuickPicks`, `is_interested`; reason "Might play drums" if nothing better).
 
 Taking a free part (user decision 2027-01-01): on the sheet, tapping a free note opens a line
-under the song, "Drums on Valerie is free", with Cancel and Take it. Two taps, as when you run your
+under the song, "Drums on Valerie is free", with Take it (and I'm interested); no Cancel, tapping the note again closes it. Two taps, as when you run your
 own set. Taking your name off is two taps too: your note opens "You're on bass for Valerie" with
 Cancel and Take my name off (then Undo, as before). Lists of open parts (Home, Parts you could play,
 the Sets page cards) stay one tap.

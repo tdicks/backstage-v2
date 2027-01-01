@@ -30,7 +30,7 @@ it('says you are interested in a free part on a phone, shows it on the note, and
             return { fits: buttons.every((box) => box.left >= 0 && box.right <= innerWidth), count: buttons.length };
         })()
         JS;
-    expect($page->script($line))->toBe(['fits' => true, 'count' => 3]);
+    expect($page->script($line))->toBe(['fits' => true, 'count' => 2]);
     $page->screenshot(filename: 'interested-free-line');
 
     $page->click('button[aria-label="I’m interested in drums on Valerie"]')
