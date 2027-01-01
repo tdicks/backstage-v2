@@ -114,6 +114,7 @@ class Slot extends Model
     public static function freed(int $slotId): void
     {
         self::dropSwapAsks($slotId);
+        SlotInterest::query()->where('slot_id', $slotId)->update(['came_free_at' => now()]);
         app(Notices::class)->cameFree($slotId);
     }
 

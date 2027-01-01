@@ -11427,6 +11427,9 @@
                     "version": {
                         "type": "integer"
                     },
+                    "is_still_free": {
+                        "type": "boolean"
+                    },
                     "from": {
                         "type": [
                             "string",
@@ -11469,6 +11472,7 @@
                     "id",
                     "slot_id",
                     "version",
+                    "is_still_free",
                     "from",
                     "part",
                     "song",

@@ -160,10 +160,21 @@ describe('when a part you are interested in comes free (agreed 2026-12-21, no he
             ->assertJsonPath('data.needs_you.0.id', $bass->id)
             ->assertJsonPath('data.needs_you.0.from', null)
             ->assertJsonPath('data.needs_you.0.part', 'Bass')
-            ->assertJsonPath('data.needs_you.0.version', $bass->fresh()->version);
+            ->assertJsonPath('data.needs_you.0.version', $bass->fresh()->version)
+            ->assertJsonPath('data.needs_you.0.is_still_free', false);
 
         $bass->setSong->set->jam->update(['is_taking_names' => false]);
         $this->actingAs($sam)->getJson(route('api.v1.home'))->assertJsonPath('data.needs_you', []);
+    });
+
+    it('says still free on Home when the part was already free when you said so', function (): void {
+        [, $drums] = bassAndDrums();
+        $sam = interestedMember('Sam');
+        $this->actingAs($sam)->postJson(route('api.v1.slots.interest.store', $drums))->assertOk();
+
+        $this->actingAs($sam)->getJson(route('api.v1.home'))
+            ->assertJsonPath('data.needs_you.0.kind', 'free-part')
+            ->assertJsonPath('data.needs_you.0.is_still_free', true);
     });
 
     it('tells the others when someone takes it, and keeps their interest', function (): void {

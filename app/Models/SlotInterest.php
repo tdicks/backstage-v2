@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * "I'm interested" in a part (agreed 2026-12-21, refreshed 2027-01-01): a member saying they might
  * play it, for that song at that jam only. Everyone can see who's interested. Taking the part
- * clears it; until then nothing changes hands. `nudged_at` / `nudged_again_at`: the 12:17 reminders.
+ * clears it; until then nothing changes hands. `came_free_at`: when someone last came off it after
+ * the interest, null if it was already free (Home says "is free" or "is still free"). `nudged_at` /
+ * `nudged_again_at`: the 12:17 reminders.
  */
 class SlotInterest extends Model
 {
@@ -23,6 +25,7 @@ class SlotInterest extends Model
     protected function casts(): array
     {
         return [
+            'came_free_at' => 'datetime',
             'nudged_at' => 'datetime',
             'nudged_again_at' => 'datetime',
         ];

@@ -20,6 +20,7 @@ const swapAsk: NeedsYou = {
     id: 31,
     slot_id: 5,
     version: 1,
+    is_still_free: false,
     from: 'Sam',
     part: 'Bass',
     song: 'Valerie',
@@ -127,6 +128,14 @@ describe('Requests', () => {
         await waitFor(() => expect(posted(calls, '/slots/5/sign-up')).toBe(true));
         expect(calls.find((call) => call.url.endsWith('/slots/5/sign-up'))?.body).toEqual({ version: 3 });
         expect(screen.getByText("You're on drums for Valerie", { selector: 'p' })).toBeInTheDocument();
+    });
+
+    it('says still free when it was already free when you said so', async () => {
+        const freePart: NeedsYou = { ...swapAsk, kind: 'free-part', id: 5, slot_id: 5, version: 3, from: null, part: 'Keys', is_still_free: true };
+        fakeApi(() => json(200, slotBack));
+        await renderHome(home({ needs_you: [freePart] }));
+
+        expect(screen.getByText(/still free/)).toHaveTextContent('Keys on Valerie is still free. You said you might play it.');
     });
 
     it('says Not interested now, with Undo', async () => {

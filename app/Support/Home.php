@@ -42,11 +42,12 @@ class Home
 
     /**
      * Asks for your part, asks to play, and free parts you said you're interested in, oldest first,
-     * on sets not yet played. A free part's `id` is its slot's, and it has no `from`.
+     * on sets not yet played. A free part's `id` is its slot's, and it has no `from`; `is_still_free`
+     * when it was already free when you said you're interested ("still free", not "free").
      *
      * An ask to play, or a free part, says which of your parts on the song it would free ("keys"), or null.
      *
-     * @return list<array{kind: 'swap-ask'|'slot-ask'|'free-part', id: int, slot_id: int, version: int, from: string|null, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}>
+     * @return list<array{kind: 'swap-ask'|'slot-ask'|'free-part', id: int, slot_id: int, version: int, is_still_free: bool, from: string|null, part: string, song: string, set_id: int, set: string, jam_id: int|null, jam: string|null, would_free: string|null}>
      */
     public function needsYou(Person $person): array
     {
@@ -95,6 +96,7 @@ class Home
                     'id' => $item['kind'] === 'free-part' ? $slot->id : $item['ask']->id,
                     'slot_id' => $slot->id,
                     'version' => (int) $slot->version,
+                    'is_still_free' => $item['kind'] === 'free-part' && $item['ask']->came_free_at === null,
                     'from' => $item['from']?->displayName(),
                     'part' => $slot->part->name,
                     'song' => $slot->setSong->song->title,

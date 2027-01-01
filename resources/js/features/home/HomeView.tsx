@@ -191,7 +191,7 @@ function NeedsYouCard({ items }: { items: NeedsYou[] }) {
                                 <p className="text-body">
                                     {item.kind === 'free-part' ? (
                                         <>
-                                            <b>{item.part}</b> on <b>{item.song}</b> is free. You said you might play it
+                                            <b>{item.part}</b> on <b>{item.song}</b> is {item.is_still_free ? 'still ' : ''}free. You said you might play it
                                             {item.would_free ? <>. Taking it will free up your {item.would_free} on that song.</> : '.'}
                                         </>
                                     ) : item.kind === 'swap-ask' ? (

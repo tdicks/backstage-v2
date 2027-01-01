@@ -56,7 +56,7 @@ it('offers a free part you are interested in on Home, and Take it puts you on (a
     $this->actingAs($me);
 
     $page = visit('/')->on()->mobile()
-        ->assertSee('Drums on Valerie is free. You said you might play it.')
+        ->assertSee('Drums on Valerie is still free. You said you might play it.')
         ->assertPresent('a[data-needs-you="0"]');
     $page->screenshot(filename: 'interested-home');
 

@@ -2443,6 +2443,7 @@ export interface components {
             id: number;
             slot_id: number;
             version: number;
+            is_still_free: boolean;
             from: string | null;
             part: string;
             song: string;
