@@ -206,7 +206,8 @@ class SetPolicy
     /**
      * Ticking songs off as played: the people running the set, the jam's host and admins, from the day of the jam
      * or once it's on.
-     * Once the jam has finished only admins can, to put the record straight.
+     * Once the jam has finished only the host and admins can, to put the record straight (user
+     * decision 2027-01-01: until then admins only).
      */
     public function tickOff(User $user, Set $set): Response
     {
@@ -225,7 +226,7 @@ class SetPolicy
             return Response::deny("This jam hasn't started yet.");
         }
 
-        if ($jam->status === JamStatus::Finished && ! $user->is_admin) {
+        if ($jam->status === JamStatus::Finished && ! app(JamPolicy::class)->hosts($user, $jam)) {
             return Response::deny('This jam has finished.');
         }
 

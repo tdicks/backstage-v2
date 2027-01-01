@@ -67,7 +67,9 @@ options; Manage set › is there for the rest. The owner gets one grouped notice
 
 Ticking songs off as played (`SetPolicy::tickOff`, ability `tick_off` on the set, agreed
 2026-12-19): the people running the set, the jam's host and admins (on any set), from the day of
-the jam. There's no practical "set host"; that's only ever a delegated role.
+the jam. Once the jam has finished only the host and admins can tick or untick a song, to put
+the record straight (user decision 2027-01-01; until then admins only). There's no practical
+"set host"; that's only ever a delegated role.
 
 Running the night (agreed 2026-12-19, abilities on the jam sheet; `JamPolicy::hosts` = admin or
 the jam's host):

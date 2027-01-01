@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\JamStatus;
 use App\Models\Jam;
 use App\Models\Part;
 use App\Models\Person;
@@ -361,6 +362,25 @@ describe('ticking songs off as played', function (): void {
 
         $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.set-songs.played', $setSong))->assertOk();
 
+        expect($setSong->fresh()->played_at)->not->toBeNull();
+    });
+
+    it('lets the host and admins untick a song once the jam has finished, not the people running the set (user decision 2027-01-01)', function (): void {
+        $host = User::factory()->create();
+        $jam = Jam::factory()->create(['status' => JamStatus::Finished, 'host_person_id' => $host->person->id]);
+        [$set, $owner] = runSet(['jam_id' => $jam->id]);
+        $setSong = SetSong::factory()->for($set)->create(['played_at' => now()]);
+
+        $this->actingAs($owner)->deleteJson(route('api.v1.set-songs.not-played', $setSong))
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This jam has finished.');
+
+        $this->actingAs($host)->deleteJson(route('api.v1.set-songs.not-played', $setSong))
+            ->assertOk()
+            ->assertJsonPath('data.abilities.tick_off', true);
+        expect($setSong->fresh()->played_at)->toBeNull();
+
+        $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.set-songs.played', $setSong))->assertOk();
         expect($setSong->fresh()->played_at)->not->toBeNull();
     });
 
