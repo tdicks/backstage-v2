@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Slot } from '@/components/Slot';
+import { InterestToggle, interestWords, type InterestSlot } from '@/features/sheet/interest';
+import { TakePartLine } from '@/features/sheet/WhoPlaysLines';
 import { WhatsThis } from '@/components/WhatsThis';
 import { useUndo } from '@/components/UndoToast';
 import { useHomeWrite } from '@/features/home/queries';
@@ -7,12 +9,17 @@ import { messageOf } from '@/features/sheet/queries';
 import type { OpenSet, OpenSlot, OpenSong } from './queries';
 
 /**
- * Signing up from a free-part note on Parts you could play and on Home (agreed 2026-12-28): the
- * note turns to your "✓ You" where it is, with Undo, and nothing moves or goes until the place is
- * opened again. `taken` maps the slots you took here to their version now, for Undo.
+ * Free-part notes in a list (Parts you could play, Home; agreed 2026-12-28): two taps, as on the
+ * sheet (user decision 2027-01-01). Tapping a note opens the sheet's tray under its song, "Drums on
+ * Valerie is free" with I'm interested · Take it; tapping it again closes it, and one tray is open
+ * at a time. Taking it turns the note to your "✓ You" where it is, with Undo, and nothing moves or
+ * goes until the place is opened again. `taken` maps the slots you took here to their version now,
+ * for Undo; `interestedHere` the interest you changed here.
  */
 export function useSignUpInPlace() {
     const [taken, setTaken] = useState<Record<number, number>>({});
+    const [interestedHere, setInterestedHere] = useState<Record<number, boolean>>({});
+    const [openSlotId, setOpenSlotId] = useState<number | null>(null);
     const write = useHomeWrite();
     const { tell, offerUndo } = useUndo();
 
@@ -43,7 +50,41 @@ export function useSignUpInPlace() {
         );
     };
 
-    return { taken, signUp, isBusy: write.isPending };
+    const setInterest = (set: OpenSet, song: OpenSong, slot: OpenSlot, isInterested: boolean, withUndo = true) => {
+        const part = slot.part.toLowerCase();
+        setInterestedHere((was) => ({ ...was, [slot.slot_id]: isInterested }));
+        write.mutate(
+            { kind: isInterested ? 'interest' : 'not-interested', slotId: slot.slot_id, jamId: set.jam?.id ?? null },
+            {
+                onSuccess: () =>
+                    withUndo
+                        ? offerUndo({
+                              message: isInterested ? `You’re interested in ${part} on ${song.title}` : `Not interested in ${part} on ${song.title} now`,
+                              onUndo: () => setInterest(set, song, slot, !isInterested, false),
+                          })
+                        : undefined,
+                onError: (error) => {
+                    setInterestedHere(({ [slot.slot_id]: _gone, ...rest }) => rest);
+                    tell(messageOf(error, "Couldn't send that. Try again."));
+                },
+            },
+        );
+    };
+
+    return { taken, signUp, isBusy: write.isPending, interestedHere, setInterest, openSlotId, setOpenSlotId };
+}
+
+export type PartList = ReturnType<typeof useSignUpInPlace>;
+
+/** A stand-in for you in a part's interested list, for interest changed here before the list reloads. */
+const you = { id: 0, name: 'You', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
+
+/** The part as interest sees it, with what you changed here. */
+function asInterestSlot(slot: OpenSlot, interestedHere: Record<number, boolean>): InterestSlot {
+    const others = slot.interested.filter((person) => person.kind !== 'you');
+    const isYours = interestedHere[slot.slot_id] ?? slot.interested.some((person) => person.kind === 'you');
+
+    return { id: slot.slot_id, part: { name: slot.part }, interested: isYours ? [you, ...others] : others, abilities: { show_interest: slot.show_interest } };
 }
 
 /**
@@ -67,21 +108,9 @@ function SongWords({ song }: { song: OpenSong }) {
 const NOTES_TO_A_ROW = 3;
 
 /** A set's songs with an open part: title, artist and why it suits you, then the sheet's free-part notes. */
-export function OpenSongs({
-    set,
-    songs = set.songs,
-    taken,
-    onSignUp,
-    isBusy,
-    className,
-}: {
-    set: OpenSet;
-    songs?: OpenSong[];
-    taken: Record<number, number>;
-    onSignUp: (set: OpenSet, song: OpenSong, slot: OpenSlot) => void;
-    isBusy: boolean;
-    className?: string;
-}) {
+export function OpenSongs({ set, songs = set.songs, list, className }: { set: OpenSet; songs?: OpenSong[]; list: PartList; className?: string }) {
+    const { taken, signUp, isBusy, interestedHere, setInterest, openSlotId, setOpenSlotId } = list;
+
     return (
         <ul aria-label={`Songs in ${set.name}`} className={className}>
             {songs.map((song) => (
@@ -94,21 +123,65 @@ export function OpenSongs({
                         className="ml-auto grid flex-none gap-1.5 [--note:5.25rem] sm:[--note:6rem]"
                         style={{ gridTemplateColumns: `repeat(${Math.min(song.open.length, NOTES_TO_A_ROW)}, var(--note))` }}
                     >
-                        {song.open.map((slot) =>
-                            slot.slot_id in taken ? (
-                                <Slot key={slot.slot_id} part={slot.part} shortPart={slot.short_part} state="you" />
-                            ) : (
+                        {song.open.map((slot) => {
+                            if (slot.slot_id in taken) {
+                                return <Slot key={slot.slot_id} part={slot.part} shortPart={slot.short_part} state="you" />;
+                            }
+
+                            const { interest, isYourInterest } = interestWords(asInterestSlot(slot, interestedHere));
+
+                            return (
                                 <Slot
                                     key={slot.slot_id}
                                     part={slot.part}
                                     shortPart={slot.short_part}
                                     state="free"
+                                    interest={interest}
+                                    isYourInterest={isYourInterest}
+                                    isOpen={openSlotId === slot.slot_id}
                                     actionLabel={`Sign up for ${slot.part.toLowerCase()} on ${song.title}`}
-                                    onPress={isBusy ? undefined : () => onSignUp(set, song, slot)}
+                                    onPress={isBusy ? undefined : () => setOpenSlotId(openSlotId === slot.slot_id ? null : slot.slot_id)}
                                 />
-                            ),
-                        )}
+                            );
+                        })}
                     </span>
+                    {song.open.map((slot) => {
+                        if (openSlotId !== slot.slot_id || slot.slot_id in taken) {
+                            return null;
+                        }
+
+                        const interestSlot = asInterestSlot(slot, interestedHere);
+                        const close = () => setOpenSlotId(null);
+
+                        return (
+                            <TakePartLine
+                                key={slot.slot_id}
+                                part={slot.part}
+                                songTitle={song.title}
+                                onTake={() => signUp(set, song, slot)}
+                                onClose={close}
+                                className="basis-full"
+                                interest={{
+                                    slot: interestSlot,
+                                    isOnJam: set.jam !== null,
+                                    button: (
+                                        <InterestToggle
+                                            slot={interestSlot}
+                                            songTitle={song.title}
+                                            onShow={() => {
+                                                setInterest(set, song, slot, true);
+                                                close();
+                                            }}
+                                            onDrop={() => {
+                                                setInterest(set, song, slot, false);
+                                                close();
+                                            }}
+                                        />
+                                    ),
+                                }}
+                            />
+                        );
+                    })}
                 </li>
             ))}
         </ul>

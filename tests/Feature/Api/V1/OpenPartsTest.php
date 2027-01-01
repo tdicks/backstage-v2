@@ -6,6 +6,7 @@ use App\Models\Part;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
+use App\Models\SlotInterest;
 use App\Models\Song;
 use App\Models\User;
 
@@ -65,6 +66,19 @@ it('lists open parts of any part by set, soonest jam first, then sets looking fo
             ['id' => Part::query()->where('key', 'vocals')->value('id'), 'name' => 'Vocals', 'open' => 1, 'is_yours' => false],
             ['id' => Part::query()->where('key', 'drums')->value('id'), 'name' => 'Drums', 'open' => 1, 'is_yours' => false],
         ]);
+});
+
+it('says who is interested in each open part, and whether you can say so too (user decision 2027-01-01)', function (): void {
+    $jo = partsMember('Jo');
+    $sam = partsMember('Sam');
+    $set = Set::factory()->for(Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString()]))->create();
+    $keys = Slot::factory()->for(partsSong($set, 'Valerie'))->forPart('keys')->free()->create();
+    SlotInterest::factory()->for($keys)->create(['person_id' => $sam->person->id]);
+
+    $this->actingAs($jo)->getJson(route('api.v1.open-parts'))
+        ->assertOk()
+        ->assertJsonPath('data.sets.0.songs.0.open.0.interested.*.name', ['Sam'])
+        ->assertJsonPath('data.sets.0.songs.0.open.0.show_interest', true);
 });
 
 it('is for people with an account', function (): void {

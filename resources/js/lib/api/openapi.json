@@ -10073,6 +10073,15 @@
                                                                 "string",
                                                                 "null"
                                                             ]
+                                                        },
+                                                        "interested": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/PersonResource"
+                                                            }
+                                                        },
+                                                        "show_interest": {
+                                                            "type": "boolean"
                                                         }
                                                     },
                                                     "required": [
@@ -10080,7 +10089,9 @@
                                                         "version",
                                                         "part_id",
                                                         "part",
-                                                        "short_part"
+                                                        "short_part",
+                                                        "interested",
+                                                        "show_interest"
                                                     ]
                                                 }
                                             }
@@ -11755,6 +11766,15 @@
                                                                 "string",
                                                                 "null"
                                                             ]
+                                                        },
+                                                        "interested": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/PersonResource"
+                                                            }
+                                                        },
+                                                        "show_interest": {
+                                                            "type": "boolean"
                                                         }
                                                     },
                                                     "required": [
@@ -11762,7 +11782,9 @@
                                                         "version",
                                                         "part_id",
                                                         "part",
-                                                        "short_part"
+                                                        "short_part",
+                                                        "interested",
+                                                        "show_interest"
                                                     ]
                                                 }
                                             }

@@ -8,6 +8,7 @@ use App\Models\Slot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * "Parts you could play" (agreed 2026-12-28, mock-up https://claude.ai/artifact/BjtoEmaR47L5eE58McgwNF):
@@ -18,7 +19,7 @@ use Illuminate\Support\Collection;
 class OpenPartsResource extends JsonResource
 {
     /**
-     * @return array{parts: list<array{id: int, name: string, open: int, is_yours: bool}>, sets: list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>, more_songs: int}>}
+     * @return array{parts: list<array{id: int, name: string, open: int, is_yours: bool}>, sets: list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null, interested: list<PersonResource>, show_interest: bool}>}>, more_songs: int}>}
      */
     public function toArray(Request $request): array
     {
@@ -56,7 +57,7 @@ class OpenPartsResource extends JsonResource
      *
      * @param  Collection<int, Slot>  $slots
      * @param  array<int, string>|null  $reasons  why each song suits you, by set song id: each song gets `reason` when given
-     * @return list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, reason?: string|null, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null}>}>, more_songs: int}>
+     * @return list<array{id: int, name: string, run_by: PersonResource|null, jam: array{id: int, name: string, starts_on: string, day_word: 'tonight'|'today'}|null, people: list<PersonResource>, songs: list<array{id: int, title: string, artist: string, reason?: string|null, open: list<array{slot_id: int, version: int, part_id: int, part: string, short_part: string|null, interested: list<PersonResource>, show_interest: bool}>}>, more_songs: int}>
      */
     public static function setsFrom(Collection $slots, ?int $me, ?int $songsShown = null, ?array $reasons = null): array
     {
@@ -91,6 +92,8 @@ class OpenPartsResource extends JsonResource
                                 'part_id' => $slot->part_id,
                                 'part' => $slot->part->name,
                                 'short_part' => $slot->part->short_name,
+                                'interested' => PersonResource::collection($slot->interests->pluck('person'))->resolve(),
+                                'show_interest' => Gate::allows('showInterest', $slot),
                             ])->values()->all(),
                         ])
                         ->values()

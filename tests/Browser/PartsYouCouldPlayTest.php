@@ -54,6 +54,9 @@ it('opens from Home, signs you up from a note that stays put, and sorts by peopl
         ->assertSee('Friday jam')
         ->assertSee('Sam Reid')
         ->click('button[aria-label="Sign up for keys on Superstition"]')
+        ->assertSee('Keys on Superstition is free');
+    $page->screenshot(filename: 'parts-list-tray');
+    $page->click('button[aria-label="Take keys on Superstition"]')
         ->assertSee("You're on keys for Superstition")
         ->assertPresent('[role="group"][aria-label="Keys, You"]')
         ->assertSee('Superstition')

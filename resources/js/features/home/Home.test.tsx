@@ -362,7 +362,7 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
                 jam: { id: 4, name: 'Friday jam', starts_on: '2027-01-08', day_word: 'tonight' },
                 people: [person(1, 'Priya Shah'), person(2, 'Sam Reid'), person(3, 'Dee Walsh'), person(4, 'Ollie Park')],
                 songs: [
-                    { id: 21, title: 'Superstition', artist: 'Stevie Wonder', reason: 'You know this song', open: [{ slot_id: 5, version: 2, part_id: 3, part: 'Bass', short_part: null }] },
+                    { id: 21, title: 'Superstition', artist: 'Stevie Wonder', reason: 'You know this song', open: [{ slot_id: 5, version: 2, part_id: 3, part: 'Bass', short_part: null, interested: [], show_interest: true }] },
                 ],
                 more_songs: 1,
             },
@@ -373,7 +373,7 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
                 jam: null,
                 people: [],
                 songs: [
-                    { id: 31, title: 'My Girl', artist: 'The Temptations', open: [{ slot_id: 6, version: 1, part_id: 3, part: 'Bass', short_part: null }] },
+                    { id: 31, title: 'My Girl', artist: 'The Temptations', open: [{ slot_id: 6, version: 1, part_id: 3, part: 'Bass', short_part: null, interested: [], show_interest: true }] },
                 ],
                 more_songs: 0,
             },
@@ -440,6 +440,7 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         await renderHome(home({ gaps }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for bass on Superstition' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take bass on Superstition' }));
         expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/5/sign-up'))?.body).toEqual({ version: 2 });
         expect(await screen.findByRole('group', { name: 'Bass, You' })).toBeInTheDocument();
 

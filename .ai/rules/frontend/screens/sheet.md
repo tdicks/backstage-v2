@@ -122,8 +122,11 @@ When a part with interest comes free (every freeing path calls `Slot::freed`), e
 Taking a free part (user decision 2027-01-01): on the sheet, tapping a free note opens a line
 under the song, "Drums on Valerie is free", with Take it (and I'm interested); no Cancel, tapping the note again closes it. Two taps, as when you run your
 own set. Taking your name off is two taps too: your note opens "You're on bass for Valerie" with
-Cancel and Take my name off (then Undo, as before). Lists of open parts (Home, Parts you could play,
-the Sets page cards) stay one tap.
+Cancel and Take my name off (then Undo, as before). Lists of open parts on Home and Parts you could play are
+two taps too (user decision 2027-01-01, mock-up https://claude.ai/artifact/4hYvuuv5mUx2PDwWZVzxum):
+a free note opens the same `TakePartLine` under its song, with I'm interested (`InterestToggle`,
+written through Home's writes) · Take it; one tray at a time, the note changes where it is. The
+Sets page cards follow in the next push.
 
 Asking to swap (agreed 2026-12-19): tapping someone else's note opens a line under the song, "Ask
 Jo for bass" ("Ask Jo for a part" with one button per part when they hold several). One part per

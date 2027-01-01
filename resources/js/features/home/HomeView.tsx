@@ -575,7 +575,7 @@ function SetPeople({ set }: { set: Home['gaps']['sets'][number] }) {
  */
 function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: number | null }) {
     const [gaps] = useState(latest);
-    const { taken, signUp, isBusy } = useSignUpInPlace();
+    const list = useSignUpInPlace();
 
     if (gaps.total === 0) {
         return null;
@@ -615,7 +615,7 @@ function GapsCard({ gaps: latest, nextJamId }: { gaps: Home['gaps']; nextJamId: 
                             ) : null}
                         </Link>
                         <SetPeople set={set} />
-                        <OpenSongs set={set} taken={taken} onSignUp={signUp} isBusy={isBusy} className="mt-2" />
+                        <OpenSongs set={set} list={list} className="mt-2" />
                         {set.more_songs > 0 ? (
                             <Link
                                 to="/parts"

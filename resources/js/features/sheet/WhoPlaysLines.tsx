@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { PersonName } from '@/components/PersonLink';
 import { Placeholder, useFadeInAfterLoading } from '@/components/Placeholder';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { listInWords } from '@/lib/words';
@@ -11,7 +11,7 @@ import { peopleSearchOptions, type Member } from './setQueries';
 import { quickPicksOptions, useWhoPlays, type FreedPart, type WhoPlaysWrite } from './whoPlays';
 import { filledButton, plainButton } from '@/components/buttons';
 import { RowMore, Tray, TrayPair, TrayRow, TrayRows } from './Tray';
-import { InterestButton, isInterested, othersInterested } from './interest';
+import { InterestButton, isInterested, othersInterested, type InterestSlot } from './interest';
 
 type Choice = { person: Member; reason: string; frees?: string | null; is_interested?: boolean };
 
@@ -330,21 +330,27 @@ export function TakePartLine({
     onTake,
     onClose,
     interest,
+    className,
 }: {
     part: string;
     songTitle: string;
     /** Absent when you can't take it, only say you're interested. */
     onTake?: () => void;
     onClose: () => void;
-    /** `isOnJam`: a set on a jam gets the 12:17 reminders; a planned one has no date to remind before. */
-    interest?: { jamId: number; slot: SheetSlot; isOnJam?: boolean };
+    className?: string;
+    /**
+     * Who's interested, and the I'm interested / Not interested now button (`InterestButton` on the
+     * sheet, `InterestToggle` in lists). `isOnJam`: a set on a jam gets the 12:17 reminders; a planned
+     * one has no date to remind before.
+     */
+    interest?: { slot: InterestSlot; isOnJam?: boolean; button: ReactNode };
 }) {
     const yours = interest ? isInterested(interest.slot) : false;
     const others = interest ? othersInterested(interest.slot) : null;
     const lower = part.toLowerCase();
 
     return (
-        <Tray label={yours ? `You're interested in ${lower}` : `${part} on ${songTitle} is free`}>
+        <Tray label={yours ? `You're interested in ${lower}` : `${part} on ${songTitle} is free`} className={className}>
             {yours ? (
                 <p className="text-detail text-muted">
                     Everyone can see you might play it.{interest?.isOnJam ? " You'll hear if it's still free nearer the jam." : ''}
@@ -353,7 +359,7 @@ export function TakePartLine({
             {others ? <p className="text-detail text-muted">{others}</p> : null}
             <TrayPair>
                 {/* Only ways in, each with Undo: no Cancel; tapping the note again closes it (user decision 2027-01-01). */}
-                {interest ? <InterestButton jamId={interest.jamId} slot={interest.slot} songTitle={songTitle} onDone={onClose} /> : null}
+                {interest?.button}
                 {onTake ? (
                     <button
                         type="button"

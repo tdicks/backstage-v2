@@ -22,7 +22,7 @@ import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { Tray, TrayRow, TrayRows } from './Tray';
-import { interestWords, isInterested } from './interest';
+import { InterestButton, interestWords, isInterested } from './interest';
 import { LeavePartLine, SlotChoicesLine, SwapToLine, TakePartLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip, TonightLine } from './NowStrip';
@@ -268,7 +268,11 @@ export function SongOnSheet({
                 songTitle={song.title}
                 onTake={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
                 onClose={close}
-                interest={{ jamId, slot, isOnJam: set.jam_id !== null }}
+                interest={{
+                    slot,
+                    isOnJam: set.jam_id !== null,
+                    button: <InterestButton jamId={jamId} slot={slot} songTitle={song.title} onDone={close} />,
+                }}
             />
         ) : null;
     } else if (open?.line === 'leave') {

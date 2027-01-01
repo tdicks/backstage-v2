@@ -2146,6 +2146,8 @@ export interface components {
                         part_id: number;
                         part: string;
                         short_part: string | null;
+                        interested: components["schemas"]["PersonResource"][];
+                        show_interest: boolean;
                     }[];
                 }[];
                 more_songs: number;
@@ -2519,6 +2521,8 @@ export interface components {
                         part_id: number;
                         part: string;
                         short_part: string | null;
+                        interested: components["schemas"]["PersonResource"][];
+                        show_interest: boolean;
                     }[];
                 }[];
                 more_songs: number;

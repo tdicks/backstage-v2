@@ -42,7 +42,7 @@ class OpenParts
                             ->where('starts_on', '>=', today()->toDateString())
                             ->whereDoesntHave('attendances', fn (Builder $attendance) => $attendance->where('person_id', $person->id)->where('status', AttendanceStatus::NotComing))))
                     ->orWhere(fn (Builder $looking) => $looking->whereNull('jam_id')->where('is_looking_for_performers', true))))
-            ->with(['part', 'asks', 'setSong.song', 'setSong.slots.part', 'setSong.slots.person', 'setSong.set.jam', 'setSong.set.owner', 'setSong.set.collaborators', 'setSong.set.setSongs.slots.person'])
+            ->with(['part', 'asks', 'interests.person', 'setSong.song', 'setSong.slots.part', 'setSong.slots.person', 'setSong.set.jam', 'setSong.set.owner', 'setSong.set.collaborators', 'setSong.set.setSongs.slots.person'])
             ->get()
             ->filter(fn (Slot $slot): bool => Gate::forUser($user)->inspect('signUp', $slot)->allowed())
             ->sortBy(fn (Slot $slot): array => [

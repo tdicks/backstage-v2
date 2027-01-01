@@ -13,8 +13,8 @@ import { PersonLink } from '@/components/PersonLink';
 import { Placeholder } from '@/components/Placeholder';
 import { cn } from '@/lib/cn';
 import { jamDate } from '@/lib/dates';
-import { OpenSongs, useSignUpInPlace } from './OpenSongs';
-import { openPartsQueryOptions, type OpenParts, type OpenSet, type OpenSlot, type OpenSong } from './queries';
+import { OpenSongs, useSignUpInPlace, type PartList } from './OpenSongs';
+import { openPartsQueryOptions, type OpenParts, type OpenSet, type OpenSlot } from './queries';
 
 export type PartsOrder = 'jam' | 'most' | 'fewest';
 
@@ -62,7 +62,7 @@ export function PartsView({
 }) {
     const { data, isPending } = useQuery(openPartsQueryOptions());
     const [isChoosingOrder, setIsChoosingOrder] = useState(false);
-    const { taken, signUp, isBusy } = useSignUpInPlace();
+    const list = useSignUpInPlace();
     const arrivedAt = useArrivedAtSet(data !== undefined);
 
     if (isPending || data === undefined) {
@@ -77,7 +77,7 @@ export function PartsView({
     const orderLabel = orders.find((each) => each.order === order)?.label ?? 'By jam';
 
     const card = (set: OpenSet) => (
-        <SetCardWithParts key={set.id} set={set} isJamShown={!isByJam} isArrivedAt={set.id === arrivedAt} taken={taken} onSignUp={signUp} isBusy={isBusy} />
+        <SetCardWithParts key={set.id} set={set} isJamShown={!isByJam} isArrivedAt={set.id === arrivedAt} list={list} />
     );
 
     const onJams = sets.filter((set) => set.jam !== null);
@@ -233,16 +233,12 @@ function SetCardWithParts({
     set,
     isJamShown,
     isArrivedAt,
-    taken,
-    onSignUp,
-    isBusy,
+    list,
 }: {
     set: OpenSet;
     isJamShown: boolean;
     isArrivedAt: boolean;
-    taken: Record<number, number>;
-    onSignUp: (set: OpenSet, song: OpenSong, slot: OpenSlot) => void;
-    isBusy: boolean;
+    list: PartList;
 }) {
     return (
         <article
@@ -296,7 +292,7 @@ function SetCardWithParts({
             ) : (
                 <p className="mt-2 text-detail text-muted">Nobody playing yet</p>
             )}
-            <OpenSongs set={set} taken={taken} onSignUp={onSignUp} isBusy={isBusy} className="mt-2" />
+            <OpenSongs set={set} list={list} className="mt-2" />
         </article>
     );
 }

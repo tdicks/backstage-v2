@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const person = (id: number, name: string) => ({ id, name, kind: 'someone' as const, photo_url: null, attendance: null, is_here: false });
-const slot = (slotId: number, partId: number, part: string) => ({ slot_id: slotId, version: 1, part_id: partId, part, short_part: null });
+const slot = (slotId: number, partId: number, part: string) => ({ slot_id: slotId, version: 1, part_id: partId, part, short_part: null, interested: [], show_interest: true });
 const jam = { id: 4, name: 'Friday jam', starts_on: '2027-01-08', day_word: 'tonight' as const };
 
 function openSet(id: number, name: string, people: number, songs: OpenSet['songs'], onJam = true): OpenSet {
@@ -124,6 +124,7 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         await renderParts();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Superstition' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take keys on Superstition' }));
 
         expect(await screen.findByRole('group', { name: 'Keys, You' })).toBeInTheDocument();
         expect(screen.getByRole('article', { name: "Priya's set" })).toBeInTheDocument();
@@ -132,6 +133,26 @@ describe('Parts you could play (agreed 2026-12-28)', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
         await waitFor(() => expect(calls.find((call) => new URL(call.url).pathname.endsWith('/slots/53/take-name-off'))?.body).toEqual({ version: 2 }));
         expect(await screen.findByRole('button', { name: 'Sign up for keys on Superstition' })).toBeInTheDocument();
+    });
+
+    it('opens the sheet’s tray on a free note, with I’m interested, and one tray at a time (user decision 2027-01-01)', async () => {
+        const calls = fakeApi(() => json(200, { data: { id: 53, version: 1 } }));
+        await renderParts();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Superstition' }));
+        expect(screen.getByRole('group', { name: 'Keys on Superstition is free' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sign up for vocals on Superstition' }));
+        expect(screen.queryByRole('group', { name: 'Keys on Superstition is free' })).toBeNull();
+        expect(screen.getByRole('group', { name: 'Vocals on Superstition is free' })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'I’m interested in vocals on Superstition' }));
+
+        await waitFor(() => expect(calls.some((call) => call.method === 'POST' && new URL(call.url).pathname.endsWith('/slots/52/interest'))).toBe(true));
+        expect(screen.getByRole('button', { name: /^Sign up for vocals on Superstition, You’re interested/ })).toBeInTheDocument();
+        expect(await screen.findByText('You’re interested in vocals on Superstition')).toBeInTheDocument();
+        expect(calls.some((call) => new URL(call.url).pathname.endsWith('/sign-up'))).toBe(false);
     });
 
     it('names ten people on a set at most, then links to Who’s playing', async () => {
