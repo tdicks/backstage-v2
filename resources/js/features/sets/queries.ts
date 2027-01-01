@@ -8,10 +8,7 @@ export type SetsFilter = 'yours' | 'planned' | 'everyone' | 'past';
 /** How sets are sorted inside each section (agreed 2026-12-26). */
 export type SetsOrder = 'jam' | 'newest' | 'az' | 'open';
 
-export const setsKeys = {
-    all: () => ['sets'] as const,
-    list: (filter: SetsFilter, search: string) => ['sets', { filter, search }] as const,
-};
+export const setsKeys = { all: () => ['sets'] as const, list: (filter: SetsFilter, search: string) => ['sets', { filter, search }] as const };
 
 /** The sets for one filter on the Sets page, and how many planned and past ones there are. */
 export function setsOptions(filter: SetsFilter, search = '') {
@@ -72,10 +69,12 @@ function standInSheet(set: SheetSet): JamSheet {
             reopen_jam: false,
             move_on: false,
             arrange: false,
+            plan: false,
             aim: false,
         },
         timings: null,
         tonight: null,
+        plan: null,
         door: null,
         going: { count: 0, people: [] },
         sets: [set],

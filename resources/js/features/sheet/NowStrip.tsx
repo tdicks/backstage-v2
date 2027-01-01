@@ -5,7 +5,7 @@ import { filledButton } from '@/components/buttons';
 import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
-import { dayWordTitle } from '@/lib/dates';
+import { dayWordTitle, jamDate } from '@/lib/dates';
 import type { JamSheet, SheetSet } from './queries';
 import {
     freeJamName,
@@ -204,7 +204,11 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
                 )
             ) : (
                 <div className="flex flex-col gap-2 py-1">
-                    <p className="flex items-center gap-1.5 text-body font-semibold">Tonight · starts at {tonight.goes_live_at}</p>
+                    {/* Planning before the day (user decision 2027-01-01): the date, and where Start the jam will be. */}
+                    <p className="flex items-center gap-1.5 text-body font-semibold">
+                        {sheet.plan !== null ? jamDate(sheet.starts_on) : 'Tonight'} · starts at {tonight.goes_live_at}
+                    </p>
+                    {sheet.plan !== null ? <p className="text-detail opacity-75">Start the jam shows here on the day.</p> : null}
                     {sheet.abilities.start_jam ? <StartTheJam sheet={sheet} write={write} offerUndo={offerUndo} /> : null}
                 </div>
             )}
@@ -359,7 +363,7 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
     );
 }
 
-function rowNote(set: SheetSet, tonight: SetTonight, day: JamSheet['day_word']): string {
+function rowNote(set: SheetSet, tonight: SetTonight): string {
     const played = set.songs.filter((song) => song.played_at !== null).length;
     const songs = `${set.songs.length} ${set.songs.length === 1 ? 'song' : 'songs'}`;
 
@@ -369,7 +373,7 @@ function rowNote(set: SheetSet, tonight: SetTonight, day: JamSheet['day_word']):
         case 'played':
             return played > 0 ? `${set.owner.name} · ${played} played` : `${set.owner.name} · played`;
         case 'skipped':
-            return `Skipped ${day}`;
+            return 'Skipped';
         default:
             return `${set.owner.name} · ${songs}`;
     }
@@ -378,7 +382,7 @@ function rowNote(set: SheetSet, tonight: SetTonight, day: JamSheet['day_word']):
 /**
  * The running order, for everyone to see (the run sheet, agreed 2026-12-25, mock-up
  * https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA). Tapping a set unfolds it in place, with no menus:
- * for the host and admins its tools as plain words (Put on now · ↑ Up · ↓ Down · Aim at · Not tonight ·
+ * for the host and admins its tools as plain words (Put on now · ↑ Up · ↓ Down · Aim at · Skip ·
  * Sheet ›), each with Undo; then its songs with who's on them in plain words, and what it needs. Folded,
  * the host sees who isn't coming (red, definite), who isn't in yet (grey) and how many parts are needed.
  * The set on now sits above the list, so it isn't in it.
@@ -391,7 +395,7 @@ const moveButton =
 
 /**
  * On the run sheet (agreed 2026-12-27, mock-up https://claude.ai/artifact/2LdmcJMAfc3CB3XAToSw8v)
- * the list folds away Played and Not tonight, ends Still to come with `afterToCome` ("+ Start a new
+ * the list folds away Played and Skipped, ends Still to come with `afterToCome` ("+ Start a new
  * set"), shows `inPlace` (a set just started, with its songs) in its place in the order, and leaves
  * the finish time to the foot of the page.
  */
@@ -414,6 +418,8 @@ export function RunningOrderList({
     // One set unfolded at a time.
     const [unfoldedSetId, setUnfoldedSetId] = useState<number | null>(null);
     const canArrange = sheet.abilities.arrange;
+    // Moving and skipping sets works any day before the jam finishes (user decision 2027-01-01).
+    const canPlan = sheet.abilities.plan;
     const canAim = sheet.abilities.aim;
     const isLive = sheet.status === 'in_session';
     const timings = timingsBySet(sheet);
@@ -432,8 +438,6 @@ export function RunningOrderList({
     const notGoingRows = active.filter(({ set }) => notGoing.has(set.id));
     // "Not going" before the jam, "Not coming" once check-in opens (agreed 2026-12-28).
     const word = goingWord(sheet);
-    // "Not tonight", or "Not today" for a jam in the day (agreed 2026-12-28).
-    const notDay = `Not ${sheet.day_word}`;
     const order = shown.map(({ set }) => set.id);
     // Sets slide to their new places, and the one moved glows (agreed 2026-12-24).
     const [lastMovedId, setLastMovedId] = useState<number | null>(null);
@@ -456,7 +460,7 @@ export function RunningOrderList({
         const name = going[index]?.set.name ?? 'The set';
 
         void write({ kind: 'order', setIds: next }).then((answer) => {
-            const place = answer?.sheet.tonight?.sets.find((set) => set.set_id === moved)?.place;
+            const place = (answer?.sheet.tonight ?? answer?.sheet.plan)?.sets.find((set) => set.set_id === moved)?.place;
 
             if (answer) {
                 offerUndo({
@@ -485,10 +489,11 @@ export function RunningOrderList({
         });
     };
 
-    const notTonight = (set: SheetSet) => {
+    // Skip ("Not tonight" until 2027-01-01): a word that reads the same on any day.
+    const skip = (set: SheetSet) => {
         setUnfoldedSetId(null);
         void write({ kind: 'skip-set', setId: set.id }).then(
-            (answer) => answer && offerUndo({ message: `${set.name} not ${sheet.day_word}`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
+            (answer) => answer && offerUndo({ message: `Skipped ${set.name}`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
         );
     };
 
@@ -521,7 +526,7 @@ export function RunningOrderList({
         { label: 'To play', rows: going.filter(({ tonight }) => tonight.state === 'to_come') },
         { label: `Not ${word}`, rows: notGoingRows },
         { label: 'Played', rows: played },
-        { label: notDay, rows: skipped },
+        { label: 'Skipped', rows: skipped },
     ];
 
     // A free jam is on the stage, not in the running order: it shows above it (agreed 2026-12-24).
@@ -567,14 +572,14 @@ export function RunningOrderList({
                     Not played
                 </button>
             ) : null,
-            canArrange && tonight.state === 'skipped' ? (
+            canPlan && tonight.state === 'skipped' ? (
                 <button key="bring-back" type="button" className={paperWord} onClick={() => bringBack(set)}>
                     Bring back
                 </button>
             ) : null,
-            canArrange && isActive ? (
-                <button key="not-tonight" type="button" className={paperWord} onClick={() => notTonight(set)}>
-                    Not {sheet.day_word}
+            canPlan && isActive ? (
+                <button key="skip" type="button" className={paperWord} onClick={() => skip(set)}>
+                    Skip
                 </button>
             ) : null,
             canAim && isActive ? (
@@ -647,7 +652,7 @@ export function RunningOrderList({
                                 {set.owner.name}
                             </span>
                         ) : (
-                            <span className="text-detail opacity-75">{rowNote(set, tonight, sheet.day_word)}</span>
+                            <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>
                         )}
                         {detail ? <ChangingDetail facts={detail} /> : null}
                         {forYou ? (
@@ -686,7 +691,7 @@ export function RunningOrderList({
                                 className={cn('size-5 opacity-75 transition-transform motion-reduce:transition-none', isUnfolded && 'rotate-180')}
                             />
                         </button>
-                        {canArrange && isToCome && !isNotGoing ? (
+                        {canPlan && isToCome && !isNotGoing ? (
                             // On the row, so moving a set doesn't mean unfolding it (agreed 2026-12-26).
                             <>
                                 <button
@@ -757,7 +762,7 @@ export function RunningOrderList({
                     </>
                 ) : null}
                 {sections.flatMap(({ label, rows }) => {
-                    const isPast = label === 'Played' || label === notDay;
+                    const isPast = label === 'Played' || label === 'Skipped';
                     const extras =
                         label === 'To play'
                             ? [
@@ -825,7 +830,9 @@ export function RunningOrderList({
                             className="mt-2 flex min-h-9 items-end justify-between gap-3 pb-0.5 text-body font-bold text-desk-muted first:mt-0"
                         >
                             <span aria-hidden="true">{label === `Not ${word}` ? `${label} · ${rows.length}` : label}</span>
-                            {label === 'To play' && hasTimes ? <span className="text-detail font-normal">Times are estimates</span> : null}
+                            {label === 'To play' && hasTimes ? (
+                                <span className="text-detail font-normal">{isLive ? 'Times are estimates' : 'Times if we start on time'}</span>
+                            ) : null}
                         </li>,
                         ...rows.map(row),
                         ...extras,
@@ -1115,7 +1122,7 @@ function FreeJam({
 
 /**
  * A set unfolded in place in the running order: its tools as plain words, then its songs (still to
- * come, or all of them once it's played or not tonight) with who's on them in plain words, and what it
+ * come, or all of them once it's played or skipped) with who's on them in plain words, and what it
  * needs. Who's on isn't part notes here, so nothing looks like it changes who plays: that's the sheet.
  */
 function Unfolded({

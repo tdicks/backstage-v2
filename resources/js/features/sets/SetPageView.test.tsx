@@ -130,10 +130,12 @@ function fridayJam(sets: SheetSet[]): JamSheet {
             reopen_jam: false,
             move_on: false,
             arrange: false,
+            plan: false,
             aim: false,
         },
         timings: null,
         tonight: null,
+        plan: null,
         sets,
     };
 }
@@ -446,10 +448,12 @@ describe('Taking a set off its jam', () => {
                 reopen_jam: false,
                 move_on: false,
                 arrange: false,
+                plan: false,
                 aim: false,
             },
             timings: null,
             tonight: null,
+            plan: null,
             sets: [set],
         };
         let current = set;

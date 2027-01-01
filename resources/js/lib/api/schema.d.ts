@@ -2267,9 +2267,29 @@ export interface components {
                 reopen_jam: boolean;
                 move_on: boolean;
                 arrange: boolean;
+                plan: boolean;
                 aim: boolean;
             };
             tonight: {
+                goes_live_at: string;
+                is_due: boolean;
+                now: {
+                    set_id: number;
+                    set_song_id: number | null;
+                    since: string | null;
+                } | null;
+                free_jam: {
+                    name: string | null;
+                    since: string;
+                } | null;
+                sets: {
+                    set_id: number;
+                    /** @enum {string} */
+                    state: "on_now" | "to_come" | "played" | "skipped";
+                    place: number | null;
+                }[];
+            } | null;
+            plan: {
                 goes_live_at: string;
                 is_due: boolean;
                 now: {

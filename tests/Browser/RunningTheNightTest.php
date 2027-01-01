@@ -348,3 +348,33 @@ it('waits for the host to start the jam, asking once its start time has passed (
 
     expect($jam->fresh()->status)->toBe(JamStatus::InSession);
 });
+
+it('opens the run sheet from the jam’s cog on any upcoming jam, to move and skip sets in advance (user decision 2027-01-01)', function (): void {
+    $host = User::factory()->create();
+    $jam = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => today()->addWeeks(2)->toDateString(), 'start_time' => '20:00', 'host_person_id' => $host->person->id]);
+    $early = Set::factory()->for($jam)->create(['name' => 'Early doors', 'position' => 1]);
+    $late = Set::factory()->for($jam)->create(['name' => 'Late one', 'position' => 2]);
+    SetSong::factory()->for($early)->create(['position' => 1]);
+    SetSong::factory()->for($late)->create(['position' => 1]);
+    $this->actingAs($host);
+
+    $page = visit("/jams/{$jam->id}")->on()->mobile()
+        ->assertDontSee('Run sheet')
+        ->click('button[aria-label="Jam options"]')
+        ->assertSee('Running order and timings · 2 sets')
+        ->click('Run sheet')
+        ->assertSee('starts at 20:00')
+        ->assertSee('Start the jam shows here on the day.')
+        ->assertSee('Times if we start on time')
+        ->assertDontSee('Start the jam →');
+    $page->screenshot(filename: 'run-sheet-planning');
+    $page->click('button[aria-label="Move Late one up"]')
+        ->assertSee('Late one moved to 1st');
+    expect($late->fresh()->running_order)->toBe(1)->and($early->fresh()->running_order)->toBe(2);
+
+    $page->click('[role="dialog"] button[aria-label="Early doors"]')
+        ->click('[role="dialog"] button:text-is("Skip")')
+        ->assertSee('Skipped Early doors')
+        ->assertNoJavaScriptErrors();
+    expect($early->fresh()->skipped_at)->not->toBeNull();
+});

@@ -316,6 +316,45 @@ describe('the running order', function (): void {
     });
 });
 
+describe('planning the order before the day (user decision 2027-01-01)', function (): void {
+    it('lets the host and admins move and skip sets on any upcoming jam, with the order in `plan` for them alone', function (): void {
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo, 'early' => $early, 'heavy' => $heavy] = tonightJam(JamStatus::Upcoming);
+        $jam->forceFill(['starts_on' => today((string) config('app.jam_timezone'))->addWeeks(2)->toDateString()])->save();
+
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))
+            ->assertOk()
+            ->assertJsonPath('data.tonight', null)
+            ->assertJsonPath('data.plan.sets.*.set_id', [$early->id, $heavy->id])
+            ->assertJsonPath('data.abilities.plan', true)
+            ->assertJsonPath('data.abilities.arrange', false);
+        $this->actingAs($jo)->getJson(route('api.v1.jams.show', $jam))
+            ->assertOk()
+            ->assertJsonPath('data.plan', null)
+            ->assertJsonPath('data.abilities.plan', false);
+
+        $this->actingAs($host)->putJson(route('api.v1.tonight.running-order', $jam), ['set_ids' => [$heavy->id, $early->id]])
+            ->assertOk()
+            ->assertJsonPath('data.plan.sets.*.set_id', [$heavy->id, $early->id])
+            ->assertJsonPath('data.plan.sets.0.place', 1);
+        $this->actingAs($host)->putJson(route('api.v1.tonight.skip-set', [$jam, $early]))
+            ->assertOk()
+            ->assertJsonPath('data.plan.sets.1.state', 'skipped');
+        $this->actingAs($host)->deleteJson(route('api.v1.tonight.bring-back', [$jam, $early]))->assertOk();
+
+        // Putting a set on now, and everything else about the night, waits for the day.
+        $this->actingAs($host)->postJson(route('api.v1.tonight.on-now', [$jam, $early]))->assertForbidden();
+        $this->actingAs($jo)->putJson(route('api.v1.tonight.running-order', $jam), ['set_ids' => [$early->id, $heavy->id]])->assertForbidden();
+        $this->actingAs($jo)->putJson(route('api.v1.tonight.skip-set', [$jam, $early]))->assertForbidden();
+    });
+
+    it('stops planning once the jam has finished', function (): void {
+        ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy] = tonightJam(JamStatus::Finished);
+
+        $this->actingAs($host)->putJson(route('api.v1.tonight.running-order', $jam), ['set_ids' => [$heavy->id, $early->id]])->assertForbidden();
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->assertJsonPath('data.plan', null)->assertJsonPath('data.abilities.plan', false);
+    });
+});
+
 describe('not played', function (): void {
     it('puts a played set back in line after the set on now, and Undo puts everything back', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy, 'first' => $first, 'second' => $second, 'third' => $third] = tonightJam();

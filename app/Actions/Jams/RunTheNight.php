@@ -243,7 +243,7 @@ class RunTheNight
      */
     public function arrange(User $user, Jam $jam, array $setIds, bool $correcting = false): Jam
     {
-        Gate::forUser($user)->authorize($correcting ? 'update' : 'arrange', $jam);
+        Gate::forUser($user)->authorize($correcting ? 'update' : 'plan', $jam);
         $this->saveOrder($jam, $setIds);
 
         return $jam;
@@ -290,10 +290,10 @@ class RunTheNight
         return $jam->unsetRelation('sets');
     }
 
-    /** Skip tonight (v1's Postponed): its songs stay unplayed until it's brought back. */
+    /** Skip (v1's Postponed; "Not tonight" until 2027-01-01): its songs stay unplayed until it's brought back. Any day before the jam finishes. */
     public function skipSet(User $user, Jam $jam, Set $set, bool $skipped): Jam
     {
-        Gate::forUser($user)->authorize('arrange', $jam);
+        Gate::forUser($user)->authorize('plan', $jam);
         $this->setOn($jam, $set->id)->forceFill(['skipped_at' => $skipped ? now() : null])->save();
 
         return $jam;

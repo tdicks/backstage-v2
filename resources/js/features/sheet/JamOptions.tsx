@@ -1,11 +1,12 @@
 import { useId, useState } from 'react';
-import { rowList } from '@/components/Row';
+import { rowList, rowTap, RowSign, RowWords } from '@/components/Row';
 import { dateTimeClass, fieldClass, labelClass, OptionRow, SavePair, SwitchRow } from '@/components/OptionRows';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { jamDate, timeSpan } from '@/lib/dates';
 import { useUpdateJam, type JamChanges, type JamSheet } from './queries';
 import { DisplayPicker } from './DisplayPicker';
+import { useOpenRunningOrder } from './LiveView';
 import { VenuePicker } from './VenuePicker';
 
 type JamRow = 'text' | 'when' | 'venue' | 'display';
@@ -20,6 +21,23 @@ export const usualStartTime = '18:00';
  * Live display picks the screen by the stage that shows the jam (agreed 2026-12-26); only admins
  * change jams, so only they see it. Nothing opens a picker until it's tapped. Every change has Undo.
  */
+/**
+ * The first row under the cog, for the host and admins on any jam that hasn't finished (user
+ * decision 2027-01-01, mock-up https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ): it opens the run
+ * sheet, to plan the order and timings in advance. Named as the page it opens.
+ */
+function RunSheetRow({ sheet }: { sheet: JamSheet }) {
+    const openRunSheet = useOpenRunningOrder();
+    const count = (sheet.tonight ?? sheet.plan)?.sets.length ?? sheet.sets.length;
+
+    return (
+        <button type="button" onClick={() => openRunSheet(sheet.id)} className={rowTap}>
+            <RowWords title="Run sheet" detail={`Running order and timings · ${count} ${count === 1 ? 'set' : 'sets'}`} isCut />
+            <RowSign kind="page" />
+        </button>
+    );
+}
+
 export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: () => void }) {
     const { offerUndo, tell } = useUndo();
     const updateJam = useUpdateJam(sheet.id, tell);
@@ -54,70 +72,77 @@ export function JamOptions({ sheet, onDelete }: { sheet: JamSheet; onDelete?: ()
 
     return (
         <div role="group" aria-label={`${sheet.name} options`} className={cn('line-open mt-1 border-t border-dashed border-rule', rowList)}>
-            <OptionRow
-                label="Name and description"
-                detail={[sheet.name, sheet.description ?? 'No description'].join(' · ')}
-                isOpen={openRow === 'text'}
-                onClick={() => toggleRow('text')}
-            >
-                <TextForm
-                    sheet={sheet}
-                    onCancel={() => setOpenRow(null)}
-                    onSave={(changes) => {
-                        setOpenRow(null);
-                        save(changes, changes.name ? `Renamed the jam ${changes.name}` : 'Saved the description');
-                    }}
-                />
-            </OptionRow>
-            <OptionRow
-                label="When"
-                detail={`${jamDate(sheet.starts_on)} · ${sheet.start_time ? timeSpan(sheet.start_time, sheet.end_time) : 'no start time'}`}
-                isOpen={openRow === 'when'}
-                onClick={() => toggleRow('when')}
-            >
-                <WhenForm
-                    sheet={sheet}
-                    onCancel={() => setOpenRow(null)}
-                    onSave={(changes) => {
-                        setOpenRow(null);
-                        save(changes, 'Changed the jam’s time');
-                    }}
-                />
-            </OptionRow>
-            <OptionRow label="Venue" detail={sheet.venue?.name ?? 'None'} isOpen={openRow === 'venue'} onClick={() => toggleRow('venue')}>
-                <span id={venueLabelId} className="sr-only">
-                    Venue
-                </span>
-                <VenuePicker
-                    labelId={venueLabelId}
-                    venueId={sheet.venue?.id ?? null}
-                    onChange={(venueId) => {
-                        setOpenRow(null);
-                        save({ venue_id: venueId }, venueId === null ? 'Took the venue off' : 'Changed the venue');
-                    }}
-                />
-            </OptionRow>
-            <OptionRow label="Live display" detail={sheet.display?.name ?? 'None'} isOpen={openRow === 'display'} onClick={() => toggleRow('display')}>
-                <span id={displayLabelId} className="sr-only">
-                    Which screen shows this jam?
-                </span>
-                <DisplayPicker
-                    labelId={displayLabelId}
-                    displayId={sheet.display?.id ?? null}
-                    onChange={(displayId) => {
-                        setOpenRow(null);
-                        save({ display_id: displayId }, displayId === null ? 'No display for this jam' : 'Changed the live display');
-                    }}
-                />
-            </OptionRow>
-            {isFinished ? null : (
-                <SwitchRow
-                    label="Sign-ups"
-                    detail={sheet.is_taking_names ? 'Open' : 'Closed'}
-                    isOn={sheet.is_taking_names}
-                    onToggle={() => save({ is_taking_names: !sheet.is_taking_names }, sheet.is_taking_names ? 'Closed sign-ups' : 'Sign-ups open again')}
-                />
-            )}
+            {sheet.abilities.plan ? <RunSheetRow sheet={sheet} /> : null}
+            {sheet.abilities.update ? (
+                <>
+                    <OptionRow
+                        label="Name and description"
+                        detail={[sheet.name, sheet.description ?? 'No description'].join(' · ')}
+                        isOpen={openRow === 'text'}
+                        onClick={() => toggleRow('text')}
+                    >
+                        <TextForm
+                            sheet={sheet}
+                            onCancel={() => setOpenRow(null)}
+                            onSave={(changes) => {
+                                setOpenRow(null);
+                                save(changes, changes.name ? `Renamed the jam ${changes.name}` : 'Saved the description');
+                            }}
+                        />
+                    </OptionRow>
+                    <OptionRow
+                        label="When"
+                        detail={`${jamDate(sheet.starts_on)} · ${sheet.start_time ? timeSpan(sheet.start_time, sheet.end_time) : 'no start time'}`}
+                        isOpen={openRow === 'when'}
+                        onClick={() => toggleRow('when')}
+                    >
+                        <WhenForm
+                            sheet={sheet}
+                            onCancel={() => setOpenRow(null)}
+                            onSave={(changes) => {
+                                setOpenRow(null);
+                                save(changes, 'Changed the jam’s time');
+                            }}
+                        />
+                    </OptionRow>
+                    <OptionRow label="Venue" detail={sheet.venue?.name ?? 'None'} isOpen={openRow === 'venue'} onClick={() => toggleRow('venue')}>
+                        <span id={venueLabelId} className="sr-only">
+                            Venue
+                        </span>
+                        <VenuePicker
+                            labelId={venueLabelId}
+                            venueId={sheet.venue?.id ?? null}
+                            onChange={(venueId) => {
+                                setOpenRow(null);
+                                save({ venue_id: venueId }, venueId === null ? 'Took the venue off' : 'Changed the venue');
+                            }}
+                        />
+                    </OptionRow>
+                    <OptionRow label="Live display" detail={sheet.display?.name ?? 'None'} isOpen={openRow === 'display'} onClick={() => toggleRow('display')}>
+                        <span id={displayLabelId} className="sr-only">
+                            Which screen shows this jam?
+                        </span>
+                        <DisplayPicker
+                            labelId={displayLabelId}
+                            displayId={sheet.display?.id ?? null}
+                            onChange={(displayId) => {
+                                setOpenRow(null);
+                                save({ display_id: displayId }, displayId === null ? 'No display for this jam' : 'Changed the live display');
+                            }}
+                        />
+                    </OptionRow>
+                    {isFinished ? null : (
+                        <SwitchRow
+                            label="Sign-ups"
+                            detail={sheet.is_taking_names ? 'Open' : 'Closed'}
+                            isOn={sheet.is_taking_names}
+                            onToggle={() =>
+                                save({ is_taking_names: !sheet.is_taking_names }, sheet.is_taking_names ? 'Closed sign-ups' : 'Sign-ups open again')
+                            }
+                        />
+                    )}
+                </>
+            ) : null}
             {onDelete ? (
                 <div className="flex justify-end pt-1">
                     <button

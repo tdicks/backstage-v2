@@ -69,7 +69,8 @@ export function JamHeader({ sheet, tonightLine, children }: { sheet: JamSheet; t
     const tips = usePageTips('jam', { isPaused: isLive });
     const away = sheet.status === 'upcoming' ? daysAway(sheet.starts_on) : null;
     const host = sheet.host ? (sheet.host.kind === 'you' ? 'you' : sheet.host.name) : null;
-    const hasOptions = canChange || sheet.abilities.delete;
+    // A host who isn't an admin gets the cog for the Run sheet row alone (user decision 2027-01-01).
+    const hasOptions = canChange || sheet.abilities.delete || sheet.abilities.plan;
     // The same line as any other day, with the song on now added (agreed 2026-12-25): tapping it goes to the song.
     const nowSongId = sheet.tonight?.now?.set_song_id;
     const songOnNow = nowSongId === undefined ? null : (sheet.sets.flatMap((set) => set.songs).find((song) => song.id === nowSongId) ?? null);

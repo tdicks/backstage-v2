@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { meQueryOptions } from '@/features/auth/queries';
 import { cornerAction } from '@/components/CornerAction';
 import { cn } from '@/lib/cn';
+import { jamDate } from '@/lib/dates';
 import { LiveSheetProvider } from './liveSheet';
 import { FinishLine, goToSetEvent, NowStrip, primary, RunningOrderList, useNight } from './NowStrip';
 import { FinishJam } from './FinishJam';
@@ -163,7 +164,7 @@ function OpenRunningOrder({ jamId }: { jamId: number }) {
         return sheet ? <GoToLiveJam jamId={jamId} /> : null;
     }
 
-    const view = <RunningOrderView sheet={sheet} onClose={close} onGoToSet={goToSet} />;
+    const view = <RunningOrderView sheet={asNight(sheet)} onClose={close} onGoToSet={goToSet} />;
 
     return isOnItsPage ? (
         view
@@ -172,6 +173,14 @@ function OpenRunningOrder({ jamId }: { jamId: number }) {
             {view}
         </LiveSheetProvider>
     );
+}
+
+/**
+ * Before the jam's day the host and admins plan with the same run sheet (user decision 2027-01-01):
+ * the sheet's `plan` stands in for `tonight`, which stays empty so the jam page looks as it did.
+ */
+export function asNight(sheet: JamSheet): JamSheet {
+    return sheet.tonight === null && sheet.plan !== null ? { ...sheet, tonight: sheet.plan } : sheet;
 }
 
 /** Members who reach the run sheet's address (an old link, or before the sheet loaded) go to the jam page instead. */
@@ -223,7 +232,12 @@ export function RunningOrderView({ sheet, onClose, onGoToSet }: { sheet: JamShee
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    const status = sheet.status === 'in_session' ? 'on now' : sheet.status === 'finished' ? 'finished' : `starts at ${sheet.tonight?.goes_live_at ?? ''}`;
+    const status =
+        sheet.status === 'in_session'
+            ? 'on now'
+            : sheet.status === 'finished'
+              ? 'finished'
+              : `${sheet.plan !== null ? `${jamDate(sheet.starts_on)} · ` : ''}starts at ${sheet.tonight?.goes_live_at ?? ''}`;
     // The host and admins (who arrange it) run the night from it; everyone else follows along (agreed 2026-12-25).
     const title = 'Run sheet';
 
@@ -311,7 +325,7 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
     }
 
     const { set, song, since } = stage;
-    const canArrange = sheet.abilities.arrange;
+    const canPlan = sheet.abilities.plan;
     const canMoveOn = sheet.abilities.move_on;
     const putBack = () => void write({ kind: 'back-on-stage', setId: set.id, since });
     // Finished: it's played as it stands. Off stage: it'll be back later, ticks kept (agreed 2026-12-25).
@@ -329,20 +343,18 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
                 Off stage
             </button>
         ) : null,
-        canArrange ? (
+        canPlan ? (
             <button
-                key="not-tonight"
+                key="skip"
                 type="button"
                 className={runSheetWord}
                 onClick={() =>
                     void write({ kind: 'skip-set', setId: set.id }).then(
-                        (answer) =>
-                            answer &&
-                            offerUndo({ message: `${set.name} not ${sheet.day_word}`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
+                        (answer) => answer && offerUndo({ message: `Skipped ${set.name}`, onUndo: () => void write({ kind: 'bring-back', setId: set.id }) }),
                     )
                 }
             >
-                Not {sheet.day_word}
+                Skip
             </button>
         ) : null,
         onGoToSet ? (

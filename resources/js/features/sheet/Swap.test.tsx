@@ -116,10 +116,12 @@ function sheetWith(sets: SheetSet[]): JamSheet {
             reopen_jam: false,
             move_on: false,
             arrange: false,
+            plan: false,
             aim: false,
         },
         timings: null,
         tonight: null,
+        plan: null,
         sets,
     };
 }

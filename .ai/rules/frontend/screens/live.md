@@ -60,6 +60,19 @@ Heavy hour played"), "Up first"/"Up next" and the set; whoever can move the jam 
 length and readiness and an amber "Start Heavy hour →" (Undo clears the stage again); everyone else
 sees "Sam · about 20:15", and the blue box counts the set's first song as next.
 
+## Planning before the day
+
+The run sheet opens on any upcoming jam for the host and admins (user decision 2027-01-01, mock-up
+https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ), from the first row under the jam's cog: "Run
+sheet" over "Running order and timings · 3 sets" (a host who isn't an admin gets the cog for this row
+alone). Members never see a running order before the night. The sheet's `plan` holds the order for
+them (`tonight` stays empty, so the jam page is unchanged; `asNight` swaps it in for the view). The
+stage box reads "Fri 8 Jan · starts at 20:00" and "Start the jam shows here on the day."; times read
+"Times if we start on time". ↑ ↓ and Skip are `plan` (any day until the jam finishes); Put on now,
+ticking and Not played stay `arrange` (the day). No notices when sets move or are skipped.
+"Not tonight" is **Skip** everywhere (user decision 2027-01-01): a word that reads the same on any
+day, pairing with the "Skipped" mark and Bring back; the heading is "Skipped · 1".
+
 ## A free jam
 
 A free jam (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQBZ3gMk9s): the host's

@@ -67,9 +67,11 @@ class JamSheetResource extends JsonResource
                 'reopen_jam' => $gate->allows('reopenJam', $this->resource),
                 'move_on' => $gate->allows('moveOn', $this->resource),
                 'arrange' => $gate->allows('arrange', $this->resource),
+                'plan' => $gate->allows('plan', $this->resource),
                 'aim' => $gate->allows('aim', $this->resource),
             ],
             'tonight' => $this->tonight(),
+            'plan' => $this->plan($request),
             // Estimated times (agreed 2026-12-24); who's missing and when they said they'd come only for the host and admins.
             'timings' => Timings::for($this->resource, $request->user() !== null && app(JamPolicy::class)->hosts($request->user(), $this->resource)),
             'door' => $this->door($request),
@@ -92,6 +94,31 @@ class JamSheetResource extends JsonResource
         if ($this->status !== JamStatus::InSession && ! $isTheDay) {
             return null;
         }
+
+        return $this->night();
+    }
+
+    /**
+     * The running order before the jam's day, for the host and admins only (user decision
+     * 2027-01-01): the run sheet opens on any upcoming jam to plan the order. Members never see an
+     * order before the night. Shaped like `tonight`, with nothing on stage.
+     *
+     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
+     */
+    private function plan(Request $request): ?array
+    {
+        if ($this->status !== JamStatus::Upcoming || RunningOrder::isTheDay($this->resource) || ! Gate::forUser($request->user())->allows('plan', $this->resource)) {
+            return null;
+        }
+
+        return $this->night();
+    }
+
+    /**
+     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}
+     */
+    private function night(): array
+    {
 
         // The set on stage, and the song on now in it (none once every song is ticked, agreed 2026-12-25).
         $onStage = RunningOrder::onStage($this->resource);

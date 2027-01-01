@@ -130,10 +130,12 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
             reopen_jam: false,
             move_on: true,
             arrange: false,
+            plan: false,
             aim: false,
             ...overrides,
         },
         timings: null,
+        plan: null,
         tonight: {
             goes_live_at: '20:00',
             is_due: false,
@@ -190,7 +192,7 @@ function liveSheetWithMoreToCome(overrides: Partial<JamSheet['abilities']> = {})
 
 describe("The host's pen (agreed 2026-12-25)", () => {
     it('shows marks only on the jam page while the jam is on: songs are ticked off in the run sheet (agreed 2026-12-25)', async () => {
-        await renderSheet(liveSheetWithMoreToCome({ arrange: true }));
+        await renderSheet(liveSheetWithMoreToCome({ arrange: true, plan: true }));
 
         expect(screen.queryByRole('button', { name: /^(Tick off|Untick) / })).not.toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Enter Sandman' }).closest('li')).toHaveTextContent('Played');
@@ -228,7 +230,7 @@ describe('The Now strip', () => {
     });
 
     it('says Run sheet for the host and admins, and the last set is the last set', async () => {
-        const sheet = liveSheet({ arrange: true });
+        const sheet = liveSheet({ arrange: true, plan: true });
         sheet.tonight = {
             ...sheet.tonight!,
             sets: [
@@ -256,7 +258,7 @@ describe('The Now strip', () => {
     });
 
     it('starts a set from the run sheet, stays on it, and adds songs there (agreed 2026-12-27)', async () => {
-        const sheet = liveSheetWithMoreToCome({ arrange: true, start_set: true });
+        const sheet = liveSheetWithMoreToCome({ arrange: true, plan: true, start_set: true });
         const started = set(5, 'Soul corner', []);
         const ace = { id: 1050, title: 'Ace of Spades', artist: 'Motörhead', is_standard: false, parts: ['Vocals', 'Bass', 'Drums'] };
         const calls = fakeApi((call) => {
@@ -309,7 +311,7 @@ describe('The Now strip', () => {
     });
 
     it('lays the run sheet out as Stage, Order and People, with who is on songs to come and not here first (agreed 2026-12-27)', async () => {
-        const sheet = liveSheetWithMoreToCome({ arrange: true, check_in_others: true, write_in_guest: false, finish_jam: true });
+        const sheet = liveSheetWithMoreToCome({ arrange: true, plan: true, check_in_others: true, write_in_guest: false, finish_jam: true });
         sheet.door = { here: [{ person: { ...you, is_here: true }, at: '19:40' }], going: [jo] };
         sheet.sets
             .flatMap((each) => each.songs)
@@ -341,7 +343,7 @@ describe('The Now strip', () => {
     });
 
     it("manages a song's parts from the run sheet, as on the sheet, on any set (agreed 2026-12-27)", async () => {
-        const sheet = liveSheetWithMoreToCome({ arrange: true });
+        const sheet = liveSheetWithMoreToCome({ arrange: true, plan: true });
         sheet.sets.forEach((each) => (each.abilities.manage = true));
         const calls = fakeApi((call) => (call.method === 'DELETE' ? new Response(null, { status: 204 }) : json(200, { data: sheet })));
         await renderSheet(sheet);
@@ -364,7 +366,7 @@ describe('The Now strip', () => {
     });
 
     it('ticks off the song on now with the big button in the run sheet, and Undo takes the tick off (agreed 2026-12-25)', async () => {
-        const sheet = liveSheetWithMoreToCome({ arrange: true });
+        const sheet = liveSheetWithMoreToCome({ arrange: true, plan: true });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheet : sheet.sets[0] }));
         await renderSheet(sheet);
 
@@ -378,7 +380,7 @@ describe('The Now strip', () => {
     });
 
     it('shows the set on now in the run sheet with a tick circle per song, and no Next song, Skip or End set (agreed 2026-12-25)', async () => {
-        const sheet = liveSheetWithMoreToCome({ arrange: true });
+        const sheet = liveSheetWithMoreToCome({ arrange: true, plan: true });
         const calls = fakeApi((call) => json(200, { data: call.method === 'GET' ? sheet : sheet.sets[0] }));
         await renderSheet(sheet);
 
@@ -409,20 +411,20 @@ describe('The Now strip', () => {
     });
 
     it('lets the host take the set on now off for tonight from its unfolded tools', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true }) }));
-        await renderSheet(liveSheet({ arrange: true }));
+        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true, plan: true }) }));
+        await renderSheet(liveSheet({ arrange: true, plan: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const onNow = within(await screen.findByRole('dialog', { name: 'Run sheet' })).getByRole('region', { name: 'On stage: Heavy hour' });
         await userEvent.click(within(onNow).getByRole('button', { expanded: false }));
-        await userEvent.click(within(onNow).getByRole('button', { name: 'Not tonight' }));
-        expect(await screen.findByText('Heavy hour not tonight')).toBeInTheDocument();
+        await userEvent.click(within(onNow).getByRole('button', { name: 'Skip' }));
+        expect(await screen.findByText('Skipped Heavy hour')).toBeInTheDocument();
 
         expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/sets/1/skipped']);
     });
 
     it('keeps an all-ticked set on stage until the host says Finished, with Undo (agreed 2026-12-25)', async () => {
-        const sheet = liveSheet({ arrange: true });
+        const sheet = liveSheet({ arrange: true, plan: true });
         sheet.sets[0]!.songs = sheet.sets[0]!.songs.map((song) => ({ ...song, played_at: '2027-01-15T21:40:00Z' }));
         sheet.tonight!.now = { set_id: 1, set_song_id: null, since: '2027-01-15T21:00:00Z' };
         const calls = fakeApi(() => json(200, { data: sheet }));
@@ -443,8 +445,8 @@ describe('The Now strip', () => {
     });
 
     it('lets the host take the set on stage off to come back later, or finish it early', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true }) }));
-        await renderSheet(liveSheet({ arrange: true }));
+        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true, plan: true }) }));
+        await renderSheet(liveSheet({ arrange: true, plan: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const onStage = within(await screen.findByRole('dialog', { name: 'Run sheet' })).getByRole('region', { name: 'On stage: Heavy hour' });
@@ -454,7 +456,7 @@ describe('The Now strip', () => {
             within(tools)
                 .getAllByRole('button')
                 .map((button) => button.textContent),
-        ).toEqual(['Finished', 'Off stage', 'Not tonight', 'Sheet']);
+        ).toEqual(['Finished', 'Off stage', 'Skip', 'Sheet']);
 
         await userEvent.click(within(tools).getByRole('button', { name: 'Off stage' }));
         expect(await screen.findByText('Heavy hour off stage')).toBeInTheDocument();
@@ -501,21 +503,21 @@ describe('The Now strip', () => {
     });
 
     it('lets the host move a set in the running order without touching the sheet', async () => {
-        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true, aim: false }) }));
-        await renderSheet(liveSheet({ arrange: true, aim: false }));
+        const calls = fakeApi(() => json(200, { data: liveSheet({ arrange: true, plan: true, aim: false }) }));
+        await renderSheet(liveSheet({ arrange: true, plan: true, aim: false }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const order = screen.getByRole('list', { name: 'Running order' });
         // No menus: the set's tools unfold in place under it (agreed 2026-12-25).
-        expect(within(order).queryByRole('button', { name: 'Not tonight' })).not.toBeInTheDocument();
+        expect(within(order).queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
         await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
-        await userEvent.click(within(order).getByRole('button', { name: 'Not tonight' }));
+        await userEvent.click(within(order).getByRole('button', { name: 'Skip' }));
 
         expect(writes(calls)).toEqual(['PUT /api/v1/jams/3/tonight/sets/2/skipped']);
     });
 
-    it('says Not today, not Not tonight, for a jam in the day (agreed 2026-12-28)', async () => {
-        const daytime = { ...liveSheet({ arrange: true, aim: false }), start_time: '14:00', day_word: 'today' as const };
+    it('says Skip, which reads the same on any day, for a jam in the day too (user decision 2027-01-01)', async () => {
+        const daytime = { ...liveSheet({ arrange: true, plan: true, aim: false }), start_time: '14:00', day_word: 'today' as const };
         fakeApi(() => json(200, { data: daytime }));
         await renderSheet(daytime);
 
@@ -523,8 +525,8 @@ describe('The Now strip', () => {
         const order = screen.getByRole('list', { name: 'Running order' });
         await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
 
-        expect(within(order).getByRole('button', { name: 'Not today' })).toBeInTheDocument();
-        expect(within(order).queryByRole('button', { name: 'Not tonight' })).not.toBeInTheDocument();
+        expect(within(order).getByRole('button', { name: 'Skip' })).toBeInTheDocument();
+        expect(within(order).queryByRole('button', { name: 'Not today' })).not.toBeInTheDocument();
     });
 
     it('finishes the jam from the bottom of the sheet, listing what nobody ticked off', async () => {
@@ -618,7 +620,7 @@ describe('The Now strip', () => {
 
 /** Heavy hour has been played; Priya's set is on now. The host can reset Heavy hour. */
 function heavyHourPlayed(): JamSheet {
-    const sheet = liveSheet({ arrange: true, aim: false });
+    const sheet = liveSheet({ arrange: true, plan: true, aim: false });
     const [heavy, priyas] = sheet.sets as [SheetSet, SheetSet];
     heavy.abilities = { ...heavy.abilities, reset_played: true };
     heavy.songs = heavy.songs.map((played) => ({ ...played, played_at: '2027-01-15T21:40:00Z' }));
@@ -688,8 +690,8 @@ function timedSheet(abilities: Partial<JamSheet['abilities']>, priyas: Partial<S
 
 describe('Estimated times in the running order', () => {
     it('shows each set’s time, length and readiness, and whether it all fits before the end', async () => {
-        fakeApi(() => json(200, { data: timedSheet({ arrange: true, aim: true }) }));
-        await renderSheet(timedSheet({ arrange: true, aim: true }));
+        fakeApi(() => json(200, { data: timedSheet({ arrange: true, plan: true, aim: true }) }));
+        await renderSheet(timedSheet({ arrange: true, plan: true, aim: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });
@@ -724,7 +726,7 @@ describe('Estimated times in the running order', () => {
     });
 
     it('keeps a time for a set whose owner isn’t here yet, and says so (agreed 2026-12-28)', async () => {
-        const sheet = timedSheet({ arrange: true }, { is_owner_present: false, owner: 'expected' });
+        const sheet = timedSheet({ arrange: true, plan: true }, { is_owner_present: false, owner: 'expected' });
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
@@ -740,7 +742,7 @@ describe('Estimated times in the running order', () => {
     });
 
     it('moves a set whose owner said they aren’t going under Not coming once the jam is on, with no time or arrows (agreed 2026-12-28)', async () => {
-        const sheet = timedSheet({ arrange: true }, { starts_at: null, minutes: 0, is_owner_present: false, owner: 'not_going' });
+        const sheet = timedSheet({ arrange: true, plan: true }, { starts_at: null, minutes: 0, is_owner_present: false, owner: 'not_going' });
         fakeApi(() => json(200, { data: sheet }));
         await renderSheet(sheet);
 
@@ -766,8 +768,8 @@ describe('Estimated times in the running order', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         await userEvent.click(within(screen.getByRole('list', { name: 'Running order' })).getByRole('button', { name: "Priya's set" }));
         const options = screen.getByRole('group', { name: "Priya's set: tools" });
-        // Only aiming: without arrange there's no Not tonight or moving.
-        expect(within(options).queryByRole('button', { name: 'Not tonight' })).not.toBeInTheDocument();
+        // Only aiming: without plan there's no Skip or moving.
+        expect(within(options).queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
         expect(within(options).queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument();
         // "Aim for ⌄" opens the time among the tools (agreed 2026-12-27).
         expect(within(options).queryByLabelText('Aim at, hour')).not.toBeInTheDocument();
@@ -1166,7 +1168,7 @@ describe('The Live pill', () => {
 describe('The calmer running order (agreed 2026-12-24)', () => {
     it("unfolds a set in place to say who's on its songs still to come in plain words, and what it needs, one set at a time", async () => {
         const sheet = heavyHourPlayed();
-        sheet.abilities = { ...sheet.abilities, arrange: false };
+        sheet.abilities = { ...sheet.abilities, arrange: false, plan: false };
         sheet.tonight = {
             ...sheet.tonight!,
             now: null,
@@ -1242,8 +1244,8 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
     });
 
     it('moves a set up or down from arrows on its row, without unfolding it (agreed 2026-12-26)', async () => {
-        const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true }) }));
-        await renderSheet(emptyStage({ arrange: true }));
+        const calls = fakeApi(() => json(200, { data: emptyStage({ arrange: true, plan: true }) }));
+        await renderSheet(emptyStage({ arrange: true, plan: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });
@@ -1259,16 +1261,16 @@ describe('The calmer running order (agreed 2026-12-24)', () => {
         // Unfolded, the other tools are still there, without a second pair of arrows.
         await userEvent.click(within(order).getByRole('button', { name: "Priya's set" }));
         const tools = within(view).getByRole('group', { name: "Priya's set: tools" });
-        expect(within(tools).getByRole('button', { name: 'Not tonight' })).toBeInTheDocument();
+        expect(within(tools).getByRole('button', { name: 'Skip' })).toBeInTheDocument();
         expect(within(tools).queryByRole('button', { name: /^Move/ })).not.toBeInTheDocument();
     });
 
     it('moves the set the moment the arrow is tapped, before the answer, and puts it back if the save fails (agreed 2026-12-26)', async () => {
         let answer: (response: Response) => void = () => {};
         fakeApi((call) =>
-            call.method === 'PUT' ? new Promise<Response>((resolve) => (answer = resolve)) : json(200, { data: emptyStage({ arrange: true }) }),
+            call.method === 'PUT' ? new Promise<Response>((resolve) => (answer = resolve)) : json(200, { data: emptyStage({ arrange: true, plan: true }) }),
         );
-        await renderSheet(emptyStage({ arrange: true }));
+        await renderSheet(emptyStage({ arrange: true, plan: true }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Run sheet' }));
         const view = await screen.findByRole('dialog', { name: 'Run sheet' });

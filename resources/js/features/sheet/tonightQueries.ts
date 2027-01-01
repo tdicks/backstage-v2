@@ -107,6 +107,13 @@ async function send(jamId: number, write: TonightWrite): Promise<Answer> {
 
 /** The sheet with tonight's sets in a new order, their places handed out again in that order. */
 export function inNewOrder(sheet: JamSheet, setIds: number[]): JamSheet {
+    // Planning before the day (user decision 2027-01-01): the order lives in `plan`.
+    if (!sheet.tonight && sheet.plan) {
+        const planned = inNewOrder({ ...sheet, tonight: sheet.plan }, setIds);
+
+        return { ...sheet, plan: planned.tonight };
+    }
+
     if (!sheet.tonight) {
         return sheet;
     }

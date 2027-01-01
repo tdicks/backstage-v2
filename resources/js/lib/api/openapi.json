@@ -10635,6 +10635,9 @@
                             "arrange": {
                                 "type": "boolean"
                             },
+                            "plan": {
+                                "type": "boolean"
+                            },
                             "aim": {
                                 "type": "boolean"
                             }
@@ -10652,10 +10655,112 @@
                             "reopen_jam",
                             "move_on",
                             "arrange",
+                            "plan",
                             "aim"
                         ]
                     },
                     "tonight": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "goes_live_at": {
+                                "type": "string"
+                            },
+                            "is_due": {
+                                "type": "boolean"
+                            },
+                            "now": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "set_id": {
+                                        "type": "integer"
+                                    },
+                                    "set_song_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "since": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "set_id",
+                                    "set_song_id",
+                                    "since"
+                                ]
+                            },
+                            "free_jam": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "since": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "since"
+                                ]
+                            },
+                            "sets": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "set_id": {
+                                            "type": "integer"
+                                        },
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "on_now",
+                                                "to_come",
+                                                "played",
+                                                "skipped"
+                                            ]
+                                        },
+                                        "place": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "set_id",
+                                        "state",
+                                        "place"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "goes_live_at",
+                            "is_due",
+                            "now",
+                            "free_jam",
+                            "sets"
+                        ]
+                    },
+                    "plan": {
                         "type": [
                             "object",
                             "null"
@@ -10999,6 +11104,7 @@
                     "your_check_in",
                     "abilities",
                     "tonight",
+                    "plan",
                     "timings",
                     "door",
                     "going",

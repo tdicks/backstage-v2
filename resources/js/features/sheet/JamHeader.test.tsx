@@ -49,10 +49,12 @@ function sheet(overrides: Partial<JamSheet> = {}): JamSheet {
             reopen_jam: false,
             move_on: false,
             arrange: false,
+            plan: false,
             aim: false,
         },
         timings: null,
         tonight: null,
+        plan: null,
         going: { count: 0, people: [] },
         sets: [],
         ...overrides,
@@ -72,6 +74,7 @@ const admin = {
     reopen_jam: false,
     move_on: false,
     arrange: false,
+    plan: false,
     aim: false,
 };
 

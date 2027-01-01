@@ -222,7 +222,7 @@ export function OnNowSet({
     set: SheetSet;
     /** The song on now: none once every song is ticked (the set stays on stage until it's finished). */
     song: SheetSong | null;
-    /** The set's tools as plain words: Finished, Off stage, Not tonight, Sheet ›. */
+    /** The set's tools as plain words: Finished, Off stage, Skip, Sheet ›. */
     tools: React.ReactNode[];
     /** At the bottom of the card: the big "✓ War Pigs played". */
     children?: React.ReactNode;

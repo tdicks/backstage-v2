@@ -131,8 +131,21 @@ class JamPolicy
     }
 
     /**
-     * The running order (moving sets, putting one on now, skipping one tonight, marking one as
-     * played): the host or an admin, on the day.
+     * Planning the order (user decision 2027-01-01): moving sets and skipping them, on any jam that
+     * hasn't finished, so the host and admins can work it out in advance from the run sheet.
+     */
+    public function plan(User $user, Jam $jam): Response
+    {
+        if (! $this->hosts($user, $jam)) {
+            return Response::deny('Only the host or an admin can change the running order.');
+        }
+
+        return $jam->status === JamStatus::Finished ? Response::deny('This jam has finished.') : Response::allow();
+    }
+
+    /**
+     * Running the order on the night (putting a set on now, marking one as played): the host or an
+     * admin, on the day. Moving and skipping sets is `plan`, any day.
      */
     public function arrange(User $user, Jam $jam): Response
     {

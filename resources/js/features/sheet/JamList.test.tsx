@@ -86,14 +86,7 @@ describe('JamList', () => {
             <JamList
                 jams={[
                     jam({ id: 1, name: 'Thursday jam', status: 'in_session', your_song_count: 2, your_sets: setOf(2) }),
-                    jam({
-                        id: 2,
-                        name: 'Friday jam',
-                        your_song_count: 4,
-                        your_attendance: 'coming',
-                        going: { count: 3, people: [] },
-                        your_sets: setOf(4),
-                    }),
+                    jam({ id: 2, name: 'Friday jam', your_song_count: 4, your_attendance: 'coming', going: { count: 3, people: [] }, your_sets: setOf(4) }),
                     jam({
                         id: 3,
                         name: 'Christmas special',
@@ -222,10 +215,12 @@ describe('JamList for admins', () => {
             reopen_jam: false,
             move_on: false,
             arrange: false,
+            plan: false,
             aim: false,
         },
         timings: null,
         tonight: null,
+        plan: null,
         sets: [],
     };
 
