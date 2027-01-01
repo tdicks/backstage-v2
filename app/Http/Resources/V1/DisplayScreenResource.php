@@ -23,14 +23,14 @@ use Illuminate\Support\Collection;
  * What a display by the stage shows (agreed 2026-12-26, mock-up
  * https://claude.ai/artifact/KHMYqMqL2wbwpBdNf1a4vH): the logo, or on the jam's day the jam with its
  * running order still to come, the people on each set and the parts still open; while it's live,
- * the song on now (or the set up next) and Can you jump on?. No times, and nothing that needs a tap.
+ * the song on now (or "Between sets") and Can you jump on?. No times, and nothing that needs a tap.
  *
  * @mixin Display
  */
 class DisplayScreenResource extends JsonResource
 {
     /**
-     * @return array{logo_url: string|null, jam: array{id: int, name: string, venue: string|null, start_time: string|null, day_word: 'tonight'|'today', status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}|null}
+     * @return array{logo_url: string|null, jam: array{id: int, name: string, venue: string|null, start_time: string|null, day_word: 'tonight'|'today', status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'between', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|null}>}|null}
      */
     public function toArray(Request $request): array
     {
@@ -43,7 +43,7 @@ class DisplayScreenResource extends JsonResource
     }
 
     /**
-     * @return array{id: int, name: string, venue: string|null, start_time: string|null, day_word: 'tonight'|'today', status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, place: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>}
+     * @return array{id: int, name: string, venue: string|null, start_time: string|null, day_word: 'tonight'|'today', status: 'upcoming'|'in_session'|'finished', open_parts: int, sign_up_qr: string, last_orders: array{time: string, at: string}|null, stage: array{kind: 'song'|'free_jam'|'between', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null, sets: list<array{id: int, name: string, people: list<string>, open: string|null}>, jump_on: list<array{parts: string, song: string, set: string, when: 'this set'|null}>}
      */
     private function jam(Jam $jam): array
     {
@@ -54,11 +54,11 @@ class DisplayScreenResource extends JsonResource
         $now = $isLive ? RunningOrder::now($jam) : null;
         $freeJam = $isLive && $onStage === null && $jam->free_jam_started_at !== null;
 
-        // While it's live, the band at the top is the set on stage, or the set up next; the list
-        // below is what follows it (agreed 2026-12-26).
-        $queue = $toCome->reject(fn (Set $set): bool => $set->id === $onStage?->id)->values();
-        $upNext = $isLive && $now === null && ! $freeJam ? $queue->first() : null;
-        $queue = $upNext === null ? $queue : $queue->slice(1)->values();
+        // While it's live, the band at the top is the song on now, a free jam, or "Between sets" until
+        // the host starts the next one; the list below is the sets still to come, in sheet order with
+        // no places: the order is the host's and can change until they start a set (user decision 2027-01-01).
+        $queue = $toCome->reject(fn (Set $set): bool => $set->id === $onStage?->id)->sortBy(fn (Set $set): array => [$set->position, $set->id])->values();
+        $isBetweenSets = $isLive && $now === null && ! $freeJam && $queue->isNotEmpty();
 
         return [
             'id' => $jam->id,
@@ -70,25 +70,24 @@ class DisplayScreenResource extends JsonResource
             'open_parts' => (int) $toCome->sum(fn (Set $set): int => $this->openSlots($set)->count()),
             'sign_up_qr' => $this->qr(url("/jams/{$jam->id}")),
             'last_orders' => $this->lastOrders($jam),
-            'stage' => ! $isLive ? null : $this->stage($jam, $onStage, $now, $freeJam, $upNext),
-            'sets' => $queue->map(fn (Set $set, int $index): array => [
+            'stage' => ! $isLive ? null : $this->stage($jam, $onStage, $now, $freeJam, $isBetweenSets),
+            'sets' => $queue->map(fn (Set $set): array => [
                 'id' => $set->id,
-                'place' => $index + 1,
                 'name' => $set->name,
                 'people' => $this->people($set),
                 'open' => $this->openInWords($set),
             ])->all(),
-            'jump_on' => $isLive ? $this->jumpOn($jam, $onStage, $now, $upNext ?? $queue->first(), $toCome) : [],
+            'jump_on' => $isLive ? $this->jumpOn($jam, $onStage, $now, $toCome) : [],
         ];
     }
 
     /**
      * The band at the top while the jam is live: the song on now and who's playing it, a free jam,
-     * or the set up next with its people.
+     * or "Between sets · Next set soon" until the host starts the next one.
      *
-     * @return array{kind: 'song'|'free_jam'|'next', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null
+     * @return array{kind: 'song'|'free_jam'|'between', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null
      */
-    private function stage(Jam $jam, ?Set $onStage, ?SetSong $now, bool $freeJam, ?Set $upNext): ?array
+    private function stage(Jam $jam, ?Set $onStage, ?SetSong $now, bool $freeJam, bool $isBetweenSets): ?array
     {
         if ($now !== null && $onStage !== null) {
             $songs = $onStage->setSongs->values();
@@ -108,18 +107,21 @@ class DisplayScreenResource extends JsonResource
             return ['kind' => 'free_jam', 'label' => 'On now', 'title' => $jam->free_jam_name ?: 'Free jam', 'artist' => null, 'crew' => [], 'people' => [], 'progress' => null];
         }
 
-        if ($upNext === null) {
+        if (! $isBetweenSets) {
             return null;
         }
 
+        // Not who's next: that waits until the host presses Start (user decision 2027-01-01).
+        $done = $onStage ?? RunningOrder::sets($jam)->filter(fn (Set $set): bool => $set->played_at !== null)->last();
+
         return [
-            'kind' => 'next',
-            'label' => 'Next on stage',
-            'title' => $upNext->name,
+            'kind' => 'between',
+            'label' => 'Between sets',
+            'title' => 'Next set soon',
             'artist' => null,
             'crew' => [],
-            'people' => $this->people($upNext),
-            'progress' => $onStage !== null ? "{$onStage->name} done" : null,
+            'people' => [],
+            'progress' => $done !== null ? "{$done->name} done" : null,
         ];
     }
 
@@ -129,22 +131,22 @@ class DisplayScreenResource extends JsonResource
      * as missing; someone not checked in yet doesn't. Parts and songs only, no names.
      *
      * @param  Collection<int, Set>  $toCome
-     * @return list<array{parts: string, song: string, set: string, when: 'this set'|'next'|null}>
+     * @return list<array{parts: string, song: string, set: string, when: 'this set'|null}>
      */
-    private function jumpOn(Jam $jam, ?Set $onStage, ?SetSong $now, ?Set $next, Collection $toCome): array
+    private function jumpOn(Jam $jam, ?Set $onStage, ?SetSong $now, Collection $toCome): array
     {
         $notComing = $jam->attendances->where('status', AttendanceStatus::NotComing)->pluck('person_id')->all();
         $order = 0;
 
         return $toCome
             ->filter(fn (Set $set): bool => $set->is_taking_names)
-            ->flatMap(function (Set $set) use ($onStage, $now, $next, $notComing, &$order): array {
+            ->flatMap(function (Set $set) use ($onStage, $now, $notComing, &$order): array {
                 $songs = $set->setSongs->values();
                 $from = $set->id === $onStage?->id && $now !== null ? $songs->search(fn (SetSong $setSong): bool => $setSong->id === $now->id) + 1 : 0;
 
                 return $songs->slice($from)
                     ->filter(fn (SetSong $setSong): bool => $setSong->isAvailable())
-                    ->map(function (SetSong $setSong) use ($set, $onStage, $next, $notComing, &$order): array {
+                    ->map(function (SetSong $setSong) use ($set, $onStage, $notComing, &$order): array {
                         $missing = $setSong->slots->filter(fn (Slot $slot): bool => $slot->isFree() || in_array($slot->person_id, $notComing, true))->values();
 
                         return [
@@ -152,11 +154,8 @@ class DisplayScreenResource extends JsonResource
                             'order' => $order++,
                             'song' => $setSong->song->title,
                             'set' => $set->name,
-                            'when' => match (true) {
-                                $set->id === $onStage?->id => 'this set',
-                                $set->id === $next?->id => 'next',
-                                default => null,
-                            },
+                            // "this set" only: which set is next waits for the host (user decision 2027-01-01).
+                            'when' => $set->id === $onStage?->id ? 'this set' : null,
                         ];
                     })
                     ->all();

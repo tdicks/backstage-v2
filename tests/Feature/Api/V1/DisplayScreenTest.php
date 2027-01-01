@@ -54,7 +54,8 @@ it('shows the jam on its day: the sets still to come, who is on them and the par
         ->assertJsonPath('data.jam.start_time', '19:30')
         ->assertJsonPath('data.jam.open_parts', 1)
         ->assertJsonPath('data.jam.sets.0.name', 'Heavy hour')
-        ->assertJsonPath('data.jam.sets.0.place', 1)
+        // No places: the order is the host's (user decision 2027-01-01).
+        ->assertJsonMissingPath('data.jam.sets.0.place')
         ->assertJsonPath('data.jam.sets.0.people', ['Sam Reid', 'Dee Kaur'])
         ->assertJsonPath('data.jam.sets.0.open', 'vocals open')
         ->assertJsonPath('data.jam.sets.1.open', null)
@@ -113,21 +114,39 @@ it('puts the song on now at the top with who plays it, the sets after it, and so
         // Singles first (Iron Man), then pairs; a song missing three parts is left off.
         ->assertJsonPath('data.jam.jump_on', [
             ['parts' => ucfirst(mb_strtolower(Part::query()->where('key', 'lead_guitar')->value('name'))), 'song' => 'Iron Man', 'set' => 'Black Sabbath', 'when' => 'this set'],
-            ['parts' => 'Keys and vocals', 'song' => 'My Girl', 'set' => 'Motown', 'when' => 'next'],
+            // Which set is next waits for the host (user decision 2027-01-01).
+            ['parts' => 'Keys and vocals', 'song' => 'My Girl', 'set' => 'Motown', 'when' => null],
         ]);
 });
 
-it('shows the set up next between sets, and what follows it', function (): void {
-    ['jam' => $jam, 'display' => $display, 'sabbath' => $sabbath] = liveJamOnDisplay();
+it('says Between sets, not who is next, until the host starts a set (user decision 2027-01-01)', function (): void {
+    ['jam' => $jam, 'display' => $display, 'sabbath' => $sabbath, 'motown' => $motown] = liveJamOnDisplay();
     $sabbath->forceFill(['played_at' => now()])->save();
     $jam->forceFill(['on_stage_set_id' => null])->save();
 
     $this->getJson(route('api.v1.screens.show', $display->code))
-        ->assertJsonPath('data.jam.stage.kind', 'next')
-        ->assertJsonPath('data.jam.stage.label', 'Next on stage')
-        ->assertJsonPath('data.jam.stage.title', 'Motown')
-        ->assertJsonPath('data.jam.sets.0.name', 'Alestorm')
-        ->assertJsonPath('data.jam.jump_on.0.when', 'next');
+        ->assertJsonPath('data.jam.stage.kind', 'between')
+        ->assertJsonPath('data.jam.stage.label', 'Between sets')
+        ->assertJsonPath('data.jam.stage.title', 'Next set soon')
+        ->assertJsonPath('data.jam.stage.people', [])
+        ->assertJsonPath('data.jam.stage.progress', 'Black Sabbath done')
+        ->assertJsonPath('data.jam.sets.*.name', ['Motown', 'Alestorm'])
+        ->assertJsonMissingPath('data.jam.sets.0.place')
+        ->assertJsonPath('data.jam.jump_on.0.when', null);
+
+    // The sets still to come are in sheet order, whatever the running order says.
+    $motown->forceFill(['running_order' => 9])->save();
+    $this->getJson(route('api.v1.screens.show', $display->code))->assertJsonPath('data.jam.sets.*.name', ['Motown', 'Alestorm']);
+});
+
+it('says every set has played once nothing is left', function (): void {
+    ['jam' => $jam, 'display' => $display] = liveJamOnDisplay();
+    $jam->sets()->update(['played_at' => now()]);
+    $jam->forceFill(['on_stage_set_id' => null])->save();
+
+    $this->getJson(route('api.v1.screens.show', $display->code))
+        ->assertJsonPath('data.jam.stage', null)
+        ->assertJsonPath('data.jam.sets', []);
 });
 
 it("gives the venue's last orders as a moment to count down to, the next morning when it's after midnight", function (): void {

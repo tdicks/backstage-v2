@@ -89,16 +89,20 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   (`Display::forNewJam` in `AddJam`); admins change it in the jam's cog (Live display) and that
   sticks. "Reset the address" makes a new code. One logo for every display, at the top of
   Displays (`DisplayLogo`, served without sign-in from `/api/v1/display-logo` with a no-scripts
-  policy, as SVGs are allowed). Anyone with an address sees the running order and names: fine,
+  policy, as SVGs are allowed). Anyone with an address sees the sets and names: fine,
   agreed 2026-12-26.
 - The display page (`/display/$code`, `features/display`) reads `GET /api/v1/screens/{code}`
   without signing in and checks every 10 seconds; a reset code answers 404 ("This display has
   moved"). It's a fixed 1280×720 canvas scaled to the screen, with its own large sizes (inline
   styles, outside the app's six text styles). States: the logo (or "Backstage") on other days;
-  on the jam's day the running order still to come with who's on each set, open parts and a QR
+  on the jam's day the sets still to come ("Sets tonight", sheet order, no places) with who's on
+  each set, open parts and a QR
   code to the jam; "Thanks for playing" once it's finished, until midnight.
 - While the jam is live the display shows the song on now with who's on each part (or a free jam,
-  or "Next on stage" with its people between sets), the sets after it, and "Can you jump on?":
+  or "Between sets · Next set soon" with "X done" until the host presses Start), the sets still to
+  come, and "Can you jump on?". The screen never says which set is next or numbers the sets: the
+  order is the host's and can change until they start a set (user decision 2027-01-01), so Can
+  you jump on? tags only "this set". Can you jump on? lists
   songs after the one on now missing one or two parts, singles first, up to four, parts and songs
   only (no names). Someone who said they're not coming counts as missing; someone not checked in
   yet doesn't. Only sets taking names count.

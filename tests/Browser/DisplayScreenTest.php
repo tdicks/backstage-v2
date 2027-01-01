@@ -61,7 +61,8 @@ it('shows the song on now, who plays it, and a part to jump on while the jam is 
         ->assertSee('Paranoid')
         ->assertSee('1 of 2 in Black Sabbath')
         ->assertSee('Dee Kaur')
-        ->assertSeeIn('[aria-label="Running order"]', 'Motown')
+        ->assertSeeIn('[aria-label^="Sets "]', 'Motown')
+        ->assertDontSee('Running order')
         ->assertSeeIn('[aria-label="Can you jump on?"]', 'Vocals')
         ->assertSeeIn('[aria-label="Can you jump on?"]', 'Iron Man')
         ->assertSee('Scan to sign up,')
@@ -108,3 +109,21 @@ it('counts down to last orders at the bar from 15 minutes before, then says the 
         ->assertSee('Bar closed')
         ->assertDontSee('Last orders at the bar');
 })->skip(fn (): bool => now((string) config('app.jam_timezone'))->format('H') === '23', 'last orders would fall after midnight');
+
+it('says Between sets, not who is next, until the host starts a set (user decision 2027-01-01)', function (): void {
+    $display = Display::factory()->create();
+    $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam', 'display_id' => $display->id]);
+    $dee = Person::factory()->create(['name' => 'Dee Kaur']);
+    SetSong::factory()->for(Set::factory()->for($jam)->played()->state(['name' => 'Black Sabbath', 'position' => 1, 'owner_person_id' => $dee->id]))->played()->create();
+    SetSong::factory()->for(Set::factory()->for($jam)->state(['name' => 'Motown', 'position' => 2, 'owner_person_id' => $dee->id]))->create();
+
+    visit("/display/{$display->code}")
+        ->resize(1280, 720)
+        ->assertSee('Between sets')
+        ->assertSee('Next set soon')
+        ->assertSee('Black Sabbath done')
+        ->assertDontSee('Next on stage')
+        ->assertSeeIn('[aria-label^="Sets "]', 'Motown')
+        ->screenshot(filename: 'display-between-sets')
+        ->assertNoJavaScriptErrors();
+});

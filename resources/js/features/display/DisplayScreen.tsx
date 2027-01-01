@@ -132,7 +132,7 @@ function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: bo
             </div>
             <div style={{ marginTop: 14, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                 <Fit
-                    label="Running order"
+                    label={setsLabel(jam.day_word)}
                     more={moreSets}
                     rows={rows.map(({ key, item: set, motion }) => ({
                         key,
@@ -141,14 +141,13 @@ function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: bo
                                 className={motionClass(motion)}
                                 style={{
                                     display: 'grid',
-                                    gridTemplateColumns: '44px 330px 1fr',
+                                    gridTemplateColumns: '330px 1fr',
                                     alignItems: 'baseline',
                                     gap: 18,
                                     padding: '7px 0',
                                     borderBottom: `1px solid ${colour.rule}`,
                                 }}
                             >
-                                <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
                                 <b style={{ ...display, fontSize: 30, ...oneLine }}>{set.name}</b>
                                 <span style={{ fontSize: 22, ...oneLine }}>
                                     {set.people.join(' · ')}
@@ -171,15 +170,14 @@ function Tonight({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: bo
 type Stage = NonNullable<ScreenJam['stage']>;
 
 /**
- * While the jam is live: the song on now and who's playing it (or the set up next) across the top,
- * then the running order after it on the left and Can you jump on? on the right, so the screen
+ * While the jam is live: the song on now and who's playing it (or "Between sets") across the top,
+ * then the sets still to come on the left and Can you jump on? on the right, so the screen
  * reads the same way all night (agreed 2026-12-26).
  */
 function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boolean }) {
     const stage = jam.stage;
     const rows = useMovingRows(jam.sets, (set) => String(set.id));
     const jumpOn = useMovingRows(jam.jump_on, (song) => `${song.song}|${song.set}|${song.parts}`);
-    const nextId = stage?.kind !== 'next' ? jam.sets[0]?.id : undefined;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: isShort ? '40px 52px 20px' : '40px 52px' }}>
@@ -203,12 +201,9 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
                 <div style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                     {jam.sets.length === 0 ? <p style={{ fontSize: 22, color: colour.muted, marginTop: 8 }}>No more sets after this.</p> : null}
                     <Fit
-                        label="Running order"
+                        label={setsLabel(jam.day_word)}
                         more={moreSets}
-                        bleed={16}
                         rows={rows.map(({ key, item: set, motion }) => {
-                            const isNext = motion !== 'out' && set.id === nextId;
-
                             return {
                                 key,
                                 node: (
@@ -216,18 +211,14 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
                                         className={motionClass(motion)}
                                         style={{
                                             display: 'grid',
-                                            gridTemplateColumns: '34px 210px 1fr',
+                                            gridTemplateColumns: '240px 1fr',
                                             alignItems: 'baseline',
                                             gap: 18,
-                                            padding: isNext ? '12px 16px' : '7px 0',
-                                            margin: isNext ? '0 -16px' : 0,
-                                            borderRadius: isNext ? 4 : 0,
-                                            background: isNext ? 'rgba(255,226,122,.08)' : 'transparent',
-                                            borderBottom: isNext ? 0 : `1px solid ${colour.rule}`,
+                                            padding: '7px 0',
+                                            borderBottom: `1px solid ${colour.rule}`,
                                         }}
                                     >
-                                        <i style={{ fontStyle: 'normal', fontSize: 22, color: colour.muted }}>{set.place}</i>
-                                        <b style={{ ...display, fontSize: isNext ? 30 : 26, ...oneLine }}>{set.name}</b>
+                                        <b style={{ ...display, fontSize: 26, ...oneLine }}>{set.name}</b>
                                         <span style={{ fontSize: 19, ...oneLine }}>{set.people.join(' · ')}</span>
                                     </div>
                                 ),
@@ -276,7 +267,7 @@ function Live({ jam, now, isShort }: { jam: ScreenJam; now: Date; isShort: boole
     );
 }
 
-/** The band across the top (its rule drawn by Live, so only the words move): the song on now with who's on each part, a free jam, or the set up next. */
+/** The band across the top (its rule drawn by Live, so only the words move): the song on now with who's on each part, a free jam, or "Between sets · Next set soon" until the host starts the next one (user decision 2027-01-01). */
 function Band({ stage, day }: { stage: Stage | null; day: ScreenJam['day_word'] }) {
     if (stage === null) {
         return (
@@ -326,7 +317,7 @@ function Band({ stage, day }: { stage: Stage | null; day: ScreenJam['day_word'] 
 
     return (
         <div>
-            <div style={{ ...label, color: stage.kind === 'next' ? colour.amber : colour.air }}>{stage.label}</div>
+            <div style={{ ...label, color: stage.kind === 'between' ? colour.amber : colour.air }}>{stage.label}</div>
             <Title text={stage.title} />
             {stage.people.length > 0 ? <div style={{ fontSize: 30, marginTop: 10, ...oneLine }}>{stage.people.join(' · ')}</div> : null}
         </div>
@@ -435,6 +426,14 @@ function LastOrders({ bar }: { bar: Bar }) {
             </span>
         </div>
     );
+}
+
+/**
+ * "Sets tonight": what's still to come, in sheet order with no places. The order is the host's and
+ * can change until they start a set, so the room isn't shown one (user decision 2027-01-01).
+ */
+function setsLabel(day: ScreenJam['day_word']): string {
+    return `Sets ${day}`;
 }
 
 function moreSets(hidden: number): ReactNode {

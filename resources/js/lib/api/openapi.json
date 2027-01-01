@@ -9782,7 +9782,7 @@
                                         "enum": [
                                             "song",
                                             "free_jam",
-                                            "next"
+                                            "between"
                                         ]
                                     },
                                     "label": {
@@ -9849,9 +9849,6 @@
                                         "id": {
                                             "type": "integer"
                                         },
-                                        "place": {
-                                            "type": "integer"
-                                        },
                                         "name": {
                                             "type": "string"
                                         },
@@ -9870,7 +9867,6 @@
                                     },
                                     "required": [
                                         "id",
-                                        "place",
                                         "name",
                                         "people",
                                         "open"
@@ -9896,9 +9892,9 @@
                                                 "string",
                                                 "null"
                                             ],
+                                            "description": "\"this set\" only: which set is next waits for the host (user decision 2027-01-01).",
                                             "enum": [
                                                 "this set",
-                                                "next",
                                                 null
                                             ]
                                         }

@@ -2079,7 +2079,7 @@ export interface components {
                 } | null;
                 stage: {
                     /** @enum {string} */
-                    kind: "song" | "free_jam" | "next";
+                    kind: "song" | "free_jam" | "between";
                     label: string;
                     title: string;
                     artist: string | null;
@@ -2092,7 +2092,6 @@ export interface components {
                 } | null;
                 sets: {
                     id: number;
-                    place: number;
                     name: string;
                     people: string[];
                     open: string | null;
@@ -2101,8 +2100,11 @@ export interface components {
                     parts: string;
                     song: string;
                     set: string;
-                    /** @enum {string|null} */
-                    when: "this set" | "next" | null;
+                    /**
+                     * @description "this set" only: which set is next waits for the host (user decision 2027-01-01).
+                     * @enum {string|null}
+                     */
+                    when: "this set" | null;
                 }[];
             } | null;
         };
