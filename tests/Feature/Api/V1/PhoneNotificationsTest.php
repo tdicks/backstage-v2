@@ -186,3 +186,68 @@ describe('sending', function (): void {
             && $notice->url === '/jams/'.$set->jam_id);
     });
 });
+
+describe('a set going on stage (user decision 2027-01-01)', function (): void {
+    /**
+     * Priya's set at tonight's Friday jam with Jo on bass for Valerie and Kim helping run it, and an admin running the night.
+     *
+     * @return array{0: Jam, 1: Set, 2: User, 3: User, 4: User, 5: User}
+     */
+    function onStageSheet(): array
+    {
+        [$bass, , $priya, $jo] = phoneSheet();
+        $set = $bass->setSong->set;
+        $set->jam->forceFill(['status' => 'in_session', 'starts_on' => today()->toDateString()])->save();
+        $kim = withPhone('Kim');
+        $set->collaborators()->attach($kim->person);
+        SetSong::factory()->for($set)->create(['position' => 2]);
+
+        return [$set->jam, $set, $priya, $jo, $kim, User::factory()->admin()->create()];
+    }
+
+    it('tells everyone on it and whoever runs it when the host starts it, once the Undo has gone', function (): void {
+        [$jam, $set, $priya, $jo, $kim, $admin] = onStageSheet();
+
+        $this->actingAs($admin)->postJson(route('api.v1.tonight.start-set', [$jam, $set]))->assertOk();
+
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === "Priya's set is on stage"
+            && $notice->body === 'You’re on bass for Valerie · Friday jam'
+            && $notice->url === '/jams/'.$jam->id
+            && $notice->delay !== null
+            && $notice->shouldSend($jo, WebPushChannel::class));
+        foreach ([$priya, $kim] as $runner) {
+            Notification::assertSentTo($runner, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'Your set is on stage'
+                && $notice->body === "Priya's set · 2 songs · Friday jam");
+        }
+        Notification::assertNotSentTo($admin, PhoneNotice::class);
+    });
+
+    it('sends nothing once Undo has taken it off stage', function (): void {
+        [$jam, $set, , $jo, , $admin] = onStageSheet();
+
+        $this->actingAs($admin)->postJson(route('api.v1.tonight.start-set', [$jam, $set]))->assertOk();
+        $this->actingAs($admin)->deleteJson(route('api.v1.tonight.clear-stage', $jam))->assertOk();
+
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => ! $notice->shouldSend($jo, WebPushChannel::class));
+    });
+
+    it('tells them when the host puts it on now, but not whoever put it on', function (): void {
+        [$jam, $set, $priya, $jo, , $admin] = onStageSheet();
+        $admin->person->update(['name' => 'Sam']);
+        Slot::factory()->for($set->setSongs()->orderBy('position')->first())->forPart('vocals')->takenBy($admin->person)->create(['position' => 3]);
+
+        $this->actingAs($admin)->postJson(route('api.v1.tonight.on-now', [$jam, $set]))->assertOk();
+
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === "Priya's set is on stage");
+        Notification::assertNotSentTo($admin, PhoneNotice::class);
+    });
+
+    it('leaves it out for anyone who turned Your parts off', function (): void {
+        [$jam, $set, , $jo, , $admin] = onStageSheet();
+        $this->actingAs($jo)->putJson(route('api.v1.me.notifications.update'), ['group' => 'parts', 'phone' => false])->assertOk();
+
+        $this->actingAs($admin)->postJson(route('api.v1.tonight.start-set', [$jam, $set]))->assertOk();
+
+        Notification::assertNotSentTo($jo, PhoneNotice::class);
+    });
+});

@@ -2432,6 +2432,7 @@ export interface components {
             place: {
                 /** @enum {string} */
                 state: "on_now" | "played" | "skipped" | "to_come";
+                /** @description The host and admins only: the order can change until the host starts a set (user decision 2027-01-01). */
                 place: number | null;
             } | null;
             run_by: string | null;
@@ -2516,7 +2517,7 @@ export interface components {
             /** @enum {string} */
             label: "Asks for you" | "Your parts" | "Sets" | "Jams";
             /** @enum {string} */
-            description: "Asked to play, asked for your part, or a part you’re interested in comes free" | "Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted" | "Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play" | "New jams and sets, date changes, cancellations, people you invited";
+            description: "Asked to play, asked for your part, or a part you’re interested in comes free" | "Put on or taken off, answers to your swap asks, collaborating on a set, a song or set deleted, or your set goes on stage" | "Sign-ups, answers to your asks, swaps on sets you run, sets looking for a part you play" | "New jams and sets, date changes, cancellations, people you invited";
             phone: boolean;
         };
         /** OpenPartsResource */
@@ -2808,6 +2809,7 @@ export interface components {
             name: string;
             description: string | null;
             is_featured: boolean;
+            /** @description The host and admins only: an aim is part of the running order, which members don't see (user decision 2027-01-01). */
             aimed_at: string | null;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;

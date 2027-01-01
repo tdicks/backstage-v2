@@ -10,6 +10,7 @@ use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Person;
 use App\Models\Set;
+use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\SlotAsk;
 use App\Models\SlotInterest;
@@ -113,6 +114,64 @@ class Notices
                 ))->delay(now()->addSeconds(PhoneNotice::UNDO_DELAY_SECONDS)),
             );
         }
+    }
+
+    /**
+     * A set went on stage (user decision 2027-01-01, mock-up https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ):
+     * the one time members hear where the night has got to, since the order can change until the host
+     * starts a set. Everyone on a part hears "Sam's set is on stage · You're on vocals for Seven Nation
+     * Army"; whoever runs it and its collaborators hear "Your set is on stage". To their phone only,
+     * in Your parts, past the Undo and only if the set is still on (`PhoneNotice::$onStage`).
+     */
+    public function onStage(Set $set, Person $actor): void
+    {
+        $set->loadMissing(['jam', 'owner', 'collaborators', 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.person.user']);
+        $jam = $set->jam;
+
+        if ($jam === null) {
+            return;
+        }
+
+        $songs = $set->setSongs->sortBy('position')->filter(fn (SetSong $setSong): bool => $setSong->isAvailable())->values();
+        $runners = $this->runners($set);
+        $url = '/jams/'.$jam->id;
+        $delay = now()->addSeconds(PhoneNotice::UNDO_DELAY_SECONDS);
+        $count = $songs->count();
+
+        foreach ($runners as $runner) {
+            if ($this->canTell($runner, $actor)) {
+                $this->toPhone($runner, NoticeGroup::Parts, (new PhoneNotice(
+                    'Your set is on stage',
+                    "{$set->name} · {$count} ".($count === 1 ? 'song' : 'songs')." · {$jam->name}",
+                    $url,
+                    'on-stage:'.$set->id.':'.$runner->id,
+                    onStage: [$jam->id, $set->id],
+                ))->delay($delay));
+            }
+        }
+
+        $songs->flatMap(fn (SetSong $setSong) => $setSong->slots->filter(fn (Slot $slot): bool => $slot->person !== null))
+            ->groupBy('person_id')
+            ->reject(fn (Collection $slots, int $personId): bool => $runners->contains('id', $personId))
+            ->each(function (Collection $slots) use ($set, $jam, $actor, $url, $delay): void {
+                $person = $slots->first()->person;
+
+                if (! $this->canTell($person, $actor)) {
+                    return;
+                }
+
+                $first = $slots->first()->setSong;
+                $parts = $slots->filter(fn (Slot $slot): bool => $slot->set_song_id === $first->id)->map(fn (Slot $slot): string => mb_strtolower($slot->part->name))->unique()->values()->all();
+                $more = $slots->pluck('set_song_id')->unique()->count() - 1;
+
+                $this->toPhone($person, NoticeGroup::Parts, (new PhoneNotice(
+                    "{$set->name} is on stage",
+                    'You’re on '.collect($parts)->join(', ', ' and ')." for {$first->song->title}".($more > 0 ? ", then {$more} more ".($more === 1 ? 'song' : 'songs') : '')." · {$jam->name}",
+                    $url,
+                    'on-stage:'.$set->id.':'.$person->id,
+                    onStage: [$jam->id, $set->id],
+                ))->delay($delay));
+            });
     }
 
     /**

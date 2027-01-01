@@ -58,6 +58,13 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   if its notice still stands, and is worded with the names things have by then, so an Undo or a quick
   rename never reaches a phone (agreed 2026-12-21). Home shows notices with the jam's and set's
   current names too (`Notice::withCurrentNames`; one that's gone keeps its old name). Tapping one opens the set's own page (`/sets/{id}`) for news about one set, scheduled or planned (agreed 2026-12-23), or the jam for a deleted set or news about several, else the song or Home (`Notice::url`, `linkedSetId`; the phone link is the same). An old `/jams/{id}#set-{id}` link opens that set's page.
+- **A set going on stage** (user decision 2027-01-01, mock-up https://claude.ai/artifact/VhHqXHhfLoe8m3mDtpr7gZ,
+  `Notices::onStage`, from `RunTheNight::startSet` and `putOnNow`): members aren't told the running
+  order, so this is when they hear. Everyone on a part still to play: "Priya's set is on stage" /
+  "You're on bass for Valerie · Friday jam" (", then 2 more songs" when they're on more); whoever runs
+  it and its collaborators: "Your set is on stage" / "Priya's set · 2 songs · Friday jam". Phone only
+  (no Home notice: it's only news for a moment), in Your parts, opening the jam, never to whoever
+  pressed it. It waits past the Undo and goes only if the set is still on stage (`PhoneNotice::$onStage`).
 - `public/sw.js` shows notifications and opens pages, and keeps the app's code (`/build/assets/`, see the offline rules); it caches no pages or API answers. `public/manifest.webmanifest`
   and `public/icons/` let iPhones add Backstage to the Home Screen, which iOS requires before push.
   Logging out signs that phone off. A phone belongs to one account at a time.

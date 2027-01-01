@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Enums\JamStatus;
+use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Slot;
 use App\Models\SlotAsk;
@@ -32,6 +34,7 @@ class PhoneNotice extends Notification implements ShouldQueue
     /**
      * @param  array{0: class-string<SwapAsk|SlotAsk>, 1: int}|null  $ask
      * @param  array{0: int, 1: int}|null  $freeFor  [slot id, person id]: a part they're interested in came free
+     * @param  array{0: int, 1: int}|null  $onStage  [jam id, set id]: a set they're on went on stage
      */
     public function __construct(
         public string $title,
@@ -41,6 +44,7 @@ class PhoneNotice extends Notification implements ShouldQueue
         public ?array $ask = null,
         public ?int $noticeId = null,
         public ?array $freeFor = null,
+        public ?array $onStage = null,
     ) {}
 
     /** For a notice: waits past the Undo, then sends only if the notice still stands. */
@@ -59,12 +63,18 @@ class PhoneNotice extends Notification implements ShouldQueue
 
     /**
      * Only while the notice it's for still stands, the ask it's about is still waiting on an answer,
-     * or the part that came free is still free and they're still interested.
+     * the part that came free is still free and they're still interested, or the set is still on stage.
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
         if ($this->noticeId !== null) {
             return Notice::query()->whereKey($this->noticeId)->exists();
+        }
+
+        if ($this->onStage !== null) {
+            [$jamId, $setId] = $this->onStage;
+
+            return Jam::query()->whereKey($jamId)->where('status', JamStatus::InSession)->where('on_stage_set_id', $setId)->exists();
         }
 
         if ($this->freeFor !== null) {

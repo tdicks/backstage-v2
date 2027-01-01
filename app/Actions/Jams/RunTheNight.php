@@ -10,6 +10,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\SlotInterest;
 use App\Models\User;
+use App\Support\Notices;
 use App\Support\RunningOrder;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,14 @@ use InvalidArgumentException;
 /**
  * Running the night from the sheet: starting and finishing the jam, Next song, Skip and ending a
  * set early, starting a set when nothing's on, and the running order. Only the set on stage is
- * stored, never the song (see RunningOrder), so every Undo is just the opposite change. Nothing here
- * sends a notice.
+ * stored, never the song (see RunningOrder), so every Undo is just the opposite change. The one
+ * notice is a set going on stage (Start set, Put on now): its people hear on their phones once the
+ * Undo has gone, if it's still on (user decision 2027-01-01).
  */
 class RunTheNight
 {
+    public function __construct(private Notices $notices) {}
+
     /** Ending a free jam: whatever goes on next, or nothing, it's over. */
     private const NoFreeJam = ['free_jam_started_at' => null, 'free_jam_name' => null];
 
@@ -115,6 +119,8 @@ class RunTheNight
             $this->putFirst($jam, $set);
             $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now(), ...self::NoFreeJam])->save();
         });
+
+        $this->notices->onStage($set, $user->person);
 
         return $jam->unsetRelation('sets');
     }
@@ -286,6 +292,10 @@ class RunTheNight
                 $onStage->forceFill(['played_at' => now()])->save();
             }
         });
+
+        if ($onStage?->id !== $set->id) {
+            $this->notices->onStage($set, $user->person);
+        }
 
         return $jam->unsetRelation('sets');
     }
