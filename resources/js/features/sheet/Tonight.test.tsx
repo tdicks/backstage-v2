@@ -68,6 +68,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         name,
         aimed_at: null,
         is_featured: false,
+        mark: null,
         is_taking_names: true,
         is_taking_names_on_set: true,
         is_looking_for_performers: false,
@@ -625,6 +626,28 @@ describe('The Now strip', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Not played' }));
 
         expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/1/reset']);
+    });
+
+    it('offers Not played for a set marked played or skipped with none of its songs ticked', async () => {
+        const finished: JamSheet = { ...liveSheet(), status: 'finished', tonight: null };
+        const [heavy, priyas] = finished.sets as [SheetSet, SheetSet];
+        finished.sets = [
+            {
+                ...heavy,
+                mark: 'played',
+                abilities: { ...heavy.abilities, reset_played: true },
+                songs: heavy.songs.map((each) => ({ ...each, played_at: null })),
+            },
+            { ...priyas, mark: 'skipped', abilities: { ...priyas.abilities, reset_played: true } },
+        ];
+        const calls = fakeApi(() => json(200, { data: finished, meta: { was: { set: { played_at: null, skipped_at: null }, songs: [], running_order: [] } } }));
+        await renderSetPage(finished, 2);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^PlayedSkipped/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Not played' }));
+
+        expect(writes(calls)).toEqual(['POST /api/v1/jams/3/tonight/sets/2/reset']);
     });
 });
 

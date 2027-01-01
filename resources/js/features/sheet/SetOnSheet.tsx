@@ -255,8 +255,9 @@ export function SetOnSheet({
     const queryClient = useQueryClient();
     const sheet = queryClient.getQueryData<JamSheet>(sheetKeys.jam(jamId));
     const noteFor = (song: { id: number }) => sameSongNote(sheet, song.id, set.id);
-    // On the day this lives in the running order; afterwards admins put the record straight here.
-    const canResetPlayed = !tonight && abilities.reset_played && set.songs.some((song) => song.played_at !== null || song.is_skipped);
+    // On the day this lives in the running order; otherwise the host and admins put the record
+    // straight here. The set's own mark counts too: Finished or Skip can mark it with no song ticked.
+    const canResetPlayed = !tonight && abilities.reset_played && (set.mark !== null || set.songs.some((song) => song.played_at !== null || song.is_skipped));
 
     const write = (change: SetWrite) => setWrite.mutateAsync(change).catch(() => null);
 
@@ -623,7 +624,7 @@ export function SetOnSheet({
                 </OptionRow>
             ) : null}
             {canResetPlayed ? (
-                <OptionRow label="Played" detail="Yes" isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
+                <OptionRow label="Played" detail={set.mark === 'skipped' ? 'Skipped' : 'Yes'} isOpen={openRow === 'played'} onClick={() => toggleRow('played')}>
                     <RowAction words="Undo ticking off its songs." onClick={() => notPlayedAfterAll(set)}>
                         Not played
                     </RowAction>

@@ -34,6 +34,7 @@ function yourSet(overrides: Partial<SheetSet> = {}): SheetSet {
         name: "Sam's set",
         aimed_at: null,
         is_featured: false,
+        mark: null,
         is_taking_names: true,
         is_taking_names_on_set: true,
         is_looking_for_performers: false,

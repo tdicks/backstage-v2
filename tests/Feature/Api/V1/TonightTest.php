@@ -437,6 +437,17 @@ describe('not played', function (): void {
         expect($first->fresh()->played_at)->toBeNull();
     });
 
+    it('sends each set’s own mark, since Finished and Skip can mark a set with none of its songs ticked', function (): void {
+        ['jam' => $jam, 'host' => $host, 'early' => $early, 'heavy' => $heavy] = tonightJam(JamStatus::Finished);
+        $early->forceFill(['played_at' => now()])->save();
+        $heavy->forceFill(['skipped_at' => now()])->save();
+
+        $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.sets.0.mark', 'played')
+            ->assertJsonPath('data.sets.1.mark', 'skipped')
+            ->assertJsonPath('data.sets.0.abilities.reset_played', true);
+    });
+
     it('lets the host reset a set before the day too, once something on it was ticked', function (): void {
         ['jam' => $jam, 'host' => $host, 'early' => $early] = tonightJam(JamStatus::Upcoming);
         $jam->forceFill(['starts_on' => today((string) config('app.jam_timezone'))->addWeek()->toDateString()])->save();

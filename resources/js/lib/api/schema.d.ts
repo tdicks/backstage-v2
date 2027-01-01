@@ -2809,7 +2809,12 @@ export interface components {
             name: string;
             description: string | null;
             is_featured: boolean;
-            /** @description The host and admins only: an aim is part of the running order, which members don't see (user decision 2027-01-01). */
+            /**
+             * @description The host and admins only: an aim is part of the running order, which members don't see (user decision 2027-01-01).
+             *     The set's own mark, whatever its songs say: Finished or Skip can mark it with none ticked.
+             * @enum {string|null}
+             */
+            mark: "skipped" | "played" | null;
             aimed_at: string | null;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;
