@@ -233,8 +233,9 @@ class SetPolicy
     }
 
     /**
-     * Not played after all: the set and every song on it go back to not played. On the day, whoever
-     * can change the running order; once the jam has finished, admins putting the record straight.
+     * Not played after all: the set and every song on it go back to not played. The jam's host and
+     * admins, whenever the set is on a jam, finished jams included (user decision 2027-01-01: until
+     * then only admins after the night, and the host only on the day).
      */
     public function resetPlayed(User $user, Set $set): Response
     {
@@ -244,11 +245,9 @@ class SetPolicy
             return Response::deny("This set isn't scheduled yet.");
         }
 
-        if ($jam->status === JamStatus::Finished) {
-            return $user->is_admin ? Response::allow() : Response::deny('This jam has finished.');
-        }
-
-        return app(JamPolicy::class)->arrange($user, $jam);
+        return app(JamPolicy::class)->hosts($user, $jam)
+            ? Response::allow()
+            : Response::deny('Only the host or an admin can mark a set as not played.');
     }
 
     /** A helper can stop helping. */

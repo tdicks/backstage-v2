@@ -95,8 +95,9 @@ the jam's host):
   abilities for the running order's ⋯, and on each set (`SetPolicy::aim`) for its Options; a
   set's ⋯ shows for `aim` alone, offering only Aim at.
 - `reset_played` on the set (`SetPolicy::resetPlayed`, agreed 2026-12-20): "Not played"
-  clears played and skipped on the set and every song on it. Whoever has `arrange` until the jam
-  finishes; afterwards admins only. While the jam is on, the set goes back in line right after the
+  clears played and skipped on the set and every song on it. The jam's host and admins, whenever the
+  set is on a jam, finished jams included (user decision 2027-01-01; before that, `arrange` until the
+  jam finished and admins only afterwards). Its runners can't. While the jam is on, the set goes back in line right after the
   set on now, so it never takes over. The reset answers with `meta.was`; sending that back to
   `restore` is its Undo.
 
