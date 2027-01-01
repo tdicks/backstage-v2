@@ -1,12 +1,19 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { authKeys, type Me } from '@/features/auth/queries';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { fakeApi, json, type Call } from '@/features/sheet/testServer';
 import { HomeView, peopleInWords } from './HomeView';
 import { homeKeys, type Home, type NeedsYou } from './queries';
+
+// The fixtures' dates are in December 2026: past that, dates outside this year gain their year.
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-31T12:00:00'));
+});
+afterEach(() => vi.useRealTimers());
 
 const swapAsk: NeedsYou = {
     kind: 'swap-ask',

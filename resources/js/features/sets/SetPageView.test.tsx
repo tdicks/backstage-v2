@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { JamSheetView } from '@/features/sheet/JamSheetView';
 import { sheetKeys, type JamSheet, type JamSummary, type SheetSet } from '@/features/sheet/queries';
@@ -9,6 +9,13 @@ import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { renderSetPage } from '@/lib/test/renderSetPage';
 import { SetPageView } from './SetPageView';
 import { SetsView } from './SetsView';
+
+// The fixtures' dates are in December 2026: past that, dates outside this year gain their year.
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-31T12:00:00'));
+});
+afterEach(() => vi.useRealTimers());
 
 const you = { id: 7, name: 'Sam', kind: 'you', photo_url: null, attendance: null, is_here: false } as const;
 const jo = { id: 8, name: 'Jo Bloggs', kind: 'someone', photo_url: null, attendance: null, is_here: false } as const;

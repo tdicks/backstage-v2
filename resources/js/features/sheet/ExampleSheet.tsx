@@ -4,6 +4,7 @@ import { SetCard } from '@/components/SetCard';
 import { SetSongRow } from '@/components/SetSongRow';
 import { Slot, type SlotState } from '@/components/Slot';
 import { useUndo } from '@/components/UndoToast';
+import { TakePartLine } from './WhoPlaysLines';
 
 type ExampleSlot = {
     id: string;
@@ -166,6 +167,8 @@ const PRETEND_SAVE_MS = 1200;
 export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: number }) {
     const [holders, setHolders] = useState<Record<string, string | null>>({});
     const [answered, setAnswered] = useState<Record<string, true>>({});
+    /** The free part whose "Take it" line is open, as on the real sheet (user decision 2027-01-01). */
+    const [taking, setTaking] = useState<string | null>(null);
     const { offerUndo } = useUndo();
     const pretendSave = useMutation({
         mutationKey: ['example-sheet'],
@@ -191,7 +194,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     return (
         <div className="flex flex-col gap-4">
             <p className="rounded-lg border border-dashed border-hint bg-hint-soft px-3 py-2 text-body text-hint-ink">
-                Example sheet. Priya has asked you to play bass on Superstition. Tap a free slot to sign up, or your name to take it off. Nothing here is saved.
+                Example sheet. Priya has asked you to play bass on Superstition. Tap a free part to take it, or your name to take it off. Nothing here is saved.
             </p>
             {EXAMPLE_SETS.map((set) => (
                 <SetCard key={set.id} title={set.title} organiser={set.organiser} isYours={set.isYours} isTakingNames={set.isTakingNames}>
@@ -201,8 +204,24 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                             holder: original.id in holders ? (holders[original.id] ?? null) : original.holder,
                             askedYouBy: answered[original.id] ? undefined : original.askedYouBy,
                         }));
+                        const takingSlot = slots.find((slot) => slot.id === taking && slotState(slot, set.isTakingNames) === 'free');
+
                         return (
-                            <SetSongRow key={song.id} title={song.title} artist={song.artist}>
+                            <SetSongRow
+                                key={song.id}
+                                title={song.title}
+                                artist={song.artist}
+                                below={
+                                    takingSlot ? (
+                                        <TakePartLine
+                                            part={takingSlot.part}
+                                            songTitle={song.title}
+                                            onTake={() => setHolder([takingSlot.id], 'you')}
+                                            onClose={() => setTaking(null)}
+                                        />
+                                    ) : undefined
+                                }
+                            >
                                 {slots.map((slot) => {
                                     const state = slotState(slot, set.isTakingNames);
                                     const part = slot.part.toLowerCase();
@@ -236,8 +255,9 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                                 part={slot.part}
                                                 state={state}
                                                 isNew={slot.isNew}
+                                                isOpen={taking === slot.id}
                                                 actionLabel={`Sign up for ${part} on ${song.title}`}
-                                                onPress={() => setHolder([slot.id], 'you')}
+                                                onPress={() => setTaking(taking === slot.id ? null : slot.id)}
                                             />
                                         );
                                     }

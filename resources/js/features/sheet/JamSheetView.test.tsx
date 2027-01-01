@@ -300,10 +300,24 @@ describe('JamSheetView', () => {
         expect(within(set).getByRole('button', { name: 'Take your name off bass on Valerie' })).toBeInTheDocument();
     });
 
-    it('signs you up with the version you saw', async () => {
+    it('opens "Keys on Valerie is free" on a free part, and Cancel closes it with no sign-up (user decision 2027-01-01)', async () => {
         await renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
+
+        expect(writes()).toEqual([]);
+        const line = screen.getByRole('group', { name: 'Keys on Valerie is free' });
+        expect(screen.getByRole('button', { name: 'Sign up for keys on Valerie' })).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.click(within(line).getByRole('button', { name: 'Cancel' }));
+
+        expect(screen.queryByRole('group', { name: 'Keys on Valerie is free' })).toBeNull();
+        expect(writes()).toEqual([]);
+    });
+
+    it('signs you up with the version you saw', async () => {
+        await renderSheet();
+
+        await signUpFor('keys', 'Valerie');
 
         expect(writes()).toEqual([{ url: expect.stringContaining('/api/v1/slots/4/sign-up'), method: 'POST', body: { version: 1 } }]);
         expect(await screen.findByRole('button', { name: 'Take your name off keys on Valerie' })).toBeInTheDocument();
@@ -315,7 +329,7 @@ describe('JamSheetView', () => {
         respond = (call) => new Promise((resolve) => (answer = () => resolve(signedUp(call) as Response)));
         await renderSheet();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
+        await signUpFor('keys', 'Valerie');
         await userEvent.click(await screen.findByRole('button', { name: 'Take your name off keys on Valerie' }));
 
         expect(writes()).toHaveLength(1);
@@ -338,7 +352,7 @@ describe('JamSheetView', () => {
             });
         await renderSheet();
 
-        await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie' }));
+        await signUpFor('keys', 'Valerie');
 
         expect(await screen.findByText('Sam got there first.')).toBeInTheDocument();
         expect(screen.getByRole('group', { name: 'Keys, Sam' })).toBeInTheDocument();
@@ -396,3 +410,9 @@ describe('JamSheetView', () => {
         expect(writes().map((call) => call.body)).toEqual([{ status: 'coming' }, { status: 'coming', arriving_at: '21:00' }]);
     });
 });
+
+/** A free part takes two taps: the note, then Take it in the line it opens (user decision 2027-01-01). */
+async function signUpFor(part: string, song: string): Promise<void> {
+    await userEvent.click(screen.getByRole('button', { name: `Sign up for ${part} on ${song}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Take ${part} on ${song}` }));
+}

@@ -33,6 +33,7 @@ it('pins a planned set up for everyone, who find it on Sets and put their name d
         ->click('Alter Bridge')
         ->assertSee('Blackbird')
         ->click('button:has-text("Free")')
+        ->click('button:text-is("Take it")')
         ->assertNoJavaScriptErrors();
 
     expect($drums->fresh()->person_id)->toBe($jo->person->id);

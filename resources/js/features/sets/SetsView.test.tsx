@@ -1,12 +1,19 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { fakeApi, json } from '@/features/sheet/testServer';
 import { renderWithProviders } from '@/lib/test/render';
 import { SetsView } from './SetsView';
 import type { ListedSet, SetsFilter, SetsOrder } from './queries';
 import { useState } from 'react';
+
+// The fixtures' dates are in December 2026: past that, dates outside this year gain their year.
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-31T12:00:00'));
+});
+afterEach(() => vi.useRealTimers());
 
 afterEach(() => {
     vi.unstubAllGlobals();

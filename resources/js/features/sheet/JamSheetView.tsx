@@ -22,7 +22,7 @@ import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
 import { Tray, TrayRow, TrayRows } from './Tray';
-import { SlotChoicesLine, SwapToLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
+import { SlotChoicesLine, SwapToLine, TakePartLine, useAnswerAsk, WhoPlaysLine } from './WhoPlaysLines';
 import { FinishJam } from './FinishJam';
 import { SheetWithNowStrip, TonightLine } from './NowStrip';
 import { FilterPills, type FilterPill } from '@/components/FilterPills';
@@ -75,7 +75,7 @@ function slotState(slot: SheetSlot, set: SheetSet, picksWhoPlays: boolean): Slot
 export type OpenLine =
     | { songId: number; line: 'add-part' | 'take-part-off' }
     | { songId: number; line: 'slot'; slotIds: number[]; isPicking?: boolean }
-    | { songId: number; line: 'swap'; slotId: number };
+    | { songId: number; line: 'swap' | 'take'; slotId: number };
 
 type SongProps = {
     jamId: number;
@@ -257,6 +257,10 @@ export function SongOnSheet({
                 }}
             />
         );
+    } else if (open?.line === 'take') {
+        const slot = song.slots.find((candidate) => candidate.id === open.slotId);
+
+        below = slot ? <TakePartLine key={slot.id} part={slot.part.name} songTitle={song.title} onTake={() => onSignUp(slot)} onClose={close} /> : null;
     } else if (open?.line === 'swap') {
         const slot = song.slots.find((candidate) => candidate.id === open.slotId);
 
@@ -312,7 +316,8 @@ export function SongOnSheet({
 
     // Someone else took the part whose line you have open: its choices no longer apply, so it closes
     // and says what happened, without assuming you were about to take it (agreed 2026-12-21).
-    const lineSlotId = open?.line === 'slot' && open.slotIds.length === 1 ? open.slotIds[0] : open?.line === 'swap' ? open.slotId : undefined;
+    const lineSlotId =
+        open?.line === 'slot' && open.slotIds.length === 1 ? open.slotIds[0] : open?.line === 'swap' || open?.line === 'take' ? open.slotId : undefined;
     const lineSlot = song.slots.find((slot) => slot.id === lineSlotId);
     useTakenWhileOpen(lineSlot, lineSlot !== undefined && live.isChanged(lineSlot.id), (name) => {
         tell(`${name} took ${lineSlot?.part.name.toLowerCase() ?? 'that part'} on ${song.title}`);
@@ -451,6 +456,8 @@ export function SongOnSheet({
                 }
 
                 if (state === 'free') {
+                    const isTakeOpen = open?.line === 'take' && open.slotId === slot.id;
+
                     return (
                         <Slot
                             key={slot.id}
@@ -458,8 +465,9 @@ export function SongOnSheet({
                             shortPart={slot.part.short_name}
                             isChanged={live.isChanged(slot.id)}
                             state={state}
+                            isOpen={isTakeOpen}
                             actionLabel={slot.abilities.sign_up ? `Sign up for ${part} on ${song.title}` : undefined}
-                            onPress={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
+                            onPress={slot.abilities.sign_up ? () => onOpen(isTakeOpen ? null : { songId: song.id, line: 'take', slotId: slot.id }) : undefined}
                         />
                     );
                 }

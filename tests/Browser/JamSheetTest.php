@@ -22,6 +22,7 @@ it('opens a jam from the list, signs up, says who is coming, and takes the name 
         ->click('Friday jam')
         ->assertSee('Early doors')
         ->click('[aria-label="Sign up for bass on Valerie"]')
+        ->click('[aria-label="Take bass on Valerie"]')
         ->assertPresent('[aria-label="Take your name off bass on Valerie"]')
         ->click('button:text-is("Going")')
         ->assertSee('✓ Going')

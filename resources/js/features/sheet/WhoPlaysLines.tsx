@@ -305,6 +305,33 @@ export function SwapToLine({
     );
 }
 
+/**
+ * A free part you tapped: "Drums on Valerie is free", Cancel or Take it. Signing up takes two taps,
+ * as it does when you run your own set (user decision 2027-01-01).
+ */
+export function TakePartLine({ part, songTitle, onTake, onClose }: { part: string; songTitle: string; onTake: () => void; onClose: () => void }) {
+    return (
+        <Tray label={`${part} on ${songTitle} is free`}>
+            <TrayPair>
+                <button type="button" onClick={onClose} className={plainButton}>
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    aria-label={`Take ${part.toLowerCase()} on ${songTitle}`}
+                    onClick={() => {
+                        onTake();
+                        onClose();
+                    }}
+                    className={filledButton}
+                >
+                    Take it
+                </button>
+            </TrayPair>
+        </Tray>
+    );
+}
+
 type HeldLineProps = {
     jamId: number;
     slot: SheetSlot;

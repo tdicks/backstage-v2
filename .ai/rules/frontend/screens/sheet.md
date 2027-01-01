@@ -109,6 +109,10 @@ until tapped). After that it's changed under the jam's cog.
 
 ## Asking to swap
 
+Taking a free part (user decision 2027-01-01): on the sheet, tapping a free note opens a line
+under the song, "Drums on Valerie is free", with Cancel and Take it. Two taps, as when you run your
+own set. Lists of open parts (Home, Parts you could play, the Sets page cards) stay one tap.
+
 Asking to swap (agreed 2026-12-19): tapping someone else's note opens a line under the song, "Ask
 Jo for bass" ("Ask Jo for a part" with one button per part when they hold several). One part per
 ask, no message. A small amber clock shows on their note for you and for the set's runners (they

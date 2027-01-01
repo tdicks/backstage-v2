@@ -17,10 +17,11 @@ function renderSheet() {
 }
 
 describe('ExampleSheet', () => {
-    it('signs you up when you tap a free slot, as a note of its own', async () => {
+    it('signs you up when you tap a free part, then Take it, as a note of its own', async () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take guitar on Valerie' }));
 
         expect(screen.getByRole('button', { name: 'Take your name off guitar on Valerie' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' })).toBeInTheDocument();
@@ -54,6 +55,7 @@ describe('ExampleSheet', () => {
         renderSheet();
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for guitar on Valerie' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Take guitar on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off backing vocals on Valerie' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take your name off guitar on Valerie' }));
 

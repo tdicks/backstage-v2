@@ -8,6 +8,7 @@ it('lets someone sign up on the example sheet, with a note per part, and undo ta
     visit('/jams')
         ->assertSee('Example sheet')
         ->click('[aria-label="Sign up for guitar on Valerie"]')
+        ->click('[aria-label="Take guitar on Valerie"]')
         ->assertPresent('[aria-label="Take your name off guitar on Valerie"]')
         ->assertPresent('[aria-label="Take your name off bass on Valerie"]')
         ->click('[aria-label="Take your name off guitar on Valerie"]')

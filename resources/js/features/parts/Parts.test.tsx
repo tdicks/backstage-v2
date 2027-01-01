@@ -1,11 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UndoProvider } from '@/components/UndoToast';
 import { fakeApi, json } from '@/features/sheet/testServer';
 import { createTestQueryClient, renderWithProviders } from '@/lib/test/render';
 import { filteredSets, orderedSets, PartsView, type PartsOrder } from './PartsView';
 import type { OpenParts, OpenSet } from './queries';
+
+// The fixtures' dates are in December 2026: past that, dates outside this year gain their year.
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-31T12:00:00'));
+});
+afterEach(() => vi.useRealTimers());
 
 const person = (id: number, name: string) => ({ id, name, kind: 'someone' as const, photo_url: null, attendance: null, is_here: false });
 const slot = (slotId: number, partId: number, part: string) => ({ slot_id: slotId, version: 1, part_id: partId, part, short_part: null });
