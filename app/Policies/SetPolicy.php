@@ -35,14 +35,16 @@ class SetPolicy
 
     /**
      * A set on a jam is on its sheet for everyone. A planned one (no jam yet) only for whoever runs
-     * it and anyone they've put on a part (agreed 2026-12-21), unless it's looking for performers
-     * (agreed 2026-12-26): then everyone. Admins see private planned sets only in the back office.
+     * it and anyone they've put on a part (agreed 2026-12-21), or who said they're interested in one,
+     * unless it's looking for performers (agreed 2026-12-26): then everyone. Admins see private planned sets only in the back office.
      */
     public function view(User $user, Set $set): Response
     {
         $person = $user->person;
 
-        return $set->jam_id !== null || $set->is_looking_for_performers || $this->involves($person, $set) ? Response::allow() : Response::denyAsNotFound();
+        return $set->jam_id !== null || $set->is_looking_for_performers || $this->involves($person, $set) || $this->isInterested($person, $set)
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 
     /**
@@ -64,6 +66,12 @@ class SetPolicy
      * Who a planned set is between: the people running it, anyone on a part, and anyone asked to
      * play one (agreed 2026-12-21). They see it, and can put their own name on its free parts.
      */
+    /** Said "I'm interested" in one of its parts: a planned set stays in view for them after it stops looking. */
+    private function isInterested(?Person $person, Set $set): bool
+    {
+        return $person !== null && $set->setSongs()->whereHas('slots.interests', fn ($interests) => $interests->where('person_id', $person->id))->exists();
+    }
+
     public function involves(?Person $person, Set $set): bool
     {
         if ($person === null) {

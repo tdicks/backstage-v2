@@ -324,7 +324,8 @@ export function TakePartLine({
     /** Absent when you can't take it, only say you're interested. */
     onTake?: () => void;
     onClose: () => void;
-    interest?: { jamId: number; slot: SheetSlot };
+    /** `isOnJam`: a set on a jam gets the 12:17 reminders; a planned one has no date to remind before. */
+    interest?: { jamId: number; slot: SheetSlot; isOnJam?: boolean };
 }) {
     const yours = interest ? isInterested(interest.slot) : false;
     const others = interest ? othersInterested(interest.slot) : null;
@@ -332,7 +333,11 @@ export function TakePartLine({
 
     return (
         <Tray label={yours ? `You're interested in ${lower}` : `${part} on ${songTitle} is free`}>
-            {yours ? <p className="text-detail text-muted">Everyone can see you might play it.</p> : null}
+            {yours ? (
+                <p className="text-detail text-muted">
+                    Everyone can see you might play it.{interest?.isOnJam ? " You'll hear if it's still free nearer the jam." : ''}
+                </p>
+            ) : null}
             {others ? <p className="text-detail text-muted">{others}</p> : null}
             <TrayPair>
                 {yours ? null : (

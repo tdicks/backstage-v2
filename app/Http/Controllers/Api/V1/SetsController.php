@@ -38,10 +38,12 @@ class SetsController extends Controller
             ->orWhereHas('collaborators', fn (Builder $helpers) => $helpers->whereKey($personId))
             ->orWhereHas('setSongs.slots', fn (Builder $slots) => $slots->where('person_id', $personId));
 
-        // A planned set is also yours to see once you're asked to play on it.
+        // A planned set is also yours to see once you're asked to play on it, or you said you're
+        // interested in a part on it (it stays in view after it stops looking for performers).
         $involved = fn (Builder $query) => $query
             ->where($yours)
-            ->orWhereHas('setSongs.slots.asks', fn (Builder $asks) => $asks->where('person_id', $personId));
+            ->orWhereHas('setSongs.slots.asks', fn (Builder $asks) => $asks->where('person_id', $personId))
+            ->orWhereHas('setSongs.slots.interests', fn (Builder $interests) => $interests->where('person_id', $personId));
 
         $planned = $filter === 'past' ? new Collection : $this->matching(Set::query()->whereNull('jam_id')->where($involved), $search);
         $looking = $filter === 'everyone'

@@ -71,7 +71,7 @@ class Home
         // Free parts you said you're interested in, on sets still taking names (agreed 2026-12-21).
         $freeParts = SlotInterest::query()
             ->where('person_id', $person->id)
-            ->whereHas('slot', fn (Builder $slot) => $onSheet($slot)->whereNull('person_id')->whereHas('setSong.set', fn (Builder $set) => $set
+            ->whereHas('slot', fn (Builder $slot) => $onSheet($slot)->whereNull('person_id')->whereHas('setSong', fn (Builder $setSong) => $setSong->whereNull('played_at')->whereNull('skipped_at'))->whereHas('setSong.set', fn (Builder $set) => $set
                 ->where('is_taking_names', true)
                 ->whereNull('played_at')
                 ->where(fn (Builder $jam) => $jam->whereNull('jam_id')->orWhereHas('jam', fn (Builder $onJam) => $onJam

@@ -8,6 +8,7 @@ use App\Http\Resources\V1\JamSheetResource;
 use App\Models\Jam;
 use App\Models\Set;
 use App\Models\SetSong;
+use App\Models\SlotInterest;
 use App\Models\User;
 use App\Support\RunningOrder;
 use Carbon\CarbonInterface;
@@ -50,6 +51,7 @@ class RunTheNight
     {
         Gate::forUser($user)->authorize('finishJam', $jam);
         $jam->forceFill(['status' => JamStatus::Finished, 'is_taking_names' => false, ...self::NoFreeJam])->save();
+        SlotInterest::clearFinishedJams();
 
         return $jam;
     }

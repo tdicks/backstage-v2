@@ -4,6 +4,7 @@ namespace App\Actions\Sets;
 
 use App\Models\Jam;
 use App\Models\Set;
+use App\Models\SlotInterest;
 use App\Models\User;
 use App\Policies\JamPolicy;
 use App\Policies\SetPolicy;
@@ -55,6 +56,8 @@ class MoveSetToJam
         // the jam has finished too.
         $this->notices->setChanged($user, $set, "unscheduled this set from {$set->jam->name}", "scheduled this set for {$set->jam->name}", $this->as($user, $set, $set->jam));
         $this->notices->setGone($set);
+        // Interest was for that song at that jam (agreed 2026-12-21).
+        SlotInterest::clearSet($set->id);
         $set->forceFill(['jam_id' => null, 'unscheduled_from_jam_id' => $set->jam_id, 'position' => 0, 'running_order' => null, 'version' => $set->version + 1])->save();
         $set->setRelation('jam', null);
 

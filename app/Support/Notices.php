@@ -116,6 +116,34 @@ class Notices
     }
 
     /**
+     * The 12:17 reminder (`NudgeInterested`): "Keys on Valerie is still free", to their phone only;
+     * Home's Requests already shows it. Skipped if it's taken or they stop being interested first.
+     */
+    public function stillFree(SlotInterest $interest): void
+    {
+        $slot = $interest->slot;
+
+        if (! $this->canTell($interest->person, null)) {
+            return;
+        }
+
+        $about = self::about($slot);
+        $where = implode(' · ', array_filter([$about['set'], $about['jam']]));
+
+        $this->toPhone(
+            $interest->person,
+            NoticeGroup::Asks,
+            new PhoneNotice(
+                "{$about['part']} on {$about['song']} is still free",
+                'You said you might play it'.($where === '' ? '' : " · {$where}"),
+                '/sets/'.$slot->setSong->set_id,
+                'still-free:'.$slot->id.':'.$interest->person_id,
+                freeFor: [$slot->id, $interest->person_id],
+            ),
+        );
+    }
+
+    /**
      * Someone took a free part (signed up, put on, said yes, written in): their own interest in it
      * is settled, and anyone else interested is told "Sam took drums on Valerie", so nobody reaches
      * for it. The others' interest stays, in case it comes free again.
@@ -132,10 +160,14 @@ class Notices
         }
     }
 
-    /** The set could still take a name: on a jam taking names, not played, or planned. */
+    /** The song could still take a name: not played or skipped, on a jam taking names and a set not played, or planned. */
     private static function isTakingNames(Slot $slot): bool
     {
         $set = $slot->setSong->set;
+
+        if ($slot->setSong->played_at !== null || $slot->setSong->skipped_at !== null) {
+            return false;
+        }
 
         if ($set->jam === null) {
             return true;

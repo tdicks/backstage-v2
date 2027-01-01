@@ -182,7 +182,7 @@ describe('Interested in a part (agreed 2026-12-21, mock-up refreshed 2027-01-01)
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign up for keys on Valerie, You’re interested' }));
         const line = screen.getByRole('group', { name: "You're interested in keys" });
-        expect(within(line).getByText('Everyone can see you might play it.')).toBeInTheDocument();
+        expect(within(line).getByText("Everyone can see you might play it. You'll hear if it's still free nearer the jam.")).toBeInTheDocument();
         expect(within(line).getByRole('button', { name: 'Take keys on Valerie' })).toBeInTheDocument();
         await userEvent.click(within(line).getByRole('button', { name: 'Not interested in keys on Valerie now' }));
 

@@ -268,7 +268,7 @@ export function SongOnSheet({
                 songTitle={song.title}
                 onTake={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
                 onClose={close}
-                interest={{ jamId, slot }}
+                interest={{ jamId, slot, isOnJam: set.jam_id !== null }}
             />
         ) : null;
     } else if (open?.line === 'leave') {
