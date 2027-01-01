@@ -123,7 +123,7 @@ Asks last until the set is played; closing sign-ups stops new asks but not answe
 first, then up to four quick picks, each with a few words on why ("Played it in March", "On bass in
 your last set", "Plays bass"; not-going last, faded), then "Type a name" (members, with whether
 they're going) and "+ Write in “x” as a guest" (straight on, this jam only). Tapping a member offers
-"Ask Jo" or "Put Jo on" (already agreed in person; straight on). You can ask several people for one
+"Ask Jo" (plain, left) or "Put Jo on" (filled, right; user decision 2027-01-01; already agreed in person; straight on). You can ask several people for one
 part: it shows "Asked Jo & Priya" ("Asked Jo +2" for more) and is held; the first "I'm in" gets it and
 the other asks go. Tapping a held part: "+ Ask someone else too", "Stop asking Jo", "Remove bass".
 Tapping a part someone's on: "Take Jo off" (part stays, free), "Swap for someone else" (ask: Jo stays

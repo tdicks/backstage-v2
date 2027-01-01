@@ -101,15 +101,16 @@ function PickRow({
             }
             below={
                 isSelected ? (
-                    // Put on: already agreed in person. Ask: they answer (agreed 2026-12-23).
+                    // Put on: already agreed in person. Ask: they answer (agreed 2026-12-23). Put on is the
+                    // filled one, on the right; Ask is plain words on the left (user decision 2027-01-01).
                     <TrayPair>
                         {onAsk ? (
                             <>
-                                <button type="button" onClick={onPutOn} className={plainButton}>
-                                    Put {person.name} on
-                                </button>
-                                <button type="button" onClick={onAsk} className={filledButton}>
+                                <button type="button" onClick={onAsk} className={plainButton}>
                                     Ask {person.name}
+                                </button>
+                                <button type="button" onClick={onPutOn} className={filledButton}>
+                                    Put {person.name} on
                                 </button>
                             </>
                         ) : (
