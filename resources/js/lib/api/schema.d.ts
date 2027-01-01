@@ -2607,6 +2607,7 @@ export interface components {
             person: components["schemas"]["PersonResource"];
             reason: string;
             frees: string | null;
+            is_interested: boolean;
         };
         /** RegisterRequest */
         RegisterRequest: {

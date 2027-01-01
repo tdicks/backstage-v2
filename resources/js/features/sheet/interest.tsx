@@ -58,7 +58,20 @@ export function useInterest(jamId: number) {
 }
 
 /** "I'm interested" in a line, or "Not interested now" when you already are. */
-export function InterestButton({ jamId, slot, songTitle, onDone }: { jamId: number; slot: SheetSlot; songTitle: string; onDone: () => void }) {
+export function InterestButton({
+    jamId,
+    slot,
+    songTitle,
+    onDone,
+    namesPart = false,
+}: {
+    jamId: number;
+    slot: SheetSlot;
+    songTitle: string;
+    onDone: () => void;
+    /** "I'm interested in drums", where the line isn't already about the part (the runner's tray). */
+    namesPart?: boolean;
+}) {
     const { show, drop } = useInterest(jamId);
     const part = slot.part.name.toLowerCase();
 
@@ -92,7 +105,7 @@ export function InterestButton({ jamId, slot, songTitle, onDone }: { jamId: numb
             }}
             className={outlinedButton}
         >
-            I’m interested
+            {namesPart ? `I’m interested in ${part}` : 'I’m interested'}
         </button>
     );
 }

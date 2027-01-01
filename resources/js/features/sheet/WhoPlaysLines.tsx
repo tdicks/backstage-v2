@@ -13,7 +13,7 @@ import { filledButton, plainButton } from '@/components/buttons';
 import { RowMore, Tray, TrayPair, TrayRow, TrayRows } from './Tray';
 import { InterestButton, isInterested, othersInterested } from './interest';
 
-type Choice = { person: Member; reason: string; frees?: string | null };
+type Choice = { person: Member; reason: string; frees?: string | null; is_interested?: boolean };
 
 /** "lead guitar and keys are free", "lead guitar is free". */
 export function freedInWords(freed: readonly FreedPart[]): string {
@@ -69,7 +69,7 @@ function PickRow({
     onAsk?: () => void;
     onPutOn: () => void;
 }) {
-    const { person, reason, frees } = choice;
+    const { person, reason, frees, is_interested: isInterestedPick } = choice;
 
     return (
         <TrayRow
@@ -77,12 +77,17 @@ function PickRow({
             tone="others"
             title={person.name}
             detail={reason}
-            label={`${person.name}, ${person.kind === 'guest' ? 'guest, ' : ''}${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
+            label={`${person.name}, ${isInterestedPick ? 'interested, ' : ''}${person.kind === 'guest' ? 'guest, ' : ''}${person.is_here ? 'here, ' : ''}${reason}${frees ? `, frees ${frees}` : ''}`}
             isExpanded={isSelected}
             isDim={person.attendance === 'not_coming'}
             onClick={onSelect}
             trailing={
                 <span className="flex flex-none flex-wrap justify-end gap-1">
+                    {isInterestedPick ? (
+                        <span aria-hidden="true" className="rounded-[3px] bg-you-soft px-2 text-tag text-you-ink">
+                            Interested
+                        </span>
+                    ) : null}
                     {frees ? (
                         <span aria-hidden="true" className="rounded-[3px] bg-action-soft px-2 text-tag text-action-ink">
                             Frees {frees}
@@ -242,6 +247,13 @@ export function WhoPlaysLine({ jamId, slot, songTitle, onClose, onMe, onSwap, ca
                 Type a name
             </label>
             <input id={inputId} value={search} placeholder="Type a name" onChange={(event) => setSearch(event.target.value)} className={cn(field, 'my-2')} />
+            {!isSearching && slot.person === null ? (
+                // A runner can say they might play it too: the part stays free for others, with them as
+                // the fallback (option 4, agreed 2027-01-01). Under the field, so Me stays one tap.
+                <div className="flex justify-end pb-2 empty:hidden">
+                    <InterestButton jamId={jamId} slot={slot} songTitle={songTitle} onDone={onClose} namesPart />
+                </div>
+            ) : null}
             {isSearching ? (
                 <button type="button" className={cn(match, 'mb-2 border-dashed font-semibold text-action-ink')} onClick={writeIn}>
                     + Write in “{search.trim()}” as a guest

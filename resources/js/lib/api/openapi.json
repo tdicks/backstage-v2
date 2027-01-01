@@ -12094,12 +12094,16 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "is_interested": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "person",
                     "reason",
-                    "frees"
+                    "frees",
+                    "is_interested"
                 ],
                 "title": "QuickPickResource"
             },

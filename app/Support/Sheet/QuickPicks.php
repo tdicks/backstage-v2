@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  * people on this part in your other sets (latest first); then people who play the part. While the
  * jam is on, anyone checked in is offered as "Here tonight", and people who are here come first.
  * Guests are offered when they're going to or here at this jam. Someone not going goes last.
+ * On a free part, anyone who said "I'm interested" comes first, tagged (agreed 2027-01-01).
  * An experiment: tune the order here, nowhere else.
  */
 class QuickPicks
@@ -29,7 +30,7 @@ class QuickPicks
     /**
      * Someone on a clashing part on this song is still offered, with what moving them frees.
      *
-     * @return Collection<int, array{person: Person, reason: string, frees: string|null}>
+     * @return Collection<int, array{person: Person, reason: string, frees: string|null, is_interested: bool}>
      */
     public function for(Slot $slot, Person $viewer): Collection
     {
@@ -100,6 +101,13 @@ class QuickPicks
                 });
         }
 
+        /** @var list<int> $interested */
+        $interested = $slot->person_id === null ? $slot->interests->pluck('person_id')->all() : [];
+
+        foreach ($interested as $personId) {
+            $reasons[$personId] ??= 'Might play '.$partName;
+        }
+
         $skip = collect([$viewer->id, $slot->person_id])->merge($slot->asks->pluck('person_id'))->filter()->all();
         $reasons = array_diff_key($reasons, array_flip($skip));
 
@@ -118,20 +126,23 @@ class QuickPicks
             ->keyBy('id');
 
         return collect($reasons)
-            ->map(function (string $reason, int $personId) use ($people, $slot): ?array {
+            ->map(function (string $reason, int $personId) use ($people, $slot, $interested): ?array {
                 if (! $people->has($personId) || $slot->partProblemFor($people[$personId], '', swapping: true) !== null) {
                     return null;
                 }
 
                 $frees = Slot::partsInWords($slot->clashingSlotsFor($people[$personId]));
 
+                $isInterested = in_array($personId, $interested, true);
+
                 return $frees === ''
-                    ? ['person' => $people[$personId], 'reason' => $reason, 'frees' => null]
-                    : ['person' => $people[$personId], 'reason' => 'On '.$frees, 'frees' => $frees];
+                    ? ['person' => $people[$personId], 'reason' => $reason, 'frees' => null, 'is_interested' => $isInterested]
+                    : ['person' => $people[$personId], 'reason' => 'On '.$frees, 'frees' => $frees, 'is_interested' => $isInterested];
             })
             ->filter()
             ->values()
             ->sortBy(fn (array $pick, int $index): array => [
+                $pick['is_interested'] ? 0 : 1,
                 $isOn && $pick['person']->attendances->first()?->checked_in_at === null ? 1 : 0,
                 $pick['person']->attendances->first()?->status->value === 'not_coming' ? 1 : 0,
                 $index,

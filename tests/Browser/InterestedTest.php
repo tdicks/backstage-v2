@@ -66,3 +66,26 @@ it('offers a free part you are interested in on Home, and Take it puts you on (a
     expect($drums->fresh()->person_id)->toBe($me->person->id)
         ->and(SlotInterest::query()->where('person_id', $me->person->id)->exists())->toBeFalse();
 });
+
+it('lets the runner say they might play a free part, under the name field, with interested people first (agreed 2027-01-01)', function (): void {
+    $me = User::factory()->create();
+    $sam = User::factory()->create();
+    $sam->person->update(['name' => 'Sam']);
+    $jam = Jam::factory()->create(['starts_on' => today()->addDays(8)->toDateString()]);
+    $set = Set::factory()->for($jam)->create(['name' => 'Motown medley', 'owner_person_id' => $me->person->id]);
+    $song = SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Superstition']))->create();
+    $drums = Slot::factory()->for($song)->forPart('drums')->create(['position' => 1]);
+    SlotInterest::factory()->for($drums)->create(['person_id' => $sam->person->id]);
+    $this->actingAs($me);
+
+    $page = visit("/sets/{$set->id}")->on()->mobile()
+        ->click("button[aria-label=\"Who's playing drums on Superstition?, 1 interested\"]")
+        ->assertSee('Interested')
+        ->assertSee('I’m interested in drums');
+    $page->screenshot(filename: 'interested-runner-tray');
+
+    $page->click('button[aria-label="I’m interested in drums on Superstition"]')
+        ->assertSee('You’re interested in drums on Superstition')
+        ->assertNoJavaScriptErrors();
+    expect(SlotInterest::query()->where('person_id', $me->person->id)->exists())->toBeTrue();
+});

@@ -10,6 +10,7 @@ use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\SlotAsk;
+use App\Models\SlotInterest;
 use App\Models\Song;
 use App\Models\User;
 
@@ -264,6 +265,21 @@ describe('quick picks', function (): void {
                 'Plays bass',
             ])
             ->assertJsonPath('data.3.person.attendance', 'not_coming');
+    });
+
+    it('puts people interested in a free part first, tagged (agreed 2027-01-01)', function (): void {
+        [$slot, $sam] = samsBassSlot();
+        $bass = Part::query()->where('key', 'bass')->sole();
+        $alex = member('Alex');
+        $alex->person->parts()->attach($bass);
+        $zed = member('Zed');
+        SlotInterest::factory()->for($slot)->create(['person_id' => $zed->person->id]);
+
+        $this->actingAs($sam)->getJson(route('api.v1.slots.picks', $slot))
+            ->assertOk()
+            ->assertJsonPath('data.*.person.name', ['Zed', 'Alex'])
+            ->assertJsonPath('data.*.reason', ['Might play bass', 'Plays bass'])
+            ->assertJsonPath('data.*.is_interested', [true, false]);
     });
 
     it('puts people who are here first while the jam is on, guests checked in too', function (): void {

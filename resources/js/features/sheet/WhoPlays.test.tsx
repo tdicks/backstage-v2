@@ -131,7 +131,7 @@ function serve(sheet: JamSheet, onWrite: (call: Call) => SheetSlot): Call[] {
         if (url.pathname.endsWith('/picks')) {
             return json(200, {
                 data: [
-                    { person: jo, reason: 'Played it in March' },
+                    { person: jo, reason: 'Played it in March', is_interested: true },
                     { person: priya, reason: 'On bass in your last set' },
                 ],
             });
@@ -222,7 +222,7 @@ describe("Who's playing?", () => {
 
         await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
         const line = screen.getByRole('group', { name: "Who's playing bass?" });
-        await userEvent.click(await within(line).findByRole('button', { name: 'Jo, Played it in March' }));
+        await userEvent.click(await within(line).findByRole('button', { name: 'Jo, interested, Played it in March' }));
         await userEvent.click(within(line).getByRole('button', { name: 'Ask Jo' }));
 
         expect(await screen.findByRole('button', { name: 'Asked Jo to play bass on Valerie' })).toBeInTheDocument();
@@ -230,6 +230,33 @@ describe("Who's playing?", () => {
 
         expect(writes(calls)).toEqual(['POST /api/v1/slots/2/asks', 'DELETE /api/v1/slot-asks/40']);
         expect(calls.find((call) => call.url.endsWith('/asks'))?.body).toEqual({ person_id: 8 });
+    });
+
+    it('running a set, you can say you might play a free part, under the name field (agreed 2027-01-01)', async () => {
+        const free = { ...slot(2, 'Bass'), abilities: { ...slot(2, 'Bass').abilities, show_interest: true } };
+        const calls = serve(sheetWith([set([free])]), () => ({ ...free, interested: [sam] }));
+        await renderSheet(sheetWith([set([free])]));
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        const line = screen.getByRole('group', { name: "Who's playing bass?" });
+        expect(await within(line).findByText('Interested')).toBeInTheDocument();
+        await userEvent.click(within(line).getByRole('button', { name: 'I’m interested in bass on Valerie' }));
+
+        expect(writes(calls)).toEqual(['POST /api/v1/slots/2/interest']);
+        expect(await screen.findByText('You’re interested in bass on Valerie')).toBeInTheDocument();
+    });
+
+    it('hides I’m interested while you type a name', async () => {
+        const free = { ...slot(2, 'Bass'), abilities: { ...slot(2, 'Bass').abilities, show_interest: true } };
+        serve(sheetWith([set([free])]), () => free);
+        await renderSheet(sheetWith([set([free])]));
+
+        await userEvent.click(screen.getByRole('button', { name: "Who's playing bass on Valerie?" }));
+        const line = screen.getByRole('group', { name: "Who's playing bass?" });
+        expect(within(line).getByRole('button', { name: 'I’m interested in bass on Valerie' })).toHaveTextContent('I’m interested in bass');
+        await userEvent.type(within(line).getByPlaceholderText('Type a name'), 'Da');
+
+        expect(within(line).queryByRole('button', { name: 'I’m interested in bass on Valerie' })).not.toBeInTheDocument();
     });
 
     it('puts someone straight on when it was agreed in person', async () => {
