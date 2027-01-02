@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Models\FreeJamPlayer;
 use App\Models\Set;
 use App\Policies\SetPolicy;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Gate;
 class SheetSetResource extends JsonResource
 {
     /**
-     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, mark: 'played'|'skipped'|null, free_jam: array{minutes: int, ran_minutes: int|null}|null, aimed_at: string|null, is_taking_names: bool, is_taking_names_on_set: bool, is_looking_for_performers: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, hand_over: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool, aim: bool, look_for_performers: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
+     * @return array{id: int, version: int, name: string, description: string|null, is_featured: bool, mark: 'played'|'skipped'|null, free_jam: array{minutes: int, ran_minutes: int|null, notes: string|null, players: list<array{person: PersonResource|null, name: string}>}|null, aimed_at: string|null, is_taking_names: bool, is_taking_names_on_set: bool, is_looking_for_performers: bool, owner: PersonResource, helpers: AnonymousResourceCollection<int, PersonResource>, abilities: array{manage: bool, rename: bool, manage_helpers: bool, hand_over: bool, leave: bool, tick_off: bool, ask_to_play: bool, reset_played: bool, put_on_jam: bool, take_off_jam: bool, feature: bool, aim: bool, look_for_performers: bool}, is_planned: bool, jam_id: int|null, edit_as: 'host'|'admin'|null, songs: AnonymousResourceCollection<int, SetSongResource>}
      */
     public function toArray(Request $request): array
     {
@@ -37,8 +38,17 @@ class SheetSetResource extends JsonResource
             // The host and admins only: an aim is part of the running order, which members don't see (user decision 2027-01-01).
             // The set's own mark, whatever its songs say: Finished or Skip can mark it with none ticked.
             'mark' => $this->skipped_at !== null ? 'skipped' : ($this->played_at !== null ? 'played' : null),
-            // A free jam (user decision 2027-01-02): its length, and once finished how long it ran.
-            'free_jam' => $this->isFreeJam() ? ['minutes' => (int) $this->free_jam_minutes, 'ran_minutes' => $this->ranMinutes()] : null,
+            // A free jam (user decision 2027-01-02): its length, once finished how long it ran, who's
+            // playing (a person, or a written-in name with no person), and notes for the host and admins only.
+            'free_jam' => ! $this->isFreeJam() ? null : [
+                'minutes' => (int) $this->free_jam_minutes,
+                'ran_minutes' => $this->ranMinutes(),
+                'notes' => $this->jam !== null && $gate->allows('plan', $this->jam) ? $this->free_jam_notes : null,
+                'players' => $this->freeJamPlayers->map(fn (FreeJamPlayer $player): array => [
+                    'person' => $player->person === null ? null : new PersonResource($player->person),
+                    'name' => $player->displayName(),
+                ])->values()->all(),
+            ],
             'aimed_at' => $this->aimed_at === null || $this->jam === null || ! $gate->allows('aim', $this->jam) ? null : substr((string) $this->aimed_at, 0, 5),
             'is_taking_names' => $this->is_taking_names && $this->jam?->is_taking_names === true,
             'is_taking_names_on_set' => $this->is_taking_names,

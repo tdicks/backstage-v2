@@ -77,6 +77,12 @@ class Set extends Model
         return $this->belongsToMany(Person::class, 'set_collaborators')->withTimestamps();
     }
 
+    /** @return HasMany<FreeJamPlayer, $this> */
+    public function freeJamPlayers(): HasMany
+    {
+        return $this->hasMany(FreeJamPlayer::class)->orderBy('position');
+    }
+
     /** @return HasMany<SetSong, $this> */
     public function setSongs(): HasMany
     {
@@ -93,6 +99,7 @@ class Set extends Model
             'jam',
             'owner',
             'collaborators',
+            'freeJamPlayers.person',
             'setSongs.song',
             'setSongs.slots.part',
             'setSongs.slots.asks.person',

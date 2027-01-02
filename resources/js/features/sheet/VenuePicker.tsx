@@ -6,11 +6,7 @@ import { messageOf, useAddVenue, venuesQueryOptions } from './queries';
 const chip =
     'inline-flex min-h-11 items-center rounded-full border px-3.5 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
-type VenuePickerProps = {
-    labelId: string;
-    venueId: number | null;
-    onChange: (venueId: number | null) => void;
-};
+type VenuePickerProps = { labelId: string; venueId: number | null; onChange: (venueId: number | null) => void };
 
 /**
  * Saved venues as one-tap chips, most recently used first. "+ New venue" writes in a name and the

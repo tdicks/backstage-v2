@@ -6,6 +6,7 @@ use App\Models\Jam;
 use App\Models\Set;
 use App\Models\User;
 use App\Support\RunningOrder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -17,8 +18,12 @@ use Illuminate\Validation\ValidationException;
  */
 class FreeJams
 {
-    /** Adds one at the end of the order, on any jam that isn't finished. */
-    public function add(User $user, Jam $jam, string $name, int $minutes): Set
+    /**
+     * Adds one at the end of the order, on any jam that isn't finished.
+     *
+     * @param  array{name: string, minutes: int, description: string|null, notes: string|null, players: list<array{person_id: int|null, name: string|null}>}  $details
+     */
+    public function add(User $user, Jam $jam, array $details): Set
     {
         Gate::forUser($user)->authorize('plan', $jam);
 
@@ -26,25 +31,57 @@ class FreeJams
         $set->forceFill([
             'jam_id' => $jam->id,
             'owner_person_id' => $user->person->id,
-            'name' => $name,
+            'name' => $details['name'],
+            'description' => $details['description'],
             'position' => (int) $jam->sets()->max('position') + 1,
-            'free_jam_minutes' => $minutes,
+            'free_jam_minutes' => $details['minutes'],
+            'free_jam_notes' => $details['notes'],
             'is_taking_names' => false,
             'anyone_can_take' => false,
             'takes_song_asks' => false,
         ])->save();
+        $this->putPlayers($set, $details['players']);
 
         return $set;
     }
 
-    /** Its name and length, changed from the run sheet, on stage too. */
-    public function update(User $user, Jam $jam, Set $set, string $name, int $minutes): Set
+    /**
+     * Everything about it, changed from the run sheet, on stage too. Who's playing is replaced.
+     *
+     * @param  array{name: string, minutes: int, description: string|null, notes: string|null, players: list<array{person_id: int|null, name: string|null}>}  $details
+     */
+    public function update(User $user, Jam $jam, Set $set, array $details): Set
     {
         Gate::forUser($user)->authorize('plan', $jam);
         $set = $this->freeJamOn($jam, $set);
-        $set->forceFill(['name' => $name, 'free_jam_minutes' => $minutes, 'version' => $set->version + 1])->save();
+        $set->forceFill([
+            'name' => $details['name'],
+            'description' => $details['description'],
+            'free_jam_minutes' => $details['minutes'],
+            'free_jam_notes' => $details['notes'],
+            'version' => $set->version + 1,
+        ])->save();
+        $this->putPlayers($set, $details['players']);
 
         return $set;
+    }
+
+    /** @param  list<array{person_id: int|null, name: string|null}>  $players */
+    private function putPlayers(Set $set, array $players): void
+    {
+        DB::transaction(function () use ($set, $players): void {
+            $set->freeJamPlayers()->delete();
+
+            foreach (array_values($players) as $index => $player) {
+                $set->freeJamPlayers()->make()->forceFill([
+                    'person_id' => $player['person_id'],
+                    'name' => $player['person_id'] === null ? $player['name'] : null,
+                    'position' => $index + 1,
+                ])->save();
+            }
+        });
+
+        $set->unsetRelation('freeJamPlayers');
     }
 
     /** Takes one out of the order; Undo is restore. Not while it's on stage: Off stage or Finished first. */

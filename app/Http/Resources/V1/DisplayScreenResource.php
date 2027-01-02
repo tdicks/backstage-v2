@@ -6,6 +6,7 @@ use App\Actions\Displays\DisplayLogo;
 use App\Enums\AttendanceStatus;
 use App\Enums\JamStatus;
 use App\Models\Display;
+use App\Models\FreeJamPlayer;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
@@ -47,7 +48,7 @@ class DisplayScreenResource extends JsonResource
      */
     private function jam(Jam $jam): array
     {
-        $jam->load(['venue', 'attendances', 'sets.owner', 'sets.collaborators', 'sets.setSongs.song', 'sets.setSongs.slots.person', 'sets.setSongs.slots.part']);
+        $jam->load(['venue', 'attendances', 'sets.owner', 'sets.collaborators', 'sets.freeJamPlayers.person', 'sets.setSongs.song', 'sets.setSongs.slots.person', 'sets.setSongs.slots.part']);
         $toCome = RunningOrder::sets($jam)->filter(fn (Set $set): bool => RunningOrder::isStillToCome($set))->values();
         $isLive = $jam->status === JamStatus::InSession;
         $onStage = $isLive ? RunningOrder::onStage($jam) : null;
@@ -105,7 +106,8 @@ class DisplayScreenResource extends JsonResource
         }
 
         if ($freeJam !== null) {
-            return ['kind' => 'free_jam', 'label' => 'Free jam', 'title' => $freeJam->name, 'artist' => null, 'crew' => [], 'people' => [], 'progress' => null];
+            // Its description sits where a song's artist would, and the room is never told how long is left.
+            return ['kind' => 'free_jam', 'label' => 'Free jam', 'title' => $freeJam->name, 'artist' => $freeJam->description, 'crew' => [], 'people' => $this->people($freeJam), 'progress' => null];
         }
 
         if (! $isBetweenSets) {
@@ -210,9 +212,9 @@ class DisplayScreenResource extends JsonResource
      */
     private function people(Set $set): array
     {
-        // A free jam's players are whoever turns up; the host who added it isn't one of them.
+        // A free jam: whoever the host put on it, not the host who added it (user decision 2027-01-02).
         if ($set->isFreeJam()) {
-            return [];
+            return $set->freeJamPlayers->map(fn (FreeJamPlayer $player): string => $player->displayName())->values()->all();
         }
 
         return collect([$set->owner])

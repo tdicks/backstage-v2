@@ -19,21 +19,9 @@ type ExampleSlot = {
     askedYouBy?: string;
 };
 
-type ExampleSong = {
-    id: string;
-    title: string;
-    artist: string;
-    slots: ExampleSlot[];
-};
+type ExampleSong = { id: string; title: string; artist: string; slots: ExampleSlot[] };
 
-type ExampleSet = {
-    id: string;
-    title: string;
-    organiser: string;
-    isYours?: boolean;
-    isTakingNames: boolean;
-    songs: ExampleSong[];
-};
+type ExampleSet = { id: string; title: string; organiser: string; isYours?: boolean; isTakingNames: boolean; songs: ExampleSong[] };
 
 const EXAMPLE_SETS: ExampleSet[] = [
     {
@@ -48,20 +36,11 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 artist: 'Amy Winehouse',
                 slots: [
                     { id: 'valerie-vox', part: 'Vocals', holder: 'Priya' },
-                    {
-                        id: 'valerie-bvox',
-                        part: 'Backing vocals',
-                        holder: 'you',
-                    },
+                    { id: 'valerie-bvox', part: 'Backing vocals', holder: 'you' },
                     { id: 'valerie-gtr', part: 'Guitar', holder: null },
                     { id: 'valerie-keys', part: 'Keys', holder: null },
                     { id: 'valerie-bass', part: 'Bass', holder: 'you' },
-                    {
-                        id: 'valerie-drums',
-                        part: 'Drums',
-                        holder: null,
-                        isNew: true,
-                    },
+                    { id: 'valerie-drums', part: 'Drums', holder: null, isNew: true },
                 ],
             },
             {
@@ -71,18 +50,8 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 slots: [
                     { id: 'sup-vox', part: 'Vocals', holder: 'Jo' },
                     { id: 'sup-keys', part: 'Keys', holder: 'Jo' },
-                    {
-                        id: 'sup-bass',
-                        part: 'Bass',
-                        holder: null,
-                        askedYouBy: 'Priya',
-                    },
-                    {
-                        id: 'sup-drums',
-                        part: 'Drums',
-                        holder: 'Lee',
-                        problem: 'Not going',
-                    },
+                    { id: 'sup-bass', part: 'Bass', holder: null, askedYouBy: 'Priya' },
+                    { id: 'sup-drums', part: 'Drums', holder: 'Lee', problem: 'Not going' },
                 ],
             },
         ],
@@ -99,12 +68,7 @@ const EXAMPLE_SETS: ExampleSet[] = [
                 title: 'Enter Sandman',
                 artist: 'Metallica',
                 slots: [
-                    {
-                        id: 'sand-vox',
-                        part: 'Vocals',
-                        holder: null,
-                        asked: 'Jo',
-                    },
+                    { id: 'sand-vox', part: 'Vocals', holder: null, asked: 'Jo' },
                     { id: 'sand-gtr', part: 'Guitar', holder: 'you' },
                     { id: 'sand-bass', part: 'Bass', holder: null },
                     { id: 'sand-drums', part: 'Drums', holder: 'Marco' },
@@ -178,19 +142,13 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
     });
 
     const setHolder = (slotIds: string[], holder: string | null) => {
-        setHolders((current) => ({
-            ...current,
-            ...Object.fromEntries(slotIds.map((slotId) => [slotId, holder])),
-        }));
+        setHolders((current) => ({ ...current, ...Object.fromEntries(slotIds.map((slotId) => [slotId, holder])) }));
         pretendSave.mutate();
     };
 
     const takeYourNameOff = (song: ExampleSong, slot: ExampleSlot) => {
         setHolder([slot.id], null);
-        offerUndo({
-            message: `Removed you from ${slot.part.toLowerCase()} on ${song.title}`,
-            onUndo: () => setHolder([slot.id], 'you'),
-        });
+        offerUndo({ message: `Removed you from ${slot.part.toLowerCase()} on ${song.title}`, onUndo: () => setHolder([slot.id], 'you') });
     };
 
     return (
@@ -244,10 +202,7 @@ export function ExampleSheet({ saveDelayMs = PRETEND_SAVE_MS }: { saveDelayMs?: 
                                                 state={state}
                                                 name={slot.askedYouBy}
                                                 onAnswer={(answer) => {
-                                                    setAnswered((current) => ({
-                                                        ...current,
-                                                        [slot.id]: true,
-                                                    }));
+                                                    setAnswered((current) => ({ ...current, [slot.id]: true }));
                                                     setHolder([slot.id], answer === 'in' ? 'you' : null);
                                                 }}
                                             />

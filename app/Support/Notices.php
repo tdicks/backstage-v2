@@ -125,11 +125,28 @@ class Notices
      */
     public function onStage(Set $set, Person $actor): void
     {
-        $set->loadMissing(['jam', 'owner', 'collaborators', 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.person.user']);
+        $set->loadMissing(['jam', 'owner', 'collaborators', 'freeJamPlayers.person.user', 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.person.user']);
         $jam = $set->jam;
 
-        // A free jam is the host's: nobody on it is known to the app yet.
-        if ($jam === null || $set->isFreeJam()) {
+        if ($jam === null) {
+            return;
+        }
+
+        // A free jam tells the people from the app on it, not the host who added it (user decision 2027-01-02).
+        if ($set->isFreeJam()) {
+            $set->freeJamPlayers->pluck('person')->filter()->unique('id')
+                ->each(function (Person $person) use ($set, $jam, $actor): void {
+                    if ($this->canTell($person, $actor)) {
+                        $this->toPhone($person, NoticeGroup::Parts, (new PhoneNotice(
+                            "You’re on stage: {$set->name}",
+                            "{$jam->name} · free jam",
+                            '/jams/'.$jam->id,
+                            'on-stage:'.$set->id.':'.$person->id,
+                            onStage: [$jam->id, $set->id],
+                        ))->delay(now()->addSeconds(PhoneNotice::UNDO_DELAY_SECONDS)));
+                    }
+                });
+
             return;
         }
 

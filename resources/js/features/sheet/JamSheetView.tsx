@@ -956,7 +956,7 @@ export function JamSheetView({
                         if (isFreeJam(actual)) {
                             return (
                                 <Arrives key={actual.id}>
-                                    <FreeJamCard set={actual} />
+                                    <FreeJamCard set={actual} from={sheet.name} />
                                 </Arrives>
                             );
                         }

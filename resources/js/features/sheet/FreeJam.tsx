@@ -1,10 +1,14 @@
-import { MinusIcon, PlusIcon } from '@heroicons/react/20/solid';
-import { useEffect, useState, type FormEvent } from 'react';
+import { MinusIcon, PlusIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { useQuery } from '@tanstack/react-query';
+import { Fragment, useEffect, useId, useState, type FormEvent } from 'react';
 import { filledButton, plainButton } from '@/components/buttons';
+import { PersonFace } from '@/components/PersonFace';
+import { PersonLink } from '@/components/PersonLink';
 import { useUndo } from '@/components/UndoToast';
 import { cn } from '@/lib/cn';
 import { clockTime } from '@/lib/dates';
 import type { JamSheet, SheetSet } from './queries';
+import { peopleSearchOptions, type Member } from './setQueries';
 import { freeJamLength, freeJamTimeLeft, isFreeJam, seesEstimates } from './tonight';
 import { useTonight } from './tonightQueries';
 
@@ -18,6 +22,26 @@ export type FreeJamSet = SheetSet & { free_jam: NonNullable<SheetSet['free_jam']
 /** 15 minutes to start, 5 to 60 in fives (user decision 2027-01-02). */
 export const freeJamMinutes = { start: 15, least: 5, most: 60, step: 5 };
 
+/** Up to 140 characters of description, 500 of notes and 12 people playing (user decision 2027-01-02). */
+export const freeJamLimits = { description: 140, notes: 500, players: 12 };
+
+/** Someone playing: a person from the app, or a written-in name with no person. */
+export type FreeJamPlayerChoice = { person_id: number | null; name: string | null };
+
+/** Everything the form says about a free jam. An empty name is just "Free jam". */
+export type FreeJamDetails = { name: string | null; minutes: number; description: string | null; notes: string | null; players: FreeJamPlayerChoice[] };
+
+/** A free jam as it is now, for Undo. */
+export function detailsOf(set: FreeJamSet): FreeJamDetails {
+    return {
+        name: set.name,
+        minutes: set.free_jam.minutes,
+        description: set.description,
+        notes: set.free_jam.notes,
+        players: set.free_jam.players.map((player) => (player.person ? { person_id: player.person.id, name: null } : { person_id: null, name: player.name })),
+    };
+}
+
 /** The small lilac "Free jam" tag on its row and card. */
 export function FreeJamTag() {
     return <span className="rounded-[3px] bg-free-jam-soft! px-1.5 text-tag font-bold text-free-jam-ink ring-1 ring-free-jam-ink/25">Free jam</span>;
@@ -29,8 +53,8 @@ export function useFreeJams(sheet: JamSheet) {
     const night = useTonight(sheet.id, tell);
     const write = (change: Parameters<typeof night.mutateAsync>[0]) => night.mutateAsync(change).catch(() => null);
 
-    const add = (name: string | null, minutes: number, start = false) =>
-        write({ kind: 'add-free-jam', name, minutes, start }).then((answer) => {
+    const add = (details: FreeJamDetails, start = false) =>
+        write({ kind: 'add-free-jam', details, start }).then((answer) => {
             const added = answer?.sheet.sets.filter(isFreeJam).sort((a, b) => b.id - a.id)[0];
 
             if (answer && added) {
@@ -50,12 +74,13 @@ export function useFreeJams(sheet: JamSheet) {
             return answer !== null;
         });
 
-    const update = (set: FreeJamSet, name: string | null, minutes: number) =>
-        write({ kind: 'update-free-jam', setId: set.id, name, minutes }).then((answer) => {
+    const update = (set: FreeJamSet, details: FreeJamDetails) =>
+        write({ kind: 'update-free-jam', setId: set.id, details }).then((answer) => {
             if (answer) {
+                const was = detailsOf(set);
                 offerUndo({
-                    message: `Changed ${name ?? 'Free jam'}`,
-                    onUndo: () => void write({ kind: 'update-free-jam', setId: set.id, name: set.name, minutes: set.free_jam.minutes }),
+                    message: `Changed ${details.name ?? 'Free jam'}`,
+                    onUndo: () => void write({ kind: 'update-free-jam', setId: set.id, details: was }),
                 });
             }
 
@@ -71,26 +96,41 @@ export function useFreeJams(sheet: JamSheet) {
 }
 
 /**
- * A free jam's name and length: "+ Free jam" in the order, the empty stage's Free jam, and Edit.
- * An empty name is just "Free jam".
+ * A free jam's name and length, and optionally a description, who's playing and notes (mock-up
+ * https://claude.ai/artifact/KgisKFAVkw4MEKBB7EFfd2): "+ Free jam" in the order, the empty
+ * stage's Free jam, and Edit. An empty name is just "Free jam".
  */
 export function FreeJamForm({
+    jamId,
     set,
     action,
     isSaving,
     onSave,
     onCancel,
 }: {
+    jamId: number;
     /** The free jam being changed; none for a new one. */
     set?: FreeJamSet;
     /** "Add to the order", "Start free jam" or "Save". */
     action: string;
     isSaving: boolean;
-    onSave: (name: string | null, minutes: number) => void;
+    onSave: (details: FreeJamDetails) => void;
     onCancel: () => void;
 }) {
     const [name, setName] = useState(set && set.name !== 'Free jam' ? set.name : '');
     const [minutes, setMinutes] = useState(set?.free_jam.minutes ?? freeJamMinutes.start);
+    const [description, setDescription] = useState(set?.description ?? '');
+    const [notes, setNotes] = useState(set?.free_jam.notes ?? '');
+    const [players, setPlayers] = useState<ShownPlayer[]>(
+        () =>
+            set?.free_jam.players.map((player) => ({
+                person_id: player.person?.id ?? null,
+                name: player.person ? null : player.name,
+                shown: player.name,
+                photoUrl: player.person?.photo_url ?? null,
+            })) ?? [],
+    );
+    const text = (value: string) => (value.trim() === '' ? null : value.trim());
     const step = (by: number) => setMinutes(Math.min(freeJamMinutes.most, Math.max(freeJamMinutes.least, minutes + by)));
     const stepper =
         'grid h-10 w-11 place-items-center rounded-[3px] border border-line bg-surface text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-35';
@@ -99,7 +139,13 @@ export function FreeJamForm({
         event.preventDefault();
 
         if (!isSaving) {
-            onSave(name.trim() === '' ? null : name.trim(), minutes);
+            onSave({
+                name: text(name),
+                minutes,
+                description: text(description),
+                notes: text(notes),
+                players: players.map(({ person_id, name: writtenIn }) => ({ person_id, name: writtenIn })),
+            });
         }
     };
 
@@ -122,7 +168,31 @@ export function FreeJamForm({
                     maxLength={60}
                     placeholder="Free jam"
                     onChange={(event) => setName(event.target.value)}
-                    className="min-h-11 rounded-[3px] border border-line bg-surface px-2 text-input font-normal text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ink"
+                    className={freeJamField}
+                />
+            </label>
+            <label className="flex flex-col gap-1 text-detail font-bold">
+                <span>
+                    Description <span className="font-normal text-muted">Optional · on the venue screen and the sheet</span>
+                </span>
+                <input
+                    value={description}
+                    maxLength={freeJamLimits.description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    className={freeJamField}
+                />
+            </label>
+            <FreeJamPlayersField jamId={jamId} players={players} onChange={setPlayers} />
+            <label className="flex flex-col gap-1 text-detail font-bold">
+                <span>
+                    Notes <span className="font-normal text-muted">Optional · only hosts and admins see these</span>
+                </span>
+                <textarea
+                    rows={2}
+                    value={notes}
+                    maxLength={freeJamLimits.notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    className={cn(freeJamField, 'resize-none py-2')}
                 />
             </label>
             <div className="flex flex-col gap-1">
@@ -162,6 +232,148 @@ export function FreeJamForm({
                 </button>
             </div>
         </form>
+    );
+}
+
+const freeJamField =
+    'min-h-11 rounded-[3px] border border-line bg-surface px-2 text-input font-normal text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-ink';
+
+/** A player in the form, with what to show on their chip. */
+type ShownPlayer = FreeJamPlayerChoice & { shown: string; photoUrl: string | null };
+
+/**
+ * Who's playing: chips with ×, and a field that finds people from the app or writes a name in.
+ * Written-in names have a dashed outline. People from the app are told when it goes on.
+ */
+function FreeJamPlayersField({ jamId, players, onChange }: { jamId: number; players: ShownPlayer[]; onChange: (players: ShownPlayer[]) => void }) {
+    const [search, setSearch] = useState('');
+    const inputId = useId();
+    const isSearching = search.trim().length >= 2;
+    const { data: found = [] } = useQuery(peopleSearchOptions(search.trim(), jamId));
+    const chosen = new Set(players.map((player) => player.person_id));
+    const choices = isSearching ? found.filter((person) => !chosen.has(person.id)).slice(0, 5) : [];
+    const isFull = players.length >= freeJamLimits.players;
+    const add = (player: ShownPlayer) => {
+        onChange([...players, player]);
+        setSearch('');
+    };
+    const choice =
+        'flex min-h-11 w-full items-center gap-2 border-b border-rule px-2 text-left text-body last:border-b-0 hover:bg-page focus-visible:outline-2 focus-visible:outline-ink';
+
+    return (
+        <div className="flex flex-col gap-1.5">
+            <label htmlFor={inputId} className="text-detail font-bold">
+                Who’s playing <span className="font-normal text-muted">Optional</span>
+            </label>
+            {players.length > 0 ? (
+                <ul aria-label="Who’s playing" className="flex flex-wrap gap-1.5">
+                    {players.map((player, index) => (
+                        <li
+                            key={`${player.person_id ?? 'name'}-${player.shown}`}
+                            className={cn(
+                                'inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-surface pl-1 text-body',
+                                player.person_id === null ? 'border-dashed border-free-jam-ink/60 pl-3' : 'border-line',
+                            )}
+                        >
+                            {player.person_id !== null ? <PersonFace name={player.shown} photoUrl={player.photoUrl} className="size-7" /> : null}
+                            {player.shown}
+                            <button
+                                type="button"
+                                aria-label={`Take ${player.shown} off`}
+                                onClick={() => onChange(players.filter((_, at) => at !== index))}
+                                className="grid size-9 place-items-center rounded-full text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                            >
+                                <XMarkIcon className="size-4" aria-hidden="true" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            {isFull ? (
+                <p className="text-detail text-muted">That’s {freeJamLimits.players}, the most a free jam can have.</p>
+            ) : (
+                <>
+                    <input
+                        id={inputId}
+                        value={search}
+                        placeholder="Add someone"
+                        maxLength={60}
+                        onChange={(event) => setSearch(event.target.value)}
+                        onKeyDown={(event) => {
+                            // Enter adds the name, rather than saving the form half-done.
+                            if (event.key === 'Enter' && isSearching) {
+                                event.preventDefault();
+                                add({ person_id: null, name: search.trim(), shown: search.trim(), photoUrl: null });
+                            }
+                        }}
+                        className={freeJamField}
+                    />
+                    {isSearching ? (
+                        <div className="flex flex-col overflow-hidden rounded-[3px] border border-line bg-surface">
+                            {choices.map((person: Member) => (
+                                <button
+                                    key={person.id}
+                                    type="button"
+                                    className={choice}
+                                    onClick={() => add({ person_id: person.id, name: null, shown: person.name, photoUrl: person.photo_url ?? null })}
+                                >
+                                    <PersonFace name={person.name} photoUrl={person.photo_url ?? null} className="size-7" />
+                                    {person.name}
+                                </button>
+                            ))}
+                            <button
+                                type="button"
+                                className={cn(choice, 'font-semibold text-free-jam-ink')}
+                                onClick={() => add({ person_id: null, name: search.trim(), shown: search.trim(), photoUrl: null })}
+                            >
+                                + Write in “{search.trim()}”
+                            </button>
+                        </div>
+                    ) : null}
+                    <p className="text-detail text-muted">People from the app are told when it goes on.</p>
+                </>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Who's playing in words: people from the app open their card, written-in names are plain. Nothing
+ * when nobody's been put on it.
+ */
+export function FreeJamPlayers({ set, from, className }: { set: FreeJamSet; from: string; className?: string }) {
+    if (set.free_jam.players.length === 0) {
+        return null;
+    }
+
+    return (
+        <p className={cn('text-detail', className)}>
+            {set.free_jam.players.map((player, index) => (
+                <Fragment key={`${player.person?.id ?? 'name'}-${player.name}`}>
+                    {index > 0 ? ' · ' : null}
+                    {player.person && player.person.kind !== 'former' ? (
+                        <PersonLink personId={player.person.id} from={from}>
+                            {player.name}
+                        </PersonLink>
+                    ) : (
+                        player.name
+                    )}
+                </Fragment>
+            ))}
+        </p>
+    );
+}
+
+/** The host's and admins' notes, on the amber strip. Nothing for anyone else: the server sends none. */
+export function FreeJamNotes({ set, className }: { set: FreeJamSet; className?: string }) {
+    if (!set.free_jam.notes) {
+        return null;
+    }
+
+    return (
+        <p className={cn('rounded-[3px] bg-action-soft px-2 py-1 text-detail whitespace-pre-line text-action-ink', className)}>
+            <b>Notes</b> · {set.free_jam.notes}
+        </p>
     );
 }
 
@@ -208,11 +420,12 @@ export function FreeJamOnStage({
     if (isEditing) {
         return (
             <FreeJamForm
+                jamId={sheet.id}
                 set={set}
                 action="Save"
                 isSaving={freeJams.isPending}
                 onCancel={() => setIsEditing(false)}
-                onSave={(name, minutes) => void freeJams.update(set, name, minutes).then((saved) => saved && setIsEditing(false))}
+                onSave={(details) => void freeJams.update(set, details).then((saved) => saved && setIsEditing(false))}
             />
         );
     }
@@ -226,6 +439,9 @@ export function FreeJamOnStage({
                     <b className="font-display text-heading">{set.name}</b>
                 </span>
             </div>
+            {set.description ? <p className="mt-2 text-body text-muted">{set.description}</p> : null}
+            <FreeJamPlayers set={set} from={sheet.name} className="mt-1.5" />
+            <FreeJamNotes set={set} className="mt-2" />
             <p className="mt-2 text-body">
                 {since ? `Since ${clockTime(since)}` : 'On now'}
                 {left ? (
@@ -261,16 +477,19 @@ export function FreeJamOnStage({
 
 /**
  * A free jam on the jam's sheet, for everyone (mock-up frame 7): a slim lilac card with its name,
- * "About 15 min" and after the night "Played · 18 min". No songs, no sign-up, no place in the order.
+ * its description and who's playing when there are any, "About 15 min" and after the night
+ * "Played · 18 min". No songs, no sign-up, no place in the order, never the notes.
  */
-export function FreeJamCard({ set }: { set: FreeJamSet }) {
+export function FreeJamCard({ set, from }: { set: FreeJamSet; from: string }) {
     return (
         <section id={`set-${set.id}`} aria-label={set.name} className="paper scroll-mt-24 rounded-[4px] bg-free-jam-soft! px-4 py-3">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="text-heading">{set.name}</h2>
                 <FreeJamTag />
             </div>
-            <p className="text-detail text-muted">{freeJamLength(set)}</p>
+            {set.description ? <p className="mt-1 text-body">{set.description}</p> : null}
+            <FreeJamPlayers set={set} from={from} className="mt-1" />
+            <p className="mt-1 text-detail text-muted">{freeJamLength(set)}</p>
         </section>
     );
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useUndo } from '@/components/UndoToast';
 import { api, ApiError, ensureCsrfCookie, unwrap } from '@/lib/api/client';
+import type { FreeJamDetails } from './FreeJam';
 import { messageOf, sheetKeys, type JamSheet } from './queries';
 
 /** How a set was before Not played, as the server said: send it back to undo. */
@@ -25,8 +26,8 @@ export type TonightWrite =
     | { kind: 'clear-stage' }
     | { kind: 'finish-set'; setId: number }
     | { kind: 'back-on-stage'; setId: number; since: string | null }
-    | { kind: 'add-free-jam'; name: string | null; minutes: number; start?: boolean }
-    | { kind: 'update-free-jam'; setId: number; name: string | null; minutes: number }
+    | { kind: 'add-free-jam'; details: FreeJamDetails; start?: boolean }
+    | { kind: 'update-free-jam'; setId: number; details: FreeJamDetails }
     | { kind: 'remove-free-jam' | 'restore-free-jam'; setId: number }
     | { kind: 'set-not-played'; setId: number; setSongIds: number[] }
     | { kind: 'reset-set'; setId: number }
@@ -82,18 +83,9 @@ async function send(jamId: number, write: TonightWrite): Promise<Answer> {
         case 'back-on-stage':
             return sheetOnly(unwrap(await api.POST('/jams/{jam}/tonight/sets/{set}/back-on-stage', { ...onSet(write.setId), body: { since: write.since } })));
         case 'add-free-jam':
-            return sheetOnly(
-                unwrap(
-                    await api.POST('/jams/{jam}/tonight/free-jams', {
-                        ...jam,
-                        body: { name: write.name, minutes: write.minutes, start: write.start ?? false },
-                    }),
-                ),
-            );
+            return sheetOnly(unwrap(await api.POST('/jams/{jam}/tonight/free-jams', { ...jam, body: { ...write.details, start: write.start ?? false } })));
         case 'update-free-jam':
-            return sheetOnly(
-                unwrap(await api.PUT('/jams/{jam}/tonight/free-jams/{set}', { ...onSet(write.setId), body: { name: write.name, minutes: write.minutes } })),
-            );
+            return sheetOnly(unwrap(await api.PUT('/jams/{jam}/tonight/free-jams/{set}', { ...onSet(write.setId), body: write.details })));
         case 'remove-free-jam':
             return sheetOnly(unwrap(await api.DELETE('/jams/{jam}/tonight/free-jams/{set}', onSet(write.setId))));
         case 'restore-free-jam':

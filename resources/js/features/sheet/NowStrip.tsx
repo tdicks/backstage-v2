@@ -148,10 +148,11 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
                 isAddingFreeJam ? (
                     <div className="py-1">
                         <FreeJamForm
+                            jamId={sheet.id}
                             action="Start free jam"
                             isSaving={freeJams.isPending}
                             onCancel={() => setIsAddingFreeJam(false)}
-                            onSave={(name, minutes) => void freeJams.add(name, minutes, true).then((added) => added && setIsAddingFreeJam(false))}
+                            onSave={(details) => void freeJams.add(details, true).then((added) => added && setIsAddingFreeJam(false))}
                         />
                     </div>
                 ) : upFirst ? (
@@ -662,6 +663,16 @@ export function RunningOrderList({
                         {freeJam ? (
                             <>
                                 {isToCome || tonight.state === 'on_now' ? null : <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>}
+                                {set.description ? <span className="text-detail opacity-75">{set.description}</span> : null}
+                                {/* Plain names here: the row is a button, so they can't open cards. */}
+                                {freeJam.free_jam.players.length > 0 ? (
+                                    <span className="text-detail opacity-75">{freeJam.free_jam.players.map((player) => player.name).join(' · ')}</span>
+                                ) : null}
+                                {freeJam.free_jam.notes ? (
+                                    <span className="mt-1 self-start rounded-[3px] bg-action-soft px-1.5 text-detail whitespace-pre-line text-action-ink">
+                                        Notes · {freeJam.free_jam.notes}
+                                    </span>
+                                ) : null}
                                 <span className="mt-1 self-start">
                                     <FreeJamTag />
                                 </span>
@@ -753,13 +764,12 @@ export function RunningOrderList({
                             freeJam && editingFreeJamId === set.id ? (
                                 <div className="pt-1.5">
                                     <FreeJamForm
+                                        jamId={sheet.id}
                                         set={freeJam}
                                         action="Save"
                                         isSaving={freeJams.isPending}
                                         onCancel={() => setEditingFreeJamId(null)}
-                                        onSave={(name, minutes) =>
-                                            void freeJams.update(freeJam, name, minutes).then((saved) => saved && setEditingFreeJamId(null))
-                                        }
+                                        onSave={(details) => void freeJams.update(freeJam, details).then((saved) => saved && setEditingFreeJamId(null))}
                                     />
                                 </div>
                             ) : canAim && isActive && aimingSetId === set.id ? (

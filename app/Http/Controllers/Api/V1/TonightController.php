@@ -119,12 +119,12 @@ class TonightController extends Controller
     }
 
     /**
-     * Adds a free jam at the end of the order: a name and a length, no songs (the host or an admin).
+     * Adds a free jam at the end of the order: a name, a length, no songs (the host or an admin).
      * With `start`, from the empty stage, it goes straight on.
      */
     public function addFreeJam(FreeJamRequest $request, Jam $jam, FreeJams $freeJams): JamSheetResource
     {
-        $set = $freeJams->add($request->user(), $jam, $request->freeJamName(), $request->minutes());
+        $set = $freeJams->add($request->user(), $jam, $request->details());
 
         if ($request->startsNow()) {
             $this->night->startSet($request->user(), $jam->unsetRelation('sets'), $set);
@@ -149,10 +149,10 @@ class TonightController extends Controller
         return $this->sheet($request, $jam);
     }
 
-    /** Changes a free jam's name and length. */
+    /** Changes a free jam: its name, length, description, notes and who's playing. */
     public function updateFreeJam(FreeJamRequest $request, Jam $jam, Set $set, FreeJams $freeJams): JamSheetResource
     {
-        $freeJams->update($request->user(), $jam, $set, $request->freeJamName(), $request->minutes());
+        $freeJams->update($request->user(), $jam, $set, $request->details());
 
         return $this->sheet($request, $jam);
     }

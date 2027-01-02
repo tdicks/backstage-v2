@@ -8238,7 +8238,7 @@
         "/jams/{jam}/tonight/free-jams": {
             "post": {
                 "operationId": "v1.tonight.free-jams.store",
-                "summary": "Adds a free jam at the end of the order: a name and a length, no songs (the host or an admin).\nWith `start`, from the empty stage, it goes straight on",
+                "summary": "Adds a free jam at the end of the order: a name, a length, no songs (the host or an admin).\nWith `start`, from the empty stage, it goes straight on",
                 "tags": [
                     "Tonight"
                 ],
@@ -8316,7 +8316,7 @@
         "/jams/{jam}/tonight/free-jams/{set}": {
             "put": {
                 "operationId": "v1.tonight.free-jams.update",
-                "summary": "Changes a free jam's name and length",
+                "summary": "Changes a free jam: its name, length, description, notes and who's playing",
                 "tags": [
                     "Tonight"
                 ],
@@ -10102,7 +10102,7 @@
             },
             "FreeJamRequest": {
                 "type": "object",
-                "description": "A free jam's name (\"Birthday band\", or empty for just \"Free jam\") and how long it's planned to\nrun: 5 to 60 minutes in fives, 15 to start (user decision 2027-01-02).",
+                "description": "A free jam's name (\"Birthday band\", or empty for just \"Free jam\") and how long it's planned to\nrun: 5 to 60 minutes in fives, 15 to start (user decision 2027-01-02). Optional: a description\neveryone sees, notes for the host and admins, and who's playing, each a person from the app or\na written-in name, up to 12.",
                 "properties": {
                     "name": {
                         "type": [
@@ -10115,6 +10115,43 @@
                         "type": "integer",
                         "minimum": 5,
                         "maximum": 60
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 140
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "players": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "person_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 60
+                                }
+                            }
+                        },
+                        "maxItems": 12,
+                        "uniqueItems": true
                     },
                     "start": {
                         "type": "boolean",
@@ -13008,7 +13045,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "A free jam (user decision 2027-01-02): its length, and once finished how long it ran.",
+                        "description": "A free jam (user decision 2027-01-02): its length, once finished how long it ran, who's\nplaying (a person, or a written-in name with no person), and notes for the host and admins only.",
                         "properties": {
                             "minutes": {
                                 "type": "integer"
@@ -13018,11 +13055,44 @@
                                     "integer",
                                     "null"
                                 ]
+                            },
+                            "notes": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "players": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "person": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PersonResource"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "person",
+                                        "name"
+                                    ]
+                                }
                             }
                         },
                         "required": [
                             "minutes",
-                            "ran_minutes"
+                            "ran_minutes",
+                            "notes",
+                            "players"
                         ]
                     },
                     "aimed_at": {

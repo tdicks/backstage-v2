@@ -152,6 +152,7 @@ class Jam extends Model
             'attendances.person',
             'sets.owner',
             'sets.collaborators',
+            'sets.freeJamPlayers.person',
             'sets.setSongs.song',
             'sets.setSongs.slots.part',
             'sets.setSongs.slots.asks.person',

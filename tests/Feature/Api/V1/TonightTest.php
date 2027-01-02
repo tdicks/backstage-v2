@@ -2,12 +2,15 @@
 
 use App\Enums\JamStatus;
 use App\Models\Attendance;
+use App\Models\FreeJamPlayer;
 use App\Models\Jam;
 use App\Models\Notice;
 use App\Models\Set;
 use App\Models\SetSong;
 use App\Models\Slot;
 use App\Models\User;
+use App\Notifications\PhoneNotice;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
 
 beforeEach(function (): void {
@@ -213,13 +216,69 @@ describe('free jams (user decision 2027-01-02)', function (): void {
         expect($freeJam->name)->toBe('Free jam')
             ->and($freeJam->is_taking_names)->toBeFalse();
         $response->assertJsonPath('data.tonight.sets.*.set_id', [$early->id, $heavy->id, $freeJam->id])
-            ->assertJsonPath('data.sets.2.free_jam', ['minutes' => 15, 'ran_minutes' => null])
+            ->assertJsonPath('data.sets.2.free_jam', ['minutes' => 15, 'ran_minutes' => null, 'notes' => null, 'players' => []])
+            ->assertJsonPath('data.sets.2.description', null)
             ->assertJsonPath('data.sets.2.songs', [])
             ->assertJsonPath('data.sets.0.free_jam', null);
 
         $this->actingAs($host)->postJson(route('api.v1.tonight.free-jams.store', $jam), ['name' => 'Birthday band', 'minutes' => 20])
             ->assertJsonPath('data.sets.3.name', 'Birthday band');
         expect(Notice::query()->count())->toBe(0);
+    });
+
+    it('takes a description, notes only the host and admins see, and who’s playing: app people and written-in names', function (): void {
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo] = tonightJam();
+        $details = [
+            'name' => 'Birthday band',
+            'minutes' => 15,
+            'description' => ' Happy 40th, Jo! ',
+            'notes' => 'Dave needs the house bass.',
+            'players' => [['person_id' => $jo->person->id, 'name' => null], ['person_id' => null, 'name' => 'Dave (Jo’s cousin)']],
+        ];
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jams.store', $jam), [...$details, 'description' => str_repeat('a', 141)])->assertJsonValidationErrors('description');
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jams.store', $jam), [...$details, 'notes' => str_repeat('a', 501)])->assertJsonValidationErrors('notes');
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jams.store', $jam), [...$details, 'players' => array_fill(0, 13, ['person_id' => null, 'name' => 'Someone'])])->assertJsonValidationErrors('players');
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jams.store', $jam), [...$details, 'players' => [['person_id' => null, 'name' => null]]])->assertJsonValidationErrors('players.0.name');
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.free-jams.store', $jam), $details)
+            ->assertOk()
+            ->assertJsonPath('data.sets.2.description', 'Happy 40th, Jo!')
+            ->assertJsonPath('data.sets.2.free_jam.notes', 'Dave needs the house bass.')
+            ->assertJsonPath('data.sets.2.free_jam.players.0.person.id', $jo->person->id)
+            ->assertJsonPath('data.sets.2.free_jam.players.0.name', $jo->person->name)
+            ->assertJsonPath('data.sets.2.free_jam.players.1', ['person' => null, 'name' => 'Dave (Jo’s cousin)']);
+
+        // Members see who's playing and the description, never the notes.
+        $this->actingAs($jo)->getJson(route('api.v1.jams.show', $jam))
+            ->assertJsonPath('data.sets.2.description', 'Happy 40th, Jo!')
+            ->assertJsonPath('data.sets.2.free_jam.notes', null)
+            ->assertJsonCount(2, 'data.sets.2.free_jam.players');
+
+        // Edit replaces who's playing.
+        $freeJam = Set::query()->where('name', 'Birthday band')->sole();
+        $this->actingAs($host)->putJson(route('api.v1.tonight.free-jams.update', [$jam, $freeJam]), ['name' => 'Birthday band', 'minutes' => 15, 'description' => '', 'notes' => null, 'players' => [['person_id' => null, 'name' => 'Dave']]])
+            ->assertOk()
+            ->assertJsonPath('data.sets.2.description', null)
+            ->assertJsonPath('data.sets.2.free_jam.notes', null)
+            ->assertJsonPath('data.sets.2.free_jam.players', [['person' => null, 'name' => 'Dave']]);
+    });
+
+    it('tells the people from the app on it when it goes on, not written-in names or the host', function (): void {
+        Notification::fake();
+        ['jam' => $jam, 'host' => $host, 'jo' => $jo] = tonightJam();
+        $jam->forceFill(['on_stage_set_id' => null])->save();
+        $jo->updatePushSubscription('https://push.example.com/jo', 'key', 'token', 'aes128gcm');
+        $freeJam = Set::factory()->for($jam)->freeJam()->create(['name' => 'Birthday band', 'position' => 3]);
+        FreeJamPlayer::factory()->for($freeJam)->create(['person_id' => $jo->person->id]);
+        FreeJamPlayer::factory()->for($freeJam)->writtenIn('Dave')->create(['position' => 2]);
+
+        $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $freeJam]))->assertOk();
+
+        Notification::assertSentTo($jo, PhoneNotice::class, fn (PhoneNotice $notice): bool => $notice->title === 'You’re on stage: Birthday band'
+            && $notice->body === $jam->name.' · free jam'
+            && $notice->url === '/jams/'.$jam->id);
+        Notification::assertNotSentTo($host, PhoneNotice::class);
     });
 
     it('can be added on any jam still to come, but not one that has finished', function (): void {
@@ -258,7 +317,7 @@ describe('free jams (user decision 2027-01-02)', function (): void {
         $this->actingAs($host)->postJson(route('api.v1.tonight.finish-set', [$jam, $freeJam]))
             ->assertOk()
             ->assertJsonPath('data.tonight.now', null)
-            ->assertJsonPath('data.sets.2.free_jam', ['minutes' => 15, 'ran_minutes' => 18])
+            ->assertJsonPath('data.sets.2.free_jam', ['minutes' => 15, 'ran_minutes' => 18, 'notes' => null, 'players' => []])
             ->assertJsonPath('data.sets.2.mark', 'played');
 
         $this->actingAs($host)->postJson(route('api.v1.tonight.start-set', [$jam, $heavy]))->assertOk();

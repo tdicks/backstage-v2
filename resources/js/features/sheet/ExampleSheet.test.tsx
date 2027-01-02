@@ -97,18 +97,10 @@ describe('ExampleSheet', () => {
     it('takes your name off, after Take my name off, when you only have one part on the song', async () => {
         renderSheet();
 
-        await userEvent.click(
-            screen.getByRole('button', {
-                name: 'Take your name off guitar on Enter Sandman',
-            }),
-        );
+        await userEvent.click(screen.getByRole('button', { name: 'Take your name off guitar on Enter Sandman' }));
         await userEvent.click(screen.getByRole('button', { name: 'Take my name off guitar on Enter Sandman' }));
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Sign up for guitar on Enter Sandman',
-            }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up for guitar on Enter Sandman' })).toBeInTheDocument();
     });
 
     it('lets you answer when the owner has asked you', async () => {
@@ -117,11 +109,7 @@ describe('ExampleSheet', () => {
         expect(screen.getByRole('group', { name: 'Vocals, Asked Jo' })).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: "I'm in" }));
 
-        expect(
-            screen.getByRole('button', {
-                name: 'Take your name off bass on Superstition',
-            }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Take your name off bass on Superstition' })).toBeInTheDocument();
     });
 
     it('does not let you sign up to a set whose sign-ups are closed', () => {

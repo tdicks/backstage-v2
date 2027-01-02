@@ -1750,7 +1750,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Adds a free jam at the end of the order: a name and a length, no songs (the host or an admin).
+         * Adds a free jam at the end of the order: a name, a length, no songs (the host or an admin).
          *     With `start`, from the empty stage, it goes straight on
          */
         post: operations["v1.tonight.free-jams.store"];
@@ -1768,7 +1768,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Changes a free jam's name and length */
+        /** Changes a free jam: its name, length, description, notes and who's playing */
         put: operations["v1.tonight.free-jams.update"];
         post?: never;
         /** Takes a free jam out of the order */
@@ -2140,11 +2140,19 @@ export interface components {
         /**
          * FreeJamRequest
          * @description A free jam's name ("Birthday band", or empty for just "Free jam") and how long it's planned to
-         *     run: 5 to 60 minutes in fives, 15 to start (user decision 2027-01-02).
+         *     run: 5 to 60 minutes in fives, 15 to start (user decision 2027-01-02). Optional: a description
+         *     everyone sees, notes for the host and admins, and who's playing, each a person from the app or
+         *     a written-in name, up to 12.
          */
         FreeJamRequest: {
             name: string | null;
             minutes: number;
+            description?: string | null;
+            notes?: string | null;
+            players?: {
+                person_id?: number | null;
+                name?: string | null;
+            }[];
             /** @description From the empty stage: on now, not at the end of the order. */
             start?: boolean;
         };
@@ -2837,10 +2845,18 @@ export interface components {
              * @enum {string|null}
              */
             mark: "skipped" | "played" | null;
-            /** @description A free jam (user decision 2027-01-02): its length, and once finished how long it ran. */
+            /**
+             * @description A free jam (user decision 2027-01-02): its length, once finished how long it ran, who's
+             *     playing (a person, or a written-in name with no person), and notes for the host and admins only.
+             */
             free_jam: {
                 minutes: number;
                 ran_minutes: number | null;
+                notes: string | null;
+                players: {
+                    person: components["schemas"]["PersonResource"] | null;
+                    name: string;
+                }[];
             } | null;
             aimed_at: string | null;
             is_taking_names: boolean;

@@ -37,10 +37,11 @@ export function RunSheetNewSet({ sheet, onStarted }: { sheet: JamSheet; onStarte
     if (isAddingFreeJam) {
         return (
             <FreeJamForm
+                jamId={sheet.id}
                 action="Add to the order"
                 isSaving={freeJams.isPending}
                 onCancel={() => setIsAddingFreeJam(false)}
-                onSave={(name, minutes) => void freeJams.add(name, minutes).then((added) => added && setIsAddingFreeJam(false))}
+                onSave={(details) => void freeJams.add(details).then((added) => added && setIsAddingFreeJam(false))}
             />
         );
     }

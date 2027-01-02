@@ -94,6 +94,12 @@ A free jam (user decision 2027-01-02, mock-up https://claude.ai/artifact/FhzqNMG
 name ("Free jam" when left empty), a length (15 min to start, 5 to 60 in fives) and no songs, parts or
 sign-ups. It's for people who sorted something out between themselves. It replaced the untimed free
 jam of 2026-12-24.
+- Optional (user decision 2027-01-02, mock-up https://claude.ai/artifact/KgisKFAVkw4MEKBB7EFfd2): a
+  description (140 characters; the sheet card, the running order, on stage and the venue screen),
+  who's playing (up to 12: people from the app, found by name, or written-in names with a dashed
+  outline; app people's names open their card, and they're told "You're on stage: Birthday band"
+  when it goes on) and notes (500 characters; the host and admins only, on an amber strip in the
+  order and on stage; the server sends them to nobody else). Edit replaces who's playing.
 - Adding: "+ Free jam" sits beside "+ Start a new set" at the end of To play, on any day ("Add to the
   order"). The empty stage's "Free jam" opens the same form, and "Start free jam" puts it straight on.
   Both have Undo.
@@ -105,11 +111,12 @@ jam of 2026-12-24.
   button. Finished records how long it ran ("ran 18 min (15 planned)" in Played); the toast says
   "Birthday band finished · 18 min". The timings use its length, or what's left of it once it's on,
   and the set after it sets up from empty.
-- On the sheet: a slim lilac card for everyone, with its name, the tag and "About 15 min", then
-  "Played · 18 min". It shows under All and when its name is searched for. It's not in Sets, search,
-  people's sets or played history, and nobody is told when it goes on (who's playing comes next).
-- The venue screen: "Free jam" as the label and its name large. In "Sets tonight" it's a row like any
-  set, and the room is never told how long is left.
+- On the sheet: a slim lilac card for everyone, with its name, the tag, its description and who's
+  playing, and "About 15 min", then "Played · 18 min". It shows under All and when its name is
+  searched for. It's not in Sets, search, people's sets or played history.
+- The venue screen: "Free jam" as the label, its name large, the description under it, then who's
+  playing. In "Sets tonight" it's a row with who's playing, and the room is never told how long is
+  left.
 
 ## The run sheet
 

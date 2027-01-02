@@ -248,11 +248,15 @@ it('puts a free jam straight on from the empty stage, then finishes it (user dec
         ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->click('[role="dialog"] section[aria-label="Now"] button:text-is("Free jam")')
         ->type('input[placeholder="Free jam"]', 'Birthday band')
+        ->type('input[placeholder="Add someone"]', 'Dave')
+        ->click('button:text-is("+ Write in “Dave”")')
+        ->type('form[aria-label="New free jam"] textarea', 'Cake comes out after')
         ->click('button[aria-label="5 minutes longer"]')
         ->click('button:text-is("Start free jam")')
         ->assertSee('Birthday band is on')
         ->assertVisible('[role="dialog"] section[aria-label="On stage: Birthday band"]')
         ->assertSee('20 min left of 20')
+        ->assertSee('Notes · Cake comes out after')
         ->screenshot(filename: 'free-jam')
         ->click('[role="dialog"] section[aria-label="On stage: Birthday band"] button:text-is("Finished")')
         ->assertSee('Birthday band finished')
@@ -260,6 +264,8 @@ it('puts a free jam straight on from the empty stage, then finishes it (user dec
 
     $freeJam = Set::query()->where('name', 'Birthday band')->sole();
     expect($freeJam->free_jam_minutes)->toBe(20)
+        ->and($freeJam->free_jam_notes)->toBe('Cake comes out after')
+        ->and($freeJam->freeJamPlayers->pluck('name')->all())->toBe(['Dave'])
         ->and($freeJam->played_at)->not->toBeNull()
         ->and($jam->fresh()->on_stage_set_id)->toBeNull();
 });

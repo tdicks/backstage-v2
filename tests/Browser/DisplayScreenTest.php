@@ -2,6 +2,7 @@
 
 use App\Enums\JamStatus;
 use App\Models\Display;
+use App\Models\FreeJamPlayer;
 use App\Models\Jam;
 use App\Models\Person;
 use App\Models\Set;
@@ -125,5 +126,23 @@ it('says Between sets, not who is next, until the host starts a set (user decisi
         ->assertDontSee('Next on stage')
         ->assertSeeIn('[aria-label^="Sets "]', 'Motown')
         ->screenshot(filename: 'display-between-sets')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a free jam by its name, description and who is playing, never its notes (user decision 2027-01-02)', function (): void {
+    $display = Display::factory()->create();
+    $jam = Jam::factory()->inSession()->create(['name' => 'Friday jam', 'display_id' => $display->id]);
+    $birthday = Set::factory()->for($jam)->freeJam()->create(['name' => 'Birthday band', 'description' => 'Happy 40th, Jo!', 'free_jam_notes' => 'Cake comes out after', 'position' => 1]);
+    FreeJamPlayer::factory()->for($birthday)->create(['person_id' => Person::factory()->create(['name' => 'Jo Bloggs'])->id]);
+    FreeJamPlayer::factory()->for($birthday)->writtenIn('Dave')->create(['position' => 2]);
+    $jam->forceFill(['on_stage_set_id' => $birthday->id, 'on_stage_at' => now()])->save();
+
+    visit("/display/{$display->code}")
+        ->resize(1280, 720)
+        ->assertSee('Birthday band')
+        ->assertSee('Happy 40th, Jo!')
+        ->assertSee('Jo Bloggs · Dave')
+        ->assertDontSee('Cake comes out after')
+        ->screenshot(filename: 'display-free-jam')
         ->assertNoJavaScriptErrors();
 });

@@ -28,12 +28,7 @@ type LiveSheet = {
     lastChangedBy: () => string | null;
 };
 
-const quiet: LiveSheet = {
-    isChanged: () => false,
-    editorsOf: () => [],
-    reportEditing: () => {},
-    lastChangedBy: () => null,
-};
+const quiet: LiveSheet = { isChanged: () => false, editorsOf: () => [], reportEditing: () => {}, lastChangedBy: () => null };
 
 const LiveSheetContext = createContext<LiveSheet>(quiet);
 

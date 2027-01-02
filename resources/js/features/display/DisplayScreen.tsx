@@ -319,6 +319,8 @@ function Band({ stage, day }: { stage: Stage | null; day: ScreenJam['day_word'] 
         <div>
             <div style={{ ...label, color: stage.kind === 'between' ? colour.amber : colour.air }}>{stage.label}</div>
             <Title text={stage.title} />
+            {/* A free jam's description (user decision 2027-01-02). */}
+            {stage.artist ? <div style={{ fontSize: 26, color: colour.muted, marginTop: 8, ...oneLine }}>{stage.artist}</div> : null}
             {stage.people.length > 0 ? <div style={{ fontSize: 30, marginTop: 10, ...oneLine }}>{stage.people.join(' · ')}</div> : null}
         </div>
     );

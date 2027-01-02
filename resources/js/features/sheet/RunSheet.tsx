@@ -43,10 +43,7 @@ export function useTickOff(jamId: number) {
     return (song: SheetSong) => {
         const played = song.played_at === null;
         void write(song.id, played);
-        offerUndo({
-            message: played ? `${song.title} ticked off as played` : `${song.title} unticked`,
-            onUndo: () => void write(song.id, !played),
-        });
+        offerUndo({ message: played ? `${song.title} ticked off as played` : `${song.title} unticked`, onUndo: () => void write(song.id, !played) });
     };
 }
 
