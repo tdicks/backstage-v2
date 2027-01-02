@@ -114,6 +114,36 @@ class SetPolicy
     }
 
     /**
+     * Moving a set straight from its jam onto another that's coming up (user decision 2027-01-02:
+     * "not on my jam, perhaps yours?"): whoever could take it off (its runners, the jam's host, an
+     * admin) and could start a set on the other jam. Undo moves it back, for the host of the jam it
+     * came from too. Names on parts go with it.
+     */
+    public function moveToJam(User $user, Set $set, Jam $to): Response
+    {
+        if ($set->jam === null) {
+            return Response::deny("This set isn't scheduled.");
+        }
+
+        if ($set->jam_id === $to->id) {
+            return Response::deny("This set is already on {$to->name}.");
+        }
+
+        if ($to->status !== JamStatus::Upcoming) {
+            return Response::deny('A set can only move to a jam that’s coming up.');
+        }
+
+        $isMovingBack = $set->unscheduled_from_jam_id === $to->id && app(JamPolicy::class)->hosts($user, $to);
+        $off = $isMovingBack ? $this->isNotStarted($set) : $this->takeOffJam($user, $set);
+
+        if ($off->denied()) {
+            return $off;
+        }
+
+        return $isMovingBack ? Response::allow() : $this->start($user, $to);
+    }
+
+    /**
      * Taking a set off its jam, back to planned: whoever runs it, or the jam's host or an admin
      * (agreed 2026-12-24; the owner is told), until anything on it has been played. After the jam
      * has finished, an unplayed set can still go back to planned, so it can go on another jam.
@@ -124,16 +154,24 @@ class SetPolicy
             return Response::deny("This set isn't scheduled.");
         }
 
-        $isStarted = $set->played_at !== null || $set->setSongs()->where(fn ($songs) => $songs->whereNotNull('played_at')->orWhereNotNull('skipped_at'))->exists();
+        $started = $this->isNotStarted($set);
 
-        if ($isStarted) {
-            return Response::deny('Songs on this set have been played, so this set stays on the jam.');
+        if ($started->denied()) {
+            return $started;
         }
 
         $mayMoveIt = $this->runs($user->person, $set)
             || ($set->jam->status === JamStatus::Finished ? app(JamPolicy::class)->hosts($user, $set->jam) : $this->overrides($user, $set));
 
         return $mayMoveIt ? Response::allow() : Response::deny('Only the people running this set can unschedule this set.');
+    }
+
+    /** A set stays on its jam once anything on it has been played or skipped. */
+    private function isNotStarted(Set $set): Response
+    {
+        $isStarted = $set->played_at !== null || $set->setSongs()->where(fn ($songs) => $songs->whereNotNull('played_at')->orWhereNotNull('skipped_at'))->exists();
+
+        return $isStarted ? Response::deny('Songs on this set have been played, so this set stays on the jam.') : Response::allow();
     }
 
     /**

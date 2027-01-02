@@ -806,7 +806,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Puts a planned set on a jam, at the end of its sheet. Undo with takeOffJam */
+        /**
+         * Puts a planned set on a jam, at the end of its sheet (Undo with takeOffJam), or moves a set
+         *     already on a jam straight onto another (Undo by moving it back)
+         */
         put: operations["v1.sets.jam.update"];
         post?: never;
         /** Takes a set off its jam back to planned, if nothing on it has been played */

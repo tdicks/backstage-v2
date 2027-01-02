@@ -1,5 +1,5 @@
 import { Cog6ToothIcon } from '@heroicons/react/24/outline';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SetCard } from '@/components/SetCard';
 import { ShieldIcon } from '@/components/ShieldIcon';
@@ -10,8 +10,9 @@ import { useUndo } from '@/components/UndoToast';
 import { useMoveSet } from '@/features/sets/queries';
 import { FiveMinuteTime, roundToFiveMinutes } from '@/components/FiveMinuteTime';
 import { cn } from '@/lib/cn';
+import { jamDate } from '@/lib/dates';
 import { listInWords } from '@/lib/words';
-import { sheetKeys, type JamSheet, type SheetSet } from './queries';
+import { jamsQueryOptions, sheetKeys, type JamSheet, type SheetSet } from './queries';
 import { freePartsOf } from './freeParts';
 import { useLiveSheet } from './liveSheet';
 import { ReorderSongs } from './ReorderSongs';
@@ -379,6 +380,19 @@ export function SetOnSheet({
         />
     ) : null;
 
+    // Straight onto another jam coming up (user decision 2027-01-02), listed once the row is open.
+    const isChoosingJam = openRow === 'place' && !set.is_planned && abilities.take_off_jam;
+    const { data: jams } = useQuery({ ...jamsQueryOptions(), enabled: isChoosingJam });
+    const otherJams = (jams?.jams ?? []).filter((jam) => jam.status === 'upcoming' && jam.id !== jamId).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+
+    const moveTo = (jam: { id: number; name: string }) =>
+        void moveSet
+            .mutateAsync({ setId: set.id, fromJamId: jamId, toJamId: jam.id })
+            .then(() =>
+                offerUndo({ message: `Moved ${set.name} to ${jam.name}`, onUndo: () => moveSet.mutate({ setId: set.id, fromJamId: jam.id, toJamId: jamId }) }),
+            )
+            .catch(() => null);
+
     const unschedule = () => {
         const move = { setId: set.id, fromJamId: jamId, toJamId: null };
 
@@ -607,6 +621,31 @@ export function SetOnSheet({
                     isOpen={openRow === 'place'}
                     onClick={() => toggleRow('place')}
                 >
+                    {jams === undefined ? (
+                        <p className="pb-2 text-body text-muted">Finding jams…</p>
+                    ) : otherJams.length === 0 ? (
+                        <p className="pb-2 text-body text-muted">No other jams coming up to move this set to.</p>
+                    ) : (
+                        <ul aria-label="Move to another jam" className="pb-2">
+                            {otherJams.map((jam) => (
+                                <li key={jam.id}>
+                                    <button
+                                        type="button"
+                                        disabled={moveSet.isPending}
+                                        onClick={() => moveTo(jam)}
+                                        aria-label={`Move to ${jam.name}, ${jamDate(jam.starts_on)}`}
+                                        className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
+                                    >
+                                        <span className="min-w-0">
+                                            {jamDate(jam.starts_on)} · {jam.name}
+                                        </span>
+                                        <span className="flex-none font-semibold text-action-ink">Move here</span>
+                                    </button>
+                                </li>
+                            ))}
+                            <li className="pt-1 text-detail text-muted">Names on parts move with the set, to the end of that jam’s sheet.</li>
+                        </ul>
+                    )}
                     <RowAction words={`Take this set off ${sheet?.name ?? 'the jam'}? The songs and names stay.`} onClick={unschedule}>
                         Unschedule
                     </RowAction>

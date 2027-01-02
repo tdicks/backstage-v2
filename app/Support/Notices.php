@@ -598,7 +598,8 @@ class Notices
     }
 
     /**
-     * Tells everyone whose name was on these slots that they've gone (a song or set rubbed out),
+     * Tells everyone whose name was on these slots that they've gone (a song or set rubbed out) or
+     * moved (a set moved to another jam),
      * one notice each: "where you were on bass" or "where you were on 3 parts".
      *
      * @param  EloquentCollection<int, Slot>  $slots
@@ -610,9 +611,10 @@ class Notices
             ->filter(fn (Slot $slot): bool => $slot->person !== null)
             ->groupBy('person_id')
             ->each(function (Collection $theirs) use ($type, $key, $data, $actor): void {
-                $what = $type === NoticeType::SetRubbedOut && $theirs->count() > 1
+                $isWholeSet = in_array($type, [NoticeType::SetRubbedOut, NoticeType::SetMovedJam], true);
+                $what = $isWholeSet && $theirs->count() > 1
                     ? $theirs->count().' parts'
-                    : ($type === NoticeType::SetRubbedOut
+                    : ($isWholeSet
                         ? mb_strtolower($theirs->first()->part->name).' on '.$theirs->first()->setSong->song->title
                         : $theirs->map(fn (Slot $slot): string => mb_strtolower($slot->part->name))->join(', ', ' and '));
 

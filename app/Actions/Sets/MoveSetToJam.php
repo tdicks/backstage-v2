@@ -2,8 +2,10 @@
 
 namespace App\Actions\Sets;
 
+use App\Enums\NoticeType;
 use App\Models\Jam;
 use App\Models\Set;
+use App\Models\Slot;
 use App\Models\SlotInterest;
 use App\Models\User;
 use App\Policies\JamPolicy;
@@ -43,6 +45,56 @@ class MoveSetToJam
 
         if ($first !== null) {
             $this->notices->setsAdded($set, $first->song, true, $user->person);
+        }
+
+        return Set::loadForSheet($set, $user->person);
+    }
+
+    /**
+     * Straight from its jam onto another that's coming up, at the end of its sheet (user decision
+     * 2027-01-02). Names on parts go with it. The owner, the other jam's host and everyone on a
+     * part are told; moving it straight back (Undo) takes those notices back instead.
+     */
+    public function move(User $user, Set $set, Jam $to): Set
+    {
+        $from = $set->loadMissing(['jam', 'collaborators'])->jam;
+        Gate::forUser($user)->authorize('moveToJam', [$set, $to]);
+        $key = fn (NoticeType $type): string => "{$type->value}:set:{$set->id}";
+        $isUndo = false;
+
+        if ($set->unscheduled_from_jam_id === $to->id) {
+            $tookBackParts = $this->notices->retractRecent($key(NoticeType::SetMovedJam));
+            $tookBackHost = $this->notices->retractRecent($key(NoticeType::SetMovedHere));
+            $isUndo = $tookBackParts || $tookBackHost;
+        }
+
+        $as = $this->as($user, $set, $from);
+
+        $this->notices->setGone($set);
+        SlotInterest::clearSet($set->id);
+
+        DB::transaction(function () use ($set, $from, $to): void {
+            $set->forceFill([
+                'jam_id' => $to->id,
+                'unscheduled_from_jam_id' => $from->id,
+                'position' => (int) $to->sets()->max('position') + 1,
+                'running_order' => null,
+                'aimed_at' => null,
+                'version' => $set->version + 1,
+            ])->save();
+        });
+
+        $set->setRelation('jam', $to);
+        $this->notices->setChanged($user, $set, "moved this set from {$from->name} to {$to->name}", "moved this set from {$to->name} to {$from->name}", $as);
+
+        if (! $isUndo) {
+            $about = ['set' => $set->name, 'set_id' => $set->id, 'from' => $from->name, 'jam' => $to->name, 'jam_id' => $to->id];
+            $slots = Slot::query()->whereHas('setSong', fn ($songs) => $songs->where('set_id', $set->id))->whereNotNull('person_id')->get();
+            $this->notices->rubbedOut($slots, NoticeType::SetMovedJam, $key(NoticeType::SetMovedJam), $about, $user->person);
+
+            if ($to->host_person_id !== null && ! app(SetPolicy::class)->runs($to->host, $set)) {
+                $this->notices->tell($to->host, NoticeType::SetMovedHere, $key(NoticeType::SetMovedHere), $about, $user->person);
+            }
         }
 
         return Set::loadForSheet($set, $user->person);

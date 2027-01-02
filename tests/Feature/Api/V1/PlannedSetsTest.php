@@ -77,7 +77,7 @@ it('puts a planned set on the end of a jam and tells people a new set is up', fu
 
     $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $jam->id])
         ->assertForbidden()
-        ->assertJsonPath('message', 'This set is already scheduled.');
+        ->assertJsonPath('message', "This set is already on {$jam->name}.");
 });
 
 it('takes a set off its jam back to planned, and the new-set notice with it', function (): void {
@@ -363,4 +363,89 @@ it("counts other people's current sets under Yours, for the see-all line (agreed
         ->assertJsonCount(1, 'data')
         ->assertJsonStructure(['data' => [['created_at']]]);
     $this->actingAs($me)->getJson(route('api.v1.sets.index', ['filter' => 'everyone']))->assertJsonPath('meta.others_count', 0);
+});
+
+describe('moving a set straight to another jam (user decision 2027-01-02)', function (): void {
+    /**
+     * Priya's set on Friday jam, with Jo on bass, and Tuesday jam coming up with its own host.
+     *
+     * @return array{set: Set, friday: Jam, tuesday: Jam, fridayHost: User, tuesdayHost: User, owner: User, jo: User, slot: Slot}
+     */
+    function setToMove(): array
+    {
+        $fridayHost = User::factory()->create();
+        $tuesdayHost = User::factory()->create();
+        $owner = User::factory()->create();
+        $owner->person->update(['name' => 'Priya']);
+        $jo = User::factory()->create();
+        $friday = Jam::factory()->create(['name' => 'Friday jam', 'starts_on' => now()->addWeek()->toDateString(), 'host_person_id' => $fridayHost->person->id]);
+        $tuesday = Jam::factory()->create(['name' => 'Tuesday jam', 'starts_on' => now()->addWeeks(2)->toDateString(), 'host_person_id' => $tuesdayHost->person->id]);
+        Set::factory()->for($tuesday)->create(['position' => 2]);
+        $set = Set::factory()->for($friday)->create(['name' => 'Heavy hour', 'owner_person_id' => $owner->person->id, 'running_order' => 1, 'version' => 1]);
+        $slot = Slot::factory()->for(SetSong::factory()->for($set)->for(Song::factory()->create(['title' => 'Paranoid'])))->forPart('bass')->create(['person_id' => $jo->person->id]);
+
+        return compact('set', 'friday', 'tuesday', 'fridayHost', 'tuesdayHost', 'owner', 'jo', 'slot');
+    }
+
+    it('lets the host move someone’s set to the end of another jam, names and all, and tells the owner, that host and the players', function (): void {
+        ['set' => $set, 'friday' => $friday, 'tuesday' => $tuesday, 'fridayHost' => $host, 'tuesdayHost' => $tuesdayHost, 'owner' => $owner, 'jo' => $jo, 'slot' => $slot] = setToMove();
+
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $tuesday->id])
+            ->assertOk()
+            ->assertJsonPath('data.jam_id', $tuesday->id)
+            ->assertJsonPath('data.version', 2);
+
+        expect($set->fresh())->jam_id->toBe($tuesday->id)->position->toBe(3)->running_order->toBeNull()->unscheduled_from_jam_id->toBe($friday->id)
+            ->and($slot->fresh()->person_id)->toBe($jo->person->id);
+
+        $ownerNotice = Notice::query()->where('person_id', $owner->person->id)->where('type', NoticeType::SetChanged)->sole();
+        expect($ownerNotice->text())->toBe("{$host->person->displayName()} (host) changed Heavy hour: moved this set from Friday jam to Tuesday jam");
+        expect(Notice::query()->where('person_id', $tuesdayHost->person->id)->sole()->text())
+            ->toBe("{$host->person->displayName()} moved Heavy hour from Friday jam to your jam Tuesday jam");
+        expect(Notice::query()->where('person_id', $jo->person->id)->where('type', NoticeType::SetMovedJam)->sole()->text())
+            ->toBe("{$host->person->displayName()} moved Heavy hour from Friday jam to Tuesday jam, where you’re on bass on Paranoid");
+        expect(Notice::query()->where('person_id', $host->person->id)->count())->toBe(0);
+    });
+
+    it('moves it straight back on Undo, for the host it came from, and takes the notices back', function (): void {
+        ['set' => $set, 'friday' => $friday, 'tuesday' => $tuesday, 'fridayHost' => $host] = setToMove();
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $tuesday->id])->assertOk();
+
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $friday->id])->assertOk();
+
+        expect($set->fresh()->jam_id)->toBe($friday->id)
+            ->and(Notice::query()->whereIn('type', [NoticeType::SetMovedJam, NoticeType::SetMovedHere, NoticeType::SetChanged])->count())->toBe(0);
+    });
+
+    it('lets whoever runs the set and admins move it too, but nobody else', function (): void {
+        ['set' => $set, 'friday' => $friday, 'tuesday' => $tuesday, 'owner' => $owner, 'jo' => $jo] = setToMove();
+
+        $this->actingAs($jo)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $tuesday->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only the people running this set can unschedule this set.');
+        $this->actingAs($owner)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $tuesday->id])->assertOk();
+        $this->actingAs(User::factory()->admin()->create())->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $friday->id])->assertOk();
+
+        expect($set->fresh()->jam_id)->toBe($friday->id);
+    });
+
+    it('only moves to a jam that’s coming up and taking names, and never once something on the set was played', function (): void {
+        ['set' => $set, 'fridayHost' => $host, 'tuesday' => $tuesday] = setToMove();
+
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => Jam::factory()->finished()->create()->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'A set can only move to a jam that’s coming up.');
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => Jam::factory()->inSession()->create()->id])->assertForbidden();
+
+        $tuesday->forceFill(['is_taking_names' => false])->save();
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $tuesday->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Sign-ups are closed for this jam.');
+
+        $tuesday->forceFill(['is_taking_names' => true])->save();
+        $set->setSongs()->first()->forceFill(['played_at' => now()])->save();
+        $this->actingAs($host)->putJson(route('api.v1.sets.jam.update', $set), ['jam_id' => $tuesday->id])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Songs on this set have been played, so this set stays on the jam.');
+    });
 });

@@ -20,6 +20,8 @@ enum NoticeType: string
     case SongRubbedOut = 'song.rubbed-out';
     case SetRubbedOut = 'set.rubbed-out';
     case SetsAdded = 'set.added';
+    case SetMovedJam = 'set.moved-jam';
+    case SetMovedHere = 'set.moved-here';
     case SignedUp = 'set.signed-up';
     case SetChanged = 'set.changed';
     case LookingForPerformers = 'set.looking';
@@ -43,12 +45,12 @@ enum NoticeType: string
     public function group(): NoticeGroup
     {
         return match ($this) {
-            self::SwapLetHave, self::SwapKept, self::PutOn, self::Moved, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut,
+            self::SwapLetHave, self::SwapKept, self::PutOn, self::Moved, self::TakenOff, self::SongRubbedOut, self::SetRubbedOut, self::SetMovedJam,
             self::HelperAdded, self::HelperRemoved, self::GuestMatched => NoticeGroup::Parts,
             self::InterestTaken => NoticeGroup::Asks,
             self::AskAccepted, self::AskDeclined, self::SwapOnYourSet, self::SignedUp, self::SetChanged, self::SetHandedOver, self::MemberLeft,
             self::LookingForPerformers => NoticeGroup::Sets,
-            self::JamAnnounced, self::SetsAdded, self::JamMoved, self::JamCancelled, self::JoinedWithInvite, self::StandardAccepted => NoticeGroup::Jams,
+            self::JamAnnounced, self::SetsAdded, self::SetMovedHere, self::JamMoved, self::JamCancelled, self::JoinedWithInvite, self::StandardAccepted => NoticeGroup::Jams,
         };
     }
 
@@ -76,6 +78,8 @@ enum NoticeType: string
             self::TakenOff => "{$actor} removed you from {$part} on {$song}",
             self::SongRubbedOut => "{$actor} deleted {$song} from {$set}, where you were on {$data['what']}",
             self::SetRubbedOut => "{$actor} deleted {$set}, where you were on {$data['what']}",
+            self::SetMovedJam => "{$actor} moved {$set} from {$data['from']} to {$jam}, where you’re on {$data['what']}",
+            self::SetMovedHere => "{$actor} moved {$set} from {$data['from']} to your jam {$jam}",
             self::SignedUp => $this->signUps($data),
             self::SetChanged => "{$actor} ({$data['as']}) changed {$set}: ".self::listed(array_values($data['changes'] ?? [])),
             self::SetsAdded => $this->newSets($data, $jam),

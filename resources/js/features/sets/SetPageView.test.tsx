@@ -359,6 +359,61 @@ describe('A set on a jam', () => {
         expect(writes(calls)).toEqual(['DELETE /api/v1/sets/5/jam']);
     });
 
+    it('moves a set straight to another jam coming up, with Undo (user decision 2027-01-02)', async () => {
+        const set = plannedSet({
+            is_planned: false,
+            jam_id: 3,
+            is_taking_names: true,
+            abilities: { ...plannedSet().abilities, put_on_jam: false, take_off_jam: true },
+        });
+        let current = set;
+        const calls = fakeApi((call) => {
+            if (call.method === 'PUT') {
+                const to = (call.body as { jam_id: number }).jam_id;
+                current = { ...set, jam_id: to };
+
+                return json(200, { data: current });
+            }
+
+            if (call.url.includes('/jams?') || call.url.endsWith('/jams')) {
+                return json(200, {
+                    data: [jam(3, 'Friday jam', '2027-01-09'), jam(4, 'Jazz night', '2027-01-16'), jam(2, 'Last jam', '2026-12-01', 'finished')],
+                    abilities: { add_jam: false },
+                });
+            }
+
+            if (call.url.endsWith('/sets/5')) {
+                return json(200, { data: current });
+            }
+
+            return json(200, { data: fridayJam([current]) });
+        });
+        await renderWithProviders(
+            <UndoProvider>
+                <SetPageView setId={5} />
+            </UndoProvider>,
+            { path: '/sets/5' },
+        );
+
+        const about = await screen.findByRole('region', { name: 'About Soul corner' });
+        await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
+        await userEvent.click(screen.getByRole('button', { name: /^Which jam is this set for\?Friday jam/ }));
+        const choices = await screen.findByRole('list', { name: 'Move to another jam' });
+        // Only other jams coming up: not this one, not a finished one.
+        expect(
+            within(choices)
+                .getAllByRole('button')
+                .map((button) => button.getAttribute('aria-label')),
+        ).toEqual(['Move to Jazz night, Sat 16 Jan 2027']);
+
+        await userEvent.click(within(choices).getByRole('button', { name: /^Move to Jazz night/ }));
+        expect(await screen.findByText('Moved Soul corner to Jazz night')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+        await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/sets/5/jam', 'PUT /api/v1/sets/5/jam']));
+        expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ jam_id: 4 }, { jam_id: 3 }]);
+    });
+
     it('is opened from "Manage set ›" on the jam', async () => {
         const set = plannedSet({ is_planned: false, jam_id: 3, is_taking_names: true });
         fakeApi(() => json(200, { data: fridayJam([set]) }));

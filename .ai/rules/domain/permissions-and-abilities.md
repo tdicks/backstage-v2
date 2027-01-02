@@ -52,6 +52,9 @@ told "This set isn't on a jam yet." The people running it put people on and ask 
 (`askToPlay`), as on a jam (agreed 2026-12-21). Asking to swap waits for a jam. Whoever runs it
 puts it on a jam (`putOnJam`: same rule as starting a set there) and takes it back off
 (`takeOffJam`) until a song on it has been played (after the jam has finished too, so an unplayed set can go on another jam); so can the jam's host and admins (agreed 2026-12-24; the owner is told). For Undo an admin can put it back on any jam, the host only on the jam it came off (`sets.unscheduled_from_jam_id`).
+The same people can move it straight onto another jam that's coming up and taking names
+(`moveToJam`, user decision 2027-01-02: "not on my jam, perhaps yours?"), names on parts and all,
+to the end of that sheet. Undo moves it back, for the host of the jam it came from too.
 
 Editing someone else's set (agreed 2026-12-21, mock-up https://claude.ai/artifact/UkX4T7QjJNUG2TtwphiRRM):
 the jam's host and admins can do everything the owner can on a set they don't run, until the jam

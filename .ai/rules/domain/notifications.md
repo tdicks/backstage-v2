@@ -24,6 +24,11 @@ the same way. v1 had 25 types; v2 rebuilds the catalog around the sheet rather t
   straight.
 - Sign-ups on your set within 30 minutes join one unseen notice ("Jo, Ana and 2 others signed up
   on Priya's set"). Runners = owner and helpers.
+- Moving a set straight to another jam (user decision 2027-01-02, `MoveSetToJam::move`) tells its
+  owner through `setChanged` ("moved this set from Friday jam to Tuesday jam"), the other jam's host
+  ("Sam moved Heavy hour from Friday jam to your jam Tuesday jam", `set.moved-here`, Jams) and
+  everyone on a part ("…, where you’re on bass on Paranoid", `set.moved-jam`, Your parts). Moving
+  it straight back (Undo) takes all three back.
 - Handing a set over (agreed 2026-12-23) tells the new owner ("Sam handed Soul corner to you",
   `set.handed-over`, in the sets group); when the host or an admin does it, the old owner is told
   through `setChanged` ("handed this set to Jo"). Undo takes both back.

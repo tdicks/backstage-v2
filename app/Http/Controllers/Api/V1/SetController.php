@@ -54,13 +54,14 @@ class SetController extends Controller
     }
 
     /**
-     * Puts a planned set on a jam, at the end of its sheet. Undo with takeOffJam.
+     * Puts a planned set on a jam, at the end of its sheet (Undo with takeOffJam), or moves a set
+     * already on a jam straight onto another (Undo by moving it back).
      */
     public function putOnJam(PutSetOnJamRequest $request, Set $set, MoveSetToJam $moveSetToJam): SheetSetResource
     {
         $jam = Jam::query()->findOrFail($request->integer('jam_id'));
 
-        return new SheetSetResource($moveSetToJam->putOn($request->user(), $set, $jam));
+        return new SheetSetResource($set->jam_id === null ? $moveSetToJam->putOn($request->user(), $set, $jam) : $moveSetToJam->move($request->user(), $set, $jam));
     }
 
     /**

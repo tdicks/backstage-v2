@@ -3512,7 +3512,7 @@
         "/sets/{set}/jam": {
             "put": {
                 "operationId": "v1.sets.jam.update",
-                "summary": "Puts a planned set on a jam, at the end of its sheet. Undo with takeOffJam",
+                "summary": "Puts a planned set on a jam, at the end of its sheet (Undo with takeOffJam), or moves a set\nalready on a jam straight onto another (Undo by moving it back)",
                 "tags": [
                     "Set"
                 ],
