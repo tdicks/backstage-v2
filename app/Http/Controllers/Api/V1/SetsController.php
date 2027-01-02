@@ -51,7 +51,7 @@ class SetsController extends Controller
             : new Collection;
         $planned = $planned->reject(fn (Set $set): bool => $looking->contains('id', $set->id))->values();
         $onJams = $filter === 'planned' ? new Collection : $this->matching(
-            Set::query()->whereNotNull('jam_id')->whereHas('jam')->when($filter === 'yours', fn (Builder $query) => $query->where($yours)),
+            Set::query()->ofSongs()->whereNotNull('jam_id')->whereHas('jam')->when($filter === 'yours', fn (Builder $query) => $query->where($yours)),
             $search,
         );
 
@@ -80,7 +80,7 @@ class SetsController extends Controller
 
         // Under Yours, how many current sets are other people's, for "3 more by others" (agreed 2026-12-26).
         $othersCount = $filter === 'yours' && $search === ''
-            ? Set::query()->whereHas('jam', fn (Builder $jam) => $jam->where('status', '!=', JamStatus::Finished)->where('starts_on', '>=', today()->toDateString()))
+            ? Set::query()->ofSongs()->whereHas('jam', fn (Builder $jam) => $jam->where('status', '!=', JamStatus::Finished)->where('starts_on', '>=', today()->toDateString()))
                 ->whereNot($yours)->count()
                 + Set::query()->whereNull('jam_id')->where('is_looking_for_performers', true)->whereNot($involved)->count()
             : 0;

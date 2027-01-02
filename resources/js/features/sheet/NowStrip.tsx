@@ -8,8 +8,9 @@ import { cn } from '@/lib/cn';
 import { dayWordTitle, jamDate } from '@/lib/dates';
 import type { JamSheet, SheetSet } from './queries';
 import {
-    freeJamName,
-    freeJamSince,
+    firstToPlay,
+    isFreeJam,
+    hasSomethingToPlay,
     finishInWords,
     minutesInWords,
     readiness,
@@ -41,6 +42,7 @@ import { useFlashOnChange, useSlideIntoPlace } from '@/lib/motion';
 import { useOpenRunningOrder } from './LiveView';
 import { useNotPlayedAfterAll, useTonight, type TonightWrite } from './tonightQueries';
 import { NeedsTags, ToCallOut, WhoPlaysInWords } from './RunSheet';
+import { FreeJamForm, FreeJamTag, useFreeJams } from './FreeJam';
 import { RunSheetSong } from './RunSheetSong';
 
 // On the navy live surfaces (agreed 2026-12-24): one filled amber button, as everywhere, and the
@@ -51,9 +53,6 @@ const ghost =
 /** A tool as a plain word on the run sheet's paper rows. */
 const paperWord =
     'inline-flex min-h-10 items-center px-1 text-body font-semibold text-ink underline decoration-ink/40 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:no-underline disabled:opacity-45';
-const small =
-    'inline-flex min-h-10 items-center px-1 text-body font-semibold text-live-ink underline decoration-live-ink/50 underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-live-ink disabled:no-underline disabled:opacity-45';
-
 function Dot() {
     // The on-air dot: red, holding still (agreed 2026-12-24).
     return <span className="size-2 rounded-full bg-on-air ring-3 ring-on-air/25" aria-hidden="true" />;
@@ -74,59 +73,20 @@ export function useNight(sheet: JamSheet) {
     const stageNow = isLive ? sheet.tonight?.now : null;
     const stageSet = stageNow ? (sheet.sets.find((set) => set.id === stageNow.set_id) ?? null) : null;
     const stage = stageSet && stageNow ? { set: stageSet, song: now?.song ?? null, since: stageNow.since } : null;
-    const upFirst = isLive && !stage ? (list[0]?.set ?? null) : null;
+    // Free jams included: they have no songs, just a turn (user decision 2027-01-02).
+    const upFirst = isLive && !stage ? firstToPlay(sheet) : null;
     const after = now ? shown[1] : undefined;
     const nextTurn = isLive ? yourNextTurn(shown) : null;
     const turn = nextTurn && !now ? { ...nextTurn, songsAway: nextTurn.songsAway + 1 } : nextTurn;
     // Agreed 2026-12-24: when your song is the next one, the Then line says so and the blue box goes.
     const isYoursNext = turn !== null && turn.songsAway === 1 && after !== undefined;
 
-    const freeJam = isLive && !stage ? (sheet.tonight?.free_jam ?? null) : null;
-    // Undo puts a free jam back as it was: same name, same start time.
-    const putBack = (was: NonNullable<typeof freeJam>) => write({ kind: 'free-jam', name: was.name, since: was.since });
-
-    const startSet = (set: SheetSet) => {
-        const was = freeJam;
-
+    const startSet = (set: SheetSet) =>
         void write({ kind: 'start-set', setId: set.id }).then(
-            (answer) =>
-                answer &&
-                offerUndo({
-                    message: `${set.name} is on`,
-                    onUndo: () => void write({ kind: 'clear-stage' }).then((cleared) => (cleared && was ? putBack(was) : null)),
-                }),
-        );
-    };
-
-    const startFreeJam = () =>
-        void write({ kind: 'free-jam' }).then(
-            (answer) => answer && offerUndo({ message: 'Free jam is on', onUndo: () => void write({ kind: 'clear-stage' }) }),
+            (answer) => answer && offerUndo({ message: `${set.name} is on`, onUndo: () => void write({ kind: 'clear-stage' }) }),
         );
 
-    const endFreeJam = () => {
-        const was = freeJam;
-
-        if (!was) {
-            return;
-        }
-
-        void write({ kind: 'clear-stage' }).then((answer) => answer && offerUndo({ message: `Ended ${freeJamName(was)}`, onUndo: () => void putBack(was) }));
-    };
-
-    const nameFreeJam = (name: string | null) => {
-        const was = freeJam?.name ?? null;
-
-        void write({ kind: 'name-free-jam', name }).then(
-            (answer) =>
-                answer &&
-                offerUndo({
-                    message: name ? `Named the free jam ${name}` : 'Back to Free jam',
-                    onUndo: () => void write({ kind: 'name-free-jam', name: was }),
-                }),
-        );
-    };
-
-    return { write, offerUndo, isLive, list, now, stage, upFirst, after, turn, isYoursNext, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam };
+    return { write, offerUndo, isLive, list, now, stage, upFirst, after, turn, isYoursNext, startSet };
 }
 
 /** Asks the jam's sheet to show a set; cancelled (handled) by the sheet that has it. */
@@ -172,7 +132,10 @@ export function yourTurnShort(songsAway: number): string {
  * (`isInView`) it has the running order under it instead, and no Hide.
  */
 export function NowStrip({ sheet }: { sheet: JamSheet }) {
-    const { write, offerUndo, isLive, now, upFirst, turn, startSet, freeJam, startFreeJam, endFreeJam, nameFreeJam } = useNight(sheet);
+    const { write, offerUndo, isLive, now, upFirst, turn, startSet } = useNight(sheet);
+    const freeJams = useFreeJams(sheet);
+    // The empty stage's Free jam opens the form, and its button puts one straight on (user decision 2027-01-02).
+    const [isAddingFreeJam, setIsAddingFreeJam] = useState(false);
     const tonight = sheet.tonight;
 
     if (tonight === null) {
@@ -182,25 +145,25 @@ export function NowStrip({ sheet }: { sheet: JamSheet }) {
     return (
         <section aria-label={isLive ? 'Now' : dayWordTitle(sheet.day_word)} data-theme="night" className="rounded-[4px] bg-live px-4 pt-2.5 pb-3 text-live-ink">
             {isLive ? (
-                freeJam ? (
-                    <FreeJam
-                        freeJam={freeJam}
-                        upFirst={sheet.abilities.move_on ? upFirst : null}
-                        canRun={sheet.abilities.move_on}
-                        onStart={startSet}
-                        onName={nameFreeJam}
-                        onEnd={endFreeJam}
-                    />
+                isAddingFreeJam ? (
+                    <div className="py-1">
+                        <FreeJamForm
+                            action="Start free jam"
+                            isSaving={freeJams.isPending}
+                            onCancel={() => setIsAddingFreeJam(false)}
+                            onSave={(name, minutes) => void freeJams.add(name, minutes, true).then((added) => added && setIsAddingFreeJam(false))}
+                        />
+                    </div>
                 ) : upFirst ? (
-                    <EmptyStage sheet={sheet} set={upFirst} onStart={() => startSet(upFirst)} onFreeJam={startFreeJam} />
+                    <EmptyStage sheet={sheet} set={upFirst} onStart={() => startSet(upFirst)} onFreeJam={() => setIsAddingFreeJam(true)} />
                 ) : (
                     <>
                         <p className="flex items-center gap-1.5 py-1 text-body font-semibold">
                             <Dot />
                             That's everything on the sheet.
                         </p>
-                        {sheet.abilities.move_on ? (
-                            <button type="button" className={cn(ghost, 'mt-1.5')} onClick={startFreeJam}>
+                        {sheet.abilities.move_on && sheet.abilities.plan ? (
+                            <button type="button" className={cn(ghost, 'mt-1.5')} onClick={() => setIsAddingFreeJam(true)}>
                                 Free jam
                             </button>
                         ) : null}
@@ -262,7 +225,7 @@ function StartTheJam({
  * sheet right below it. Running the night happens there; the sheet below shows marks only.
  */
 export function TonightLine({ sheet }: { sheet: JamSheet }) {
-    const { isLive, stage, upFirst, turn, freeJam, write, offerUndo } = useNight(sheet);
+    const { isLive, stage, upFirst, turn, write, offerUndo } = useNight(sheet);
     const openRunningOrder = useOpenRunningOrder();
     const lineRef = useRef<HTMLElement>(null);
     const [isOnScreen, setIsOnScreen] = useState(true);
@@ -303,17 +266,17 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
                     ? `Not started yet · due at ${sheet.tonight.goes_live_at}`
                     : 'Starting soon',
           ]
-        : stage
-          ? [
-                stage.set.name,
-                [`${ticked} of ${stage.set.songs.length}`, !seesOrder ? null : nextSet ? `${nextSet.name} next` : 'last set'].filter(Boolean).join(' · '),
-            ]
-          : freeJam
-            ? [freeJamName(freeJam), [`since ${freeJamSince(freeJam)}`, seesOrder && upFirst ? `${upFirst.name} next` : null].filter(Boolean).join(' · ')]
+        : stage && isFreeJam(stage.set)
+          ? [stage.set.name, ['Free jam', !seesOrder ? null : nextSet ? `${nextSet.name} next` : 'last set'].filter(Boolean).join(' · ')]
+          : stage
+            ? [
+                  stage.set.name,
+                  [`${ticked} of ${stage.set.songs.length}`, !seesOrder ? null : nextSet ? `${nextSet.name} next` : 'last set'].filter(Boolean).join(' · '),
+              ]
             : upFirst
               ? [lastPlayed ? 'Nothing on' : 'Nothing on yet', seesOrder ? `${upFirst.name} ${lastPlayed ? 'up next' : 'up first'}` : null]
               : ["That's everything on the sheet", null];
-    const isOn = isLive && (stage !== null || freeJam !== null);
+    const isOn = isLive && stage !== null;
 
     const askToStart = !isLive && sheet.tonight.is_due && sheet.abilities.start_jam;
     const line = (
@@ -373,6 +336,18 @@ export function TonightLine({ sheet }: { sheet: JamSheet }) {
 }
 
 function rowNote(set: SheetSet, tonight: SetTonight): string {
+    if (isFreeJam(set)) {
+        const ran = set.free_jam.ran_minutes;
+
+        return tonight.state === 'skipped'
+            ? 'Skipped'
+            : tonight.state === 'played'
+              ? ran !== null
+                  ? `ran ${ran} min (${set.free_jam.minutes} planned)`
+                  : 'played'
+              : `${set.free_jam.minutes} min`;
+    }
+
     const played = set.songs.filter((song) => song.played_at !== null).length;
     const songs = `${set.songs.length} ${set.songs.length === 1 ? 'song' : 'songs'}`;
 
@@ -426,6 +401,9 @@ export function RunningOrderList({
     const notPlayedAfterAll = useNotPlayedAfterAll(sheet.id);
     // One set unfolded at a time.
     const [unfoldedSetId, setUnfoldedSetId] = useState<number | null>(null);
+    // Edit on a free jam opens its name and length in its place (user decision 2027-01-02).
+    const [editingFreeJamId, setEditingFreeJamId] = useState<number | null>(null);
+    const freeJams = useFreeJams(sheet);
     const canArrange = sheet.abilities.arrange;
     // Moving and skipping sets works any day before the jam finishes (user decision 2027-01-01).
     const canPlan = sheet.abilities.plan;
@@ -538,8 +516,6 @@ export function RunningOrderList({
         { label: 'Skipped', rows: skipped },
     ];
 
-    // A free jam is on the stage, not in the running order: it shows above it (agreed 2026-12-24).
-    const freeJamOn = isLive && !sheet.tonight?.now ? (sheet.tonight?.free_jam ?? null) : null;
     const row = ({ set, tonight }: (typeof shown)[number]) => {
         const isActive = tonight.state === 'on_now' || tonight.state === 'to_come';
         const isToCome = tonight.state === 'to_come';
@@ -547,28 +523,33 @@ export function RunningOrderList({
         const isNotGoing = notGoing.has(set.id);
         const isInPlace = inPlace?.setId === set.id;
         const isUnfolded = unfoldedSetId === set.id && !isInPlace;
-        const forYouAll = isActive ? whatsInItForYouOnSet(set) : null;
+        const freeJam = isFreeJam(set) ? set : null;
+        const forYouAll = isActive && !freeJam ? whatsInItForYouOnSet(set) : null;
         // The host's tags already count what's needed; your own parts still show.
         const forYou = forYouAll && showsWho ? (forYouAll.yours ? { yours: forYouAll.yours, open: null } : null) : forYouAll;
         const timing = isActive ? timings.get(set.id) : undefined;
-        const needs = isActive ? needsOf(set, isLive) : null;
+        const needs = isActive && !freeJam ? needsOf(set, isLive) : null;
         // Whose set it is and whether they're here (or going): everyone hears that.
         const status = timing && isToCome && timing.owner !== 'here' ? setStatus(set, timing) : null;
-        const detail = isToCome
-            ? timing && showsTimes
-                ? setFacts(set, timing, showsWho)
-                : // Members have no time column (agreed 2026-12-25): the aim joins the detail.
-                  setFacts(set, undefined, false, !showsTimes && set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null)
-            : null;
+        const detail = freeJam
+            ? !showsTimes && set.aimed_at
+                ? [{ kind: 'aim' as const, words: `aim ${set.aimed_at.slice(0, 5)}` }]
+                : null
+            : isToCome
+              ? timing && showsTimes
+                  ? setFacts(set, timing, showsWho)
+                  : // Members have no time column (agreed 2026-12-25): the aim joins the detail.
+                    setFacts(set, undefined, false, !showsTimes && set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null)
+              : null;
         const canMoveUp = isToCome && index > 0 && going[index - 1]?.tonight.state === 'to_come';
         const canMoveDown = isToCome && index >= 0 && index < going.length - 1;
         const tools = [
-            canArrange && isToCome && isLive && set.songs.some(isStillToCome) ? (
+            canArrange && isToCome && isLive && hasSomethingToPlay(set) ? (
                 <button key="on-now" type="button" className={paperWord} onClick={() => putOnNow(set)}>
                     Put on now
                 </button>
             ) : null,
-            canArrange && tonight.state === 'played' && set.abilities.reset_played ? (
+            canArrange && tonight.state === 'played' && set.abilities.reset_played && !freeJam ? (
                 <button
                     key="not-played"
                     type="button"
@@ -606,7 +587,31 @@ export function RunningOrderList({
                     />
                 </button>
             ) : null,
-            onGoToSet ? (
+            freeJam && canPlan && isToCome ? (
+                <button
+                    key="edit"
+                    type="button"
+                    aria-expanded={editingFreeJamId === set.id}
+                    className={paperWord}
+                    onClick={() => setEditingFreeJamId(editingFreeJamId === set.id ? null : set.id)}
+                >
+                    Edit
+                </button>
+            ) : null,
+            freeJam && canPlan && isToCome ? (
+                <button
+                    key="remove"
+                    type="button"
+                    className={cn(paperWord, 'text-problem-ink decoration-problem-ink/40')}
+                    onClick={() => {
+                        setUnfoldedSetId(null);
+                        freeJams.remove(freeJam);
+                    }}
+                >
+                    Remove
+                </button>
+            ) : null,
+            onGoToSet && !freeJam ? (
                 <button
                     key="sheet"
                     type="button"
@@ -627,6 +632,7 @@ export function RunningOrderList({
                 // Unfolded, the outline goes round the whole set, its tools and songs too (agreed 2026-12-26).
                 className={cn(
                     'paper flex flex-col rounded-[4px]',
+                    freeJam && 'bg-free-jam-soft!',
                     !isActive && 'opacity-75',
                     (isUnfolded || isInPlace) && 'outline-2 outline-offset-1 outline-desk-ink/80',
                 )}
@@ -653,7 +659,14 @@ export function RunningOrderList({
                         className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left leading-snug focus-visible:outline-2 focus-visible:outline-ink"
                     >
                         <b className="text-heading">{set.name}</b>
-                        {isActive ? (
+                        {freeJam ? (
+                            <>
+                                {isToCome || tonight.state === 'on_now' ? null : <span className="text-detail opacity-75">{rowNote(set, tonight)}</span>}
+                                <span className="mt-1 self-start">
+                                    <FreeJamTag />
+                                </span>
+                            </>
+                        ) : isActive ? (
                             // Each fact under the name says what it is (Icons: one meaning each, agreed 2026-12-27).
                             // Red when they said they aren't going, matching the red tag (agreed 2026-12-28).
                             <span className={cn('flex items-center gap-1 text-detail', isNotGoing ? 'font-semibold text-problem-ink' : 'opacity-75')}>
@@ -737,7 +750,19 @@ export function RunningOrderList({
                         needs={needs}
                         tools={tools}
                         aimAt={
-                            canAim && isActive && aimingSetId === set.id ? (
+                            freeJam && editingFreeJamId === set.id ? (
+                                <div className="pt-1.5">
+                                    <FreeJamForm
+                                        set={freeJam}
+                                        action="Save"
+                                        isSaving={freeJams.isPending}
+                                        onCancel={() => setEditingFreeJamId(null)}
+                                        onSave={(name, minutes) =>
+                                            void freeJams.update(freeJam, name, minutes).then((saved) => saved && setEditingFreeJamId(null))
+                                        }
+                                    />
+                                </div>
+                            ) : canAim && isActive && aimingSetId === set.id ? (
                                 <AimAt set={set} suggested={timing?.starts_at ?? null} onAim={(aimedAt) => aim(set, aimedAt)} />
                             ) : null
                         }
@@ -751,25 +776,6 @@ export function RunningOrderList({
         <>
             {/* One list, in running order; the section names are for the eye only. */}
             <ol aria-label="Running order" className="flex flex-col gap-1.5">
-                {freeJamOn ? (
-                    <>
-                        <li role="presentation" aria-hidden="true" className="flex min-h-9 items-end pb-0.5 text-body font-bold text-desk-muted">
-                            Now
-                        </li>
-                        <li className="paper flex min-h-15 items-center gap-2.5 rounded-[4px] py-2 pr-1.5 pl-2.5 text-body">
-                            {showsTimes ? (
-                                <span className="w-12 shrink-0 self-start pt-0.5 leading-tight tabular-nums">
-                                    <b className="block font-semibold">Now</b>
-                                    <span className="block text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>
-                                </span>
-                            ) : null}
-                            <span className="flex flex-col leading-snug">
-                                <b className="font-semibold">{freeJamName(freeJamOn)}</b>
-                                {showsTimes ? null : <span className="text-detail opacity-75">since {freeJamSince(freeJamOn)}</span>}
-                            </span>
-                        </li>
-                    </>
-                ) : null}
                 {sections.flatMap(({ label, rows }) => {
                     const isPast = label === 'Played' || label === 'Skipped';
                     const extras =
@@ -1004,9 +1010,11 @@ function EmptyStage({ sheet, set, onStart, onFreeJam }: { sheet: JamSheet; set: 
     const canStart = sheet.abilities.move_on;
     const ready = canStart && timing ? readiness(set, timing) : null;
     const songs = set.songs.filter(isStillToCome).length;
-    const details = canStart
-        ? [set.owner.name, `${songs} ${songs === 1 ? 'song' : 'songs'}`, timing && timing.minutes > 0 ? `about ${minutesInWords(timing.minutes)}` : null]
-        : [set.owner.name, set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null];
+    const details = isFreeJam(set)
+        ? ['Free jam', `${set.free_jam.minutes} min`]
+        : canStart
+          ? [set.owner.name, `${songs} ${songs === 1 ? 'song' : 'songs'}`, timing && timing.minutes > 0 ? `about ${minutesInWords(timing.minutes)}` : null]
+          : [set.owner.name, set.aimed_at ? `aim ${set.aimed_at.slice(0, 5)}` : null];
 
     return (
         <>
@@ -1031,98 +1039,11 @@ function EmptyStage({ sheet, set, onStart, onFreeJam }: { sheet: JamSheet; set: 
                         Start {set.name} →
                     </button>
                     {/* Something unplanned on stage that isn't a set (agreed 2026-12-24). */}
-                    <button type="button" className={ghost} onClick={onFreeJam}>
-                        Free jam
-                    </button>
-                </div>
-            ) : null}
-        </>
-    );
-}
-
-/**
- * A free jam on stage (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQBZ3gMk9s):
- * its name and when it started. The host and admins can start the next set (which ends it), name
- * it, or end it; everyone else just sees it.
- */
-function FreeJam({
-    freeJam,
-    upFirst,
-    canRun,
-    onStart,
-    onName,
-    onEnd,
-}: {
-    freeJam: { name: string | null; since: string };
-    upFirst: SheetSet | null;
-    canRun: boolean;
-    onStart: (set: SheetSet) => void;
-    onName: (name: string | null) => void;
-    onEnd: () => void;
-}) {
-    const [isNaming, setIsNaming] = useState(false);
-    const [typed, setTyped] = useState(freeJam.name ?? '');
-
-    return (
-        <>
-            <div>
-                <p className="flex items-center gap-1.5 text-tag opacity-85">
-                    <Dot />
-                    Now
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-title">
-                    {freeJamName(freeJam)}
-                    <span className="font-sans text-body font-normal opacity-80">since {freeJamSince(freeJam)}</span>
-                </p>
-            </div>
-            {canRun && isNaming ? (
-                <form
-                    className="mt-2.5 flex flex-wrap items-center gap-2"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        const name = typed.trim() === '' ? null : typed.trim();
-                        setIsNaming(false);
-
-                        if (name !== freeJam.name) {
-                            onName(name);
-                        }
-                    }}
-                >
-                    <input
-                        aria-label="Name"
-                        value={typed}
-                        maxLength={60}
-                        placeholder="Free jam"
-                        onChange={(event) => setTyped(event.target.value)}
-                        className="min-h-10 min-w-0 flex-1 rounded-[3px] border border-live-ink/45 bg-transparent px-2 text-input text-live-ink placeholder:text-live-ink/50 focus-visible:outline-2 focus-visible:outline-live-ink"
-                    />
-                    <button type="submit" className={small}>
-                        Save
-                    </button>
-                    <button type="button" className={small} onClick={() => setIsNaming(false)}>
-                        Cancel
-                    </button>
-                </form>
-            ) : canRun ? (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    {upFirst ? (
-                        <button type="button" className={primary} onClick={() => onStart(upFirst)}>
-                            Start {upFirst.name} →
+                    {sheet.abilities.plan ? (
+                        <button type="button" className={ghost} onClick={onFreeJam}>
+                            Free jam
                         </button>
                     ) : null}
-                    <button
-                        type="button"
-                        className={ghost}
-                        onClick={() => {
-                            setTyped(freeJam.name ?? '');
-                            setIsNaming(true);
-                        }}
-                    >
-                        Rename
-                    </button>
-                    <button type="button" className={ghost} onClick={onEnd}>
-                        End free jam
-                    </button>
                 </div>
             ) : null}
         </>
@@ -1169,19 +1090,21 @@ function Unfolded({
                     {aimAt}
                 </div>
             ) : null}
-            {songs.length === 0 ? <p className="py-2 text-detail opacity-75">No songs left</p> : null}
-            <ul aria-label={`Songs in ${set.name}`}>
-                {songs.map((song) => (
-                    <li key={song.id} className="border-t border-ink/15 py-1.5 first:border-t-0">
-                        <RunSheetSong
-                            sheet={sheet}
-                            set={set}
-                            song={song}
-                            summary={<WhoPlaysInWords song={song} isLive={isLive && isActive} word={goingWord(sheet)} />}
-                        />
-                    </li>
-                ))}
-            </ul>
+            {isFreeJam(set) ? null : songs.length === 0 ? <p className="py-2 text-detail opacity-75">No songs left</p> : null}
+            {isFreeJam(set) ? null : (
+                <ul aria-label={`Songs in ${set.name}`}>
+                    {songs.map((song) => (
+                        <li key={song.id} className="border-t border-ink/15 py-1.5 first:border-t-0">
+                            <RunSheetSong
+                                sheet={sheet}
+                                set={set}
+                                song={song}
+                                summary={<WhoPlaysInWords song={song} isLive={isLive && isActive} word={goingWord(sheet)} />}
+                            />
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

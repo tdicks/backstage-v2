@@ -29,16 +29,13 @@ class RunTheNight
 {
     public function __construct(private Notices $notices) {}
 
-    /** Ending a free jam: whatever goes on next, or nothing, it's over. */
-    private const NoFreeJam = ['free_jam_started_at' => null, 'free_jam_name' => null];
-
     public function start(User $user, Jam $jam): Jam
     {
         Gate::forUser($user)->authorize('startJam', $jam);
 
         // Only ever started by hand (user decision 2026-12-30). Nothing's on until the host starts
         // the first set (agreed 2026-12-24).
-        $jam->forceFill(['status' => JamStatus::InSession, 'on_stage_set_id' => null, ...self::NoFreeJam])->save();
+        $jam->forceFill(['status' => JamStatus::InSession, 'on_stage_set_id' => null])->save();
 
         return $jam;
     }
@@ -46,7 +43,7 @@ class RunTheNight
     public function unstart(User $user, Jam $jam): Jam
     {
         Gate::forUser($user)->authorize('unstartJam', $jam);
-        $jam->forceFill(['status' => JamStatus::Upcoming, 'on_stage_set_id' => null, ...self::NoFreeJam])->save();
+        $jam->forceFill(['status' => JamStatus::Upcoming, 'on_stage_set_id' => null])->save();
 
         return $jam;
     }
@@ -54,7 +51,7 @@ class RunTheNight
     public function finish(User $user, Jam $jam): Jam
     {
         Gate::forUser($user)->authorize('finishJam', $jam);
-        $jam->forceFill(['status' => JamStatus::Finished, 'is_taking_names' => false, ...self::NoFreeJam])->save();
+        $jam->forceFill(['status' => JamStatus::Finished, 'is_taking_names' => false])->save();
         SlotInterest::clearFinishedJams();
 
         return $jam;
@@ -117,7 +114,8 @@ class RunTheNight
 
         DB::transaction(function () use ($jam, $set): void {
             $this->putFirst($jam, $set);
-            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now(), ...self::NoFreeJam])->save();
+            $set->forceFill(['started_at' => now()])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now()])->save();
         });
 
         $this->notices->onStage($set, $user->person);
@@ -156,8 +154,8 @@ class RunTheNight
         $set = $this->setOn($jam, $set->id);
 
         DB::transaction(function () use ($jam, $set, $since): void {
-            $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
-            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => $since ?? now(), ...self::NoFreeJam])->save();
+            $set->forceFill(['played_at' => null, 'skipped_at' => null, 'started_at' => $since ?? now()])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => $since ?? now()])->save();
         });
 
         return $jam->unsetRelation('sets');
@@ -165,52 +163,14 @@ class RunTheNight
 
     /**
      * Clears the stage: nothing's on. Off stage for a set that will be back later (agreed 2026-12-25:
-     * it goes back in line with its ticks kept), Undo for starting a set, and the end of a free jam.
+     * it goes back in line with its ticks kept), and Undo for starting a set.
      */
     public function clearStage(User $user, Jam $jam): Jam
     {
         Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
-        $jam->forceFill(['on_stage_set_id' => null, ...self::NoFreeJam])->save();
+        $jam->forceFill(['on_stage_set_id' => null])->save();
 
         return $jam;
-    }
-
-    /**
-     * A free jam (agreed 2026-12-24): something on stage that isn't a set, while nothing else is
-     * on. `since` is only for Undo of ending one, so it keeps its start time.
-     */
-    public function startFreeJam(User $user, Jam $jam, ?string $name, ?CarbonInterface $since = null): Jam
-    {
-        Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
-
-        if (RunningOrder::onStage($jam) !== null || $jam->free_jam_started_at !== null) {
-            throw new StaleVersion(new JamSheetResource(Jam::loadForSheet($jam->unsetRelation('sets'), $user->person)), 'Something is already on.');
-        }
-
-        $jam->forceFill(['on_stage_set_id' => null, 'free_jam_started_at' => $since ?? now(), 'free_jam_name' => self::freeJamName($name)])->save();
-
-        return $jam;
-    }
-
-    /** Names the free jam that's on ("Birthday song for Jo"), or back to just "Free jam" (null). */
-    public function nameFreeJam(User $user, Jam $jam, ?string $name): Jam
-    {
-        Gate::forUser($user)->authorize('moveOn', RunningOrder::load($jam));
-
-        if ($jam->free_jam_started_at === null) {
-            throw ValidationException::withMessages(['name' => "There's no free jam on."]);
-        }
-
-        $jam->forceFill(['free_jam_name' => self::freeJamName($name)])->save();
-
-        return $jam;
-    }
-
-    private static function freeJamName(?string $name): ?string
-    {
-        $name = trim((string) $name);
-
-        return $name === '' ? null : $name;
     }
 
     /** Ends the set that's on here: it counts as played, and the songs left stay unplayed. */
@@ -234,7 +194,7 @@ class RunTheNight
         DB::transaction(function () use ($jam, $setSong, $set): void {
             $setSong->forceFill(['played_at' => null, 'skipped_at' => null])->save();
             $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
-            $jam->forceFill(['on_stage_set_id' => $set->id, ...self::NoFreeJam])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id])->save();
         });
 
         return $jam;
@@ -264,15 +224,15 @@ class RunTheNight
         Gate::forUser($user)->authorize('arrange', RunningOrder::load($jam));
         $set = $this->setOn($jam, $set->id);
 
-        if (! $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable())) {
+        if (! $set->isFreeJam() && ! $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable())) {
             throw ValidationException::withMessages(['set' => "Everything in {$set->name} has been played or skipped."]);
         }
 
         $onStage = RunningOrder::onStage($jam);
 
         DB::transaction(function () use ($jam, $set, $onStage): void {
-            $set->forceFill(['played_at' => null, 'skipped_at' => null])->save();
-            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now(), ...self::NoFreeJam])->save();
+            $set->forceFill(['played_at' => null, 'skipped_at' => null, 'started_at' => $onStage?->id === $set->id ? $set->started_at : now()])->save();
+            $jam->forceFill(['on_stage_set_id' => $set->id, 'on_stage_at' => now()])->save();
 
             if ($onStage === null) {
                 $this->putFirst($jam, $set);
@@ -288,7 +248,8 @@ class RunTheNight
             $order->splice($order->search($onStage->id), 0, [$set->id]);
             $this->saveOrder($jam, $order->all());
 
-            if ($onStage->setSongs->contains(fn (SetSong $setSong): bool => $setSong->played_at !== null)) {
+            // A free jam that was on has been played, as has a set with a song ticked.
+            if ($onStage->isFreeJam() || $onStage->setSongs->contains(fn (SetSong $setSong): bool => $setSong->played_at !== null)) {
                 $onStage->forceFill(['played_at' => now()])->save();
             }
         });

@@ -45,6 +45,7 @@ Use the tokens, never raw colours, so meaning stays consistent.
 | dark emerald | Live jam | Live view header, "now playing" |
 | purple | Worth knowing | A hint or tip; the example-sheet note |
 | red | Error or a problem to resolve | A slot that can't work (person not going) |
+| lilac (`free-jam`) | A free jam, not a set of songs | Its row in the running order, its card and "Free jam" tag |
 
 New since you last looked: a small sky dot on the item.
 

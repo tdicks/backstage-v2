@@ -440,14 +440,45 @@ export function placeInWords(place: number, timing: SetTiming | undefined, isSta
  * "Black Dog · Opener", "Nothing on yet · Helloween up first", "Nothing on · Helloween played", or
  * "That's everything on the sheet". Whether something is on decides the dot.
  */
-/** A free jam's name on stage: its own, or just "Free jam" (agreed 2026-12-24). */
-export function freeJamName(freeJam: { name: string | null }): string {
-    return freeJam.name ?? 'Free jam';
+/**
+ * A free jam (user decision 2027-01-02, mock-up https://claude.ai/artifact/FhzqNMG2stYsT1C9d15KyX):
+ * a set with a length and no songs, for people who sorted something out between themselves.
+ */
+export function isFreeJam(set: SheetSet): set is SheetSet & { free_jam: NonNullable<SheetSet['free_jam']> } {
+    return set.free_jam !== null && set.free_jam !== undefined;
 }
 
-/** "21:40": when the free jam started, in the jam's own clock. */
-export function freeJamSince(freeJam: { since: string }): string {
-    return new Date(freeJam.since).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+/** A set with something left to play: a song still to come, or a free jam's turn. */
+export function hasSomethingToPlay(set: SheetSet): boolean {
+    return isFreeJam(set) || set.songs.some(isStillToCome);
+}
+
+/** The first set to play when nothing's on, free jams included: the one Start puts on. */
+export function firstToPlay(sheet: JamSheet): SheetSet | null {
+    const notGoing = setsNotGoing(sheet);
+
+    return setsInRunningOrder(sheet).find(({ set, tonight }) => tonight.state === 'to_come' && !notGoing.has(set.id) && hasSomethingToPlay(set))?.set ?? null;
+}
+
+/** "4 min left" or "3 min over" for a free jam on stage since `since`, by `now`. */
+export function freeJamTimeLeft(minutes: number, since: string, now: Date = new Date()): { words: string; isOver: boolean } {
+    const ran = Math.floor((now.getTime() - new Date(since).getTime()) / 60000);
+    const left = minutes - ran;
+
+    return left >= 0 ? { words: `${left} min left`, isOver: false } : { words: `${-left} min over`, isOver: true };
+}
+
+/** "Played · 18 min", "About 15 min": a free jam's line on the sheet and in the order. */
+export function freeJamLength(set: SheetSet & { free_jam: NonNullable<SheetSet['free_jam']> }): string {
+    if (set.mark === 'skipped') {
+        return 'Skipped';
+    }
+
+    if (set.free_jam.ran_minutes !== null) {
+        return `Played · ${set.free_jam.ran_minutes} min`;
+    }
+
+    return set.mark === 'played' ? 'Played' : `About ${set.free_jam.minutes} min`;
 }
 
 export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
@@ -466,11 +497,7 @@ export function liveInWords(sheet: JamSheet): { words: string; isOn: boolean } {
         return { words: stageSet.name, isOn: true };
     }
 
-    if (sheet.tonight?.free_jam) {
-        return { words: freeJamName(sheet.tonight.free_jam), isOn: true };
-    }
-
-    const upFirst = list[0]?.set;
+    const upFirst = firstToPlay(sheet);
     const lastPlayed = setsInRunningOrder(sheet)
         .filter(({ tonight }) => tonight.state === 'played')
         .at(-1)?.set;

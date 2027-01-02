@@ -80,6 +80,7 @@ final class Timings
         $jamStartsAt = RunningOrder::goesLiveAt($jam);
         $attendances = $jam->attendances->keyBy('person_id');
         $onNow = RunningOrder::now($jam);
+        $onStage = RunningOrder::onStage($jam);
         $lastLineup = null;
         $rows = [];
         /** @var array<int, array{setup: int, clear: int}> $parts */
@@ -89,12 +90,15 @@ final class Timings
 
         foreach (RunningOrder::sets($jam)->filter(fn (Set $set): bool => RunningOrder::isStillToCome($set)) as $set) {
             $songs = $set->setSongs->filter(fn (SetSong $setSong): bool => $setSong->isAvailable())->values();
-            $isOwnerPresent = $set->owner_person_id === null || self::isPresent($attendances->get($set->owner_person_id), $countsHere);
+            // A free jam is the host's: whoever added it needn't be on stage.
+            $isOwnerPresent = $set->isFreeJam() || $set->owner_person_id === null || self::isPresent($attendances->get($set->owner_person_id), $countsHere);
             // Not here yet, or maybe: given the benefit of the doubt, so it keeps its time in case they
             // turn up. Only someone who said they aren't going loses it (agreed 2026-12-28, mock-up
             // https://claude.ai/artifact/V3R37d3XzyoimJNtSidoWW).
             $owner = $isOwnerPresent ? 'here' : (self::saidNotGoing($attendances->get($set->owner_person_id)) ? 'not_going' : 'expected');
-            $people = $songs->flatMap(fn (SetSong $setSong) => $setSong->slots->pluck('person_id'))->filter()->push($set->owner_person_id)->filter()->unique()->values();
+            $people = $set->isFreeJam()
+                ? collect()
+                : $songs->flatMap(fn (SetSong $setSong) => $setSong->slots->pluck('person_id'))->filter()->push($set->owner_person_id)->filter()->unique()->values();
             $present = $people->filter(fn (int $personId): bool => self::isPresent($attendances->get($personId), $countsHere));
             $waiting = $showsWho
                 ? $people->diff($present)->map(fn (int $personId): array => [
@@ -109,7 +113,21 @@ final class Timings
             $startsAt = null;
             $aimedAt = $set->aimed_at === null ? null : substr((string) $set->aimed_at, 0, 5);
 
-            if ($owner !== 'not_going') {
+            if ($set->isFreeJam()) {
+                // A free jam takes its length (user decision 2027-01-02), or what's left of it once
+                // it's on, at least a minute. Nobody's lineup is known, so the next set sets up from empty.
+                $isOnStage = $onStage !== null && $onStage->id === $set->id;
+
+                if (! $isOnStage && $aimedAt !== null && $clock->lessThan($aim = self::aimAt($aimedAt, $jamStartsAt))) {
+                    $clock = $aim;
+                }
+
+                $startsAt = $clock;
+                $seconds = $set->free_jam_minutes * 60;
+                $left = $isOnStage && $set->started_at !== null ? max(60, $seconds - (int) $set->started_at->diffInSeconds($now)) : $seconds;
+                $clock = $clock->addSeconds($left);
+                $lastLineup = [];
+            } elseif ($owner !== 'not_going') {
                 $isOnNow = $onNow !== null && $onNow->set_id === $set->id;
 
                 foreach ($songs as $index => $setSong) {

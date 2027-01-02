@@ -237,31 +237,31 @@ it('starts the night with nothing on, until the host starts the first set', func
     expect($jam->fresh()->on_stage_set_id)->not->toBeNull();
 });
 
-it('puts on a free jam, names it, and starts the next set from it', function (): void {
+it('puts a free jam straight on from the empty stage, then finishes it (user decision 2027-01-02)', function (): void {
     ['jam' => $jam] = liveJam();
     $jam->forceFill(['on_stage_set_id' => null])->save();
     $this->actingAs(User::factory()->admin()->create());
 
-    $page = visit("/jams/{$jam->id}")
+    visit("/jams/{$jam->id}")
         ->on()->mobile()
         ->assertSee('Nothing on yet')
         ->click('section[aria-label="Now"] button[aria-label="Run sheet"]')
         ->click('[role="dialog"] section[aria-label="Now"] button:text-is("Free jam")')
-        ->assertSee('Free jam is on')
-        ->assertSee('since')
-        ->click('button:text-is("Rename")')
-        ->type('input[aria-label="Name"]', 'Birthday song for Jo')
-        ->click('button:text-is("Save")')
-        ->assertSee('Named the free jam Birthday song for Jo')
-        ->screenshot(filename: 'free-jam');
-
-    expect($jam->fresh()->free_jam_name)->toBe('Birthday song for Jo');
-
-    $page->click('[role="dialog"] button:text-is("Start Heavy hour →")')
-        ->assertVisible('[role="dialog"] section[aria-label="On stage: Heavy hour"]')
+        ->type('input[placeholder="Free jam"]', 'Birthday band')
+        ->click('button[aria-label="5 minutes longer"]')
+        ->click('button:text-is("Start free jam")')
+        ->assertSee('Birthday band is on')
+        ->assertVisible('[role="dialog"] section[aria-label="On stage: Birthday band"]')
+        ->assertSee('20 min left of 20')
+        ->screenshot(filename: 'free-jam')
+        ->click('[role="dialog"] section[aria-label="On stage: Birthday band"] button:text-is("Finished")')
+        ->assertSee('Birthday band finished')
         ->assertNoJavaScriptErrors();
 
-    expect($jam->fresh()->free_jam_started_at)->toBeNull();
+    $freeJam = Set::query()->where('name', 'Birthday band')->sole();
+    expect($freeJam->free_jam_minutes)->toBe(20)
+        ->and($freeJam->played_at)->not->toBeNull()
+        ->and($jam->fresh()->on_stage_set_id)->toBeNull();
 });
 
 it('shows the run sheet in two columns on a wide screen', function (): void {

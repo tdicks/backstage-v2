@@ -50,6 +50,12 @@ class SetFactory extends Factory
         return $this->state(fn (array $attributes): array => ['anyone_can_take' => false]);
     }
 
+    /** A free jam (user decision 2027-01-02): a name and a length, no songs. */
+    public function freeJam(int $minutes = 15): static
+    {
+        return $this->state(fn (array $attributes): array => ['name' => 'Free jam', 'free_jam_minutes' => $minutes, 'is_taking_names' => false, 'anyone_can_take' => false, 'takes_song_asks' => false]);
+    }
+
     public function played(): static
     {
         return $this->state(fn (array $attributes): array => ['played_at' => now()]);

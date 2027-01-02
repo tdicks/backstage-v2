@@ -35,11 +35,12 @@ final class RunningOrder
         return $jam->sets->sortBy(fn (Set $set): array => [$set->running_order ?? PHP_INT_MAX, $set->position, $set->id])->values();
     }
 
+    /** Not played or skipped, with a song left to play; a free jam has no songs, just its turn. */
     public static function isStillToCome(Set $set): bool
     {
         return $set->played_at === null
             && $set->skipped_at === null
-            && $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable());
+            && ($set->isFreeJam() || $set->setSongs->contains(fn (SetSong $setSong): bool => $setSong->isAvailable()));
     }
 
     /**

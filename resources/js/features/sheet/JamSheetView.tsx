@@ -18,6 +18,7 @@ import { useSetWrite, type SetWrite } from './setQueries';
 import { AddPartLine } from './SetLines';
 import { ToolWord } from '@/components/ToolWord';
 import { NewSetCard } from './NewSetCard';
+import { FreeJamCard } from './FreeJam';
 import { SetOnSheet } from './SetOnSheet';
 import { askedNames, quickPicksOptions } from './whoPlays';
 import { AskForPartLine, canOpenSwapLine, useSwapChoices } from './SwapLines';
@@ -33,7 +34,7 @@ import { DeskHeading } from '@/components/DeskHeading';
 import { filledButton } from '@/components/buttons';
 import { cn } from '@/lib/cn';
 import { otherSetsWith } from './sameSong';
-import { goingWord, tonightBySet, type GoingWord } from './tonight';
+import { goingWord, isFreeJam, tonightBySet, type GoingWord } from './tonight';
 import { asShown } from './editAs';
 import { ConnectionNotice } from './ConnectionNotice';
 import { LiveSheetProvider, useLiveSheet, useTakenWhileOpen } from './liveSheet';
@@ -268,11 +269,7 @@ export function SongOnSheet({
                 songTitle={song.title}
                 onTake={slot.abilities.sign_up ? () => onSignUp(slot) : undefined}
                 onClose={close}
-                interest={{
-                    slot,
-                    isOnJam: set.jam_id !== null,
-                    button: <InterestButton jamId={jamId} slot={slot} songTitle={song.title} onDone={close} />,
-                }}
+                interest={{ slot, isOnJam: set.jam_id !== null, button: <InterestButton jamId={jamId} slot={slot} songTitle={song.title} onDone={close} /> }}
             />
         ) : null;
     } else if (open?.line === 'leave') {
@@ -861,7 +858,10 @@ export function JamSheetView({
 
         return found.length > 0 ? found : null;
     };
-    const shown = listed.filter((set) => songsShown(set) !== null);
+    // A free jam shows under All, or when its name is searched for: it has no songs or parts to filter by.
+    const shown = listed.filter((set) =>
+        isFreeJam(set) ? filter === 'all' && (term === '' || set.name.toLowerCase().includes(term)) : songsShown(set) !== null,
+    );
 
     const canStartSet = sheet.abilities.start_set && sheet.status !== 'finished';
     // On a laptop, a jam that isn't on tonight is two columns: the jam on the left, its sets and songs
@@ -953,6 +953,14 @@ export function JamSheetView({
                     ) : null}
 
                     {shown.map((actual) => {
+                        if (isFreeJam(actual)) {
+                            return (
+                                <Arrives key={actual.id}>
+                                    <FreeJamCard set={actual} />
+                                </Arrives>
+                            );
+                        }
+
                         // Someone else's set is changed from its own page (Edit there); here the host or an admin can
                         // only choose who plays, under the set's cog (agreed 2026-12-24).
                         const set = asShown(actual, false);

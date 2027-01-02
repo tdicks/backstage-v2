@@ -32,7 +32,7 @@ https://claude.ai/artifact/UN6eR8PUXTDUfLpAcF71xA, `TonightLine`): the set on no
 Priya's set next" (or "last set"), "You're up next" in blue when you're up, and "Run sheet ›" as amber
 words for the host and admins (not a filled button since 2026-12-26, so "I'm here" stays the one), a quieter underlined "Running order ›" for everyone else. Before it goes
 live it says "Tonight" over "Starts at 19:00" (started by hand, user decision 2026-12-30: past the time, the host reads "Not started yet · due at 19:00" with the amber Start the jam under it, everyone else "Starting soon"; the run sheet says "Tonight · starts at 19:00" with Start the jam); with nothing on, "Nothing on yet" over "Heavy hour up
-first"; a free jam shows its name over "since 21:40". It's the same on every width, with no column beside
+first"; a free jam on stage shows its name over "Free jam · Priya's set next". It's the same on every width, with no column beside
 the sheet. Start now, Start a set, Free jam, who's on the song, Lyrics and Tab and the blue "You're on…"
 box all moved into the run sheet. Skipped songs stay in view with their parts, on the sheet and in the running order's drop-down, marked Skipped: they can come back later (agreed 2026-12-25). Played songs keep their parts showing: nothing on the sheet moves or folds when the jam goes live (agreed 2026-12-25, mock-up https://claude.ai/artifact/94HE4SkZx2dSouFx6bUz8L). The sheet shows marks only while live (agreed 2026-12-25): NOW, ✓ Played and ON NOW, with no tick circles; songs are ticked off in the run sheet, and the drawer's ✓ Played word shows only when the jam isn't on. The line under the jam name reads "● On now · War Pigs ›", and tapping the song scrolls to it. 
 Every move has Undo. "Run sheet ›" / "Running order ›" opens the view full screen (see the
@@ -89,10 +89,27 @@ day, pairing with the "Skipped" mark and Bring back; the heading is "Skipped · 
 
 ## A free jam
 
-A free jam (agreed 2026-12-24, mock-up https://claude.ai/artifact/UGAjKUmUY9PWjQBZ3gMk9s): the host's
-"Free jam" sits beside Start when nothing's on. While it's on, the strip shows its name ("Free jam"
-unless renamed) and "since 21:40", nothing more; the host gets Start the next set →, Rename and End
-free jam, each with Undo. It shows above the running order as Now, and the Live words use its name.
+A free jam (user decision 2027-01-02, mock-up https://claude.ai/artifact/FhzqNMG2stYsT1C9d15KyX;
+`features/sheet/FreeJam.tsx`) is a set the host and admins (`plan`) add to the running order: a
+name ("Free jam" when left empty), a length (15 min to start, 5 to 60 in fives) and no songs, parts or
+sign-ups. It's for people who sorted something out between themselves. It replaced the untimed free
+jam of 2026-12-24.
+- Adding: "+ Free jam" sits beside "+ Start a new set" at the end of To play, on any day ("Add to the
+  order"). The empty stage's "Free jam" opens the same form, and "Start free jam" puts it straight on.
+  Both have Undo.
+- In the order: a lilac row (`bg-free-jam-soft`, the colour means a free jam) with a "Free jam" tag, its
+  time and length. ↑↓, Put on now, Skip, Aim for, Edit (name and length in place) and Remove (Undo
+  restores it) work. It can't be removed while on stage.
+- On stage: its own card in the run sheet, "Since 21:40 · 4 min left of 15" for the host and admins
+  ("3 min over" in amber, with no notice). Off stage and Edit are plain words, and Finished is the big
+  button. Finished records how long it ran ("ran 18 min (15 planned)" in Played); the toast says
+  "Birthday band finished · 18 min". The timings use its length, or what's left of it once it's on,
+  and the set after it sets up from empty.
+- On the sheet: a slim lilac card for everyone, with its name, the tag and "About 15 min", then
+  "Played · 18 min". It shows under All and when its name is searched for. It's not in Sets, search,
+  people's sets or played history, and nobody is told when it goes on (who's playing comes next).
+- The venue screen: "Free jam" as the label and its name large. In "Sets tonight" it's a row like any
+  set, and the room is never told how long is left.
 
 ## The run sheet
 

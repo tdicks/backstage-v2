@@ -98,7 +98,7 @@ Decided by the user 2026-12-19. Filament 5 (Livewire 4) runs the back office at 
   on the jam's day the sets still to come ("Sets tonight", sheet order, no places) with who's on
   each set, open parts and a QR
   code to the jam; "Thanks for playing" once it's finished, until midnight.
-- While the jam is live the display shows the song on now with who's on each part (or a free jam,
+- While the jam is live the display shows the song on now with who's on each part (or a free jam by its name under "Free jam",
   or "Between sets · Next set soon" with "X done" until the host presses Start), the sets still to
   come, and "Can you jump on?". The screen never says which set is next or numbers the sets: the
   order is the host's and can change until they start a set (user decision 2027-01-01), so Can

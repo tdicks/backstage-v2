@@ -6,6 +6,8 @@ use App\Enums\JamStatus;
 use App\Models\Concerns\HasVersion;
 use Database\Factories\SetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * A group of songs run by one person. On a jam's sheet, or on no jam yet (planned in advance).
  * Collaborators are deputies: songs, parts, slots and asks, but not the set's name or settings.
+ * A free jam (user decision 2027-01-02) is a set the host adds to the running order with a length
+ * (`free_jam_minutes`) and no songs: people play something they sorted out between themselves.
  */
 #[Fillable(['name', 'description', 'position', 'is_featured', 'is_taking_names', 'is_looking_for_performers', 'anyone_can_take', 'takes_song_asks', 'played_at'])]
 class Set extends Model
@@ -50,6 +54,8 @@ class Set extends Model
             'anyone_can_take' => 'boolean',
             'takes_song_asks' => 'boolean',
             'played_at' => 'datetime',
+            'free_jam_minutes' => 'integer',
+            'started_at' => 'datetime',
         ];
     }
 
@@ -100,6 +106,32 @@ class Set extends Model
     public function isPlanned(): bool
     {
         return $this->jam_id === null;
+    }
+
+    public function isFreeJam(): bool
+    {
+        return $this->free_jam_minutes !== null;
+    }
+
+    /** How long a finished free jam ran, in minutes: from going on stage to Finished. */
+    public function ranMinutes(): ?int
+    {
+        if ($this->started_at === null || $this->played_at === null) {
+            return null;
+        }
+
+        return max(1, (int) round($this->started_at->diffInSeconds($this->played_at) / 60));
+    }
+
+    /**
+     * Sets of songs, leaving out free jams: for lists of sets people sign up to, search and Home.
+     *
+     * @param  Builder<Set>  $query
+     */
+    #[Scope]
+    protected function ofSongs(Builder $query): void
+    {
+        $query->whereNull('free_jam_minutes');
     }
 
     /** The set has been played, or its jam is over. Needs `jam` loaded. */

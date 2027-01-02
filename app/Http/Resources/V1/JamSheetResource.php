@@ -29,7 +29,7 @@ class JamSheetResource extends JsonResource
     public const int GOING_UNFOLDED = 10;
 
     /**
-     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, day_word: 'tonight'|'today', end_time: string|null, venue: VenueResource|null, display: DisplayResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_arriving_at: string|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool, aim: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, going: array{count: int, faces: list<PersonResource>}, sets: AnonymousResourceCollection<int, SheetSetResource>}
+     * @return array{id: int, version: int, name: string, starts_on: string, start_time: string|null, day_word: 'tonight'|'today', end_time: string|null, venue: VenueResource|null, display: DisplayResource|null, description: string|null, status: 'upcoming'|'in_session'|'finished', is_taking_names: bool, host: PersonResource|null, your_attendance: 'coming'|'maybe'|'not_coming'|null, your_arriving_at: string|null, your_check_in: string|null, abilities: array{set_attendance: bool, check_in: bool, check_in_others: bool, update: bool, delete: bool, start_set: bool, start_jam: bool, finish_jam: bool, reopen_jam: bool, move_on: bool, arrange: bool, aim: bool}, tonight: array{goes_live_at: string, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null, door: array{here: list<array{person: PersonResource, at: string}>, going: list<PersonResource>}|null, going: array{count: int, faces: list<PersonResource>}, sets: AnonymousResourceCollection<int, SheetSetResource>}
      */
     public function toArray(Request $request): array
     {
@@ -87,7 +87,7 @@ class JamSheetResource extends JsonResource
      * that's passed, `is_due`, so the host is asked to start it), the song on now, and where each
      * set stands in the running order.
      *
-     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
+     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
      */
     private function tonight(): ?array
     {
@@ -105,7 +105,7 @@ class JamSheetResource extends JsonResource
      * 2027-01-01): the run sheet opens on any upcoming jam to plan the order. Members never see an
      * order before the night. Shaped like `tonight`, with nothing on stage.
      *
-     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
+     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}|null
      */
     private function plan(Request $request): ?array
     {
@@ -117,7 +117,7 @@ class JamSheetResource extends JsonResource
     }
 
     /**
-     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, free_jam: array{name: string|null, since: string}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}
+     * @return array{goes_live_at: string, is_due: bool, now: array{set_id: int, set_song_id: int|null, since: string|null}|null, sets: list<array{set_id: int, state: 'on_now'|'to_come'|'played'|'skipped', place: int|null}>}
      */
     private function night(): array
     {
@@ -130,11 +130,6 @@ class JamSheetResource extends JsonResource
             'goes_live_at' => RunningOrder::goesLiveAt($this->resource)->format('H:i'),
             'is_due' => ! RunningOrder::goesLiveAt($this->resource)->isFuture(),
             'now' => $onStage === null ? null : ['set_id' => $onStage->id, 'set_song_id' => $now?->id, 'since' => $this->on_stage_at?->toIso8601String()],
-            // A free jam on stage (agreed 2026-12-24): only while no set is.
-            'free_jam' => $onStage !== null || $this->free_jam_started_at === null ? null : [
-                'name' => $this->free_jam_name,
-                'since' => $this->free_jam_started_at->toIso8601String(),
-            ],
             'sets' => RunningOrder::tonight($this->resource),
         ];
     }

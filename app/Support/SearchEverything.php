@@ -90,6 +90,7 @@ class SearchEverything
         $like = $this->like($typed);
 
         return Set::query()
+            ->ofSongs()
             ->where(fn (Builder $query) => $query->whereRaw('lower(sets.name) like ?', [$like])
                 ->orWhereHas('owner', fn (Builder $owner) => $owner->whereNull('anonymised_at')->whereRaw('lower(name) like ?', [$like])))
             ->where(fn (Builder $visible) => $visible

@@ -66,7 +66,7 @@ class PeopleSets
      */
     private function on(Person $person): Builder
     {
-        return Set::query()->where(fn (Builder $query) => $query
+        return Set::query()->ofSongs()->where(fn (Builder $query) => $query
             ->where('owner_person_id', $person->id)
             ->orWhereHas('collaborators', fn (Builder $helpers) => $helpers->whereKey($person->id))
             ->orWhereHas('setSongs.slots', fn (Builder $slots) => $slots->where('person_id', $person->id)));

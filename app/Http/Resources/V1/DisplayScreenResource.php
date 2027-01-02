@@ -52,13 +52,14 @@ class DisplayScreenResource extends JsonResource
         $isLive = $jam->status === JamStatus::InSession;
         $onStage = $isLive ? RunningOrder::onStage($jam) : null;
         $now = $isLive ? RunningOrder::now($jam) : null;
-        $freeJam = $isLive && $onStage === null && $jam->free_jam_started_at !== null;
+        // A free jam on stage (user decision 2027-01-02): a set with no songs, shown by its name.
+        $freeJam = $onStage?->isFreeJam() === true ? $onStage : null;
 
         // While it's live, the band at the top is the song on now, a free jam, or "Between sets" until
         // the host starts the next one; the list below is the sets still to come, in sheet order with
         // no places: the order is the host's and can change until they start a set (user decision 2027-01-01).
         $queue = $toCome->reject(fn (Set $set): bool => $set->id === $onStage?->id)->sortBy(fn (Set $set): array => [$set->position, $set->id])->values();
-        $isBetweenSets = $isLive && $now === null && ! $freeJam && $queue->isNotEmpty();
+        $isBetweenSets = $isLive && $now === null && $freeJam === null && $queue->isNotEmpty();
 
         return [
             'id' => $jam->id,
@@ -87,7 +88,7 @@ class DisplayScreenResource extends JsonResource
      *
      * @return array{kind: 'song'|'free_jam'|'between', label: string, title: string, artist: string|null, crew: list<array{part: string, name: string|null}>, people: list<string>, progress: string|null}|null
      */
-    private function stage(Jam $jam, ?Set $onStage, ?SetSong $now, bool $freeJam, bool $isBetweenSets): ?array
+    private function stage(Jam $jam, ?Set $onStage, ?SetSong $now, ?Set $freeJam, bool $isBetweenSets): ?array
     {
         if ($now !== null && $onStage !== null) {
             $songs = $onStage->setSongs->values();
@@ -103,8 +104,8 @@ class DisplayScreenResource extends JsonResource
             ];
         }
 
-        if ($freeJam) {
-            return ['kind' => 'free_jam', 'label' => 'On now', 'title' => $jam->free_jam_name ?: 'Free jam', 'artist' => null, 'crew' => [], 'people' => [], 'progress' => null];
+        if ($freeJam !== null) {
+            return ['kind' => 'free_jam', 'label' => 'Free jam', 'title' => $freeJam->name, 'artist' => null, 'crew' => [], 'people' => [], 'progress' => null];
         }
 
         if (! $isBetweenSets) {
@@ -209,6 +210,11 @@ class DisplayScreenResource extends JsonResource
      */
     private function people(Set $set): array
     {
+        // A free jam's players are whoever turns up; the host who added it isn't one of them.
+        if ($set->isFreeJam()) {
+            return [];
+        }
+
         return collect([$set->owner])
             ->merge($set->collaborators)
             ->merge($set->setSongs->filter(fn (SetSong $setSong): bool => $setSong->isAvailable())->flatMap(fn (SetSong $setSong) => $setSong->slots->pluck('person')))

@@ -84,9 +84,11 @@ the jam's host):
 - `finish_jam`: host or admin, once in session (or on/after the day). Only manual; it locks the jam.
 - `reopen_jam`: host or admin, once finished. "Open the jam again" puts it back in session (Undo
   finishes it again); the back office can also send it back to upcoming and take names again.
-- `move_on` (Start a set, free jam; Next song, Skip and End set went from the app on 2026-12-25, ticks move the night): host, admins, and whoever is on stage (the current
+- `move_on` (Start a set, Finished, Off stage; Next song, Skip and End set went from the app on 2026-12-25, ticks move the night): host, admins, and whoever is on stage (the current
   set's owner, helpers and anyone holding a part on it). Every move sends the song it moved from
   and is refused with 409 if the night has already moved on.
+- Free jams (user decision 2027-01-02): adding, Edit and Remove follow `JamPolicy::plan` (host or
+  admin, any jam not finished); the empty stage's "Start free jam" also needs `move_on`.
 - `arrange` (the run sheet: ↑ Up / ↓ Down, Put on now, Not tonight, Bring back; also names the view "Run sheet"): host or
   admin, on the day or in session, until finished. The running order never changes the sheet's
   order, so nobody's ability to manage or add sets depends on it.

@@ -123,8 +123,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
             Route::delete('stage', 'clearStage')->name('clear-stage');
             Route::post('sets/{set}/finish', 'finishSet')->name('finish-set');
             Route::post('sets/{set}/back-on-stage', 'backOnStage')->name('back-on-stage');
-            Route::post('free-jam', 'startFreeJam')->name('free-jam');
-            Route::put('free-jam/name', 'nameFreeJam')->name('free-jam.name');
+            Route::post('free-jams', 'addFreeJam')->name('free-jams.store');
+            Route::put('free-jams/{set}', 'updateFreeJam')->name('free-jams.update');
+            Route::delete('free-jams/{set}', 'removeFreeJam')->name('free-jams.destroy');
+            Route::post('free-jams/{set}/restore', 'restoreFreeJam')->withTrashed()->name('free-jams.restore');
             Route::put('sets/{set}/skipped', 'skipSet')->name('skip-set');
             Route::delete('sets/{set}/skipped', 'bringBack')->name('bring-back');
             Route::put('sets/{set}/played', 'setPlayed')->name('set-played');

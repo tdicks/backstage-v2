@@ -12,6 +12,8 @@ import { sheetKeys, type JamSheet, type SheetSet, type SheetSlot, type SheetSong
 import {
     aimInWords,
     finishInWords,
+    freeJamLength,
+    freeJamTimeLeft,
     liveInWords,
     minutesInWords,
     needsOf,
@@ -69,6 +71,7 @@ function set(id: number, name: string, songs: SheetSong[]): SheetSet {
         aimed_at: null,
         is_featured: false,
         mark: null,
+        free_jam: null,
         is_taking_names: true,
         is_taking_names_on_set: true,
         is_looking_for_performers: false,
@@ -142,7 +145,6 @@ function liveSheet(overrides: Partial<JamSheet['abilities']> = {}): JamSheet {
             goes_live_at: '20:00',
             is_due: false,
             now: { set_id: 1, set_song_id: 12, since: '2026-12-25T20:00:00+00:00' },
-            free_jam: null,
             sets: [
                 { set_id: 1, state: 'on_now', place: 1 },
                 { set_id: 2, state: 'to_come', place: 2 },
@@ -666,7 +668,6 @@ function heavyHourPlayed(): JamSheet {
             goes_live_at: '20:00',
             is_due: false,
             now: { set_id: 2, set_song_id: 21, since: '2026-12-25T20:00:00+00:00' },
-            free_jam: null,
             sets: [
                 { set_id: 2, state: 'on_now', place: 1 },
                 { set_id: 1, state: 'played', place: null },
@@ -918,7 +919,6 @@ function emptyStage(abilities: Partial<JamSheet['abilities']>): JamSheet {
             goes_live_at: '20:00',
             is_due: false,
             now: null,
-            free_jam: null,
             sets: [
                 { set_id: 1, state: 'to_come', place: 1 },
                 { set_id: 2, state: 'to_come', place: 2 },
@@ -993,56 +993,166 @@ describe('Starting the jam, only ever by hand (user decision 2026-12-30)', () =>
     });
 });
 
-/** A free jam on stage since 21:40, named or not (agreed 2026-12-24). */
-function freeJamOn(abilities: Partial<JamSheet['abilities']>, name: string | null = null): JamSheet {
-    const sheet = emptyStage(abilities);
-
-    return { ...sheet, tonight: { ...sheet.tonight!, free_jam: { name, since: new Date(2026, 11, 24, 21, 40).toISOString() } } };
+/** A free jam (user decision 2027-01-02): a set with a length and no songs. */
+function freeJamSet(id: number, name: string, freeJam: NonNullable<SheetSet['free_jam']> = { minutes: 15, ran_minutes: null }): SheetSet {
+    return { ...set(id, name, []), free_jam: freeJam };
 }
 
-describe('A free jam', () => {
-    it('lets the host put one on when nothing is, with Undo', async () => {
-        const calls = fakeApi((call) => json(200, { data: call.method === 'POST' ? freeJamOn({ move_on: true }) : emptyStage({ move_on: true }) }));
-        await renderSheet(emptyStage({ move_on: true }));
+/** Nothing on, with Birthday band (a 15-minute free jam) last in the order. */
+function withFreeJam(abilities: Partial<JamSheet['abilities']>): JamSheet {
+    const sheet = emptyStage(abilities);
 
-        await userEvent.click(within(await openView()).getByRole('button', { name: 'Free jam' }));
+    return {
+        ...sheet,
+        sets: [...sheet.sets, freeJamSet(7, 'Birthday band')],
+        tonight: { ...sheet.tonight!, sets: [...sheet.tonight!.sets, { set_id: 7, state: 'to_come', place: 3 }] },
+    };
+}
 
-        await screen.findByText('Free jam is on');
-        expect(writes(calls)).toContain('POST /api/v1/jams/3/tonight/free-jam');
-        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-        await waitFor(() => expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/stage'));
-    });
+/** Birthday band on stage for the last 11 minutes. */
+function freeJamOnStage(abilities: Partial<JamSheet['abilities']>): JamSheet {
+    const sheet = withFreeJam(abilities);
+    const since = new Date(Date.now() - 11 * 60_000 - 5_000).toISOString();
 
-    it('shows its name and start time, and the host can start the next set, rename it or end it', async () => {
+    return {
+        ...sheet,
+        tonight: {
+            ...sheet.tonight!,
+            now: { set_id: 7, set_song_id: null, since },
+            sets: [
+                { set_id: 7, state: 'on_now', place: 1 },
+                { set_id: 1, state: 'to_come', place: 2 },
+                { set_id: 2, state: 'to_come', place: 3 },
+            ],
+        },
+    };
+}
+
+describe('Free jams (user decision 2027-01-02)', () => {
+    it('puts one straight on from the empty stage: a name and a length, with Undo', async () => {
         const calls = fakeApi((call) =>
-            json(200, { data: call.url.endsWith('/name') ? freeJamOn({ move_on: true }, 'Birthday song for Jo') : freeJamOn({ move_on: true }) }),
+            json(200, { data: call.url.endsWith('/free-jams') ? freeJamOnStage({ move_on: true, plan: true }) : emptyStage({ move_on: true, plan: true }) }),
         );
-        await renderSheet(freeJamOn({ move_on: true }));
+        await renderSheet(emptyStage({ move_on: true, plan: true }));
 
         const strip = await openView();
-        expect(within(strip).getByText('since 21:40').parentElement).toHaveTextContent('Free jamsince 21:40');
-        expect(within(strip).getByRole('button', { name: 'Start Heavy hour →' })).toBeInTheDocument();
+        await userEvent.click(within(strip).getByRole('button', { name: 'Free jam' }));
+        const form = within(strip).getByRole('form', { name: 'New free jam' });
+        expect(within(form).getByRole('textbox', { name: 'Name' })).toHaveAttribute('placeholder', 'Free jam');
+        expect(within(form).getByText('15 min')).toBeInTheDocument();
+        await userEvent.type(within(form).getByRole('textbox', { name: 'Name' }), 'Birthday band');
+        await userEvent.click(within(form).getByRole('button', { name: '5 minutes longer' }));
+        await userEvent.click(within(form).getByRole('button', { name: 'Start free jam' }));
 
-        await userEvent.click(within(strip).getByRole('button', { name: 'Rename' }));
-        await userEvent.type(within(strip).getByRole('textbox', { name: 'Name' }), 'Birthday song for Jo');
-        await userEvent.click(within(strip).getByRole('button', { name: 'Save' }));
-        await screen.findByText('Named the free jam Birthday song for Jo');
-        expect(calls.find((call) => call.url.endsWith('/free-jam/name'))?.body).toEqual({ name: 'Birthday song for Jo' });
-        expect(within(strip).getByText('Birthday song for Jo')).toBeInTheDocument();
-
-        await userEvent.click(within(strip).getByRole('button', { name: 'End free jam' }));
-        await waitFor(() => expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/stage'));
+        await screen.findByText('Birthday band is on');
+        expect(calls.find((call) => call.url.endsWith('/free-jams'))?.body).toEqual({ name: 'Birthday band', minutes: 20, start: true });
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/free-jams/7'));
+        expect(writes(calls)).toContain('DELETE /api/v1/jams/3/tonight/stage');
     });
 
-    it('shows everyone else the same, without the buttons, and the Live words say so', async () => {
-        fakeApi(() => json(200, { data: freeJamOn({ move_on: false }, 'Surprise guest') }));
-        await renderSheet(freeJamOn({ move_on: false }, 'Surprise guest'));
+    it('keeps the length between 5 and 60 minutes', async () => {
+        fakeApi(() => json(200, { data: emptyStage({ move_on: true, plan: true }) }));
+        await renderSheet(emptyStage({ move_on: true, plan: true }));
 
-        const line = screen.getByRole('region', { name: 'Now' });
-        expect(within(line).getByText('Surprise guest')).toBeInTheDocument();
-        expect(within(line).queryByRole('button')).not.toBeInTheDocument();
-        expect(liveInWords(freeJamOn({}, 'Surprise guest'))).toEqual({ words: 'Surprise guest', isOn: true });
-        expect(liveInWords(freeJamOn({}))).toEqual({ words: 'Free jam', isOn: true });
+        const strip = await openView();
+        await userEvent.click(within(strip).getByRole('button', { name: 'Free jam' }));
+        const shorter = within(strip).getByRole('button', { name: '5 minutes shorter' });
+        await userEvent.click(shorter);
+        await userEvent.click(shorter);
+        expect(within(strip).getByText('5 min')).toBeInTheDocument();
+        expect(shorter).toBeDisabled();
+    });
+
+    it('adds one to the end of the order with + Free jam, beside + Start a new set', async () => {
+        const calls = fakeApi((call) =>
+            json(200, {
+                data: call.url.endsWith('/free-jams')
+                    ? withFreeJam({ move_on: true, plan: true, start_set: true })
+                    : emptyStage({ move_on: true, plan: true, start_set: true }),
+            }),
+        );
+        await renderSheet(emptyStage({ move_on: true, plan: true, start_set: true }));
+
+        await openView();
+        const view = screen.getByRole('dialog');
+        expect(within(view).getByRole('button', { name: '+ Start a new set' })).toBeInTheDocument();
+        await userEvent.click(within(view).getByRole('button', { name: '+ Free jam' }));
+        await userEvent.click(within(view).getByRole('button', { name: 'Add to the order' }));
+
+        await screen.findByText('Added Birthday band to the order');
+        expect(calls.find((call) => call.url.endsWith('/free-jams'))?.body).toEqual({ name: null, minutes: 15, start: false });
+    });
+
+    it('is a lilac row in the order with its length and a Free jam tag, and Edit and Remove', async () => {
+        const calls = fakeApi(() => json(200, { data: withFreeJam({ move_on: true, plan: true, arrange: true }) }));
+        await renderSheet(withFreeJam({ move_on: true, plan: true, arrange: true }));
+        await openView();
+
+        const order = within(screen.getByRole('dialog')).getByRole('list', { name: 'Running order' });
+        const row = within(order).getByRole('button', { name: 'Birthday band' });
+        expect(row).toHaveTextContent('Free jam');
+        expect(row.closest('li')).toHaveClass('bg-free-jam-soft!');
+
+        await userEvent.click(row);
+        await userEvent.click(within(order).getByRole('button', { name: 'Edit' }));
+        const form = within(order).getByRole('form', { name: 'Change Birthday band' });
+        expect(within(form).getByRole('textbox', { name: 'Name' })).toHaveValue('Birthday band');
+        await userEvent.click(within(form).getByRole('button', { name: '5 minutes longer' }));
+        await userEvent.click(within(form).getByRole('button', { name: 'Save' }));
+        await waitFor(() =>
+            expect(calls.find((call) => call.url.endsWith('/free-jams/7') && call.method === 'PUT')?.body).toEqual({ name: 'Birthday band', minutes: 20 }),
+        );
+
+        await userEvent.click(within(order).getByRole('button', { name: 'Remove' }));
+        await screen.findByText('Removed Birthday band');
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(writes(calls)).toContain('POST /api/v1/jams/3/tonight/free-jams/7/restore'));
+    });
+
+    it('shows the host how long is left on stage, with Finished, Off stage and Edit', async () => {
+        const calls = fakeApi((call) =>
+            json(200, {
+                data: call.url.endsWith('/finish')
+                    ? withFreeJam({ move_on: true, plan: true, arrange: true })
+                    : freeJamOnStage({ move_on: true, plan: true, arrange: true }),
+            }),
+        );
+        const sheet = freeJamOnStage({ move_on: true, plan: true, arrange: true });
+        await renderSheet({ ...sheet, timings: { finishes_at: null, spare_minutes: null, sets: [] } });
+        await userEvent.click(within(screen.getByRole('region', { name: 'Now' })).getByRole('button', { name: 'Run sheet' }));
+
+        const stage = within(screen.getByRole('dialog')).getByRole('region', { name: 'On stage: Birthday band' });
+        expect(stage).toHaveTextContent('4 min left of 15');
+        expect(within(stage).getByRole('button', { name: 'Off stage' })).toBeInTheDocument();
+        expect(within(stage).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+
+        await userEvent.click(within(stage).getByRole('button', { name: 'Finished' }));
+        await waitFor(() => expect(writes(calls)).toContain('POST /api/v1/jams/3/tonight/sets/7/finish'));
+    });
+
+    it('says how far over it has run, in amber', () => {
+        const since = new Date(Date.now() - 18 * 60_000 - 5_000).toISOString();
+
+        expect(freeJamTimeLeft(15, since)).toEqual({ words: '3 min over', isOver: true });
+        expect(freeJamTimeLeft(15, new Date().toISOString())).toEqual({ words: '15 min left', isOver: false });
+    });
+
+    it('is a slim card on the sheet for everyone: about how long, then how long it ran', async () => {
+        const sheet = withFreeJam({});
+        const played = { ...sheet, sets: sheet.sets.map((each) => (each.id === 7 ? freeJamSet(7, 'Birthday band', { minutes: 15, ran_minutes: 18 }) : each)) };
+        fakeApi(() => json(200, { data: sheet }));
+        await renderSheet(sheet);
+
+        const card = screen.getByRole('region', { name: 'Birthday band' });
+        expect(card).toHaveTextContent('Free jam');
+        expect(card).toHaveTextContent('About 15 min');
+        expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+        expect(freeJamLength({ ...played.sets[2]!, mark: 'played' } as Parameters<typeof freeJamLength>[0])).toBe('Played · 18 min');
+    });
+
+    it('says its name on the Live line while it’s on', () => {
+        expect(liveInWords(freeJamOnStage({}))).toEqual({ words: 'Birthday band', isOn: true });
     });
 });
 
@@ -1419,7 +1529,6 @@ function planningSheet(): JamSheet {
             goes_live_at: '20:00',
             is_due: false,
             now: null,
-            free_jam: null,
             sets: [
                 { set_id: 1, state: 'to_come', place: 1 },
                 { set_id: 2, state: 'to_come', place: 2 },

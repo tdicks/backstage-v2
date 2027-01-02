@@ -1740,7 +1740,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/jams/{jam}/tonight/free-jam": {
+    "/jams/{jam}/tonight/free-jams": {
         parameters: {
             query?: never;
             header?: never;
@@ -1749,15 +1749,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A free jam: something on stage that isn't a set */
-        post: operations["v1.tonight.free-jam"];
+        /**
+         * Adds a free jam at the end of the order: a name and a length, no songs (the host or an admin).
+         *     With `start`, from the empty stage, it goes straight on
+         */
+        post: operations["v1.tonight.free-jams.store"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/jams/{jam}/tonight/free-jam/name": {
+    "/jams/{jam}/tonight/free-jams/{set}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1765,9 +1768,27 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Names the free jam on stage, or clears its name */
-        put: operations["v1.tonight.free-jam.name"];
+        /** Changes a free jam's name and length */
+        put: operations["v1.tonight.free-jams.update"];
         post?: never;
+        /** Takes a free jam out of the order */
+        delete: operations["v1.tonight.free-jams.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jams/{jam}/tonight/free-jams/{set}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo for taking a free jam out */
+        post: operations["v1.tonight.free-jams.restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2117,6 +2138,17 @@ export interface components {
             email: string;
         };
         /**
+         * FreeJamRequest
+         * @description A free jam's name ("Birthday band", or empty for just "Free jam") and how long it's planned to
+         *     run: 5 to 60 minutes in fives, 15 to start (user decision 2027-01-02).
+         */
+        FreeJamRequest: {
+            name: string | null;
+            minutes: number;
+            /** @description From the empty stage: on now, not at the end of the order. */
+            start?: boolean;
+        };
+        /**
          * HandOverSetRequest
          * @description Who a set is handed over to, and on Undo whether the person handing it back stays a collaborator.
          */
@@ -2283,10 +2315,6 @@ export interface components {
                     set_song_id: number | null;
                     since: string | null;
                 } | null;
-                free_jam: {
-                    name: string | null;
-                    since: string;
-                } | null;
                 sets: {
                     set_id: number;
                     /** @enum {string} */
@@ -2301,10 +2329,6 @@ export interface components {
                     set_id: number;
                     set_song_id: number | null;
                     since: string | null;
-                } | null;
-                free_jam: {
-                    name: string | null;
-                    since: string;
                 } | null;
                 sets: {
                     set_id: number;
@@ -2465,13 +2489,6 @@ export interface components {
                     show_interest: boolean;
                 }[];
             }[];
-        };
-        /**
-         * NameFreeJamRequest
-         * @description A name for the free jam on stage ("Birthday song for Jo"), or null for just "Free jam".
-         */
-        NameFreeJamRequest: {
-            name: string | null;
         };
         /** NeedsYouResource */
         NeedsYouResource: {
@@ -2820,6 +2837,11 @@ export interface components {
              * @enum {string|null}
              */
             mark: "skipped" | "played" | null;
+            /** @description A free jam (user decision 2027-01-02): its length, and once finished how long it ran. */
+            free_jam: {
+                minutes: number;
+                ran_minutes: number | null;
+            } | null;
             aimed_at: string | null;
             is_taking_names: boolean;
             is_taking_names_on_set: boolean;
@@ -2996,15 +3018,6 @@ export interface components {
             }[];
             sort_letter: string | null;
             artist_song_count: number | null;
-        };
-        /**
-         * StartFreeJamRequest
-         * @description A free jam going on, optionally named; `since` is only for Undo of ending one.
-         */
-        StartFreeJamRequest: {
-            name?: string | null;
-            /** Format: date-time */
-            since?: string | null;
         };
         /**
          * StartSetRequest
@@ -7967,7 +7980,7 @@ export interface operations {
             };
         };
     };
-    "v1.tonight.free-jam": {
+    "v1.tonight.free-jams.store": {
         parameters: {
             query?: never;
             header?: never;
@@ -7977,9 +7990,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["StartFreeJamRequest"];
+                "application/json": components["schemas"]["FreeJamRequest"];
             };
         };
         responses: {
@@ -8011,19 +8024,21 @@ export interface operations {
             };
         };
     };
-    "v1.tonight.free-jam.name": {
+    "v1.tonight.free-jams.update": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /** @description The jam ID */
                 jam: number;
+                /** @description The set ID */
+                set: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NameFreeJamRequest"];
+                "application/json": components["schemas"]["FreeJamRequest"];
             };
         };
         responses: {
@@ -8041,6 +8056,88 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.free-jams.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.tonight.free-jams.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jam ID */
+                jam: number;
+                /** @description The set ID */
+                set: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `JamSheetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JamSheetResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

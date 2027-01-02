@@ -69,6 +69,10 @@
     --color-problem: #dc2626;
     --color-problem-soft: #fbd5d5;
     --color-problem-ink: #8f1d1d;
+
+    /* A free jam (user decision 2027-01-02): lilac, so it reads apart from sets of songs. */
+    --color-free-jam-soft: #f1ecfb;
+    --color-free-jam-ink: #4b3a78;
 }
 
 /*
@@ -170,6 +174,8 @@
     --color-hint-ink: #c4b5fd;
     --color-problem-soft: #5a1d1d;
     --color-problem-ink: #fcb4b4;
+    --color-free-jam-soft: #2b2342;
+    --color-free-jam-ink: #cdbff5;
 
     --paper-blend: screen;
     --note-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.6);
@@ -198,6 +204,8 @@
     --color-hint-ink: #c4b5fd;
     --color-problem-soft: #5a1d1d;
     --color-problem-ink: #fcb4b4;
+    --color-free-jam-soft: #2b2342;
+    --color-free-jam-ink: #cdbff5;
 }
 
 /*

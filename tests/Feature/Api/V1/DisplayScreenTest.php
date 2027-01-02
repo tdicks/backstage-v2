@@ -139,6 +139,23 @@ it('says Between sets, not who is next, until the host starts a set (user decisi
     $this->getJson(route('api.v1.screens.show', $display->code))->assertJsonPath('data.jam.sets.*.name', ['Motown', 'Alestorm']);
 });
 
+it('shows a free jam on stage by its name, and as a row among the sets tonight (user decision 2027-01-02)', function (): void {
+    ['jam' => $jam, 'display' => $display, 'sabbath' => $sabbath] = liveJamOnDisplay();
+    $sabbath->forceFill(['played_at' => now()])->save();
+    $birthday = Set::factory()->for($jam)->freeJam()->create(['name' => 'Birthday band', 'position' => 4]);
+    $later = Set::factory()->for($jam)->freeJam()->create(['position' => 5]);
+    $jam->forceFill(['on_stage_set_id' => $birthday->id, 'on_stage_at' => now()])->save();
+
+    $this->getJson(route('api.v1.screens.show', $display->code))
+        ->assertJsonPath('data.jam.stage.kind', 'free_jam')
+        ->assertJsonPath('data.jam.stage.label', 'Free jam')
+        ->assertJsonPath('data.jam.stage.title', 'Birthday band')
+        ->assertJsonPath('data.jam.stage.progress', null)
+        ->assertJsonPath('data.jam.sets.*.name', ['Motown', 'Alestorm', 'Free jam'])
+        ->assertJsonPath('data.jam.sets.2.people', [])
+        ->assertJsonPath('data.jam.sets.2.open', null);
+});
+
 it('says every set has played once nothing is left', function (): void {
     ['jam' => $jam, 'display' => $display] = liveJamOnDisplay();
     $jam->sets()->update(['played_at' => now()]);

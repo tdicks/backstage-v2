@@ -9,6 +9,7 @@ import { jamDate } from '@/lib/dates';
 import { LiveSheetProvider } from './liveSheet';
 import { FinishLine, goToSetEvent, NowStrip, primary, RunningOrderList, useNight } from './NowStrip';
 import { FinishJam } from './FinishJam';
+import { FreeJamOnStage } from './FreeJam';
 import { OnNowSet, PeopleMissing, useTickOff } from './RunSheet';
 import { NewSetSongs, RunSheetNewSet } from './RunSheetNewSet';
 import { hereCountInWords, WhosHere } from './WhosHere';
@@ -23,6 +24,7 @@ import {
     songStartsAt,
     tonightBySet,
     yourTurnInWords,
+    isFreeJam,
 } from './tonight';
 
 /**
@@ -345,6 +347,31 @@ function OnStage({ sheet, onGoToSet }: { sheet: JamSheet; onGoToSet?: (setId: nu
     const finish = () =>
         void write({ kind: 'finish-set', setId: set.id }).then((answer) => answer && offerUndo({ message: `${set.name} finished`, onUndo: putBack }));
     const takeOff = () => void write({ kind: 'clear-stage' }).then((answer) => answer && offerUndo({ message: `${set.name} off stage`, onUndo: putBack }));
+    if (isFreeJam(set)) {
+        return (
+            <div className="flex flex-col gap-2.5 px-3 lg:px-0">
+                <p className="-mb-1 flex min-h-9 items-end pb-0.5 text-body font-bold text-desk-muted" aria-hidden="true">
+                    On stage
+                </p>
+                <FreeJamOnStage
+                    sheet={sheet}
+                    set={set}
+                    since={since}
+                    onFinished={() =>
+                        void write({ kind: 'finish-set', setId: set.id }).then((answer) => {
+                            const ran = answer?.sheet.sets.find((each) => each.id === set.id)?.free_jam?.ran_minutes;
+
+                            if (answer) {
+                                offerUndo({ message: ran ? `${set.name} finished · ${ran} min` : `${set.name} finished`, onUndo: putBack });
+                            }
+                        })
+                    }
+                    onOffStage={takeOff}
+                />
+            </div>
+        );
+    }
+
     const tools = [
         canMoveOn ? (
             <button key="finished" type="button" className={runSheetWord} onClick={finish}>

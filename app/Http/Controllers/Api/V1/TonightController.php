@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Jams\FreeJams;
 use App\Actions\Jams\RunTheNight;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\AimSetRequest;
 use App\Http\Requests\Api\V1\BackOnStageRequest;
+use App\Http\Requests\Api\V1\FreeJamRequest;
 use App\Http\Requests\Api\V1\MoveOnRequest;
-use App\Http\Requests\Api\V1\NameFreeJamRequest;
 use App\Http\Requests\Api\V1\RestoreSetRequest;
 use App\Http\Requests\Api\V1\RunningOrderRequest;
 use App\Http\Requests\Api\V1\SetNotPlayedRequest;
-use App\Http\Requests\Api\V1\StartFreeJamRequest;
 use App\Http\Resources\V1\JamSheetResource;
 use App\Models\Jam;
 use App\Models\Set;
@@ -118,16 +118,43 @@ class TonightController extends Controller
         return $this->sheet($request, $this->night->clearStage($request->user(), $jam));
     }
 
-    /** A free jam: something on stage that isn't a set. */
-    public function startFreeJam(StartFreeJamRequest $request, Jam $jam): JamSheetResource
+    /**
+     * Adds a free jam at the end of the order: a name and a length, no songs (the host or an admin).
+     * With `start`, from the empty stage, it goes straight on.
+     */
+    public function addFreeJam(FreeJamRequest $request, Jam $jam, FreeJams $freeJams): JamSheetResource
     {
-        return $this->sheet($request, $this->night->startFreeJam($request->user(), $jam, $request->freeJamName(), $request->since()));
+        $set = $freeJams->add($request->user(), $jam, $request->freeJamName(), $request->minutes());
+
+        if ($request->startsNow()) {
+            $this->night->startSet($request->user(), $jam->unsetRelation('sets'), $set);
+        }
+
+        return $this->sheet($request, $jam);
     }
 
-    /** Names the free jam on stage, or clears its name. */
-    public function nameFreeJam(NameFreeJamRequest $request, Jam $jam): JamSheetResource
+    /** Takes a free jam out of the order. */
+    public function removeFreeJam(Request $request, Jam $jam, Set $set, FreeJams $freeJams): JamSheetResource
     {
-        return $this->sheet($request, $this->night->nameFreeJam($request->user(), $jam, $request->freeJamName()));
+        $freeJams->remove($request->user(), $jam, $set);
+
+        return $this->sheet($request, $jam);
+    }
+
+    /** Undo for taking a free jam out. */
+    public function restoreFreeJam(Request $request, Jam $jam, Set $set, FreeJams $freeJams): JamSheetResource
+    {
+        $freeJams->restore($request->user(), $jam, $set);
+
+        return $this->sheet($request, $jam);
+    }
+
+    /** Changes a free jam's name and length. */
+    public function updateFreeJam(FreeJamRequest $request, Jam $jam, Set $set, FreeJams $freeJams): JamSheetResource
+    {
+        $freeJams->update($request->user(), $jam, $set, $request->freeJamName(), $request->minutes());
+
+        return $this->sheet($request, $jam);
     }
 
     /** Skip tonight: the set's songs stay unplayed. */

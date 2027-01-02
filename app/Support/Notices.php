@@ -128,7 +128,8 @@ class Notices
         $set->loadMissing(['jam', 'owner', 'collaborators', 'setSongs.song', 'setSongs.slots.part', 'setSongs.slots.person.user']);
         $jam = $set->jam;
 
-        if ($jam === null) {
+        // A free jam is the host's: nobody on it is known to the app yet.
+        if ($jam === null || $set->isFreeJam()) {
             return;
         }
 

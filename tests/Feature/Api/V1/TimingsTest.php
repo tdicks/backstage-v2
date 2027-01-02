@@ -70,6 +70,27 @@ it('estimates each set from song lengths and lineup changes, rounded up to 5 min
     expect($timings)->toMatchArray(['finishes_at' => '20:25', 'spare_minutes' => 95]);
 });
 
+it('gives a free jam its length, or what is left of it on stage, and the set after it sets up from empty (user decision 2027-01-02)', function (): void {
+    ['jam' => $jam, 'host' => $host, 'jos' => $jos, 'priyas' => $priyas] = timedJam();
+    $priyas->forceFill(['aimed_at' => null])->save();
+    $freeJam = Set::factory()->for($jam)->freeJam(20)->create(['position' => 0]);
+
+    $timings = $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))->json('data.timings');
+
+    expect($timings['sets'][0])->toMatchArray(['set_id' => $freeJam->id, 'starts_at' => '20:00', 'minutes' => 20, 'is_owner_present' => true, 'here' => 0, 'of' => 0, 'songs' => []]);
+    // Jo's set sets up from empty after it: bass and drums on at once (3½ min), so 20:23½, shown as 20:25.
+    expect($timings['sets'][1])->toMatchArray(['set_id' => $jos->id, 'starts_at' => '20:25']);
+
+    // On stage since 20:12, so at 20:30 it has 2 minutes left: Jo's set at 20:35½, shown as 20:40.
+    $this->travelTo(CarbonImmutable::parse($jam->starts_on->toDateString().' 20:30', (string) config('app.jam_timezone')));
+    $jam->forceFill(['status' => JamStatus::InSession, 'on_stage_set_id' => $freeJam->id, 'on_stage_at' => now()->subMinutes(18)])->save();
+    $freeJam->forceFill(['started_at' => now()->subMinutes(18)])->save();
+
+    $this->actingAs($host)->getJson(route('api.v1.jams.show', $jam))
+        ->assertJsonPath('data.timings.sets.0.set_id', $freeJam->id)
+        ->assertJsonPath('data.timings.sets.1.starts_at', '20:40');
+});
+
 it('counts no lineup change for one person on one part across songs, open parts or not', function (): void {
     $jam = Jam::factory()->create(['starts_on' => now()->addWeek()->toDateString(), 'start_time' => '20:00']);
     $tom = Person::factory()->create();
