@@ -295,8 +295,11 @@ in order:
   collaborator." with a filled "Hand over" and Cancel, then "Jo runs Soul corner now" with Undo
   (mock-up https://claude.ai/artifact/SNbh5E2kHxocPqp8MfBKFk); Stop collaborating.
 - "Which jam is this set for? · Friday jam · 2nd up of 6 · unschedule" (the place for the host and admins only, 2027-01-01) (or "Which jam is this set for? · Not scheduled yet", opening
-  the upcoming jams). On a scheduled set the row lists the other jams coming up, each with "Move
-  here" (user decision 2027-01-02; names on parts go with it), then Unschedule.
+  the upcoming jams). On a scheduled set the row lists the other jams coming up under "Move to
+  another jam" (user decision 2027-01-02; names on parts go with it), then "Or take this set off…
+  Unschedule". Both lists are `JamChoices` (mock-up https://claude.ai/artifact/NCZtM4cFBWAbqSxtDEaTDm,
+  option A): the action is said once, each jam is a plain row with ›, and tapping one opens a
+  confirm line with Cancel and one button (Move or Schedule).
   Whoever runs the set, the jam's host or an admin (the owner is told) can unschedule until anything on it has
   been played or skipped; after that the row stays and says "Stays on: songs on it have been played"
   rather than vanishing (agreed 2026-12-24).

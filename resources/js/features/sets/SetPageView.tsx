@@ -33,6 +33,7 @@ import { SetOnSheet, type OptionRowName, type SetOptionsState } from '@/features
 import { ordinal, seesRunningOrder, tonightBySet } from '@/features/sheet/tonight';
 import { ApiError } from '@/lib/api/client';
 import { jamDate } from '@/lib/dates';
+import { JamChoices } from '@/features/sheet/JamChoices';
 import { setStatus, StatusDot } from '@/lib/status';
 import { usePageTips } from '@/features/tips/PageTips';
 import { listInWords } from '@/lib/words';
@@ -336,24 +337,14 @@ function PlannedSet({ setId, sheet, kept }: { setId: number; sheet: JamSheet; ke
                     ) : upcoming.length === 0 ? (
                         <p className="text-body text-muted">No jams coming up yet.</p>
                     ) : (
-                        <ul aria-label="Schedule for a jam">
-                            {upcoming.map((jam) => (
-                                <li key={jam.id}>
-                                    <button
-                                        type="button"
-                                        disabled={moveSet.isPending}
-                                        onClick={() => putOn(jam)}
-                                        aria-label={`Schedule for ${jam.name}, ${jamDate(jam.starts_on)}`}
-                                        className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-body focus-visible:outline-2 focus-visible:outline-ink"
-                                    >
-                                        <span className="min-w-0">
-                                            {jamDate(jam.starts_on)} · {jam.name}
-                                        </span>
-                                        <span className="flex-none font-semibold text-action-ink">Schedule</span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <JamChoices
+                            heading="Schedule for a jam"
+                            jams={upcoming}
+                            action="Schedule"
+                            question={(jam) => `Schedule ${set.name} for ${jam.name}?`}
+                            isPending={moveSet.isPending}
+                            onChoose={putOn}
+                        />
                     )
                 ) : undefined
             }

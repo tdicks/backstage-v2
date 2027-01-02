@@ -205,10 +205,15 @@ describe('A planned set', () => {
         expect(screen.queryByRole('button', { name: /^Sign-ups/ })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Not scheduled yet' }));
 
-        const jams = await screen.findAllByRole('button', { name: /^Schedule for / });
-        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jamSchedule', 'Sat 16 Jan 2027 · Jazz nightSchedule']);
+        // Said once: each jam a plain row, then one confirm line (user decision 2027-01-02).
+        const list = await screen.findByRole('list', { name: 'Schedule for a jam' });
+        const jams = within(list).getAllByRole('button');
+        expect(jams.map((button) => button.textContent)).toEqual(['Sat 9 Jan 2027 · Friday jam›', 'Sat 16 Jan 2027 · Jazz night›']);
 
         await userEvent.click(jams[0]!);
+        expect(writes(calls)).toEqual([]);
+        expect(screen.getByText('Schedule Soul corner for Friday jam?')).toBeInTheDocument();
+        await userEvent.click(within(list).getByRole('button', { name: 'Schedule' }));
 
         await waitFor(() => expect(writes(calls)).toEqual(['PUT /api/v1/sets/5/jam']));
         expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ jam_id: 3 });
@@ -350,7 +355,7 @@ describe('A set on a jam', () => {
 
         await userEvent.click(within(about).getByRole('button', { name: 'Set options' }));
         await userEvent.click(screen.getByRole('button', { name: 'Which jam is this set for?Friday jam' }));
-        expect(screen.getByText('Take this set off Friday jam? The songs and names stay.')).toBeInTheDocument();
+        expect(screen.getByText('Or take this set off Friday jam. The songs and names stay.')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Unschedule' }));
 
         expect(await screen.findByText('Unscheduled Soul corner')).toBeInTheDocument();
@@ -403,10 +408,12 @@ describe('A set on a jam', () => {
         expect(
             within(choices)
                 .getAllByRole('button')
-                .map((button) => button.getAttribute('aria-label')),
-        ).toEqual(['Move to Jazz night, Sat 16 Jan 2027']);
+                .map((button) => button.textContent),
+        ).toEqual(['Sat 16 Jan 2027 · Jazz night›']);
 
-        await userEvent.click(within(choices).getByRole('button', { name: /^Move to Jazz night/ }));
+        await userEvent.click(within(choices).getByRole('button', { name: /Jazz night/ }));
+        expect(screen.getByText('Move Soul corner to Jazz night? Names on parts go with it.')).toBeInTheDocument();
+        await userEvent.click(within(choices).getByRole('button', { name: 'Move' }));
         expect(await screen.findByText('Moved Soul corner to Jazz night')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
